@@ -6,6 +6,8 @@ import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { toCategory } from "../src/model/mappers/categoryMapper.js";
 import { toEvent, toEventDto } from "../src/model/mappers/event/eventMapper.js";
+import { toEventRegistrations } from "../src/model/mappers/event/eventRegistrationsMapper.js";
+import { PRESENCE_LABELS } from "../src/model/domain/event/eventRegistrations.js";
 import { toCreator } from "../src/model/mappers/creatorMapper.js";
 import { toSchool } from "../src/model/mappers/schoolMapper.js";
 import { toEmailVerification, toRegisteredUser } from "../src/model/mappers/user/userMapper.js";
@@ -106,6 +108,23 @@ describe("contrat avec la spec OpenAPI du back", { skip }, () => {
       assert.deepEqual(fields.filter((f) => !read.has(f)), [], `${name} : champs ignores par le mapper`);
     }
     assert.deepEqual(typedefProperties("userDto.js", "EmailVerificationCreateDto"), Object.keys(schemas.EmailVerificationCreate.properties));
+  });
+
+  it("le suivi des inscrits suit les schemas EventRegistrations et Registrant", () => {
+    const fields = Object.keys(schemas.EventRegistrations.properties);
+    assert.deepEqual(typedefProperties("eventRegistrationsDto.js", "EventRegistrationsDto"), fields);
+    const registrant = Object.keys(schemas.Registrant.properties);
+    assert.deepEqual(typedefProperties("eventRegistrationsDto.js", "RegistrantDto"), registrant);
+
+    const row = Object.fromEntries(registrant.map((f) => [f, sample(schemas.Registrant.properties[f])]));
+    const rowRead = new Set();
+    const dto = Object.fromEntries(fields.map((f) => [f, sample(schemas.EventRegistrations.properties[f])]));
+    dto.registrations = [new Proxy(row, { get: (target, key) => (rowRead.add(String(key)), target[String(key)]) })];
+    const read = keysReadBy(toEventRegistrations, dto);
+    assert.deepEqual(fields.filter((f) => !read.has(f)), [], "champs ignores par toEventRegistrations");
+    assert.deepEqual(registrant.filter((f) => !rowRead.has(f)), [], "champs d'un inscrit ignores");
+    assert.deepEqual(schemas.Registrant.properties.presence.enum, Object.keys(PRESENCE_LABELS));
+    assert.ok(spec.paths["/events/{id}/registrations"]?.get, "GET /events/{id}/registrations");
   });
 
   it("toEventDto renvoie exactement les champs du schema Event", () => {

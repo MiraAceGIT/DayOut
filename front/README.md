@@ -151,6 +151,7 @@ Ouvrir `index.html` directement par `file://` **ne marchera pas**.
 - **`/`** (`index.html`) : carte "Que faire autour de toi ?" (accueil plein ecran)
 - **`/events`** (`pages/event/events.html`) : liste des evenements a venir (cartes + footer)
 - **`/event?id=1`** (`pages/event/event.html`) : detail dynamique via `GET /events/1`, d'apres l'ecran 02 des maquettes. Le header et le footer utilisent le gabarit partage ; les blocs meteo/transports/mini-carte/discussion restent reserves et les actions desactivees.
+- **`/event-registrations?id=1`** (`pages/event/registrations.html`) : inscrits d'un evenement pour son createur ou un admin (SCRUM-77). Tableau nom, prenom, ecole, date d'inscription ; compteur « X inscrits / Y places » ; colonne Présent / Absent une fois l'evenement termine (scan des QR codes) ; pour un evenement payant, clics billetterie et participants estimes (1 clic = 0,5) a la place de la presence ; export CSV genere dans le navigateur (`shared/csv.js` : `;`, BOM UTF-8, cellules `= + - @` neutralisees). 403 -> « Accès réservé », 404 -> « Événement introuvable », 401 -> connexion (handler global). Le lien « Voir les inscrits » est sur la fiche de l'evenement en attendant « Mes événements » ; l'API refuse tout autre visiteur.
 - **`/register`** (`pages/user/register.html`) : inscription (voir *Inscription* en section 7)
 - **`/confirm-email?token=...`** (`pages/user/confirm-email.html`) : page ouverte par le lien du mail de confirmation
 
@@ -756,6 +757,7 @@ Voir [`../back/README.md`](../back/README.md) pour la liste complete.
 | ------- | -------------- | ----------------------------- |
 | GET     | `/events`      | `fetchUpcomingEventPage` (liste), `fetchUpcomingEvents` (carte) |
 | GET     | `/events/{id}` | `fetchEvent` (detail)         |
+| GET     | `/events/{id}/registrations` | `fetchEventRegistrations` (inscrits, createur ou admin) |
 | GET     | `/faq`         | `fetchFaq` (FAQ)              |
 | GET     | `/schools`     | `fetchSchools` (inscription)  |
 | GET     | `/categories`  | `fetchCategories` (inscription) |

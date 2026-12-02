@@ -1,3 +1,4 @@
+import { eventRegistrationsUrl } from "./registrations/eventRegistrationsUrl.js";
 import { h } from "../../shared/dom.js";
 import { setCover } from "../components/cover/cover.js";
 import { presentEventDetail } from "./eventDetailPresenter.js";
@@ -108,6 +109,9 @@ export class EventDetailView {
     this.el("#event-free-entry").toggleAttribute("hidden", !view.showFreeEntry);
     this.el("#event-free-reliability").toggleAttribute("hidden", !view.showFreeEntry);
     this.el("#event-tags").replaceChildren(...view.tags.map((label) => h("span", {}, label)));
+    // Visible par tous : l'API ne montre la liste qu'au createur de l'event et aux administrateurs (403 sinon).
+    const registrationsLink = /** @type {HTMLAnchorElement|null} */ (this.root.querySelector("#event-registrations-link"));
+    if (registrationsLink) registrationsLink.href = eventRegistrationsUrl(event.id);
     setCover(/** @type {HTMLImageElement} */ (this.el("#event-cover")), view.coverImageUrl);
     this.state.hidden = true;
     this.detail.hidden = false;

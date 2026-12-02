@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Inscrits — DayOut</title>
+</head>
+<body>
+  <main id="app-root" class="container registrations-page" aria-busy="false">
+    <section id="registrations-state" aria-labelledby="registrations-state-title">
+      <h1 id="registrations-state-title" tabindex="-1">Inscrits de l’événement</h1>
+      <p id="registrations-status" class="status-message" role="status">Chargement des inscrits…</p>
+      <p id="registrations-error" class="alert alert--error" role="alert"></p>
+      <div class="registrations-actions">
+        <a class="button button--secondary" href="events">Retour aux événements</a>
+        <button id="registrations-retry" class="button button--primary" type="button" hidden>Réessayer</button>
+      </div>
+    </section>
+
+    <section id="registrations-content" aria-labelledby="registrations-title" hidden>
+      <a id="registrations-back" class="registrations-back" href="events">← Retour à l’événement</a>
+      <h1 id="registrations-title" tabindex="-1"></h1>
+      <p id="registrations-counter" class="registrations-counter"></p>
+      <p id="registrations-note" class="event-note"></p>
+      <p id="registrations-tickets" class="registrations-tickets" hidden></p>
+
+      <div class="registrations-actions">
+        <button id="registrations-export" class="button button--secondary" type="button">Exporter en CSV</button>
+      </div>
+
+      <p id="registrations-empty" class="status-message" hidden></p>
+      <div class="registrations-table-wrap">
+        <table id="registrations-table" class="registrations-table">
+          <caption class="visually-hidden">Liste des inscrits</caption>
+          <thead>
+            <tr>
+              <th scope="col">Nom</th>
+              <th scope="col">Prénom</th>
+              <th scope="col">École</th>
+              <th scope="col">Date d’inscription</th>
+              <th id="registrations-presence-head" scope="col" hidden>Présence</th>
+            </tr>
+          </thead>
+          <tbody id="registrations-rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
