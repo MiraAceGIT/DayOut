@@ -74,11 +74,11 @@ components:
         updated_at: { type: string, format: date-time }
     LegalPageUpdate:
       type: object
-      description: Au moins un champ modifiable, texte non vide, null refuse.
-      minProperties: 1
+      description: Au moins un des deux champs, texte non vide (pas seulement des espaces), null refuse. Longueurs en caracteres ; les autres champs sont ignores.
+      anyOf: [{ required: [title] }, { required: [body_md] }]
       properties:
-        title: { type: string, minLength: 1, maxLength: 160 }
-        body_md: { type: string, minLength: 1, maxLength: 100000 }
+        title: { type: string, minLength: 1, maxLength: 160, pattern: '\S' }
+        body_md: { type: string, minLength: 1, maxLength: 100000, pattern: '\S' }
   requestBodies:
     LegalPageUpdate:
       required: true

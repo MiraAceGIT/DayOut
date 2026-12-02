@@ -131,6 +131,11 @@ export class LegalEditView {
     this.showSubmitError(legalAccessMessage(reason));
   }
 
+  /** Le texte a change depuis le dernier enregistrement : « Modifications enregistrées » ne serait plus vrai. */
+  showEdited() {
+    if (this.saved.textContent !== SAVING) this.saved.textContent = "";
+  }
+
   /** @param {LegalPage} page */
   showSaved(page) {
     this.updated.textContent = legalUpdatedLabel(page.updatedAt);

@@ -1140,8 +1140,14 @@ FAQ / CGU / Mentions legales / Contact a ajouter quand ces pages existeront (**p
 pour les CGU et les mentions legales ; les pages publiques relevent de SCRUM-47. Le texte est du
 Markdown limite (titres, paragraphes, listes, gras, italique, liens http(s)) : `shared/markdown.js` le lit en arbre de
 texte et `view/legal/legalMarkdown.js` le rend avec `h()`. Aucun HTML saisi n'est interprete, un lien `javascript:`
-reste du texte. L'apercu se met a jour a chaque saisie ; un 401 ou un 403 du back affiche un message d'acces reserve
-aux administrateurs (pas de connexion cote front pour l'instant).
+reste du texte. Choix propres aux textes juridiques : un retour a la ligne est garde (adresses), une liste numerotee
+garde son premier numero (`3. Responsabilite`), une ligne en retrait prolonge l'element de liste, et une marque
+`*`/`**` ne met en forme que si elle touche le texte (`5 * 3` reste tel quel).
+
+L'apercu suit le contenu (pas le titre) ; la confirmation « Modifications enregistrées » disparait des que le texte
+change. Les longueurs sont comptees en caracteres comme `mb_strlen` cote back (un emoji vaut 1). Un 403 affiche
+« Seuls les administrateurs… » ; un 401 passe par le handler global de `app/boot.js` (redirection vers
+`pages/login.html?next=...`, page a creer avec la connexion, SCRUM-42) : le texte non enregistre est alors perdu.
 
 ---
 

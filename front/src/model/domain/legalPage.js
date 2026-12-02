@@ -26,7 +26,8 @@ export function validateLegalPage({ title, bodyMd }) {
   const errors = {};
   for (const [field, value] of /** @type {const} */ ([["title", title], ["body_md", bodyMd]])) {
     if (!value.trim()) errors[field] = "required";
-    else if (value.length > LEGAL_LIMITS[field]) errors[field] = "too_long";
+    // En caracteres, comme mb_strlen cote back : un emoji compte pour 1, pas pour 2 (value.length).
+    else if ([...value].length > LEGAL_LIMITS[field]) errors[field] = "too_long";
   }
   return errors;
 }

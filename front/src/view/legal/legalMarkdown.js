@@ -7,6 +7,7 @@ import { parseMarkdown } from "../../shared/markdown.js";
 function inline(inlines) {
   return inlines.map((node) => {
     if (node.type === "text") return node.text;
+    if (node.type === "break") return h("br");
     if (node.type === "link") return h("a", { href: node.href, target: "_blank", rel: "noopener noreferrer" }, inline(node.children));
     return h(node.type, {}, inline(node.children));
   });
@@ -21,6 +22,8 @@ export function renderMarkdown(markdown) {
   return parseMarkdown(markdown).map((block) => {
     if (block.type === "heading") return h(`h${block.level}`, {}, inline(block.children));
     if (block.type === "paragraph") return h("p", {}, inline(block.children));
-    return h(block.ordered ? "ol" : "ul", {}, block.items.map((item) => h("li", {}, inline(item))));
+    const items = block.items.map((item) => h("li", {}, inline(item)));
+    // `3. Responsabilite` garde son numero : une liste numerotee commence ou l'auteur l'a commencee.
+    return block.ordered ? h("ol", { start: block.start === 1 ? null : block.start }, items) : h("ul", {}, items);
   });
 }

@@ -34,20 +34,45 @@ describe("Pages légales : modèle", () => {
     assert.deepEqual(validateLegalPage({ title: "a".repeat(161), bodyMd: "a".repeat(100001) }), { title: "too_long", body_md: "too_long" });
     assert.deepEqual(validateLegalPage({ title: "a".repeat(160), bodyMd: "a".repeat(100000) }), {});
   });
+
+  it("compte les caractères comme le back : un emoji vaut 1", () => {
+    assert.deepEqual(validateLegalPage({ title: "😀".repeat(160), bodyMd: "😀".repeat(100000) }), {});
+    assert.deepEqual(validateLegalPage({ title: "😀".repeat(161), bodyMd: "B" }), { title: "too_long" });
+  });
 });
 
 describe("Pages légales : Markdown sans HTML", () => {
   it("lit titres, paragraphes, listes, gras, italique et liens", () => {
     assert.deepEqual(parseMarkdown("# Titre\n\n  Ligne un\n  ligne deux\n\n* **Gras** et *italique*\n- [Site](https://dayout.fr)\n\n1. Premier\n2) Second"), [
       { type: "heading", level: 2, children: [{ type: "text", text: "Titre" }] },
-      { type: "paragraph", children: [{ type: "text", text: "Ligne un ligne deux" }] },
+      { type: "paragraph", children: [{ type: "text", text: "Ligne un" }, { type: "break" }, { type: "text", text: "ligne deux" }] },
       { type: "list", ordered: false, items: [
         [{ type: "strong", children: [{ type: "text", text: "Gras" }] }, { type: "text", text: " et " },
           { type: "em", children: [{ type: "text", text: "italique" }] }],
         [{ type: "link", href: "https://dayout.fr", children: [{ type: "text", text: "Site" }] }],
       ] },
-      { type: "list", ordered: true, items: [[{ type: "text", text: "Premier" }], [{ type: "text", text: "Second" }]] },
+      { type: "list", ordered: true, start: 1, items: [[{ type: "text", text: "Premier" }], [{ type: "text", text: "Second" }]] },
     ]);
+  });
+
+  it("garde les retours à la ligne d'une adresse, une ligne vide sépare les paragraphes", () => {
+    assert.deepEqual(parseMarkdown("DayOut SAS\n10 rue X\r\n75001 Paris\n\nHébergeur"), [
+      { type: "paragraph", children: [{ type: "text", text: "DayOut SAS" }, { type: "break" }, { type: "text", text: "10 rue X" },
+        { type: "break" }, { type: "text", text: "75001 Paris" }] },
+      { type: "paragraph", children: [{ type: "text", text: "Hébergeur" }] },
+    ]);
+  });
+
+  it("garde le numéro d'un article et rattache une ligne en retrait à son élément de liste", () => {
+    assert.deepEqual(parseMarkdown("3. Responsabilité"), [{ type: "list", ordered: true, start: 3, items: [[{ type: "text", text: "Responsabilité" }]] }]);
+    assert.deepEqual(parseMarkdown("1. Premier\n2. Deuxième long\n   suite\n3. Troisième"), [
+      { type: "list", ordered: true, start: 1, items: [
+        [{ type: "text", text: "Premier" }],
+        [{ type: "text", text: "Deuxième long" }, { type: "break" }, { type: "text", text: "suite" }],
+        [{ type: "text", text: "Troisième" }],
+      ] },
+    ]);
+    assert.deepEqual(parseMarkdown("- a\nTexte").map((b) => b.type), ["list", "paragraph"], "une ligne sans retrait termine la liste");
   });
 
   it("décale les titres sous le h1 de la page et les borne à h4", () => {
@@ -74,8 +99,39 @@ describe("Pages légales : Markdown sans HTML", () => {
     assert.deepEqual(parseInline("[a] (b)"), [{ type: "text", text: "[a] (b)" }], "un espace entre ] et ( : pas un lien");
   });
 
+  it("garde un lien dont le texte contient des crochets ou dont la cible contient des parenthèses", () => {
+    assert.deepEqual(parseInline("[Article [L.111-1]](https://legifrance.fr/x)"), [
+      { type: "link", href: "https://legifrance.fr/x", children: [{ type: "text", text: "Article [L.111-1]" }] },
+    ]);
+    assert.deepEqual(parseInline("[RGPD](https://fr.wikipedia.org/wiki/R(UE)_2016)"), [
+      { type: "link", href: "https://fr.wikipedia.org/wiki/R(UE)_2016", children: [{ type: "text", text: "RGPD" }] },
+    ]);
+  });
+
+  it("ne met en forme qu'une marque collée au texte", () => {
+    for (const text of ["prix 5 * 3 et 2 * 4", "(*) note (*)", "a ** b ** c", "* puce isolée"]) {
+      assert.deepEqual(parseInline(text), [{ type: "text", text }], text);
+    }
+    assert.deepEqual(parseInline("*a **b** c*"), [{ type: "em", children: [
+      { type: "text", text: "a " }, { type: "strong", children: [{ type: "text", text: "b" }] }, { type: "text", text: " c" },
+    ] }]);
+    assert.deepEqual(parseInline("*a ** b*"), [{ type: "em", children: [{ type: "text", text: "a ** b" }] }], "** isolé dans l'italique");
+    assert.deepEqual(parseInline("*a *b **c** d"), [
+      { type: "text", text: "*a *b " }, { type: "strong", children: [{ type: "text", text: "c" }] }, { type: "text", text: " d" },
+    ], "italiques non fermés autour d'un gras");
+    assert.deepEqual(parseInline("**gras *et italique***"), [{ type: "strong", children: [
+      { type: "text", text: "gras " }, { type: "em", children: [{ type: "text", text: "et italique" }] },
+    ] }]);
+  });
+
+  it("lit un lien avant l'italique : un astérisque dans l'adresse ne coupe rien", () => {
+    assert.deepEqual(parseInline("*[lien](https://a.fr/x*y)*"), [{ type: "em", children: [
+      { type: "link", href: "https://a.fr/x*y", children: [{ type: "text", text: "lien" }] },
+    ] }]);
+  });
+
   it("laisse en texte une marque non fermée ou vide", () => {
-    for (const text of ["**pas fermé", "*seul", "[lien sans cible]", "[](https://a.fr", "****"]) {
+    for (const text of ["**pas fermé", "*seul", "[lien sans cible]", "[](https://a.fr", "[a](https://a.fr", "[sans fin", "****"]) {
       const inlines = parseInline(text);
       assert.ok(inlines.every((node) => node.type === "text"), text);
       assert.equal(inlines.map((node) => node.type === "text" ? node.text : "").join(""), text);
@@ -119,7 +175,7 @@ describe("Pages légales : API", () => {
 function editViewStub(values = { title: "Mentions légales", bodyMd: "## Éditeur" }) {
   return {
     isReady: true, values, tabs: null, page: null, preview: null, fieldErrors: {}, focus: false, saved: null,
-    submitError: "", denied: null, loadError: "", submitting: false,
+    submitError: "", denied: null, loadError: "", submitting: false, edits: 0, previews: 0,
     input: () => {}, submit: () => {}, retry: () => {},
     bind({ onInput, onSubmit, onRetry }) { this.input = onInput; this.submit = onSubmit; this.retry = onRetry; },
     showTabs(type) { this.tabs = type; },
@@ -127,7 +183,8 @@ function editViewStub(values = { title: "Mentions légales", bodyMd: "## Éditeu
     showLoading() {}, endLoading() {},
     showError(message) { this.loadError = message; },
     showPage(value) { this.page = value; },
-    showPreview(markdown) { this.preview = markdown; },
+    showPreview(markdown) { this.preview = markdown; this.previews++; },
+    showEdited() { this.edits++; this.saved = null; },
     showFieldErrors(errors, { focus = false } = {}) { this.fieldErrors = errors; this.focus = focus; },
     showSubmitting() { this.submitting = true; this.submitError = ""; },
     endSubmitting() { this.submitting = false; },
@@ -238,6 +295,25 @@ describe("Pages légales : back-office", () => {
     view.input();
     assert.deepEqual(view.fieldErrors, {});
     assert.equal(view.focus, false, "la saisie ne vole pas le focus");
+  });
+
+  it("efface « Modifications enregistrées » dès que le texte change, sans reconstruire l'aperçu pour le titre", async () => {
+    const view = editViewStub({ title: "Mentions légales", bodyMd: "## Éditeur" });
+    const controller = new LegalEditController({ view, loadPage: async () => page, savePage: async () => page });
+    await controller.start({ type: "mentions" });
+    await controller.submit();
+    assert.deepEqual(view.saved, page);
+
+    const previews = view.previews;
+    view.values = { title: "Mentions légales DayOut", bodyMd: "## Éditeur" };
+    view.input();
+    assert.equal(view.saved, null, "la confirmation ne reste pas après une modification");
+    assert.equal(view.previews, previews, "frappe dans le titre : aperçu inchangé");
+
+    view.values = { title: "Mentions légales DayOut", bodyMd: "## Hébergeur" };
+    view.input();
+    assert.equal(view.previews, previews + 1);
+    assert.equal(view.preview, "## Hébergeur");
   });
 
   it("branche le bouton Réessayer et l'envoi du formulaire sur le contrôleur", async () => {

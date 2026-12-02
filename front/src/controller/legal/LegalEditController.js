@@ -10,7 +10,7 @@ import { PageLoader } from "../PageLoader.js";
 export class LegalEditController {
   /** @param {{ view?: Pick<LegalEditView, "isReady" | "bind" | "showTabs" | "readValues" | "showLoading" | "endLoading"
    *   | "showError" | "showPage" | "showPreview" | "showFieldErrors" | "showSubmitting" | "endSubmitting" | "showSubmitError"
-   *   | "showAccessDenied" | "showSaved">,
+   *   | "showAccessDenied" | "showSaved" | "showEdited">,
    * loadPage?: typeof fetchLegalPage, savePage?: typeof updateLegalPage }} [options] */
   constructor({ view = new LegalEditView(), loadPage = fetchLegalPage, savePage = updateLegalPage } = {}) {
     this.view = view;
@@ -22,6 +22,8 @@ export class LegalEditController {
     this.type = "cgu";
     this.submitted = false;
     this.started = false;
+    /** Contenu affiche dans l'apercu : une frappe dans le titre ne le reconstruit pas. */
+    this.previewed = "";
   }
 
   /** @param {{ signal?: AbortSignal, type: LegalType }} options */
@@ -38,14 +40,24 @@ export class LegalEditController {
 
   async load() {
     await this.loader.run((signal) => this.loadPage(this.type, { signal }), {
-      onSuccess: (page) => this.view.showPage(page),
+      onSuccess: (page) => {
+        this.view.showPage(page);
+        this.previewed = page.bodyMd;
+      },
     });
   }
 
-  /** Apercu a chaque saisie ; les erreurs ne s'affichent en direct qu'apres un premier envoi. */
+  /**
+   * A chaque saisie : la confirmation d'un enregistrement precedent disparait, l'apercu suit le contenu (pas le titre),
+   * les erreurs ne s'affichent en direct qu'apres un premier envoi.
+   */
   refresh() {
     const values = this.view.readValues();
-    this.view.showPreview(values.bodyMd);
+    this.view.showEdited();
+    if (values.bodyMd !== this.previewed) {
+      this.view.showPreview(values.bodyMd);
+      this.previewed = values.bodyMd;
+    }
     if (this.submitted) this.view.showFieldErrors(validateLegalPage(values));
   }
 

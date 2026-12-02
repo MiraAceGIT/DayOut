@@ -157,8 +157,16 @@ final class OpenApiContractTest extends TestCase
         $this->assertSame($keys, array_keys($spec['components']['schemas']['LegalPage']['properties']));
         $this->assertSame($keys, $spec['components']['schemas']['LegalPage']['required']);
         $this->assertSame(array_column(LegalPageType::cases(), 'value'), $spec['components']['schemas']['LegalPage']['properties']['type']['enum']);
-        $this->assertSame(array_keys(LegalPageUpdateDto::RULES), array_keys($spec['components']['schemas']['LegalPageUpdate']['properties']));
-        $this->assertArrayNotHasKey('required', $spec['components']['schemas']['LegalPageUpdate']);
+        $update = $spec['components']['schemas']['LegalPageUpdate'];
+        $this->assertSame(array_keys(LegalPageUpdateDto::RULES), array_keys($update['properties']));
+        $this->assertArrayNotHasKey('required', $update);
+        $this->assertSame(array_map(static fn (string $f): array => ['required' => [$f]], array_keys(LegalPageUpdateDto::RULES)), $update['anyOf'],
+            'at least one of the fields');
+        foreach (LegalPageUpdateDto::RULES as $field => $rule) {
+            preg_match('/max:(\d+)/', $rule, $max);
+            $this->assertSame((int) $max[1], $update['properties'][$field]['maxLength'], "$field maxLength");
+            $this->assertSame('\S', $update['properties'][$field]['pattern'], "$field is not blank");
+        }
         foreach (LegalPageType::cases() as $type) {
             $this->assertSame([], $spec['paths']['/legal/' . $type->value]['get']['security'], $type->value);
         }

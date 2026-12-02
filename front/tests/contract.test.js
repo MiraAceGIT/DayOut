@@ -11,7 +11,7 @@ import { toSchool } from "../src/model/mappers/schoolMapper.js";
 import { toEmailVerification, toRegisteredUser } from "../src/model/mappers/user/userMapper.js";
 import { toUserCreateDto } from "../src/model/mappers/user/userRequestMapper.js";
 import { toLegalPage, toLegalPageUpdateDto } from "../src/model/mappers/legal/legalMapper.js";
-import { LEGAL_TYPES } from "../src/model/domain/legalPage.js";
+import { LEGAL_LIMITS, LEGAL_TYPES } from "../src/model/domain/legalPage.js";
 
 const BACK = fileURLToPath(new URL("../../back/", import.meta.url));
 const DTO_FILE = new URL("../src/model/dto/", import.meta.url);
@@ -121,6 +121,9 @@ describe("contrat avec la spec OpenAPI du back", { skip }, () => {
     assert.deepEqual(typedefProperties("legalDto.js", "LegalPageUpdateDto"), update);
     assert.deepEqual(Object.keys(toLegalPageUpdateDto({ title: "T", bodyMd: "B" })), update);
     for (const type of LEGAL_TYPES) assert.ok(spec.paths[`/legal/${type}`]?.patch, `PATCH /legal/${type}`);
+    for (const field of /** @type {const} */ (["title", "body_md"])) {
+      assert.equal(LEGAL_LIMITS[field], schemas.LegalPageUpdate.properties[field].maxLength, `limite de ${field}`);
+    }
   });
 
   it("toEventDto renvoie exactement les champs du schema Event", () => {
