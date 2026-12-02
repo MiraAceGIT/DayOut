@@ -6,10 +6,10 @@ namespace App\Controller;
 use App\Core\Controller;
 use App\Core\Request;
 use App\Core\Response;
-use App\Model\Dto\Event\EventCreateDto;
-use App\Model\Dto\Event\EventUpdateDto;
-use App\Model\Query\EventFindQuery;
-use App\Model\Services\EventService;
+use App\Model\Event\EventCreateDto;
+use App\Model\Event\EventFindQuery;
+use App\Model\Event\EventService;
+use App\Model\Event\EventUpdateDto;
 
 final class EventController extends Controller
 {

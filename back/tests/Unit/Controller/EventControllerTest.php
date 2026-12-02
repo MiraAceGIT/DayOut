@@ -5,8 +5,8 @@ namespace Tests\Unit\Controller;
 
 use App\Controller\EventController;
 use App\Core\Config;
-use App\Core\HttpException;
 use App\Core\Http\Kernel;
+use App\Core\HttpException;
 use App\Core\Request;
 use Tests\Support\AppRouter;
 use Tests\Support\TestContainer;

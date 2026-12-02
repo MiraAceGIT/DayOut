@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Core;
 
-use App\Core\HttpException;
 use App\Core\Http\Middleware;
+use App\Core\HttpException;
 use App\Core\Request;
 use App\Core\Response;
 use App\Core\Router;

@@ -4,11 +4,11 @@ declare(strict_types=1);
 namespace Tests\Integration\Model;
 
 use App\Core\Orm\Connection;
-use App\Model\Dao\Faq\FaqSearchParams;
-use App\Model\Dto\Faq\FaqCreateDto;
-use App\Model\Dto\Faq\FaqUpdateDto;
-use App\Model\Exceptions\FaqException;
-use App\Model\Services\FaqService;
+use App\Model\Faq\FaqCreateDto;
+use App\Model\Faq\FaqException;
+use App\Model\Faq\FaqSearchParams;
+use App\Model\Faq\FaqService;
+use App\Model\Faq\FaqUpdateDto;
 use PDO;
 use Tests\Support\TestContainer;
 use Tests\Support\TestDatabase;

@@ -7,7 +7,7 @@ use App\Core\Controller;
 use App\Core\Http\CacheControl;
 use App\Core\Request;
 use App\Core\Response;
-use App\Model\Services\SchoolService;
+use App\Model\School\SchoolService;
 
 final class SchoolController extends Controller
 {

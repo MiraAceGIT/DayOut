@@ -6,7 +6,7 @@ namespace App\Controller;
 use App\Core\Controller;
 use App\Core\Request;
 use App\Core\Response;
-use App\Model\Services\EmailConfirmationService;
+use App\Model\User\EmailConfirmationService;
 
 final class EmailVerificationController extends Controller
 {

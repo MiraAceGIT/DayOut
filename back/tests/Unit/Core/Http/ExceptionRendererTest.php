@@ -5,8 +5,8 @@ namespace Tests\Unit\Core\Http;
 
 use App\Core\BusinessException;
 use App\Core\ErrorKind;
-use App\Core\HttpException;
 use App\Core\Http\ExceptionRenderer;
+use App\Core\HttpException;
 use App\Core\Log\Log;
 use App\Core\Response;
 use App\Core\ValidationException;

@@ -223,20 +223,17 @@ back/
 │   │   └── Orm/        ← moteur ORM maison (Connection, Caster, QueryBuilder, Compiler, Grammar)
 │   ├── Shared/         ← petits utilitaires purs, sans dependance a Core ni Model :
 │   │                     Password, Yaml (lecteur YAML minimal)
-│   ├── Model/          ← M
-│   │   ├── Dao/        ← Dao.php (base), PageRequest + un dossier par ressource : Event/Event.php, Event/EventSearchParams.php,
-│   │   │                 Event/EventRecord.php (ligne typee pour les regles) ;
-│   │   │                 User/User.php (droits des comptes : isAdmin, canPublish)
-│   │   ├── Enums/      ← valeurs des ENUM MariaDB : EventStatus (cycle de vie), Role, CreatorStatus
-│   │   ├── Query/      ← lecture des query strings : EventFindQuery, CreatorFindQuery ; ParsesQueryString (trait commun)
-│   │   ├── Services/   ← cas d'usage : orchestre policy, regles, DAO et assembler ; renvoie des DTO
-│   │   ├── Policies/   ← droits sur une ressource (EventPolicy : createur approuve, proprietaire)
-│   │   ├── DomainServices/ ← regles metier pures, sans base (EventDomainService : dates, prix, champs verrouilles, publication)
-│   │   ├── Assemblers/ ← lignes -> DTO complets avec leurs relations en une requete chacune (EventAssembler)
-│   │   ├── Exceptions/ ← une classe par ressource (EventException, FaqException), heritant de Core\BusinessException
-│   │   ├── Dto/        ← contrat JSON, un dossier par ressource (Event/EventDto.php...) ; PageDto (commun)
-│   │   ├── Mails/      ← texte des mails envoyes (ConfirmationMail)
-│   │   └── Mappers/    ← ligne du DAO <-> DTO (toDto / toDtos / toRow / toUpdateRow)
+│   ├── Model/          ← M, un dossier par fonctionnalite : tout ce qui concerne une ressource est au meme endroit
+│   │   ├── Event/      ← EventService (cas d'usage), EventPolicy (droits), EventDomainService (regles pures),
+│   │   │                 EventDao + EventSearchParams + EventRecord + BoundingBox (acces donnees), EventFindQuery
+│   │   │                 (query string), EventDto/EventCreateDto/EventUpdateDto (contrat JSON), EventMapper,
+│   │   │                 EventAssembler (relations en une requete chacune), EventStatus, EventException
+│   │   ├── User/       ← inscription (RegistrationService, RegistrationPolicy), confirmation d'e-mail
+│   │   │                 (EmailConfirmationService, ConfirmationTokenIssuer, mails), UserDao (isAdmin, canPublish), Role
+│   │   ├── Creator/    ← createurs publics et demandes createur (CreatorDao, CreatorProfileDao, CreatorStatus...)
+│   │   ├── Faq/  Category/  School/
+│   │   └── Common/     ← partage par toutes les fonctionnalites : Dao (base), PageRequest, PageDto, MoneyDto,
+│   │                     ParsesQueryString ; n'importe aucune fonctionnalite (verifie par ArchitectureTest)
 │   ├── Docs/           ← OpenApiSpec : assemble docs/openapi/*.yaml
 │   └── Controller/     ← C : logique HTTP, une classe par ressource ; Middleware/ : limites de debit par route
 ├── config/
@@ -262,14 +259,14 @@ back/
 
 #### Service (regles metier)
 
-- Orchestre : droits (`Policies/`), regles pures (`DomainServices/`), DAO, puis DTO (`Mappers/` ou `Assemblers/`) ; leve des **exceptions metier** (`EventException::notFound($id)`)
+- Orchestre : droits (`XxxPolicy`), regles pures (`XxxDomainService`), DAO, puis DTO (`XxxMapper` ou `XxxAssembler`) ; leve des **exceptions metier** (`EventException::notFound($id)`)
 - Recoit ses dependances par le constructeur, jamais de `new` d'un DAO ou d'un service
 - Renvoie des **DTO**, jamais une ligne brute du DAO
 - Ne connait ni HTTP ni requete
 
-#### DAO (acces donnees, dans `Model/Dao/`)
+#### DAO (acces donnees, `Model/<Fonctionnalite>/XxxDao`)
 
-- Herite de `App\Model\Dao\Dao` et recoit la `Connection` par son constructeur (Container)
+- Herite de `App\Model\Common\Dao` et recoit la `Connection` par son constructeur (Container)
 - Liste paginee : filtres propres, puis `return $this->paginate($query, $params->page, self::SORT_MAP);`
 - Expose des **methodes nommees** (`findPublishedById`, `listAdmins`...) qui appliquent les regles de visibilite
 - `find()`, `all()`, `findMany()` sont `protected` (jamais exposes : un `find()` public renverrait un event `draft`)
@@ -301,7 +298,7 @@ back/
 
 - **`HttpException`** (Core) : reservee a la couche HTTP (routeur, `Request`, middlewares)
 - **`ValidationException`** (Core) : levee par `Validator`, mappers et DAO -> 422 avec `errors[] = { field, message }`
-- **`BusinessException`** (Core, heritee par `Model/Exceptions`) : regle metier levee par un service ; une classe par ressource, un cas par factory nommee ; `ErrorKind` fixe le statut (`NotFound` 404, `Forbidden` 403, `Conflict` 409, `Gone` 410, `Invalid` 422)
+- **`BusinessException`** (Core, heritee par les `XxxException` de chaque fonctionnalite) : regle metier levee par un service ; une classe par ressource, un cas par factory nommee ; `ErrorKind` fixe le statut (`NotFound` 404, `Forbidden` 403, `Conflict` 409, `Gone` 410, `Invalid` 422)
 
 ### Flux d'une requete
 
@@ -313,7 +310,7 @@ HTTP -> public/.htaccess -> public/index.php
      -> Kernel::handle(Request::fromGlobals())
           -> Router::dispatch : match {param}, middlewares, Controller::action -> Response
              (controllers et middlewares obtenus du Container, dependances injectees)
-             -> Service (Policy, DomainServices) -> DAO (methode nommee) -> QueryBuilder -> Compiler (SQL)
+             -> Service (Policy, DomainService) -> DAO (methode nommee) -> QueryBuilder -> Compiler (SQL)
                 -> Connection (bindings) -> PDO -> MariaDB -> Caster -> Assembler / Mapper -> DTO
           -> toute exception -> ExceptionRenderer -> Response problem+json (RFC 9457)
           -> SecurityHeaders + Cors + X-Request-Id sur toutes les reponses
@@ -369,13 +366,13 @@ unique. Chaque classe a un role :
 
 | Classe | Role |
 | --- | --- |
-| `Dto/User/UserCreateDto` | corps de `POST /v1/users` : normalisation (e-mail en minuscules, espaces), regles simples et regles multi-champs (meme modele que les autres DTO d'ecriture) |
-| `Policies/RegistrationPolicy` | ecole et domaine de l'e-mail, adresse deja prise ou compte a remplacer, slugs des centres d'interet |
-| `Services/RegistrationService` | ecrit le compte (avec son `public_id` UUID v7, `Shared\Uuid7`), ses interets et la demande createur dans **une transaction**, puis demande le lien |
-| `Services/EmailConfirmationService` | envoie le lien (jeton + mail) et confirme l'adresse (`POST /v1/email-verifications`) |
-| `DomainServices/ConfirmationTokenIssuer` | jeton (32 octets, 64 hex), son SHA-256, expiration 24 h ; reutilisable (mot de passe oublie) |
-| `DomainServices/CreatorDisplayName` | nom public de la demande : l'association, ou « Prenom N. » a titre individuel |
-| `Mails/ConfirmationMail` | sujet et texte du mail de confirmation (hors du service qui l'envoie) |
+| `User/UserCreateDto` | corps de `POST /v1/users` : normalisation (e-mail en minuscules, espaces), regles simples et regles multi-champs (meme modele que les autres DTO d'ecriture) |
+| `User/RegistrationPolicy` | ecole et domaine de l'e-mail, adresse deja prise ou compte a remplacer, slugs des centres d'interet |
+| `User/RegistrationService` | ecrit le compte (avec son `public_id` UUID v7, `Shared\Uuid7`), ses interets et la demande createur dans **une transaction**, puis demande le lien |
+| `User/EmailConfirmationService` | envoie le lien (jeton + mail) et confirme l'adresse (`POST /v1/email-verifications`) |
+| `User/ConfirmationTokenIssuer` | jeton (32 octets, 64 hex), son SHA-256, expiration 24 h ; reutilisable (mot de passe oublie) |
+| `Creator/CreatorDisplayName` | nom public de la demande : l'association, ou « Prenom N. » a titre individuel |
+| `User/ConfirmationMail` | sujet et texte du mail de confirmation (hors du service qui l'envoie) |
 | `Core\Clock` | heure courante injectee (`SystemClock`, horloge fixe en test) : expirations testees sans SQL |
 
 | Methode | Route | Comportement |
@@ -401,7 +398,7 @@ Regles de `POST /v1/users` (toutes reverifiees par le serveur, meme si le front 
   `trg_users_bi_whitelist` (`50101`, `422 EMAIL_DOMAIN_NOT_ALLOWED`) reste le dernier filet.
 - Adresse deja utilisee, par un compte confirme ou par un compte non confirme dont le lien est encore valable (24 h) :
   **meme `201`**, mais aucun compte n'est cree ni remplace ; le proprietaire de l'adresse recoit le mail
-  `Model/Mails/AccountExistsMail` (« tu as deja un compte », sans rien de ce qui a ete saisi), au plus un par adresse et
+  `Model/User/AccountExistsMail` (« tu as deja un compte », sans rien de ce qui a ete saisi), au plus un par adresse et
   par heure (`RateLimiter`, bucket `account_exists_mail`, adresse en HMAC). Le mot de passe est quand meme hache (bcrypt) :
   le temps de reponse ne trahit pas l'adresse. Toute la saisie est validee **avant** de regarder si l'adresse a un compte
   (une `422` n'en depend jamais). Audit : `user.register` `denied` (`reason: email_taken`). Compte non confirme dont le
@@ -422,7 +419,7 @@ Regles de `POST /v1/users` (toutes reverifiees par le serveur, meme si le front 
 - Lien `FRONT_URL/confirm-email#token=...` : jeton dans le **fragment**, que le navigateur n'envoie jamais au serveur
   (absent des logs d'acces, du `Referer` et des proxies ; la page front le lit en JS). Seul le SHA-256 du jeton est stocke (`email_verifications`), valable 24 h,
   usage unique. Les jetons expires depuis plus de 7 jours sont purges apres chaque inscription, hors de sa transaction
-  (pas de cron). Texte du mail : `Model/Mails/ConfirmationMail`.
+  (pas de cron). Texte du mail : `Model/User/ConfirmationMail`.
 - 201 sans en-tete `Location` : aucune route `GET /v1/users/{id}` n'existe (le profil est SCRUM-43).
 - Audit : `user.register`, `user.email_verified` (sans e-mail, mot de passe ni jeton).
 
@@ -466,8 +463,8 @@ son /64 (un abonne recoit tout un /64).
 ### Declarer un DAO
 
 ```php
-// Exemple : un DAO users plus complet que src/Model/Dao/User/User.php
-final class User extends Dao
+// Exemple : un DAO users plus complet que src/Model/User/UserDao.php
+final class UserDao extends Dao
 {
     protected const TABLE    = 'users';
     protected const COLUMNS  = ['id', 'email', 'first_name', 'last_name', 'role', 'banned', 'created_at'];  // jamais password_hash
@@ -486,7 +483,7 @@ final class User extends Dao
 | ------------- | -------------------------------------------------------------------- |
 | `TABLE`       | nom de la table (obligatoire)                                        |
 | `PRIMARY_KEY` | `id` par defaut                                                      |
-| `COLUMNS`     | colonnes lues par defaut (le contrat API est dans `Model/Dto/`)      |
+| `COLUMNS`     | colonnes lues par defaut (le contrat API est dans les `XxxDto`)      |
 | `FILLABLE`    | colonnes acceptees par `create()` / `updateById()` (filtre la saisie) |
 | `CASTS`       | `int`, `float`, `bool`, `datetime` (ISO 8601 UTC), `json`            |
 
@@ -523,7 +520,7 @@ Voir *Gestion des erreurs* (section 13) et [`infra/README.md`](../infra/README.m
 ### DTO de sortie (immuable)
 
 ```php
-// src/Model/Dto/Event/EventDto.php
+// src/Model/Event/EventDto.php
 final readonly class EventDto implements JsonSerializable
 {
     public function __construct(
@@ -555,7 +552,7 @@ final readonly class EventDto implements JsonSerializable
 ### DTO d'ecriture (avec regles de validation)
 
 ```php
-// src/Model/Dto/Event/EventCreateDto.php : tout ce qu'il faut pour creer
+// src/Model/Event/EventCreateDto.php : tout ce qu'il faut pour creer
 final readonly class EventCreateDto
 {
     public const RULES = [
@@ -569,7 +566,7 @@ final readonly class EventCreateDto
     public static function fromArray(array $json): self; // valide + regles croisees (dates, billetterie)
 }
 
-// src/Model/Dto/Event/EventUpdateDto.php : memes champs, tous optionnels
+// src/Model/Event/EventUpdateDto.php : memes champs, tous optionnels
 final readonly class EventUpdateDto
 {
     public const RULES = [
@@ -645,10 +642,10 @@ des regles) :
 
 ### Localisation
 
-Fichiers dans [`src/Model/Mappers/`](src/Model/Mappers/) :
+Un mapper par fonctionnalite, a cote de son DTO :
 
-- [`EventMapper.php`](src/Model/Mappers/EventMapper.php)
-- [`CategoryMapper.php`](src/Model/Mappers/CategoryMapper.php)
+- [`EventMapper.php`](src/Model/Event/EventMapper.php)
+- [`CategoryMapper.php`](src/Model/Category/CategoryMapper.php)
 
 ### Operations
 
@@ -673,11 +670,11 @@ EventMapper::toUpdateRow(EventUpdateDto $dto): array      // modification -> col
 
 ### ORM
 
-Le moteur est dans [`src/Core/Orm/`](src/Core/Orm/), les models dans [`src/Model/Dao/`](src/Model/Dao/).
+Le moteur est dans [`src/Core/Orm/`](src/Core/Orm/), la base des DAO dans [`src/Model/Common/Dao.php`](src/Model/Common/Dao.php), chaque `XxxDao` dans le dossier de sa fonctionnalite.
 
 | Classe                  | Role                                                                    |
 | ----------------------- | ----------------------------------------------------------------------- |
-| `Dao\Dao` (Model/)      | base des DAO : `find`, `findMany`, `create`, `updateById`, `deleteById`, `paginate` |
+| `Common\Dao` (Model/)   | base des DAO : `find`, `findMany`, `create`, `updateById`, `deleteById`, `paginate` |
 | `Query\QueryBuilder`    | requetes fluentes (`where`, `join`, `orderBy`, `get`, `count`...)       |
 | `Query\Compiler`        | assemble le SQL ; `Query\Grammar` valide et quote les identifiants       |
 | `Connection`            | execute le SQL via PDO (bindings, transactions, savepoints)             |
@@ -787,7 +784,7 @@ Toute route metier hors `/v1` (`/events`, `/users`...) repond `404 NOT_FOUND`.
 ### Pagination des evenements
 
 `EventController::findMany()` est l'equivalent de la methode `EvenementController::liste()`
-du ticket. La query string est lue par `EventFindQuery` (`src/Model/Query`), qui valide
+du ticket. La query string est lue par `EventFindQuery` (`src/Model/Event/`), qui valide
 et convertit les filtres en `EventSearchParams`. Le DAO `Event::findManyPublished()` applique
 le filtre `published`, `end_at > from` et les filtres optionnels, puis `paginate()` (herite du DAO de base)
 applique le tri (`sortBy` puis `id`) et `LIMIT / OFFSET`, et renvoie `[items, total]`. Tri et fenetre voyagent
@@ -1011,7 +1008,7 @@ camelCase). Un 500 n'a que les membres de base (`detail: "Something went wrong"`
   d'extension, cles camelCase, jamais un membre reserve : `currentStatus` et non `status`),
   `context` reste dans `info-*.log` avec le `requestId` :
   ```php
-  // src/Model/Exceptions/EventException.php
+  // src/Model/Event/EventException.php
   public static function notFound(int $id): self
   {
       return new self(ErrorKind::NotFound, 'EVENT_NOT_FOUND', 'Event not found', ['id' => $id]);
@@ -1147,13 +1144,12 @@ tests/
 │   │   ├── Log/                ← ContextSanitizerTest, ErrorHandlerTest (processus a part)
 │   │   └── Orm/                ← CasterTest, ConnectionTest (transactions), Query/QueryBuilderTest
 │   ├── Docs/                   ← OpenApiSpecTest, OpenApiContractTest
-│   └── Model/
-│       ├── Dao/                ← DaoTest, CategoryTest (SQLite en memoire), BoundingBoxTest (pre-filtre du rayon)
-│       ├── Enums/              ← EventStatusTest
-│       ├── Mappers/            ← EventMapperTest, CategoryMapperTest
-│       ├── DomainServices/     ← EventDomainServiceTest (regles pures, sans base)
-│       ├── Dto/                ← FaqWriteDtoTest, UserCreateDtoTest
-│       └── Services/           ← EventServiceTest, RegistrationServiceTest (SQLite en memoire, services obtenus du conteneur)
+│   ├── ArchitectureTest        ← sens des dependances (Core/Shared -> rien de l'appli, Common -> aucune fonctionnalite)
+│   ├── Model/                  ← meme decoupage que src/Model
+│   │   ├── Event/              ← EventServiceTest, EventDomainServiceTest (regles pures), EventMapperTest, BoundingBoxTest...
+│   │   ├── User/               ← RegistrationServiceTest, UserCreateDtoTest
+│   │   ├── Creator/  Faq/  Category/
+│   │   └── Common/             ← DaoTest
 │   └── Shared/                 ← YamlTest
 ├── Integration/                ← vraies requetes HTTP
 │   ├── Controller/             ← EventControllerTest, HealthControllerTest, DocsControllerTest, UserControllerTest,
@@ -1464,19 +1460,22 @@ Verifier `tests/Unit/Docs/OpenApiContractTest.php` : il indique exactement ce qu
 
 ## 21) Ajouter une route (checklist complete)
 
-1. **DAO** dans `src/Model/Dao/<Ressource>/` (herite de `App\Model\Dao\Dao`, voir section 11), avec ses
+Tout le metier d'une ressource va dans **un seul dossier** `src/Model/<Ressource>/` (namespace `App\Model\<Ressource>`).
+Ce qui sert a plusieurs ressources va dans `src/Model/Common/`, qui n'importe aucune ressource.
+
+1. **DAO** `XxxDao` (herite de `App\Model\Common\Dao`, voir section 11), avec ses
    `XxxSearchParams` a cote s'il a une recherche filtree (champ `PageRequest $page`, liste via `paginate()`
-   et un `SORT_MAP` public ; `Query/XxxFindQuery` la lit avec `pageRules()` / `page()`),
+   et un `SORT_MAP` public ; `XxxFindQuery` la lit avec `pageRules()` / `page()`),
    avec une methode nommee par besoin metier (`findPublishedById`, pas `find` public).
-   Statuts et roles : un enum dans `src/Model/Enums/`, jamais de chaine en dur.
-2. **Service** dans `src/Model/Services/` : orchestre, leve des exceptions metier
-   (`throw UserException::notFound($id)`), renvoie des DTO. Droits dans `Policies/XxxPolicy`,
-   regles sans base dans `DomainServices/XxxDomainService` (testables sans SQLite), relations a charger dans `Assemblers/`.
+   Statuts et roles : un enum dans le dossier de la ressource, jamais de chaine en dur.
+2. **Service** `XxxService` : orchestre, leve des exceptions metier
+   (`throw UserException::notFound($id)`), renvoie des DTO. Droits dans `XxxPolicy`,
+   regles sans base dans `XxxDomainService` (testables sans SQLite), relations a charger dans `XxxAssembler`.
    Dependances par le constructeur (resolues par le `Container`), jamais de `new`.
-3. **DTO** dans `src/Model/Dto/<Ressource>/` (ex. `Dto/Event/`) (`final readonly class ... implements JsonSerializable` :
+3. **DTO** `XxxDto` (`final readonly class ... implements JsonSerializable` :
    proprietes en camelCase, `jsonSerialize()` donne les noms publics en camelCase ; un utilisateur s'expose par son
    `public_id` UUID v7, jamais par son id ; un montant par `MoneyDto`).
-4. **Mapper** dans `src/Model/Mappers/` (`toDto(array $row)`, `toDtos(array $rows)`) ;
+4. **Mapper** `XxxMapper` (`toDto(array $row)`, `toDtos(array $rows)`) ;
    pour une ressource ecrite, `XxxCreateDto` (`RULES`) / `XxxUpdateDto` (`rules()` = `Validator::forUpdate(XxxCreateDto::RULES)`) et `fromArray($json)`, et `toRow` / `toUpdateRow` dans le mapper, construits sur une seule liste `columns()`.
 5. **Controller** dans `src/Controller/` (herite de `App\Core\Controller`) ;
    recoit son service par le constructeur, logique HTTP seulement (`$this->idParam()` pour un `{id}`),

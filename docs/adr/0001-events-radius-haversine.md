@@ -27,7 +27,7 @@ Filtre géographique **au serveur**, en SQL Haversine, isolé dans `Event::findM
 Formule Haversine inline aujourd'hui (constante nommée après extraction de lisibilité) ; **pas d'index spatial**, **pas de bounding-box prefilter** à ce stade — le seed est de 10 événements, invisible.
 
 > **Mise à jour 2026-12-02 (audit de sécurité)** : le pré-filtre par boîte englobante et la limite de débit, prévus
-> ci-dessous comme dette, sont faits. `BoundingBox::around()` (`back/src/Model/Dao/Event/BoundingBox.php`) calcule la
+> ci-dessous comme dette, sont faits. `BoundingBox::around()` (`back/src/Model/Event/BoundingBox.php`) calcule la
 > boîte qui contient tout le cercle (écart de longitude `asin(sin(d) / cos(lat))`, plus large que `d / cos(lat)` ; marge
 > de 1e-6° ; seule la latitude est filtrée près d'un pôle ou de l'antiméridien), ajoutée en `latitude BETWEEN ? AND ?
 > AND longitude BETWEEN ? AND ?` avant Haversine, qui reste seul juge. Index `idx_events_lat_lng (latitude, longitude)`

@@ -6,8 +6,8 @@ namespace App\Controller;
 use App\Core\Controller;
 use App\Core\Request;
 use App\Core\Response;
-use App\Model\Query\CreatorFindQuery;
-use App\Model\Services\CreatorService;
+use App\Model\Creator\CreatorFindQuery;
+use App\Model\Creator\CreatorService;
 
 final class CreatorController extends Controller
 {

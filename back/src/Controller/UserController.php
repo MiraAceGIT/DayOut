@@ -6,8 +6,8 @@ namespace App\Controller;
 use App\Core\Controller;
 use App\Core\Request;
 use App\Core\Response;
-use App\Model\Dto\User\UserCreateDto;
-use App\Model\Services\RegistrationService;
+use App\Model\User\RegistrationService;
+use App\Model\User\UserCreateDto;
 
 final class UserController extends Controller
 {

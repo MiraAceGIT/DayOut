@@ -6,10 +6,10 @@ namespace App\Controller;
 use App\Core\Controller;
 use App\Core\Request;
 use App\Core\Response;
-use App\Model\Dto\Faq\FaqCreateDto;
-use App\Model\Dto\Faq\FaqUpdateDto;
-use App\Model\Query\FaqFindQuery;
-use App\Model\Services\FaqService;
+use App\Model\Faq\FaqCreateDto;
+use App\Model\Faq\FaqFindQuery;
+use App\Model\Faq\FaqService;
+use App\Model\Faq\FaqUpdateDto;
 
 final class FaqController extends Controller
 {

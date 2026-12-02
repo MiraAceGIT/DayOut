@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Controller;
 
-use App\Model\Dao\Event\BoundingBox;
+use App\Model\Event\BoundingBox;
 use Tests\HttpTestCase;
 use Tests\Support\SeedIds;
 use Tests\Support\TestDatabase;
