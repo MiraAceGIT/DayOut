@@ -37,14 +37,14 @@ export class ConfirmEmailView {
     if (this.status.textContent === CONFIRM_LOADING) this.status.textContent = "";
   }
 
-  /** @param {string} message erreur reseau ou serveur : le lien n'a pas ete consomme, on peut reessayer */
+  /** @param {string} message */
   showError(message) {
     this.status.textContent = "";
     this.error.textContent = message;
     this.retry.hidden = false;
   }
 
-  /** Limite d'essais atteinte (429) : le lien n'a pas ete consomme, « Reessayer » reste propose. @param {number|null} retryAfterSeconds */
+  /** @param {number|null} retryAfterSeconds */
   showRateLimited(retryAfterSeconds) {
     this.showError(rateLimitedText(retryAfterSeconds));
   }
@@ -56,7 +56,6 @@ export class ConfirmEmailView {
     this.text.textContent = text;
     this.error.textContent = "";
     this.retry.hidden = true;
-    // Lien expire : refaire l'inscription remplace le compte non confirme et renvoie un lien.
     this.home.hidden = outcome !== "confirmed" && outcome !== "used";
     this.register.hidden = outcome !== "expired" && outcome !== "invalid";
     this.register.textContent = outcome === "expired" ? REGISTER_AGAIN : REGISTER;

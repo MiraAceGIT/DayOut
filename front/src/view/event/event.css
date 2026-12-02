@@ -6,7 +6,6 @@
 .event-date__timezone { display: block; margin-top: var(--space-1); }
 .event-preview { background: var(--color-surface-2); color: var(--color-muted); font-size: var(--font-size-detail); }
 .event-preview .container { padding-block: var(--space-2); }
-/* Turquoise legerement assombri : contraste du texte blanc superieur a 4,5:1. */
 .event-hero { background: color-mix(in srgb, var(--color-cat-hackathon) 94%, var(--color-brand)); color: var(--color-on-brand); }
 .event-hero__inner { padding-block: var(--space-6); }
 .event-hero__grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: center; gap: var(--space-6); margin-top: var(--space-5); }

@@ -1,5 +1,3 @@
-# Verifications a chaque push sur dev/main et a chaque PR : rien ne merge sans tests verts.
-# Memes commandes qu'en local (voir back/README.md et front/README.md, section Tests).
 name: CI
 
 on:
@@ -21,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ["8.2", "8.5"] # minimum supporte (readonly class) et version de dev
+        php: ["8.2", "8.5"]
     services:
       mariadb:
         image: mariadb:10.11
@@ -32,7 +30,6 @@ jobs:
           --health-cmd="healthcheck.sh --connect --innodb_initialized"
           --health-interval=5s --health-timeout=5s --health-retries=20
     env:
-      # Pas de back/.env en CI : config/config.php et reset_db.sh lisent l'environnement.
       DB_HOST: 127.0.0.1
       DB_PORT: "3306"
       DB_USER: root
@@ -64,7 +61,6 @@ jobs:
       - name: Tests d'integration (dayout_test)
         run: bash back/tests/run.sh --integration
 
-      # run.sh a monte dayout_test par les migrations : les rejouer ne doit rien changer.
       - name: Migrations rejouables
         run: bash infra/sql/migrate.sh dayout_test | tee "$RUNNER_TEMP/migrate.out" && grep -qx "Base 'dayout_test' a jour." "$RUNNER_TEMP/migrate.out"
 
@@ -83,7 +79,6 @@ jobs:
         with:
           node-version: "22"
 
-      # Le test de contrat lit la spec OpenAPI assemblee par le back.
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.5"
@@ -95,20 +90,18 @@ jobs:
           REQUIRE_CONTRACT: "1"
         run: node --test "tests/**/*.test.js"
 
-      # Le front reste sans package.json ni build : le script installe tsc dans front/tools/.cache.
       - name: Verification des types (JSDoc, tsc)
         run: bash front/tools/typecheck.sh
 
-  # Checklist securite du projet : secrets (tout l'historique), dependances, SAST. Bloquant, comme les tests.
   security:
     name: Securite (secrets, dependances, SAST)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0 # gitleaks relit tout l'historique, pas seulement le dernier commit
+          fetch-depth: 0
 
-      # Binaire officiel epingle + empreinte verifiee (pas d'action tierce : gitleaks-action exige une licence en organisation).
+      # gitleaks-action exige une licence pour un compte d'organisation : binaire officiel + empreinte.
       - name: Secrets dans l'historique Git (gitleaks)
         run: |
           curl -sSfL -o "$RUNNER_TEMP/gitleaks.tgz" \
@@ -131,8 +124,6 @@ jobs:
         with:
           python-version: "3.13"
 
-      # Le parseur maison du back est tolerant : un parseur YAML standard garantit que la spec reste lisible
-      # par les outils OpenAPI (Swagger, Postman, generateurs) - ADR 0002.
       - name: Spec OpenAPI en YAML strictement valide
         run: |
           pip install --quiet "pyyaml==6.0.3"
@@ -157,8 +148,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      # Une migration deja jouee sur une base ne l'est plus jamais : la modifier ne changerait
-      # que les nouvelles bases. Idem pour schema/, base de depart gelee. Seuls les ajouts passent.
+      # Une migration deja jouee n'est jamais rejouee : la modifier ne changerait que les nouvelles bases.
       - name: Aucun fichier existant de schema/ ou migrations/ modifie ni supprime
         env:
           BASE: ${{ github.event.pull_request.base.sha }}

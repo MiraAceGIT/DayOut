@@ -77,7 +77,6 @@ final class UserCreateDtoTest extends TestCase
         }
     }
 
-    /** Le piege rempli n'est pas une erreur de saisie : le DTO le signale, le service fait semblant d'accepter. */
     public function testFlagsAFilledBotTrapWithoutRejectingIt(): void
     {
         $this->assertFalse(UserCreateDto::fromArray(self::body())->botTrapFilled);

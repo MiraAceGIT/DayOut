@@ -12,7 +12,6 @@ use LogicException;
 use Tests\Support\EchoController;
 use Tests\TestCase;
 
-/** Middleware de test : note son passage avant et apres l'action. */
 final class TraceMiddleware implements Middleware
 {
     public function __construct(private readonly string $name = 'mw')

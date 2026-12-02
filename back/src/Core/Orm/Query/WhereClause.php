@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Core\Orm\Query;
 
-/** Conditions enchainees sans parentheses : AND prime sur OR (precedence SQL). */
 final class WhereClause
 {
     /** @var array<int, array{bool: string, sql: string}> */
@@ -14,7 +13,7 @@ final class WhereClause
     {
         $boolean = strtoupper($boolean) === 'OR' ? 'OR' : 'AND';
         $this->conditions[] = ['bool' => $boolean, 'sql' => $sql];
-        // array_values : l'unpacking de cles string est interdit en PHP 8.0.
+        // array_values : des cles string seraient prises pour des arguments nommes.
         array_push($this->bindings, ...array_values($bindings));
         return $this;
     }
@@ -32,7 +31,6 @@ final class WhereClause
         return $this->conditions === [];
     }
 
-    /** SQL sans le mot-cle WHERE ('' si vide). */
     public function toSql(): string
     {
         $sql = '';

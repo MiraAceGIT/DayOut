@@ -13,9 +13,7 @@ trait ParsesQueryString
     private const MAX_LIST_ITEMS = 50;
 
     /**
-     * Regles sortBy / sortDir / limit / offset, communes aux listes paginees (query string en camelCase, ADR 0002).
-     *
-     * @param array<string, string> $sortMap SORT_MAP du DAO : ses cles sont les tris acceptes
+     * @param array<string, string> $sortMap
      * @return array<string, string>
      */
     private static function pageRules(array $sortMap): array
@@ -29,8 +27,8 @@ trait ParsesQueryString
     }
 
     /**
-     * @param array<string, mixed>  $clean   query string deja validee avec pageRules()
-     * @param array<string, string> $sortMap tri par defaut = sa premiere cle
+     * @param array<string, mixed> $clean
+     * @param array<string, string> $sortMap
      */
     private static function page(array $clean, array $sortMap): PageRequest
     {
@@ -60,12 +58,7 @@ trait ParsesQueryString
         return array_values(array_unique($ids));
     }
 
-    /**
-     * Identifiants publics UUID v7 (utilisateurs, createurs), insensibles a la casse en entree, rendus en minuscules
-     * comme en base.
-     *
-     * @return list<string>|null
-     */
+    /** @return list<string>|null */
     private static function parseUuids(string $field, mixed $value): ?array
     {
         $parts = self::csv($field, $value);
@@ -83,7 +76,6 @@ trait ParsesQueryString
         return array_values(array_unique($uuids));
     }
 
-    /** UUID v7 seul (filtre `creatorId`...), null si absent ; 422 si mal forme. */
     private static function uuid(string $field, mixed $value): ?string
     {
         if ($value === null) {

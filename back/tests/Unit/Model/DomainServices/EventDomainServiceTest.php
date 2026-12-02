@@ -12,7 +12,6 @@ use App\Model\Exceptions\EventException;
 use DateTimeImmutable;
 use Tests\TestCase;
 
-/** Regles pures : aucune base, un EventRecord construit a la main suffit. */
 final class EventDomainServiceTest extends TestCase
 {
     private static function event(EventStatus $status = EventStatus::Draft, int $registered = 0): EventRecord
@@ -58,7 +57,6 @@ final class EventDomainServiceTest extends TestCase
             fn () => EventDomainService::checkUpdate(self::event(), self::update(['endAt' => '2030-01-01T19:00:00Z'])));
         $this->assertSame(['endAt'], array_keys($dates->errors));
 
-        // Free event that becomes paid while keeping no ticket url: fine for a draft, the url is required to publish.
         EventDomainService::checkUpdate(self::event(), self::update(['price' => ['amount' => '5.00', 'currency' => 'EUR']]));
         $url = $this->assertThrows(ValidationException::class,
             fn () => EventDomainService::checkUpdate(self::event(), self::update(['externalTicketUrl' => 'https://b.example/x'])));
@@ -109,7 +107,7 @@ final class EventDomainServiceTest extends TestCase
         $toFree = $this->assertThrows(ValidationException::class,
             fn () => EventDomainService::checkUpdate($published, self::update(['price' => ['amount' => '0', 'currency' => 'EUR']])));
         $this->assertSame(['externalTicketUrl' => 'Must be empty for a free event'], $toFree->errors, 'derived isPaid = false');
-        EventDomainService::checkUpdate($published, self::update(['title' => 'x'])); // champs sans rapport : pas de verification
+        EventDomainService::checkUpdate($published, self::update(['title' => 'x']));
     }
 
     public function testFieldsLockedByRegistrationsRequireAnEmptyEventAtWriteTime(): void

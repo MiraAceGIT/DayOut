@@ -5,8 +5,6 @@ import { normalizeEmail } from "../../domain/registration.js";
 /** @typedef {import("../../domain/registration.js").RegistrationValues} RegistrationValues */
 
 /**
- * Saisie du formulaire -> corps de POST /users. La confirmation du mot de passe ne part pas ;
- * le nom d'association seulement pour un createur qui n'est pas a titre individuel.
  * @param {RegistrationValues} values
  * @returns {UserCreateDto}
  */
@@ -35,8 +33,6 @@ export function toEmailVerificationCreateDto(token) {
 }
 
 /**
- * Champs refuses par le serveur (`errors[].field` d'une 422). Depuis /v1 (camelCase, ADR 0002) ils portent
- * deja le nom du champ du formulaire ; un sous-champ ("price.amount") est ramene a son champ.
  * @param {Record<string, unknown> | null | undefined} details
  * @returns {string[]}
  */

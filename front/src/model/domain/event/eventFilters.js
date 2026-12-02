@@ -1,7 +1,6 @@
-/** [samedi 0 h, lundi 0 h) du week-end en cours, ou du prochain en semaine. */
 export function weekendRange(now = new Date()) {
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const day = start.getDay(); // 0 = dimanche
+  const day = start.getDay();
   const offset = day === 0 ? -1 : 6 - day;
   start.setDate(start.getDate() + offset);
   const end = new Date(start);

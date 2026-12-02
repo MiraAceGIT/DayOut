@@ -26,7 +26,7 @@ export function splitMatches(text, keyword) {
   const chars = [...source];
   const { folded, origin } = foldWithOrigin(chars);
   const segments = [];
-  let next = 0; // premier caractere d'origine pas encore emis
+  let next = 0;
 
   for (let at = folded.indexOf(needle); at !== -1; at = folded.indexOf(needle, at + needle.length)) {
     const start = origin[at];

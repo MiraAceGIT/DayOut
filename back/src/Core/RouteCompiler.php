@@ -5,13 +5,9 @@ namespace App\Core;
 
 use LogicException;
 
-/** Chemin de route (`/events/{id:\d+}`) -> regex a groupes nommes, sans ancres, echappee pour le delimiteur `#`. */
 final class RouteCompiler
 {
-    /**
-     * {name} -> [^/]+ ; {name:regex} -> regex fournie, accolades equilibrees comprises (`{code:[a-z]{2}}`).
-     * Lu caractere par caractere : une regex ne peut pas trouver la fin d'un parametre qui contient lui-meme `}`.
-     */
+    /** Lu caractere par caractere : une regex ne trouverait pas la fin d'un parametre qui contient lui-meme `}`. */
     public static function compile(string $path): string
     {
         $regex = '';

@@ -1,4 +1,3 @@
-// Erreurs sous les champs d'un formulaire : `aria-invalid` + message relie par `aria-describedby`.
 const ERROR_CLASS = "field-error";
 
 /** @param {string} field */
@@ -24,11 +23,10 @@ function removeToken(el, attr, token) {
 function controlsFor(form, field) {
   const item = form.elements.namedItem(field);
   if (!item) return [];
-  // RadioNodeList (groupe radio / checkbox de meme name) ou element simple.
   return item instanceof Element ? [item] : Array.from(/** @type {RadioNodeList} */ (item)).filter((n) => n instanceof Element);
 }
 
-/** Retire les messages poses par showFieldErrors. @param {HTMLFormElement | null} form */
+/** @param {HTMLFormElement | null} form */
 export function clearFieldErrors(form) {
   if (!form) return;
   for (const p of form.querySelectorAll(`p.${ERROR_CLASS}[data-field-error]`)) {
@@ -40,11 +38,10 @@ export function clearFieldErrors(form) {
 }
 
 /**
- * Pose un message sous chaque champ en erreur (le dernier d'un groupe de cases) et donne le focus au premier.
  * @param {HTMLFormElement | null} form
- * @param {Record<string, string> | null | undefined} details champ (attribut name) -> message
+ * @param {Record<string, string> | null | undefined} details
  * @param {{ focus?: boolean }} [options]
- * @returns {Record<string, string>} erreurs sans champ correspondant, a afficher en message global
+ * @returns {Record<string, string>}
  */
 export function showFieldErrors(form, details, { focus = true } = {}) {
   clearFieldErrors(form);

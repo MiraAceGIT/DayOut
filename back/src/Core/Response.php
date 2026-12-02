@@ -10,7 +10,6 @@ final class Response
 {
     public const PROBLEM_CONTENT_TYPE = 'application/problem+json; charset=utf-8';
 
-    /** Membres definis par la RFC 9457 et par notre contrat : jamais remplaces par une extension. */
     public const PROBLEM_MEMBERS = ['type', 'title', 'status', 'detail', 'instance', 'code', 'requestId', 'errors'];
 
     private const REASON_PHRASES = [
@@ -46,19 +45,14 @@ final class Response
         return new self($status, ['data' => $data]);
     }
 
-    /** Body envoye tel quel, hors enveloppe `data` (page HTML, document OpenAPI). */
     public static function raw(string $body, string $contentType, int $status = 200): self
     {
         return new self($status, null, ['Content-Type' => $contentType], $body);
     }
 
     /**
-     * Erreur au format Problem Details (RFC 9457), `application/problem+json`, sans enveloppe `data`.
-     * `title` = libelle HTTP standard du statut (`type` vaut toujours about:blank). Les membres d'extension
-     * (`$extensions`, deja en camelCase) ne remplacent jamais un membre reserve.
-     *
-     * @param list<array{field: string, message: string}> $errors   erreurs par champ, dans l'ordre de validation
-     * @param array<string, mixed>                       $extensions membres supplementaires au premier niveau
+     * @param list<array{field: string, message: string}> $errors
+     * @param array<string, mixed> $extensions
      */
     public static function problem(
         int $status,
@@ -88,7 +82,6 @@ final class Response
         return new self($status, $problem, ['Content-Type' => self::PROBLEM_CONTENT_TYPE]);
     }
 
-    /** Libelle standard du statut (RFC 9110), repris tel quel dans `title`. */
     public static function reasonPhrase(int $status): string
     {
         return self::REASON_PHRASES[$status] ?? ($status >= 500 ? 'Internal Server Error' : 'Bad Request');
@@ -125,10 +118,9 @@ final class Response
     }
 
     /**
-     * Payload encode en JSON (null sans payload). JSON_PRESERVE_ZERO_FRACTION : un float reste un float
-     * (48.0 et non 48), comme annonce par la spec.
+     * JSON_PRESERVE_ZERO_FRACTION : un float reste un float (48.0 et non 48), comme annonce par la spec.
      *
-     * @throws JsonException valeur non encodable (UTF-8 invalide...)
+     * @throws JsonException
      */
     public function jsonBody(): ?string
     {
@@ -142,13 +134,11 @@ final class Response
     {
         $body = null;
         $status = $this->status;
-        // Defaut d'un payload JSON ; une erreur porte le sien (application/problem+json).
         $contentType = $this->header('Content-Type') ?? 'application/json; charset=utf-8';
         if ($this->payload !== null) {
             try {
                 $body = $this->jsonBody();
             } catch (JsonException $e) {
-                // Sinon le client recevrait un body vide avec le statut d'origine (ex. 200).
                 $status = 500;
                 $body = (string) json_encode(
                     ['type' => 'about:blank', 'title' => self::reasonPhrase(500), 'status' => 500,
@@ -161,7 +151,6 @@ final class Response
         }
 
         http_response_code($status);
-        // Version de PHP ajoutee par expose_php=On : rien a apprendre a un attaquant (a couper aussi dans php.ini).
         header_remove('X-Powered-By');
         foreach ($this->headers as $name => $value) {
             header("$name: $value");
@@ -170,7 +159,7 @@ final class Response
             header("Content-Type: $contentType");
             echo $body;
         } elseif ($this->body !== null) {
-            echo $this->body; // Content-Type pose par raw()
+            echo $this->body;
         }
     }
 }

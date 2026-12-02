@@ -81,7 +81,6 @@ final class RateLimitTest extends TestCase
         $this->assertSame(0, $this->count("key_hash = '" . hash('sha256', '1.1.1.1') . "'"), 'keyed hash: not found by hashing every IPv4');
     }
 
-    /** Retry-After = attente reelle avant qu'une place se libere, pas la fenetre entiere. */
     public function testRetryAfterIsTheTimeUntilTheOldestHitExpires(): void
     {
         $limit = $this->limit(RegistrationRateLimit::class, new Config(rateLimitRegistrations: 2));

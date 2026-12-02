@@ -6,7 +6,6 @@ namespace App\Model\Dao\School;
 use App\Core\Orm\Query\QueryBuilder;
 use App\Model\Dao\Dao;
 
-/** Ecoles dont le domaine e-mail ouvre l'inscription ; une ecole inactive n'est jamais proposee. */
 final class School extends Dao
 {
     protected const TABLE = 'schools';
@@ -15,7 +14,7 @@ final class School extends Dao
 
     protected const CASTS = ['id' => 'int'];
 
-    /** @return list<array<string, mixed>> ecoles actives, par nom (petit referentiel : sans pagination) */
+    /** @return list<array<string, mixed>> */
     public function listActive(): array
     {
         return array_values($this->active()->orderBy('name')->orderBy('id')->get());
@@ -26,7 +25,6 @@ final class School extends Dao
         return $this->active()->where('id', $id)->first();
     }
 
-    /** $domain deja en minuscules, comme `schools.email_domain`. */
     public function activeDomainExists(string $domain): bool
     {
         return $this->active()->where('email_domain', $domain)->exists();

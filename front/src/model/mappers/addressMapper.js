@@ -1,6 +1,3 @@
-// Reponse GeoJSON du geocodage IGN (Geoplateforme) -> suggestions { label, lat, lng }.
-// Deux formes : les adresses ont un `label` ; les lieux (gares, monuments) un `toponym` et des listes.
-
 /** @typedef {{ label: string, lat: number, lng: number }} AddressSuggestion */
 
 function first(value) {
@@ -24,7 +21,7 @@ export function toAddressSuggestion(feature) {
   return { label, lat, lng };
 }
 
-/** @returns {AddressSuggestion[]} sans doublon de libelle, dans l'ordre de pertinence de l'API */
+/** @returns {AddressSuggestion[]} */
 export function toAddressSuggestions(collection) {
   const seen = new Set();
   const suggestions = [];

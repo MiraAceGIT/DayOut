@@ -1,4 +1,3 @@
-// Sans PHP, le test est ignore, sauf si REQUIRE_CONTRACT=1 (CI) : il echoue alors.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";

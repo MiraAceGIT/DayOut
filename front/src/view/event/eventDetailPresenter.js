@@ -45,7 +45,6 @@ export function presentEventDetail(event) {
       label: `${event.registeredCount} / ${event.capacity}`,
     },
     registerLabel: event.availability === "full" ? "Complet" : "Je m’inscris",
-    // Maquette : QR code et quotas de fiabilite reserves aux inscriptions gratuites.
     showFreeEntry: !event.isPaid,
     tags: [...event.categories.map((category) => category.label), event.isPaid ? "Payant" : "Gratuit"],
     coverImageUrl: event.coverImageUrl,

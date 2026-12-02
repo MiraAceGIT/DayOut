@@ -5,7 +5,6 @@ namespace Tests\Integration\Controller;
 
 use Tests\HttpTestCase;
 
-/** Le serveur de test tourne sans DOCS_ENABLED, comme la prod par defaut. */
 final class DocsControllerTest extends HttpTestCase
 {
     public function testDocsAreNotServedUnlessEnabled(): void

@@ -1,5 +1,3 @@
-// Leaflet n'est charge que sur les pages qui affichent une carte (accueil, detail d'un evenement) :
-// ~150 Ko de moins sur /faq, /register... Versions epinglees + SRI : un CDN compromis est refuse par le navigateur.
 const LEAFLET_JS = {
   url: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
   integrity: "sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=",
@@ -22,7 +20,7 @@ function addStylesheet() {
   document.head.append(link);
 }
 
-/** @returns {Promise<any>} l'objet Leaflet (`L`), ou null s'il n'a pas pu etre charge (hors ligne, bloque) */
+/** @returns {Promise<any>} */
 export function loadLeaflet() {
   if (window.L) return Promise.resolve(window.L);
   loading ??= new Promise((resolve) => {
@@ -34,7 +32,7 @@ export function loadLeaflet() {
     script.onload = () => resolve(window.L ?? null);
     script.onerror = () => {
       script.remove();
-      loading = null; // nouvel essai a la prochaine carte
+      loading = null;
       resolve(null);
     };
     document.head.append(script);

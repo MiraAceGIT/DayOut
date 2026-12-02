@@ -6,7 +6,6 @@ namespace App\Core\Http;
 use App\Core\Request;
 use App\Core\Response;
 
-/** Origines de CORS_ORIGIN uniquement, jamais `*` (incompatible avec les credentials). */
 final class Cors
 {
     /** @param array<int, string> $allowedOrigins */
@@ -16,7 +15,7 @@ final class Cors
 
     public function apply(Request $request, Response $response): Response
     {
-        // Toujours, origine autorisee ou non : sinon un cache partage resservirait une reponse sans CORS a une origine autorisee.
+        // Toujours : sinon un cache partage resservirait une reponse sans CORS a une origine autorisee.
         $response = $response->withHeader('Vary', 'Origin');
         $origin = $request->header('Origin');
         if ($origin === null || !in_array($origin, $this->allowedOrigins, true)) {

@@ -7,7 +7,6 @@ describe("prix de l'API (ADR 0002)", () => {
     /** @type {Array<[string, number]>} */
     const cases = [["15.00", 1500], ["15", 1500], ["15.5", 1550], ["0.10", 10], ["0.07", 7], ["1234.99", 123499], ["0.00", 0]];
     for (const [amount, cents] of cases) assert.equal(centsFromAmount(amount), cents, amount);
-    // 0.1 + 0.2 en flottant donnerait 30.000000000000004 centimes
     assert.equal(centsFromAmount("0.30"), centsFromAmount("0.10") + centsFromAmount("0.20"));
   });
 

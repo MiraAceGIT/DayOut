@@ -1,6 +1,5 @@
 import { ownValue } from "../../../shared/lookup.js";
 
-// Cles = codes de rejet de core/geolocation.js.
 const LOCATE_ERRORS = {
   denied: "Tu as refusé l'accès à ta position. Fais glisser le point sur la carte pour en choisir un.",
   unsupported: "Ton navigateur ne permet pas de te localiser. Fais glisser le point sur la carte pour en choisir un.",

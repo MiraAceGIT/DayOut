@@ -36,13 +36,11 @@ export function eventDto(overrides = {}) {
 
 export const event = (overrides = {}) => toEvent(eventDto(overrides));
 
-// Espaces insecables du format fr-FR -> espace simple : assertions independantes d'ICU.
 export const spaces = (text) => text.replace(/\s/g, " ");
 
 const HTTP_TITLES = { 401: "Unauthorized", 404: "Not Found", 422: "Unprocessable Content", 429: "Too Many Requests", 500: "Internal Server Error", 503: "Service Unavailable" };
 
 /**
- * Reponse d'erreur de l'API v1 : Problem Details (RFC 9457), comme le back (ADR 0002).
  * @param {number} status
  * @param {{ code?: string, detail?: string, errors?: Array<{ field: string, message: string }>, headers?: Record<string, string>, [extension: string]: unknown }} [problem]
  */

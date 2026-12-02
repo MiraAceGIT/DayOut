@@ -9,11 +9,6 @@ use App\Core\Request;
 use App\Core\Response;
 use Throwable;
 
-/**
- * Limite de debit par client (ClientIp) : au-dela de maxHits() requetes comptees dans WINDOW_SECONDS,
- * `429 TOO_MANY_REQUESTS` avec `Retry-After` et le membre `retryAfter` (attente reelle avant qu'une place se libere). Une sous-classe par usage, declaree sur sa route ; COUNT_ONLY_SUCCESS :
- * seules les reponses reussies restent comptees (ex. inscriptions : un formulaire refuse ne consomme rien).
- */
 abstract class RateLimit implements Middleware
 {
     protected const BUCKET = '';
@@ -29,15 +24,13 @@ abstract class RateLimit implements Middleware
     ) {
     }
 
-    /** Seuil de la fenetre, lu dans la Config (reglable sans redeployer). */
     abstract protected function maxHits(): int;
 
     public function process(Request $request, callable $next): Response
     {
         $key = $this->clientIp->keyOf($request);
 
-        // Compte AVANT de traiter : des requetes paralleles se voient les unes les autres. Compter apres laisserait
-        // passer toute une rafale tant que la premiere est en cours (bcrypt, envoi du mail).
+        // Compte AVANT de traiter : sinon toute une rafale parallele passerait pendant la premiere requete.
         $hitId = $this->limiter->hit(static::BUCKET, $key, static::WINDOW_SECONDS);
         if ($this->limiter->count(static::BUCKET, $key, static::WINDOW_SECONDS) > $this->maxHits()) {
             $this->limiter->cancel($hitId);
@@ -49,7 +42,6 @@ abstract class RateLimit implements Middleware
             return $next($request);
         }
 
-        // Place reservee : rendue si la requete echoue (exception metier ou reponse d'erreur).
         try {
             $response = $next($request);
         } catch (Throwable $e) {

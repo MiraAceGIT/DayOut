@@ -88,7 +88,6 @@ export function formatPrice(cents, {
       maximumFractionDigits: 2,
     });
   } catch {
-    // Code devise invalide.
     return `${amount.toLocaleString(locale, { minimumFractionDigits: digits })} ${currency}`;
   }
 }

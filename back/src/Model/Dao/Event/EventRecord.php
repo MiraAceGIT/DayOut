@@ -5,17 +5,13 @@ namespace App\Model\Dao\Event;
 
 use App\Model\Enums\EventStatus;
 
-/**
- * Ligne de `events` typee, pour les regles metier (la reponse API passe par EventDto).
- * Seulement les colonnes dont dependent les regles : statut, proprietaire, dates, prix, billetterie, inscrits.
- */
 final readonly class EventRecord
 {
     public function __construct(
         public int $id,
         public int $creatorId,
         public EventStatus $status,
-        public string $startAt, // ISO 8601 UTC (Caster datetime)
+        public string $startAt,
         public string $endAt,
         public bool $isPaid,
         public int $priceCents,
@@ -24,7 +20,7 @@ final readonly class EventRecord
     ) {
     }
 
-    /** @param array<string, mixed> $row ligne castee par le DAO Event */
+    /** @param array<string, mixed> $row */
     public static function fromRow(array $row): self
     {
         return new self(

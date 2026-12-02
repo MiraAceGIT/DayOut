@@ -1,7 +1,4 @@
-# Partage par reset_db.sh, migrate.sh et build_schema.sh (source apres un cd dans infra/sql/).
-# DB_* de $ENV_FILE (defaut back/.env), surchargeables par l'environnement ; $1 = nom de base force.
-
-# Lit KEY sans sourcer le fichier. `|| true` : grep sort en 1 sans correspondance (set -e + pipefail).
+# `|| true` : sans correspondance, grep sort en 1 (set -e + pipefail).
 ENV_FILE="${ENV_FILE:-../../back/.env}"
 env_value() {
     [ -f "$ENV_FILE" ] || return 0
@@ -46,7 +43,6 @@ run_mysql() {
     "$MYSQL" --host="$DB_HOST" --port="$DB_PORT" --user="$DB_USER" --default-character-set=utf8mb4 "$@"
 }
 
-# Journal des migrations ; schema/ y figure sous la version BASELINE.
 BASELINE=00000000000000_baseline
 JOURNAL="CREATE TABLE IF NOT EXISTS schema_migrations (
   version    VARCHAR(190) NOT NULL,

@@ -23,20 +23,10 @@ use App\Shared\Password;
 use App\Shared\Uuid7;
 use PDOException;
 
-/**
- * Inscription (participant ou createur) : regles d'acces (RegistrationPolicy), ecriture du compte, puis lien de
- * confirmation (EmailConfirmationService). La confirmation elle-meme est dans EmailConfirmationService.
- *
- * Anti-enumeration : la reponse (201, meme corps construit depuis la saisie) est la meme pour une vraie inscription,
- * une adresse qui a deja un compte et un robot. Seul le proprietaire de la boite apprend que le compte existe
- * (AccountExistsMail).
- */
 final class RegistrationService
 {
-    /** SQLSTATE d'une contrainte violee (cle unique comprise), le meme sous MariaDB et SQLite. */
     private const SQLSTATE_INTEGRITY = '23000';
 
-    /** Au plus un mail « compte existant » par adresse et par heure : pas d'inondation d'une boite via le formulaire. */
     private const ACCOUNT_EXISTS_BUCKET = 'account_exists_mail';
     private const ACCOUNT_EXISTS_WINDOW = 3600;
 
@@ -57,8 +47,7 @@ final class RegistrationService
     {
         $creatorStatus = $dto->isCreator() ? CreatorStatus::Pending : CreatorStatus::None;
         if ($dto->botTrapFilled) {
-            // Meme reponse qu'une vraie inscription, rien cree ni envoye : le robot ne sait pas qu'il est repere
-            // (ni si l'adresse a deja un compte). La limite par client compte cette « inscription ».
+            // Robot : meme reponse qu'une vraie inscription, sans rien creer ni envoyer.
             Log::audit('user.register', 'user', null, 'blocked', ['reason' => 'bot_trap']);
             return UserMapper::toRegisteredDto($dto, $creatorStatus, null);
         }
@@ -75,8 +64,7 @@ final class RegistrationService
         try {
             [$id, $link] = $this->create($dto, $replacedId, $categoryIds, $creatorStatus);
         } catch (PDOException $e) {
-            // Deux inscriptions simultanees avec la meme adresse : la cle unique refuse la seconde, qui recoit la
-            // meme reponse que si la premiere etait arrivee avant.
+            // Inscription simultanee avec la meme adresse : la cle unique refuse la seconde, qui recoit la meme reponse.
             $winner = $e->getCode() === self::SQLSTATE_INTEGRITY ? $this->users->findByEmail($dto->email) : null;
             if ($winner !== null) {
                 return $this->answerExistingAccount($dto, $creatorStatus, $winner['id']);
@@ -88,14 +76,9 @@ final class RegistrationService
         Log::audit('user.register', 'user', $id, 'success',
             ['creator_status' => $creatorStatus->value, 'replaced_unverified_user_id' => $replacedId]);
 
-        // Lien dans la reponse seulement en demo (MAIL_DEMO, refuse au demarrage si APP_ENV=prod).
         return UserMapper::toRegisteredDto($dto, $creatorStatus, $this->config->mailDemo ? $link : null);
     }
 
-    /**
-     * Adresse deja prise (compte confirme, ou en attente avec un lien valable) : rien n'est cree ni remplace, le
-     * proprietaire est prevenu par mail, et l'appelant recoit la reponse d'une inscription reussie.
-     */
     private function answerExistingAccount(UserCreateDto $dto, CreatorStatus $creatorStatus, int $existingId): RegisteredUserDto
     {
         // Meme cout qu'une vraie inscription (bcrypt) : le temps de reponse ne trahit pas l'adresse.
@@ -103,7 +86,7 @@ final class RegistrationService
 
         $hitId = $this->limiter->hit(self::ACCOUNT_EXISTS_BUCKET, $dto->email, self::ACCOUNT_EXISTS_WINDOW);
         if ($this->limiter->count(self::ACCOUNT_EXISTS_BUCKET, $dto->email, self::ACCOUNT_EXISTS_WINDOW) > 1) {
-            $this->limiter->cancel($hitId); // deja prevenu dans l'heure
+            $this->limiter->cancel($hitId);
         } else {
             $this->mailer->send($dto->email, AccountExistsMail::SUBJECT, AccountExistsMail::body($this->config->frontUrl));
         }
@@ -113,11 +96,8 @@ final class RegistrationService
     }
 
     /**
-     * Tout ou rien. Le mail part en dernier, avant le COMMIT : s'il echoue, aucun compte n'est cree et l'etudiant peut
-     * recommencer (sinon son adresse serait prise sans lien pour la confirmer).
-     *
      * @param list<int> $categoryIds
-     * @return array{0: int, 1: string} id du compte, lien de confirmation
+     * @return array{0: int, 1: string}
      */
     private function create(UserCreateDto $dto, ?int $replacedId, array $categoryIds, CreatorStatus $creatorStatus): array
     {
@@ -127,7 +107,6 @@ final class RegistrationService
                 $this->users->deleteById($replacedId);
             }
             $id = $this->users->create(UserMapper::toRow($dto), [
-                // Identifiant public (ADR 0002) : le seul expose par l'API, l'id reste interne.
                 'public_id'      => Uuid7::generate(),
                 'email_domain'   => RegistrationPolicy::domainOf($dto->email),
                 'password_hash'  => Password::hash($dto->password),

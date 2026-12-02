@@ -13,7 +13,6 @@ use Throwable;
 
 final class HealthController extends Controller
 {
-    /** En-tete qui porte HEALTH_TOKEN (supervision) : seul moyen de voir l'etat de la base. */
     public const TOKEN_HEADER = 'X-Health-Token';
 
     public function __construct(
@@ -22,10 +21,6 @@ final class HealthController extends Controller
     ) {
     }
 
-    /**
-     * Public : l'API repond, rien de plus (ni la base ni son etat : inutile a un visiteur, utile a un attaquant).
-     * Avec le bon jeton (HEALTH_TOKEN), l'etat de la base en plus ; sans jeton configure, jamais.
-     */
     public function index(Request $request): Response
     {
         $data = ['api' => 'up'];
@@ -41,7 +36,7 @@ final class HealthController extends Controller
     {
         $expected = $this->config->healthToken;
         $given = $request->header(self::TOKEN_HEADER);
-        // hash_equals : duree de comparaison independante du contenu (pas de devinette caractere par caractere).
+        // hash_equals : comparaison en temps constant.
         return $expected !== null && $given !== null && hash_equals($expected, $given);
     }
 
@@ -51,7 +46,6 @@ final class HealthController extends Controller
             $this->db->scalar('SELECT 1');
             return 'up';
         } catch (Throwable $e) {
-            // /health doit toujours repondre, meme BDD down.
             Log::error('Health check: database unreachable', ['exception' => $e]);
             return 'down';
         }

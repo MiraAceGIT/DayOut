@@ -12,7 +12,6 @@ final readonly class FaqFindQuery
 {
     use ParsesQueryString;
 
-    /** Filtres propres a la FAQ ; tri et pagination viennent de pageRules(). */
     private const FILTERS = [
         'q' => 'string|max:100',
     ];

@@ -19,7 +19,6 @@ export function categoryClass(category) {
   return key ? `cat--${key}` : null;
 }
 
-// L'API trie les categories par libelle : la premiere seule serait la premiere par ordre alphabetique.
 export function colorCategoryOf(event) {
   return event.categories.find(hasCharterColor) ?? event.categories[0] ?? null;
 }

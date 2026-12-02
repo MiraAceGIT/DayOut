@@ -48,7 +48,6 @@ export class EventsView {
   }
 
   showError(message) {
-    // Les cartes deja chargees restent affichees.
     this.setStatus(errorStatus(this.count));
     this.errorEl.textContent = message;
     this.moreBtn.hidden = false;

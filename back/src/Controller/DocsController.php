@@ -14,7 +14,6 @@ final class DocsController extends Controller
     private const SWAGGER_UI_CSS_SRI = 'sha384-wxLW6kwyHktdDGr6Pv1zgm/VGJh99lfUbzSn6HNHBENZlCN7W602k9VkGdxuFvPn';
     private const SWAGGER_UI_JS_SRI  = 'sha384-wmyclcVGX/WhUkdkATwhaK1X1JtiNrr2EoYJ+diV3vj4v6OC5yCeSu+yW13SYJep';
 
-    // Spec cherchee a cote de la page : marche aussi sous un prefixe XAMPP et avec /docs/.
     private const INIT_SCRIPT = 'SwaggerUIBundle({ url: location.pathname.replace(/\/docs\/?$/, "/openapi.json"),'
         . ' dom_id: "#swagger-ui", deepLinking: true, persistAuthorization: true });';
 
@@ -25,10 +24,6 @@ final class DocsController extends Controller
         $this->specDir = $specDir ?? dirname(__DIR__, 2) . '/docs/openapi';
     }
 
-    /**
-     * En JSON et hors enveloppe `data` : c'est ce que lisent Swagger UI et les generateurs de client.
-     * Relue a chaque appel (quelques Ko) : une modif des YAML est visible sans redemarrer.
-     */
     public function spec(Request $request): Response
     {
         $json = json_encode(OpenApiSpec::load($this->specDir), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
@@ -59,7 +54,6 @@ final class DocsController extends Controller
             ->withHeader('Content-Security-Policy', $this->csp());
     }
 
-    /** La seule page HTML de l'API : scripts du CDN epingles + script d'init autorise par son hash, rien d'autre. */
     private function csp(): string
     {
         $initHash = base64_encode(hash('sha256', self::INIT_SCRIPT, true));
@@ -68,7 +62,7 @@ final class DocsController extends Controller
             'script-src ' . self::SWAGGER_UI . "/ 'sha256-$initHash'",
             'style-src ' . self::SWAGGER_UI . "/ 'unsafe-inline'", // Swagger UI pose des attributs style
             "img-src 'self' data:",
-            "connect-src 'self'", // la spec et "Try it out"
+            "connect-src 'self'",
             "base-uri 'none'",
             "form-action 'none'",
             "frame-ancestors 'none'",

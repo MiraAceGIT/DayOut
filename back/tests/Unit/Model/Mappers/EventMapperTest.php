@@ -13,7 +13,6 @@ final class EventMapperTest extends TestCase
 {
     public const CREATOR_PUBLIC_ID = '01a19467-efd0-7cb8-b5c0-682a6cd52880';
 
-    /** Ligne telle que la renvoie Event (DAO) apres le Caster, colonnes internes comprises. Reprise par DocsTest. */
     public static function eventRow(array $overrides = []): array
     {
         return $overrides + [
@@ -47,7 +46,6 @@ final class EventMapperTest extends TestCase
         $this->assertSame('{"slug":"bde","label":"BDE / Assoc"}', json_encode($json['categories'][0], JSON_UNESCAPED_SLASHES));
     }
 
-    /** ADR 0002 §4 : prix en chaine decimale (jamais un flottant), isPaid derive ; ni price_cents ni currency au premier niveau. */
     public function testPriceIsADecimalStringAndIsPaidIsDerived(): void
     {
         $json = json_decode((string) json_encode(EventMapper::toDto(self::eventRow())), true);
@@ -63,7 +61,6 @@ final class EventMapperTest extends TestCase
         $this->assertSame('0.05', $odd['price']['amount']);
     }
 
-    /** L'id entier d'un utilisateur n'est jamais expose : creator.id est son UUID v7 public. */
     public function testCreatorIsExposedByItsPublicUuid(): void
     {
         $json = json_decode((string) json_encode(EventMapper::toDto(self::eventRow())), true);
@@ -138,7 +135,6 @@ final class EventMapperTest extends TestCase
         }
     }
 
-    /** Montant strict : chaine decimale, 2 decimales au plus, positif, borne par la colonne INT UNSIGNED ; seul EUR. */
     public function testPriceAmountIsStrictlyValidated(): void
     {
         foreach (['1.999', '-1', 'abc', '', '1,50', '1.', '.5', '01.00', '1e3', ' 1.00', '42949672.96', '99999999999'] as $amount) {
@@ -172,7 +168,6 @@ final class EventMapperTest extends TestCase
         }
     }
 
-    /** Payant => billetterie seulement, gratuit => aucune : la regle porte sur la valeur derivee du montant. */
     public function testTicketUrlRuleUsesTheDerivedPaidFlag(): void
     {
         $e = $this->assertThrows(ValidationException::class, fn () => EventCreateDto::fromArray(self::input([

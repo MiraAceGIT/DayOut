@@ -9,12 +9,11 @@ use LogicException;
 /** min / max dependent du type deja caste : placer la regle de type avant (`int|min:1`, pas `min:1|int`). */
 final class Validator
 {
-    /** Borne d'une colonne INT UNSIGNED, pour `max:` (chaine : depasse PHP_INT_MAX sur 32 bits). */
+    /** En chaine : depasse PHP_INT_MAX sur 32 bits. */
     public const INT_UNSIGNED_MAX = '4294967295';
 
     private const DATETIME_FORMATS = ['Y-m-d\TH:i:sP', 'Y-m-d\TH:i:s.vP'];
 
-    /** Regle => argument attendu : null (aucun), 'int' (min:3) ou 'list' (in:a,b). */
     private const RULES = [
         'required' => null, 'nullable' => null, 'filled' => null, 'string' => null, 'int' => null, 'number' => null, 'bool' => null,
         'array'    => null, 'email'    => null, 'url'    => null, 'date' => null, 'datetime' => null, 'slug' => null,
@@ -27,7 +26,6 @@ final class Validator
      */
     public static function check(array $data, array $rules): array
     {
-        // Regles verifiees d'abord : une faute de frappe leve une LogicException meme si le champ est absent.
         $parsed = array_map(self::parseRules(...), $rules, array_keys($rules));
         $parsed = array_combine(array_keys($rules), $parsed);
 
@@ -72,9 +70,6 @@ final class Validator
     }
 
     /**
-     * Regles d'une mise a jour partielle tirees de celles de la creation : rien n'est obligatoire,
-     * mais un champ `required` envoye ne peut pas etre vide (`filled`).
-     *
      * @param array<string, string> $createRules
      * @return array<string, string>
      */
@@ -114,7 +109,6 @@ final class Validator
         return $parsed;
     }
 
-    /** Message d'erreur ou null ; peut caster $value (par reference). */
     private static function apply(string $rule, ?string $arg, mixed &$value): ?string
     {
         return match ($rule) {
@@ -141,7 +135,6 @@ final class Validator
         };
     }
 
-    /** https, sans identifiants, caracteres RFC 3986 uniquement, hote public (ni localhost ni IP privee). */
     private static function isPublicHttpsUrl(string $value): bool
     {
         if (preg_match('#^https://[A-Za-z0-9\-._~:/?\#\[\]@!$&\'()*+,;=%]+$#', $value) !== 1
@@ -163,7 +156,6 @@ final class Validator
         return $value === null || (is_string($value) && trim($value) === '') || $value === [];
     }
 
-    /** Accepte 12 et "12" (query string) ; refuse 1.5, "1e3", true. */
     private static function toInt(mixed &$value): bool
     {
         if (is_int($value)) {
@@ -179,7 +171,6 @@ final class Validator
         return false;
     }
 
-    /** Accepte 48.85, 2 et "48.85" (caste en float) ; refuse "1e3", "", true. */
     private static function toNumber(mixed &$value): bool
     {
         if (is_int($value) || is_float($value)) {

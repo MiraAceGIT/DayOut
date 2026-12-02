@@ -7,7 +7,6 @@ use App\Core\Clock;
 use DateTimeImmutable;
 use DateTimeZone;
 
-/** Horloge des tests : figee, avancee a la main (expirations sans SQL ni attente). */
 final class FixedClock implements Clock
 {
     private DateTimeImmutable $now;

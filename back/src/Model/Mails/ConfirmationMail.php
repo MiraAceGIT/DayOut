@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Mails;
 
-/** Texte du mail de confirmation d'adresse (inscription), a part du service qui l'envoie. */
 final class ConfirmationMail
 {
     public const SUBJECT = 'Confirme ton adresse e-mail DayOut';

@@ -1,6 +1,3 @@
-// Sans dependance au DOM ni a la config : utilisable par le client API et par les appels externes (IGN).
-
-/** Signal de l'appelant + delai maximal. */
 export function buildSignal(callerSignal, timeoutMs) {
   const signals = [];
   if (callerSignal) signals.push(callerSignal);

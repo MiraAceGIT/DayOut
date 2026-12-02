@@ -14,7 +14,7 @@
 /**
  * @typedef {object} EmailVerification
  * @property {boolean} emailVerified
- * @property {boolean} creatorPending   - demande createur en attente d'un administrateur
+ * @property {boolean} creatorPending
  */
 
 /** @param {RegisteredUserDto} dto @returns {RegisteredUser} */

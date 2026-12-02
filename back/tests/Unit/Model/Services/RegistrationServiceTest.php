@@ -97,7 +97,6 @@ final class RegistrationServiceTest extends TestCase
         return (int) $this->sql("SELECT COUNT(*) FROM $table")->fetchColumn();
     }
 
-    /** La reponse ne porte plus d'id : on retrouve le compte par son adresse. */
     private function idOf(string $email): int
     {
         return (int) $this->sql("SELECT id FROM users WHERE email = '$email'")->fetchColumn();
@@ -164,7 +163,6 @@ final class RegistrationServiceTest extends TestCase
         $this->assertSame([], $this->mailer->sent);
     }
 
-    /** Adresse deja prise : meme reponse qu'une inscription, rien de cree, seul le proprietaire est prevenu. */
     public function testAnEmailAlreadyUsedLooksRegisteredButOnlyWarnsItsOwner(): void
     {
         $taken = $this->register(['email' => ' DEJA@isep.fr', 'profile' => 'creator', 'organizationName' => 'BDE']);
@@ -194,7 +192,6 @@ final class RegistrationServiceTest extends TestCase
         $this->assertStringNotContains('deja@isep.fr', implode(',', $this->sql('SELECT key_hash FROM rate_limit_hits')->fetchAll(PDO::FETCH_COLUMN)), 'address hashed');
     }
 
-    /** Compte en attente avec un lien valable : l'adresse reste a lui (24 h), sans que la reponse le dise. */
     public function testUnconfirmedAccountWithAValidLinkKeepsItsEmail(): void
     {
         $first = $this->register();
@@ -212,7 +209,7 @@ final class RegistrationServiceTest extends TestCase
     {
         $this->register(['profile' => 'creator', 'organizationName' => 'BDE ISEP']);
         $oldToken = $this->mailer->lastToken();
-        $this->clock->advance('PT24H'); // lien expire : a 24 h pile, il ne sert plus
+        $this->clock->advance('PT24H');
 
         // SQLite peut reprendre l'id supprime (MariaDB non) : on verifie les lignes, pas l'id.
         $new = $this->register(['firstName' => 'Lina', 'interests' => ['sport']]);

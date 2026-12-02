@@ -10,13 +10,13 @@ use App\Model\Dto\MoneyDto;
 
 final readonly class EventUpdateDto
 {
-    /** @return array<string, string> regles de EventCreateDto, rien d'obligatoire, plus `status` (envoye seul) */
+    /** @return array<string, string> */
     public static function rules(): array
     {
         return Validator::forUpdate(EventCreateDto::RULES) + ['status' => 'in:published,cancelled'];
     }
 
-    /** @param list<string> $provided champs JSON envoyes (camelCase) */
+    /** @param list<string> $provided */
     public function __construct(
         public array $provided = [],
         public ?string $title = null,
@@ -85,7 +85,6 @@ final readonly class EventUpdateDto
         return in_array($field, $this->provided, true);
     }
 
-    /** Caractere payant envoye (derive de price.amount), null si `price` n'est pas envoye. */
     public function isPaid(): ?bool
     {
         return $this->price?->isPositive();

@@ -10,11 +10,7 @@ use PDOException;
 use Tests\Support\TestDatabase;
 use Tests\TestCase;
 
-/**
- * Regles d'inscription a un event portees par la base (sp_assert_user_can_register, migration registration_rules),
- * contre MariaDB ; chaque test est annule par rollback. Seed : event 1 reserve a l'ISEP (ecole 1), 3 payant,
- * 7 gratuit et ouvert ; user 6 ISEP, 9 EPITA, 14 non confirme, 1 admin sans ecole.
- */
+/** Seed : event 1 reserve a l'ISEP (ecole 1), 3 payant, 7 gratuit et ouvert ; user 6 ISEP, 9 EPITA, 14 non confirme, 1 admin sans ecole. */
 final class RegistrationRulesTest extends TestCase
 {
     private PDO $pdo;
@@ -36,7 +32,6 @@ final class RegistrationRulesTest extends TestCase
             ->execute([Uuid7::generate(), $eventId, $userId, bin2hex(random_bytes(32))]);
     }
 
-    /** ADR 0002 §5 : chaque inscription a un identifiant public UUID v7, unique, obligatoire (pas de valeur par defaut). */
     public function testRegistrationsHaveAMandatoryUniquePublicId(): void
     {
         $ids = ($this->pdo->query('SELECT public_id FROM registrations') ?: throw new \LogicException())->fetchAll(PDO::FETCH_COLUMN);
@@ -82,7 +77,7 @@ final class RegistrationRulesTest extends TestCase
         $this->assertSame([403, 'EVENT_SCHOOL_RESTRICTED'], $this->refused(fn () => $this->register(1, 9)), 'EPITA student');
         $this->assertSame([403, 'EVENT_SCHOOL_RESTRICTED'], $this->refused(fn () => $this->register(1, 1)), 'account without school');
         $this->pdo->exec("UPDATE registrations SET status = 'cancelled' WHERE event_id = 1 AND user_id = 6");
-        $this->pdo->exec("UPDATE registrations SET status = 'registered' WHERE event_id = 1 AND user_id = 6"); // ISEP : accepte
+        $this->pdo->exec("UPDATE registrations SET status = 'registered' WHERE event_id = 1 AND user_id = 6");
         $this->assertSame(4, $this->registeredCount(1));
     }
 
@@ -92,7 +87,6 @@ final class RegistrationRulesTest extends TestCase
         $this->assertSame(0, $this->registeredCount(3));
     }
 
-    /** Reinscription (cancelled -> registered) : memes controles qu'une premiere inscription. */
     public function testReRegistrationIsCheckedAgain(): void
     {
         $this->pdo->exec("UPDATE registrations SET status = 'cancelled' WHERE event_id = 5 AND user_id = 9");

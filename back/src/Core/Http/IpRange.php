@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Core\Http;
 
-/** Adresses IPv4 / IPv6 et plages CIDR (`10.0.0.0/8`, `2001:db8::/32`, ou une adresse seule). */
 final class IpRange
 {
     public static function isValid(string $range): bool
@@ -11,7 +10,6 @@ final class IpRange
         return self::parse($range) !== null;
     }
 
-    /** Vrai si $ip appartient a $range ; une IPv4 n'appartient jamais a une plage IPv6 (et inversement). */
     public static function contains(string $range, string $ip): bool
     {
         $network = self::parse($range);
@@ -22,7 +20,6 @@ final class IpRange
         return self::prefix($address, $network[1]) === self::prefix($network[0], $network[1]);
     }
 
-    /** Forme binaire (4 ou 16 octets), null si ce n'est pas une adresse IP. */
     public static function binary(string $ip): ?string
     {
         if (filter_var($ip, FILTER_VALIDATE_IP) === false) {
@@ -32,11 +29,6 @@ final class IpRange
         return $binary === false ? null : $binary;
     }
 
-    /**
-     * Adresse tronquee pour les journaux (minimisation RGPD) : reseau /24 en IPv4, /48 en IPv6, sous forme CIDR
-     * (`203.0.113.0/24`). Assez pour reperer un abus venant d'un meme reseau, plus assez pour designer un abonne.
-     * Une IPv4 vue en IPv6 (`::ffff:1.2.3.4`) est traitee en IPv4 ; null si ce n'est pas une adresse IP.
-     */
     public static function anonymize(string $ip): ?string
     {
         $binary = self::binary($ip);
@@ -50,7 +42,6 @@ final class IpRange
         return inet_ntop(self::prefix($binary, $bits)) . "/$bits";
     }
 
-    /** Garde les $bits premiers bits, met les autres a zero (longueur inchangee). */
     public static function prefix(string $binary, int $bits): string
     {
         $bytes = intdiv($bits, 8);
@@ -61,7 +52,7 @@ final class IpRange
         return str_pad($kept, strlen($binary), "\0");
     }
 
-    /** @return array{0: string, 1: int}|null reseau binaire et longueur du prefixe */
+    /** @return array{0: string, 1: int}|null */
     private static function parse(string $range): ?array
     {
         $parts = explode('/', trim($range), 2);

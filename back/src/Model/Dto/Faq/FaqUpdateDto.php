@@ -8,13 +8,13 @@ use App\Core\Validator;
 
 final readonly class FaqUpdateDto
 {
-    /** @return array<string, string> regles de FaqCreateDto, rien d'obligatoire */
+    /** @return array<string, string> */
     public static function rules(): array
     {
         return Validator::forUpdate(FaqCreateDto::RULES);
     }
 
-    /** @param list<string> $provided champs JSON envoyes (camelCase) */
+    /** @param list<string> $provided */
     public function __construct(
         public array $provided = [],
         public ?string $question = null,

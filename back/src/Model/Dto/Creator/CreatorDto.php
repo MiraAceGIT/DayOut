@@ -8,7 +8,7 @@ use JsonSerializable;
 final readonly class CreatorDto implements JsonSerializable
 {
     public function __construct(
-        public string $id, // UUID v7 public (users.public_id), jamais l'id auto-incremente
+        public string $id,
         public string $displayName,
         public ?string $description,
         public ?string $avatarUrl,

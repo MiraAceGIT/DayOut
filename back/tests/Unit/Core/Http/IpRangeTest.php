@@ -8,7 +8,6 @@ use Tests\TestCase;
 
 final class IpRangeTest extends TestCase
 {
-    /** Journal d'audit : reseau /24 (IPv4) ou /48 (IPv6), jamais l'adresse d'un abonne. */
     public function testAnonymizeKeepsOnlyTheNetwork(): void
     {
         $this->assertSame('203.0.113.0/24', IpRange::anonymize('203.0.113.77'));

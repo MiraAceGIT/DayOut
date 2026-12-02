@@ -1,5 +1,5 @@
 .site-header {
-  flex-shrink: 0; /* body en colonne (base.css) : le menu mobile ouvert ne doit pas etre ecrase */
+  flex-shrink: 0;
   min-height: var(--header-min-height);
   background: var(--color-brand);
   color: var(--color-on-brand);
@@ -23,7 +23,6 @@
 
 .site-header__menu { display: contents; }
 
-/* Une seule ligne : c'est la recherche qui retrecit. */
 .site-nav {
   display: flex;
   gap: var(--space-1) var(--space-5);
@@ -38,14 +37,12 @@
   white-space: nowrap;
 }
 .site-nav__link:hover { text-decoration: underline; }
-/* Etat actif : soulignement orange (decor, le contraste porte sur le texte blanc). */
 .site-nav__link[aria-current="page"] {
   text-decoration: underline;
   text-decoration-color: var(--color-action);
   text-decoration-thickness: 3px;
 }
 
-/* Cible tactile de 44 px. */
 .site-header__burger {
   display: none;
   align-items: center;

@@ -1,8 +1,5 @@
 #!/usr/bin/env bash
-# Remet la base de test a zero (schema, migrations, seed) puis lance tests/run.php.
-#   back/tests/run.sh [Core/Http/KernelTest]   filtre sur "Dossier/Classe::methode"
-#   --unit : unitaires seuls, sans BDD ; --integration : integration seule
-# Base : TEST_DB_NAME (defaut dayout_test), jamais celle de dev.
+# Usage : tests/run.sh [--unit | --integration] [Dossier/Classe::methode]   (base : TEST_DB_NAME, defaut dayout_test)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -24,7 +21,6 @@ for arg in "$@"; do
 done
 
 export TEST_DB_NAME="${TEST_DB_NAME:-dayout_test}"
-# || true : .env absent ou sans DB_NAME ne doit pas arreter le script (set -e + pipefail).
 DEV_DB="$({ grep -E '^[[:space:]]*DB_NAME[[:space:]]*=' .env 2>/dev/null || true; } | tail -n 1 | cut -d= -f2- | tr -d "\r\"' ")"
 if [ "$TEST_DB_NAME" = "${DEV_DB:-dayout}" ]; then
     echo "TEST_DB_NAME ($TEST_DB_NAME) est la base de dev : refuse, elle serait effacee." >&2

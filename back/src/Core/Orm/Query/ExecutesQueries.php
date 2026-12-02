@@ -5,7 +5,6 @@ namespace App\Core\Orm\Query;
 
 use InvalidArgumentException;
 
-/** Reserve a QueryBuilder : s'appuie sur $parts, $hydrator et connection(). */
 trait ExecutesQueries
 {
     /** @return array<int, array<string, mixed>> */
@@ -34,7 +33,6 @@ trait ExecutesQueries
         return array_map(static fn (array $row) => reset($row), $rows);
     }
 
-    /** Agregat : pas d'hydratation (la ligne n'est pas une entite). */
     public function count(): int
     {
         return (int) $this->connection()->scalar(Compiler::count($this->parts), $this->getBindings());

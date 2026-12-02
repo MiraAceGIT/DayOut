@@ -1,5 +1,4 @@
-// Contour de l'Ile-de-France, [lat, lng] WGS84, genere : ne pas editer a la main.
-// Source : github.com/gregoiredavid/france-geojson (donnees IGN / INSEE), simplifie a ~300 m (Douglas-Peucker, 0.003 deg).
+// Genere, ne pas editer : github.com/gregoiredavid/france-geojson (IGN / INSEE), simplifie (Douglas-Peucker, 0.003 deg).
 export const ILE_DE_FRANCE_OUTLINE = Object.freeze([
   [49.0797,2.5905], [49.0949,2.6103], [49.0956,2.6230], [49.1084,2.6333], [49.0991,2.6412], [49.1005,2.6502],
   [49.0883,2.6774], [49.0747,2.6950], [49.0676,2.6899], [49.0644,2.6978], [49.0650,2.7052], [49.0805,2.7244],

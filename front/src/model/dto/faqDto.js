@@ -1,5 +1,3 @@
-// Miroir de back/src/Model/Dto/Faq/FaqDto.php.
-
 /**
  * @typedef {object} FaqDto
  * @property {number} id
@@ -10,7 +8,6 @@
  */
 
 /**
- * Reponse de GET /v1/faq (FaqController::findMany).
  * @typedef {object} FaqPageDto
  * @property {FaqDto[]} items
  * @property {number} limit

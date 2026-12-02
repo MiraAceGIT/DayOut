@@ -8,7 +8,6 @@ use App\Core\Database;
 use LogicException;
 use PDO;
 
-/** Connexion a la base de test (TEST_DB_NAME), jamais celle de dev. */
 final class TestDatabase
 {
     private static ?Config $config = null;
@@ -18,7 +17,6 @@ final class TestDatabase
         return Database::open(self::config());
     }
 
-    /** Meme Config que le serveur de test (.env + base de test) : secrets, limites. */
     public static function config(): Config
     {
         $testDb = (string) getenv('TEST_DB_NAME');

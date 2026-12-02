@@ -4,7 +4,6 @@ import { toSchools } from "../mappers/schoolMapper.js";
 /** @typedef {import("../mappers/schoolMapper.js").School} School */
 
 /**
- * GET /schools : ecoles actives, triees par nom (petit referentiel, sans pagination).
  * @param {{ signal?: AbortSignal }} [options]
  * @returns {Promise<School[]>}
  */

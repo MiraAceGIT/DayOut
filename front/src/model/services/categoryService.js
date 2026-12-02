@@ -4,7 +4,6 @@ import { toCategory } from "../mappers/categoryMapper.js";
 /** @typedef {ReturnType<typeof toCategory>} Category */
 
 /**
- * GET /categories : categories actives, triees par libelle (centres d'interet de l'inscription).
  * @param {{ signal?: AbortSignal }} [options]
  * @returns {Promise<Category[]>}
  */

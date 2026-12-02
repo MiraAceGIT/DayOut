@@ -74,7 +74,6 @@ final class UserControllerTest extends HttpTestCase
         $this->assertSame(['interests'], array_keys(self::fieldErrors($error)), 'inactive category');
     }
 
-    /** Anti-enumeration : meme statut et meme corps qu'une vraie inscription ; seul le proprietaire recoit un mail. */
     public function testAnEmailAlreadyUsedGetsTheSameAnswerAsANewAccount(): void
     {
         $users = self::scalar('SELECT COUNT(*) FROM users');
@@ -118,10 +117,9 @@ final class UserControllerTest extends HttpTestCase
         $this->assertTrue($wait > 3500 && $wait <= 3600, "Retry-After = time until a place frees up ($wait s)");
         $this->assertSame([$wait, '/v1/users'], [$problem['retryAfter'], $problem['instance']], 'retryAfter extension member');
         $this->assertArrayNotHasKey('retry_after_seconds', $problem);
-        $this->assertStatus(201, $this->post('/v1/users', self::body(), $from('198.51.100.4'))); // autre etudiant, meme proxy
+        $this->assertStatus(201, $this->post('/v1/users', self::body(), $from('198.51.100.4')));
     }
 
-    /** Piege a robots rempli : meme reponse qu'une inscription, sans compte ni mail. */
     public function testABotLooksAcceptedButNothingIsCreated(): void
     {
         $body = self::body(['website' => 'https://spam.example']);

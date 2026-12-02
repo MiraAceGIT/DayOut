@@ -32,7 +32,7 @@ export function startRouter({ routes, notFound, root: rootOrNull, onChange }) {
 
   async function show(initial) {
     const path = currentRoute();
-    if (pageLocation() === shownLocation) return; // une ancre seule ne change pas les donnees
+    if (pageLocation() === shownLocation) return;
     const route = routes.find((r) => r.path === path) ?? notFound;
 
     leave?.abort();
@@ -59,7 +59,7 @@ export function startRouter({ routes, notFound, root: rootOrNull, onChange }) {
 
     if (!initial) {
       window.scrollTo(0, 0);
-      root.focus(); // annonce la nouvelle page aux lecteurs d'ecran
+      root.focus();
     }
   }
 
@@ -108,7 +108,6 @@ async function loadPage(file, signal) {
   try {
     const res = await fetch(frontUrl(file), { signal });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    // DOMParser n'execute pas les <script> de la page.
     const doc = new DOMParser().parseFromString(await res.text(), "text/html");
     const main = doc.getElementById("app-root");
     if (!main) throw new Error("pas de <main id=\"app-root\">");

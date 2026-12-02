@@ -1,4 +1,4 @@
-/* Regions live permanentes : :not(:empty) plutot que display:none, sinon certains lecteurs d'ecran n'annoncent pas le changement. */
+/* :not(:empty) plutot que display:none : certains lecteurs d'ecran n'annoncent pas une region live reaffichee. */
 .status-message:not(:empty) {
   color: var(--color-muted);
   font-style: italic;

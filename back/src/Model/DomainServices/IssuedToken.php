@@ -5,7 +5,6 @@ namespace App\Model\DomainServices;
 
 use DateTimeImmutable;
 
-/** Jeton tout juste emis : `value` part dans le lien (jamais stocke), `hash` va en base. */
 final readonly class IssuedToken
 {
     public function __construct(

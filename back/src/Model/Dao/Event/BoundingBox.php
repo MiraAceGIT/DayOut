@@ -3,20 +3,14 @@ declare(strict_types=1);
 
 namespace App\Model\Dao\Event;
 
-/**
- * Boite latitude / longitude qui contient tout le cercle de rayon $radiusKm (docs/adr/0001) : pre-filtre indexable
- * (BETWEEN) avant le calcul Haversine, qui reste seul juge. La boite peut etre plus large que le cercle, jamais plus
- * etroite : un event au bord du rayon n'est pas perdu.
- */
+/** Pre-filtre indexable (BETWEEN) avant Haversine : plus large que le cercle, jamais plus etroit. */
 final readonly class BoundingBox
 {
-    /** Rayon terrestre de la formule Haversine (Event::HAVERSINE_KM_SQL). */
     public const EARTH_RADIUS_KM = 6371.0;
 
-    /** Marge en degres (~1 cm) : arrondis flottants et DECIMAL(9,6) ne doivent rien exclure au bord. */
+    /** Marge (~1 cm) : arrondis flottants et DECIMAL(9,6) ne doivent rien exclure au bord. */
     private const MARGIN_DEG = 1e-6;
 
-    /** @param bool $allLongitudes pole ou antimeridien dans le cercle : pas de filtre sur la longitude */
     private function __construct(
         public float $minLat,
         public float $maxLat,
@@ -28,7 +22,7 @@ final readonly class BoundingBox
 
     public static function around(float $lat, float $lng, float $radiusKm): self
     {
-        $angular = $radiusKm / self::EARTH_RADIUS_KM; // distance en radians sur le grand cercle
+        $angular = $radiusKm / self::EARTH_RADIUS_KM;
         $deltaLat = rad2deg($angular) + self::MARGIN_DEG;
         $minLat = $lat - $deltaLat;
         $maxLat = $lat + $deltaLat;

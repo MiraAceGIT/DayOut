@@ -11,7 +11,6 @@ use App\Model\Dao\School\School;
 use App\Model\Dao\User\User;
 use App\Model\Dto\User\UserCreateDto;
 
-/** Qui peut s'inscrire avec quoi : ecole et domaine de l'adresse, compte existant, centres d'interet. */
 final class RegistrationPolicy
 {
     public function __construct(
@@ -23,7 +22,6 @@ final class RegistrationPolicy
     ) {
     }
 
-    /** Domaine autorise (ecole active) ET egal a celui de l'ecole choisie ; erreurs sous le champ concerne. */
     public function assertSchoolMatchesEmail(UserCreateDto $dto): void
     {
         $school = $this->schools->findActiveById($dto->schoolId)
@@ -37,14 +35,7 @@ final class RegistrationPolicy
         }
     }
 
-    /**
-     * Compte qui porte deja cette adresse, null s'il n'y en a pas. `keeps_email` : compte confirme, ou non confirme
-     * avec un lien encore valable (24 h) ; l'adresse reste a lui. Sinon (lien expire), le compte sera remplace, sans
-     * quoi une adresse prise par erreur (faute de frappe, inscription au nom d'un autre) le resterait pour toujours.
-     * Le service repond pareil dans tous les cas : ni l'existence du compte ni son etat ne fuient.
-     *
-     * @return array{id: int, keeps_email: bool}|null
-     */
+    /** @return array{id: int, keeps_email: bool}|null */
     public function existingAccount(string $email): ?array
     {
         $existing = $this->users->findByEmail($email);
@@ -56,8 +47,6 @@ final class RegistrationPolicy
     }
 
     /**
-     * Slugs -> identifiants des categories actives ; un slug inconnu ou desactive est refuse (422 sur `interests`).
-     *
      * @param list<string> $slugs
      * @return list<int>
      */
@@ -71,7 +60,6 @@ final class RegistrationPolicy
         return array_values($ids);
     }
 
-    /** $email deja en minuscules (UserCreateDto). */
     public static function domainOf(string $email): string
     {
         return substr($email, (int) strrpos($email, '@') + 1);

@@ -10,7 +10,6 @@ use App\Core\Response;
 use App\Core\Router;
 use Throwable;
 
-/** Request -> Response sans effet de bord (ni envoi ni exit) : testable en unitaire. */
 final class Kernel
 {
     private readonly Cors $cors;
@@ -26,7 +25,6 @@ final class Kernel
     public function handle(Request $request): Response
     {
         try {
-            // Preflight CORS : repondu ici, sans passer par les routes.
             $response = $request->method === 'OPTIONS'
                 ? Response::noContent()
                 : $this->router->dispatch($request);

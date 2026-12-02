@@ -6,7 +6,6 @@ namespace App\Model\Dto\User;
 use App\Model\Enums\CreatorStatus;
 use JsonSerializable;
 
-/** Reponse de POST /v1/email-verifications : `creatorStatus` dit au front si une demande createur attend un admin. */
 final readonly class EmailVerificationDto implements JsonSerializable
 {
     public function __construct(

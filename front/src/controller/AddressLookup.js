@@ -1,7 +1,6 @@
 import { MIN_ADDRESS_LENGTH, searchAddresses } from "../model/services/addressService.js";
 import { LatestTask } from "../shared/LatestTask.js";
 
-// Une requete 300 ms apres la derniere frappe, et seule la plus recente compte (les autres sont annulees).
 const ADDRESS_DELAY_MS = 300;
 
 /** @typedef {import("../model/mappers/addressMapper.js").AddressSuggestion} AddressSuggestion */
@@ -41,7 +40,6 @@ export class AddressLookup {
       const items = await this.search(text, { near, signal: task.signal });
       if (task.isCurrent()) this.onResults(items, text);
     } catch {
-      // Une requete annulee (frappe suivante, sortie de page) n'est pas une erreur a afficher.
       if (task.isCurrent()) this.onError();
     }
   }

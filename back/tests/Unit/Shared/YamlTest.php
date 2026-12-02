@@ -141,7 +141,6 @@ final class YamlTest extends TestCase
         }
     }
 
-    /** Ce qu'un parseur standard accepte reste accepte : ':' sans espace, et ': ' entre guillemets ou dans un bloc. */
     public function testColonsThatStandardYamlAccepts(): void
     {
         $this->assertSame(

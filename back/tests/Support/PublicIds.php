@@ -5,10 +5,7 @@ namespace Tests\Support;
 
 use PDO;
 
-/**
- * Identifiants publics (users.public_id, UUID v7) des bases SQLite des tests unitaires : deterministes, derives de l'id
- * interne, pour que les assertions les connaissent. Format valide (version 7, variante RFC 4122).
- */
+/** Deterministes, derives de l'id interne : les assertions les connaissent. */
 final class PublicIds
 {
     public static function of(int $userId): string
@@ -16,7 +13,6 @@ final class PublicIds
         return sprintf('00000000-0000-7000-8000-%012d', $userId);
     }
 
-    /** Ajoute la colonne a une table `users` SQLite deja remplie et donne a chaque ligne son identifiant public. */
     public static function addTo(PDO $pdo, string $table = 'users'): void
     {
         $pdo->exec("ALTER TABLE $table ADD COLUMN public_id TEXT");

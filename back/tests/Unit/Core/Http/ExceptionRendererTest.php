@@ -31,7 +31,6 @@ final class ExceptionRendererTest extends TestCase
         $this->assertSame('GET, POST', $response->header('Allow'));
     }
 
-    /** RFC 9457 : type, title, status, detail, instance, plus notre code stable et le requestId du log. */
     public function testErrorsAreProblemDetails(): void
     {
         $response = ExceptionRenderer::render(SampleException::of(ErrorKind::NotFound), '/v1/events/7');
@@ -92,7 +91,6 @@ final class ExceptionRendererTest extends TestCase
         $this->assertStringNotContains('uk_reg_event_user', (string) $response->jsonBody());
     }
 
-    /** errors[] : un objet { field, message } par champ, dans l'ordre des regles (stable pour le client). */
     public function testValidationExceptionBecomes422WithErrorsPerField(): void
     {
         $response = ExceptionRenderer::render(new ValidationException([
@@ -109,7 +107,6 @@ final class ExceptionRendererTest extends TestCase
         ], $payload['errors']);
     }
 
-    /** Un detail en snake_case ne passe pas tel quel : les sources emettent deja des membres camelCase. */
     public function testRateLimitDetailsBecomeTheRetryAfterExtension(): void
     {
         $response = ExceptionRenderer::render(new HttpException(429, 'TOO_MANY_REQUESTS', 'Too many requests, try again later',

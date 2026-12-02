@@ -18,7 +18,6 @@ final class HealthControllerTest extends TestCase
         return (array) self::payload($controller->index(new Request('GET', '/health', headers: $headers)))['data'];
     }
 
-    /** Sans jeton valide, la base n'est meme pas contactee : rien a mesurer, rien a reveler. */
     public function testPublicHealthNeverTouchesTheDatabase(): void
     {
         $withToken = new HealthController(TestContainer::noDatabase(), new Config(healthToken: 'jeton-secret'));

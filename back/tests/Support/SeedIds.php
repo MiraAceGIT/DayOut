@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
-/** Identifiants publics (UUID v7) fixes des comptes de infra/sql/seed.sql. */
 final class SeedIds
 {
     public const ADMIN = '01a19467-ebe8-7861-9998-7edaa05cdf57';      // user 1

@@ -3,9 +3,8 @@ import { frontUrl } from "../../../core/config.js";
 import { routeUrl } from "../../../core/routes.js";
 
 const LOGO_LIGHT = "assets/img/dayout-logo-light.svg";
-const LOGO_RATIO = 591.8 / 258; // viewBox du SVG
+const LOGO_RATIO = 591.8 / 258;
 
-// Charte : 96 px de large minimum.
 export function renderLogo({ width = 110, className = "" } = {}) {
   return h("a", { class: ["logo", className], href: routeUrl("/") },
     h("img", {

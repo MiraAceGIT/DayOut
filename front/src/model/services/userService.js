@@ -7,8 +7,6 @@ import { toEmailVerificationCreateDto, toFormFields, toUserCreateDto } from "../
 /** @typedef {import("../mappers/user/userMapper.js").EmailVerification} EmailVerification */
 
 /**
- * POST /v1/users : inscription ; 422 (champs) et 429 arrivent en ApiError. Meme 201 que l'adresse ait deja
- * un compte ou non (pas d'enumeration).
  * @param {RegistrationValues} values
  * @param {{ signal?: AbortSignal }} [options]
  * @returns {Promise<RegisteredUser>}
@@ -18,7 +16,6 @@ export async function registerUser(values, { signal } = {}) {
 }
 
 /**
- * Champs du formulaire refuses par le serveur (`errors[]` d'une 422 de POST /v1/users).
  * @param {import("../../core/api.js").ApiError} error
  * @returns {string[]}
  */
@@ -27,7 +24,6 @@ export function rejectedRegistrationFields(error) {
 }
 
 /**
- * Attente annoncee par une 429 (membre `retryAfter` du problem+json, comme l'en-tete Retry-After), null si absente.
  * @param {import("../../core/api.js").ApiError} error
  * @returns {number|null}
  */
@@ -37,7 +33,6 @@ export function retryAfterSeconds(error) {
 }
 
 /**
- * POST /email-verifications : confirme l'adresse avec le jeton du lien recu par mail.
  * @param {string} token
  * @param {{ signal?: AbortSignal }} [options]
  * @returns {Promise<EmailVerification>}

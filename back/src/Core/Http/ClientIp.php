@@ -6,18 +6,12 @@ namespace App\Core\Http;
 use App\Core\Config;
 use App\Core\Request;
 
-/**
- * Adresse du client, pour la limitation de debit. Sans proxy, c'est REMOTE_ADDR. Derriere un reverse proxy (Nginx,
- * hebergeur), REMOTE_ADDR est celle du proxy pour tout le monde : on lit alors X-Forwarded-For, mais seulement quand
- * la requete vient d'un proxy declare dans TRUSTED_PROXIES (sinon l'en-tete se falsifie et contourne la limite).
- */
 final class ClientIp
 {
     public function __construct(private readonly Config $config)
     {
     }
 
-    /** Cle de limitation de debit du client de $request (voir rateLimitKey). */
     public function keyOf(Request $request): string
     {
         return self::rateLimitKey(self::resolve(
@@ -28,12 +22,10 @@ final class ClientIp
     }
 
     /**
-     * Chaque proxy ajoute a droite de X-Forwarded-For l'adresse de qui lui a parle : on remonte la chaine de droite a
-     * gauche tant que l'adresse est celle d'un proxy de confiance. Ce qu'un client ecrit lui-meme dans l'en-tete est
-     * a gauche, donc jamais lu. Entree illisible : on s'arrete au dernier proxy de confiance.
+     * X-Forwarded-For lu de droite a gauche tant que l'adresse est un proxy de confiance : la partie ecrite
+     * par le client (a gauche) n'est jamais lue.
      *
-     * @param list<string> $trustedProxies adresses ou plages CIDR
-     * @return string adresse du client ('' si REMOTE_ADDR est absente ou illisible)
+     * @param list<string> $trustedProxies
      */
     public static function resolve(string $remoteAddr, ?string $forwardedFor, array $trustedProxies): string
     {
@@ -49,10 +41,7 @@ final class ClientIp
         return $client;
     }
 
-    /**
-     * IPv4 : l'adresse. IPv6 : son /64, car un abonne recoit tout un /64 et changerait d'adresse a volonte pour
-     * contourner une limite par adresse.
-     */
+    /** IPv6 : le /64 entier, qu'un abonne recoit et dans lequel il change d'adresse a volonte. */
     public static function rateLimitKey(string $ip): string
     {
         $binary = IpRange::binary($ip);
@@ -73,7 +62,6 @@ final class ClientIp
         return false;
     }
 
-    /** Forme canonique, '' si ce n'est pas une IP ; `::ffff:1.2.3.4` (IPv4 vue en IPv6) devient `1.2.3.4`. */
     private static function normalize(string $ip): string
     {
         $binary = IpRange::binary($ip);

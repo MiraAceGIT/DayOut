@@ -22,7 +22,7 @@ final class CategoryMapper
         return array_map(self::toDto(...), array_values($rows));
     }
 
-    /** @return array{slug: string, label: string} colonnes de `categories` */
+    /** @return array{slug: string, label: string} */
     public static function toRow(CategoryDto $dto): array
     {
         return ['slug' => $dto->slug, 'label' => $dto->label];

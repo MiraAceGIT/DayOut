@@ -10,7 +10,6 @@ use Closure;
 use LogicException;
 use PDO;
 
-/** Conteneur de l'application (config/container.php) pour les tests : services construits comme en prod. */
 final class TestContainer
 {
     /** @param Connection|PDO|null $db base des tests (SQLite, MariaDB de test) ; null = celle de la Config */

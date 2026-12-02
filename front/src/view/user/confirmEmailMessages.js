@@ -16,7 +16,6 @@ const OUTCOMES = {
   },
   expired: {
     title: "Lien de confirmation expiré",
-    // Le back remplace un compte non confirme dont le lien a expire : refaire l'inscription renvoie un lien.
     text: "Ce lien n'était valable que 24 h : ton adresse n'a pas été confirmée. Refais ton inscription avec la même adresse pour recevoir un nouveau lien.",
   },
   used: {

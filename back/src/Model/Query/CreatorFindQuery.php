@@ -13,7 +13,6 @@ final readonly class CreatorFindQuery
 {
     use ParsesQueryString;
 
-    /** Filtres propres aux createurs (camelCase) ; tri et pagination viennent de pageRules(). `ids` : parseUuids(). */
     private const FILTERS = [
         'q'                 => 'string|max:100',
         'schoolId'          => 'int|min:1',
@@ -21,7 +20,7 @@ final readonly class CreatorFindQuery
         'from'              => 'datetime',
     ];
 
-    /** @param list<string>|null $ids identifiants publics (UUID v7) */
+    /** @param list<string>|null $ids */
     public function __construct(
         public ?string $q = null,
         public ?int $schoolId = null,

@@ -1,4 +1,3 @@
-// window.DAYOUT_CONFIG : pose par config.local.js (script classique, avant les modules).
 const DEFAULT_API_BASE_URL = "http://localhost:8000";
 
 const override = window.DAYOUT_CONFIG?.apiBaseUrl;

@@ -16,7 +16,6 @@ set_error_handler(static function (int $type, string $message, string $file, int
 
 define('APP_ROOT', dirname(__DIR__));
 
-// vendor/autoload.php charge App\ (require) et Tests\ (require-dev).
 require APP_ROOT . '/vendor/autoload.php';
 
 $args            = array_slice($_SERVER['argv'] ?? [], 1);
@@ -30,7 +29,6 @@ if ($integrationOnly && $testDb === '') {
     exit(1);
 }
 
-// Dossier jetable : logs du runner et du serveur, jamais ceux de dev.
 $tmpDir = sys_get_temp_dir() . '/dayout-tests-' . bin2hex(random_bytes(4));
 mkdir($tmpDir . '/logs', 0775, true);
 putenv("LOG_PATH=$tmpDir/logs"); // herite par les sous-processus (fixtures)
@@ -136,8 +134,6 @@ function runSuites(array $suites, string $filter): int
 }
 
 /**
- * Chemins relatifs sans extension (`Core/Http/KernelTest`), tries : l'arborescence suit celle de src/.
- *
  * @return list<string>
  */
 function testFiles(string $dir): array
@@ -154,7 +150,6 @@ function testFiles(string $dir): array
     return $names;
 }
 
-/** Ligne du fichier de test ou l'assertion a echoue. */
 function testLocation(Throwable $e): string
 {
     $frames = array_merge([['file' => $e->getFile(), 'line' => $e->getLine()]], $e->getTrace());

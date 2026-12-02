@@ -65,7 +65,6 @@ abstract class TestCase
         $this->assert(!str_contains($haystack, $needle), $message, self::export($needle) . ' unexpectedly found in ' . self::export($haystack));
     }
 
-    /** Corps JSON d'une Response (enveloppe data / error) ; echec si la reponse n'en a pas (204, raw). */
     protected static function payload(Response $response): array
     {
         return $response->payload() ?? throw new AssertionFailed('Response has no JSON payload');

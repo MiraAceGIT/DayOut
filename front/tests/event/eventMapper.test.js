@@ -38,7 +38,7 @@ describe("toEvent", () => {
   });
 
   it("tolere un DTO incomplet", () => {
-    const event = toEvent(/** @type {any} */ ({ id: 3 })); // reponse inattendue : le mapper ne doit pas planter
+    const event = toEvent(/** @type {any} */ ({ id: 3 }));
     assert.equal(event.title, "");
     assert.equal(event.registeredCount, 0);
     assert.deepEqual(event.categories, []);

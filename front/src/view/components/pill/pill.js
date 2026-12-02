@@ -11,7 +11,6 @@ export function renderCategoryPill(category, { keyword = "" } = {}) {
   );
 }
 
-// Casse normale : le CSS met en majuscules.
 export function renderPricePill(event) {
   if (event.isPaid === false) {
     return h("span", { class: "pill pill--success" }, "Gratuit");

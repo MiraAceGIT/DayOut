@@ -65,7 +65,6 @@ final class EventWriteServiceTest extends TestCase
         ));
     }
 
-    /** ADR 0002 §4 : "15.50" -> 1550 centimes en base, is_paid derive (accepte par chk_events_price), relu "15.50". */
     public function testPriceIsStoredInCentsAndReadBackAsADecimalString(): void
     {
         $event = $this->service->create(self::body(['price' => ['amount' => '15.5', 'currency' => 'EUR']]), self::CREATOR);
@@ -122,7 +121,6 @@ final class EventWriteServiceTest extends TestCase
         $this->assertSame($registrations, (int) $this->scalar("SELECT COUNT(*) FROM registrations WHERE event_id = $event"));
     }
 
-    /** Dernier filet en base (migration events_capacity_guard) : meme une ecriture qui contourne le service. */
     public function testDatabaseRefusesACapacityBelowTheRegistrations(): void
     {
         $event = (int) $this->scalar("SELECT id FROM events WHERE status = 'published' AND registered_count > 1 ORDER BY id LIMIT 1");
@@ -131,8 +129,8 @@ final class EventWriteServiceTest extends TestCase
         $http = DbErrorMapper::toHttpException($e) ?? throw $e;
         $this->assertSame([422, 'CAPACITY_BELOW_REGISTRATIONS'], [$http->status, $http->errorCode]);
 
-        $this->pdo->exec("UPDATE events SET capacity = registered_count WHERE id = $event"); // pile le nombre d'inscrits : accepte
-        $this->pdo->exec("UPDATE events SET title = 'Autre titre' WHERE id = $event"); // le reste n'est pas concerne
+        $this->pdo->exec("UPDATE events SET capacity = registered_count WHERE id = $event");
+        $this->pdo->exec("UPDATE events SET title = 'Autre titre' WHERE id = $event");
     }
 
     /** MariaDB compte 0 ligne modifiee si rien ne change : ce n'est pas un conflit. */

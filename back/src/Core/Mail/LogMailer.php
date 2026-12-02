@@ -7,13 +7,6 @@ use App\Core\Clock;
 use App\Core\Config;
 use App\Core\Log\LogWriter;
 
-/**
- * Pas de serveur de mail dans le projet : chaque mail est ecrit, une ligne JSON par mail, dans
- * LOG_PATH/mail-AAAA-MM-JJ.log (meme rotation que les logs). Fichier a part, jamais dans info ou audit :
- * un mail contient des liens a usage unique (jeton de confirmation). En production (APP_ENV=prod), seuls le
- * destinataire et le sujet sont gardes : un fichier de log lu par erreur ne doit pas permettre de confirmer
- * l'adresse d'un autre. Un vrai envoi (SMTP) = une autre classe qui implemente Mailer.
- */
 final class LogMailer implements Mailer
 {
     public const CHANNEL = 'mail';

@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Core\Orm\Query;
 
-/** Fragments deja valides/quotes par Grammar, sauf $table (brut, quote a la compilation). */
 final class QueryParts
 {
     public string $table;
@@ -33,7 +32,6 @@ final class QueryParts
 
     public function __clone()
     {
-        // Clone profond : sinon les clones (first(), count()...) partageraient le WhereClause d'origine.
         $this->wheres = clone $this->wheres;
     }
 }

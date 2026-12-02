@@ -30,7 +30,7 @@ final class EventException extends BusinessException
             ['id' => $id, 'currentStatus' => $status, 'action' => $action]);
     }
 
-    /** @param list<string> $fields noms des champs JSON (camelCase) */
+    /** @param list<string> $fields */
     public static function fieldsLocked(int $id, array $fields, string $reason): self
     {
         return new self(ErrorKind::Conflict, 'EVENT_FIELDS_LOCKED', "These fields can no longer be changed: $reason",

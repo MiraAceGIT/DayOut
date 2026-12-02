@@ -4,7 +4,6 @@ import { icon } from "../../components/icon/icon.js";
 import { renderLogo } from "../../components/logo/logo.js";
 import { renderSearchBox } from "../../components/searchBox/searchBox.js";
 
-// Pages pas encore faites : "Page introuvable" en attendant.
 const NAV_ITEMS = [
   { label: "Carte",          path: "/" },
   { label: "Pour toi",       path: "/for-you" },

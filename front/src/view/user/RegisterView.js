@@ -42,7 +42,6 @@ export class RegisterView {
   }
 
   /**
-   * `field` : nom du champ (attribut name). onInput a chaque saisie, onBlur en quittant un champ.
    * @param {{ onInput: (field: string) => void, onBlur: (field: string) => void, onSubmit: () => void, onRetry: () => void }} handlers
    * @param {AbortSignal} [signal]
    */
@@ -56,7 +55,7 @@ export class RegisterView {
     }, { signal });
     this.form.addEventListener("change", (e) => {
       const field = fieldOf(e.target);
-      if (field) onBlur(field); // cases, boutons radio et liste : le choix vaut sortie du champ
+      if (field) onBlur(field);
     }, { signal });
     this.form.addEventListener("focusout", (e) => {
       const field = fieldOf(e.target);
@@ -121,7 +120,6 @@ export class RegisterView {
   }
 
   /**
-   * Erreurs a afficher (champ -> code), les autres sont effacees ; `focus` : premier champ en erreur (envoi).
    * @param {Record<string, string>} errors
    * @param {{ focus?: boolean }} [options]
    */
@@ -132,19 +130,19 @@ export class RegisterView {
     else if (!invalid && this.submitError.textContent === REGISTER_INVALID) this.submitError.textContent = "";
   }
 
-  /** @param {number} level 0 a 4 */
+  /** @param {number} level */
   showPasswordStrength(level) {
     this.strengthBar.dataset.level = String(level);
     this.strengthLabel.textContent = passwordStrengthLabel(level);
   }
 
-  /** Ecole deduite de l'adresse e-mail : choisie dans la liste, annoncee aux lecteurs d'ecran. @param {number} schoolId */
+  /** @param {number} schoolId */
   selectSchool(schoolId) {
     this.school.value = String(schoolId);
     this.status.textContent = schoolDetectedText(this.school.selectedOptions[0]?.textContent ?? "");
   }
 
-  /** @param {string|null} schoolName ecole choisie, rattachement du createur */
+  /** @param {string|null} schoolName */
   showCreatorSchool(schoolName) {
     this.creatorSchool.textContent = creatorSchoolText(schoolName);
   }
@@ -162,13 +160,13 @@ export class RegisterView {
     if (this.status.textContent === REGISTER_SUBMITTING) this.status.textContent = "";
   }
 
-  /** @param {string} message la saisie reste en place */
+  /** @param {string} message */
   showSubmitError(message) {
     this.status.textContent = "";
     this.submitError.textContent = message;
   }
 
-  /** Limite de tentatives atteinte (429) ; la saisie reste en place. @param {number|null} retryAfterSeconds */
+  /** @param {number|null} retryAfterSeconds */
   showRateLimited(retryAfterSeconds) {
     this.showSubmitError(rateLimitedText(retryAfterSeconds));
   }
@@ -188,7 +186,6 @@ export class RegisterView {
     this.success.focus();
   }
 
-  // Affichage qui ne depend que du formulaire : bloc createur, nom d'association, valeur du rayon.
   syncDisplay() {
     const values = this.readValues();
     const creator = values.profile === "creator";
@@ -198,7 +195,7 @@ export class RegisterView {
     this.showRadius(values.searchRadiusKm);
   }
 
-  /** Le trait orange du curseur (style `.range` partage avec la carte) suit `--range-progress`. @param {number} km */
+  /** @param {number} km */
   showRadius(km) {
     const min = Number(this.radius.min);
     const max = Number(this.radius.max);

@@ -12,7 +12,7 @@ const FLAGS = new Set(["weekend", "free", "available"]);
 
 export class MapSearch {
   constructor({ origin = DEFAULT_ORIGIN, radiusKm = DEFAULT_RADIUS_KM } = {}) {
-    this.status = "loading"; // "loading" | "ready" | "error"
+    this.status = "loading";
     this.events = [];
     this.keyword = "";
     this.truncated = false;
@@ -23,7 +23,7 @@ export class MapSearch {
       weekend: false,
       free: false,
       available: false,
-      categories: new Set(), // slugs
+      categories: new Set(),
     };
   }
 
@@ -31,7 +31,6 @@ export class MapSearch {
     return this.status === "ready";
   }
 
-  // `limit` atteint : des evenements a venir peuvent manquer.
   load(events, { limit, keyword = "" }) {
     this.events = events;
     this.keyword = keyword;

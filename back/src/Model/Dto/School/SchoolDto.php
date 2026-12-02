@@ -5,7 +5,6 @@ namespace App\Model\Dto\School;
 
 use JsonSerializable;
 
-/** Ecole active : `emailDomain` permet au formulaire d'inscription de verifier l'adresse saisie. */
 final readonly class SchoolDto implements JsonSerializable
 {
     public function __construct(

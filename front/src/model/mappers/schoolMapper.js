@@ -5,7 +5,7 @@
  * @property {number} id
  * @property {string} name
  * @property {string|null} shortName
- * @property {string} emailDomain   - en minuscules, comme le back
+ * @property {string} emailDomain
  * @property {string|null} city
  */
 

@@ -8,7 +8,6 @@ const SOURCE_LABELS = {
 export class PointCard {
   /** @param {ParentNode} root */
   constructor(root) {
-    // Presence verifiee par isReady avant bind() : la vue n'est pas demarree sans eux.
     this.radiusEl = /** @type {HTMLInputElement} */ (root.querySelector("#home-radius"));
     this.radiusOut = /** @type {HTMLElement} */ (root.querySelector("#home-radius-value"));
     this.address = new AddressSearch({
@@ -34,7 +33,6 @@ export class PointCard {
     this.address.bind({ onInput: onAddressInput, onChoose: onAddressChoose, onCancel: onAddressCancel }, signal);
   }
 
-  // Le champ d'adresse affiche le point choisi (adresse, glisse sur la carte, Me localiser).
   setOrigin(point) {
     this.address.setValue(point.label
       || SOURCE_LABELS[point.source]

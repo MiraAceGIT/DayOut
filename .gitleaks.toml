@@ -1,4 +1,3 @@
-# Configuration gitleaks (CI, job "Securite") : regles par defaut + exceptions justifiees uniquement.
 [extend]
 useDefault = true
 

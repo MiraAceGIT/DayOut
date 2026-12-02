@@ -7,8 +7,6 @@ use App\Core\Http\Middleware;
 use LogicException;
 
 /**
- * Controllers et middlewares donnes par nom de classe sont obtenus du Container (dependances injectees).
- *
  * @phpstan-type Handler array{0: class-string, 1: string}
  * @phpstan-type Middlewares array<int, Middleware|class-string<Middleware>>
  */
@@ -59,7 +57,6 @@ final class Router
 
     public function dispatch(Request $request): Response
     {
-        // HEAD = GET sans body (RFC 7231 §4.3.2) : le serveur web retire le body.
         $method = $request->method === 'HEAD' ? 'GET' : $request->method;
         $allowed = [];
 
@@ -71,7 +68,6 @@ final class Router
                 $allowed[] = $route['method'];
                 continue;
             }
-            // Groupes nommes uniquement : un groupe capturant dans une regex de parametre ne decale rien.
             $params = array_filter($matches, 'is_string', ARRAY_FILTER_USE_KEY);
             return $this->run($route, $request->withParams($params));
         }
@@ -95,11 +91,7 @@ final class Router
         ];
     }
 
-    /**
-     * Pipeline : middlewares dans l'ordre de declaration, puis l'action.
-     *
-     * @param array{handler: Handler, middlewares: Middlewares} $route
-     */
+    /** @param array{handler: Handler, middlewares: Middlewares} $route */
     private function run(array $route, Request $request): Response
     {
         [$class, $action] = $route['handler'];

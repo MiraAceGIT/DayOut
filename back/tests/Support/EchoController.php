@@ -6,7 +6,6 @@ namespace Tests\Support;
 use App\Core\Request;
 use App\Core\Response;
 
-/** Action de test : renvoie le parametre {id} et la trace des middlewares. */
 final class EchoController
 {
     public function show(Request $request): Response

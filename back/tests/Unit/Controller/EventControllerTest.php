@@ -52,7 +52,6 @@ final class EventControllerTest extends TestCase
         $this->assertSame(401, $response->status);
     }
 
-    /** ADR 0002 : contrat sous /v1 seulement ; l'ancienne route ne repond plus (pas de double contrat). */
     public function testBusinessRoutesLiveUnderV1Only(): void
     {
         $kernel = new Kernel(AppRouter::load(TestContainer::create(TestContainer::noDatabase())), new Config());

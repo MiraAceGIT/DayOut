@@ -18,7 +18,6 @@ final class TestResponse
         return $this->headers[strtolower($name)] ?? null;
     }
 
-    /** Body decode ; AssertionFailed si ce n'est pas du JSON. */
     public function json(): array
     {
         $data = json_decode($this->body, true);

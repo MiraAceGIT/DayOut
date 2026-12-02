@@ -1,5 +1,4 @@
--- DayOut — seed de developpement. Mot de passe de tous les comptes : Password!2026 (bcrypt cost 10).
--- NOTE : les events passes (8, 9) sont inseres en 'published' puis passes en 'archived' en fin de
+-- Les events passes (8, 9) sont inseres en 'published' puis passes en 'archived' en fin de
 -- script, sinon trg_registrations_bi refuse les inscriptions sur un event non 'published'.
 
 SET NAMES utf8mb4;
@@ -7,7 +6,6 @@ SET time_zone = '+00:00';
 
 START TRANSACTION;
 
--- Schools
 INSERT INTO schools (id, name, short_name, email_domain, city, active) VALUES
   (1,  'ISEP - Institut Superieur d''Electronique de Paris', 'ISEP',          'isep.fr',             'Issy-les-Moulineaux', 1),
   (2,  'EPITA',                                              'EPITA',         'epita.fr',            'Le Kremlin-Bicetre',  1),
@@ -25,7 +23,6 @@ INSERT INTO schools (id, name, short_name, email_domain, city, active) VALUES
   (14, 'UTC - Compiegne',                                    'UTC',           'etu.utc.fr',          'Compiegne',           1),
   (15, 'INSA Lyon',                                          'INSA Lyon',     'insa-lyon.fr',        'Villeurbanne',        1);
 
--- Categories
 INSERT INTO categories (id, slug, label, icon, active) VALUES
   (1,  'soiree',       'Soiree',           'party',       1),
   (2,  'concert',      'Concert',          'music',       1),
@@ -37,21 +34,17 @@ INSERT INTO categories (id, slug, label, icon, active) VALUES
   (8,  'bde',          'BDE / Association', 'users',      1),
   (9,  'exterieur',    'Exterieur',        'tree',        1),
   (10, 'gastronomie',  'Gastronomie',      'utensils',    1),
-  (11, 'afterwork',    'Afterwork',        'glass',       0);  -- desactivee : jamais exposee par l'API
+  (11, 'afterwork',    'Afterwork',        'glass',       0);
 
--- Users. public_id : UUID v7 (ADR 0002) fixes, horodates au 2026-11-01 UTC + id secondes : identifiants publics
--- stables d'un reset a l'autre (tests, liens de dev). Hors seed, l'application les genere (App\Shared\Uuid7).
 INSERT INTO users
   (id, public_id, email, email_domain, password_hash, first_name, last_name, birth_date, phone,
    school_id, role, creator_status, email_verified, email_verified_at, reliability_score)
 VALUES
-  -- Admin : exempte de la whitelist ecoles
   (1, '01a19467-ebe8-7861-9998-7edaa05cdf57',  'admin@dayout.local',   'dayout.local',
        '$2b$10$q6RtXwb8LDjOlbqdZ4wARe/aPP0VfqskrSN1ex9ErlQ47C0505IP6',
        'Alice',  'Admin',      '1990-04-12', '+33600000001',
        NULL, 'admin', 'none', 1, NOW(), 100),
 
-  -- Createurs approuves
   (2, '01a19467-efd0-7cb8-b5c0-682a6cd52880',  'bde.isep@isep.fr',     'isep.fr',
        '$2b$10$q6RtXwb8LDjOlbqdZ4wARe/aPP0VfqskrSN1ex9ErlQ47C0505IP6',
        'BDE',    'ISEP',       '2001-09-01', '+33600000002',
@@ -65,13 +58,11 @@ VALUES
        'Diane',  'Epitech',    '2001-02-14', '+33600000004',
        3, 'creator', 'approved', 1, NOW(), 100),
 
-  -- Demande createur en attente
   (5, '01a19467-fb88-7fd9-a8cb-22297d79dbfb',  'pending@efrei.net',    'efrei.net',
        '$2b$10$q6RtXwb8LDjOlbqdZ4wARe/aPP0VfqskrSN1ex9ErlQ47C0505IP6',
        'Enzo',   'Pending',    '2002-11-30', '+33600000005',
        13, 'participant', 'pending', 1, NOW(), 100),
 
-  -- Participants
   (6, '01a19467-ff70-7b22-b8d4-ea2b18730713',  'yovanne@isep.fr',      'isep.fr',
        '$2b$10$q6RtXwb8LDjOlbqdZ4wARe/aPP0VfqskrSN1ex9ErlQ47C0505IP6',
        'Yovanne','Ponnou',     '2003-03-15', '+33600000006',
@@ -102,7 +93,6 @@ VALUES
        'Tom',    'Bernard',    '2001-08-27', '+33600000012',
        6, 'participant', 'none', 1, NOW(), 70),
 
-  -- Score 30 (< 40) : inscription bloquee
   (13, '01a19468-1ac8-718b-9192-937ff7384318', 'risky@esiee.fr',       'esiee.fr',
        '$2b$10$q6RtXwb8LDjOlbqdZ4wARe/aPP0VfqskrSN1ex9ErlQ47C0505IP6',
        'Ryan',   'Risky',      '2002-04-04', '+33600000013',
@@ -113,7 +103,6 @@ VALUES
        'Nora',   'Unverified', '2003-11-02', '+33600000014',
        12, 'participant', 'none', 0, NULL, 100);
 
--- Creator profiles
 INSERT INTO creator_profiles
   (user_id, display_name, description, website_url, instagram_handle,
    submitted_at, reviewed_at, reviewed_by, review_notes)
@@ -131,17 +120,15 @@ VALUES
       NULL, '@efrei_after',
       '2026-10-10 16:00:00', NULL, NULL, NULL);
 
--- User interests
 INSERT INTO user_interests (user_id, category_id) VALUES
-  (6, 1), (6, 2), (6, 7),            -- Yovanne : soiree, concert, tech
-  (7, 1), (7, 4),                    -- Leo : soiree, sport
-  (8, 3), (8, 5), (8, 10),           -- Maya : conference, culture, gastro
-  (9, 6), (9, 7),                    -- Ines : gaming, tech
-  (10, 2), (10, 7),                  -- Arthur : concert, tech
-  (11, 3), (11, 5),                  -- Sofia : conference, culture
-  (12, 4), (12, 9);                  -- Tom : sport, exterieur
+  (6, 1), (6, 2), (6, 7),
+  (7, 1), (7, 4),
+  (8, 3), (8, 5), (8, 10),
+  (9, 6), (9, 7),
+  (10, 2), (10, 7),
+  (11, 3), (11, 5),
+  (12, 4), (12, 9);
 
--- Events (futurs / passes par rapport au 2026-10-19)
 INSERT INTO events
   (id, creator_id, title, slug, description, cover_image_url,
    start_at, end_at, venue_name, address_line, city, postal_code, latitude, longitude,
@@ -197,7 +184,6 @@ VALUES
    300, 0, 'EUR', 0, NULL,
    0, NULL, 'published', '2026-10-13 10:00:00'),
 
-  -- Passes : archives en fin de script (cf. NOTE)
   (8, 3, 'Soiree Halloween EPITA', 'soiree-halloween-epita-2026',
    'Soiree deguisee, concours du meilleur costume.', NULL,
    '2026-10-10 20:00:00','2026-10-11 02:00:00',
@@ -219,70 +205,58 @@ VALUES
    400, 4500, 'EUR', 1, NULL,
    1, 1, 'draft', NULL);
 
--- Event categories
 INSERT INTO event_categories (event_id, category_id) VALUES
-  (1, 1), (1, 8),       -- Soiree rentree : soiree + BDE
-  (2, 3), (2, 7),       -- Conf IA : conference + tech
-  (3, 7),               -- Hackathon : tech
-  (4, 2), (4, 5),       -- Concert jazz : concert + culture
-  (5, 6),               -- Tournoi LoL : gaming
-  (6, 11),              -- Afterwork : categorie inactive seule (API : categories = [])
-  (7, 4), (7, 9),       -- Course : sport + exterieur
-  (8, 1),               -- Halloween : soiree
-  (9, 7),               -- Meetup : tech
-  (10, 1), (10, 8);     -- Gala : soiree + BDE
+  (1, 1), (1, 8),
+  (2, 3), (2, 7),
+  (3, 7),
+  (4, 2), (4, 5),
+  (5, 6),
+  (6, 11),
+  (7, 4), (7, 9),
+  (8, 1),
+  (9, 7),
+  (10, 1), (10, 8);
 
--- Registrations. public_id : UUID v7 fixe, horodate a registered_at (pret pour le QR code, pas encore expose).
 INSERT INTO registrations
   (id, public_id, event_id, user_id, status, qr_code_hash, registered_at, cancelled_at, checked_in_at)
 VALUES
-  -- Event 1 : soiree rentree ISEP
   (1, '01a0fc0e-7100-7007-bebf-c344ca8cb11c',  1,  6,  'registered', 'a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1', '2026-10-02 10:00:00', NULL, NULL),
   (2, '01a0fc1c-2ca0-7fd2-a225-d1512b60dcac',  1,  7,  'registered', 'a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2', '2026-10-02 10:15:00', NULL, NULL),
   (3, '01a0fc29-e840-70e7-9086-f398aa1076d0',  1,  8,  'registered', 'a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3', '2026-10-02 10:30:00', NULL, NULL),
   (4, '01a0fc45-5f80-7a70-bb3e-92c7a918c9aa',  1,  2,  'registered', 'a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4', '2026-10-02 11:00:00', NULL, NULL),
 
-  -- Event 2 : conference IA
   (5, '01a11070-f280-7a51-8a1a-ff9309278177',  2,  6,  'registered', 'b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1', '2026-10-06 09:00:00', NULL, NULL),
   (6, '01a1107e-ae20-789a-b2e7-00d6f87d9596',  2,  10, 'registered', 'b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2', '2026-10-06 09:15:00', NULL, NULL),
   (7, '01a1108c-69c0-71c7-8a53-615bd7cb9d23',  2,  11, 'registered', 'b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3', '2026-10-06 09:30:00', NULL, NULL),
 
-  -- Events 3 et 4 (payants) : aucune inscription interne, la billetterie externe fait foi (paid_event_clicks).
-  -- Ids 8 a 10 laisses libres (anciennes inscriptions a ces events).
+  -- Ids 8 a 10 libres : les events payants 3 et 4 n'ont pas d'inscription interne (billetterie externe).
 
-  -- Event 5 : tournoi LoL
   (11, '01a12f57-1a80-7989-88a1-e2bbe6f40d47', 5,  9,  'registered', 'e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1', '2026-10-12 09:00:00', NULL, NULL),
   (12, '01a12f60-4240-7ff6-83ec-5fe57e0bf0a6', 5, 10,  'registered', 'e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2', '2026-10-12 09:10:00', NULL, NULL),
 
-  -- Event 6 : afterwork ISEP
   (13, '01a134eb-5380-72c6-b745-f20a6708272b', 6,  6,  'registered', 'f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1', '2026-10-13 11:00:00', NULL, NULL),
   (14, '01a134f9-0f20-7f75-b36f-6c2132af08aa', 6,  7,  'registered', 'f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2', '2026-10-13 11:15:00', NULL, NULL),
 
-  -- Event 8 : Halloween EPITA (passe)
   (15, '01a0d801-ed00-7eac-8bd2-2f428e6b0f11', 8,  9,  'attended', '080808080808080808080808080808080808080808080808080808080808a8a8', '2026-09-25 10:00:00', NULL, '2026-10-10 20:30:00'),
   (16, '01a0e887-a980-71cb-9ebc-01da12c3eae8', 8,  7,  'no_show',  '080808080808080808080808080808080808080808080808080808080808b8b8', '2026-09-28 15:00:00', NULL, NULL);
 
--- Paid event clicks
 INSERT INTO paid_event_clicks (event_id, user_id, clicked_at) VALUES
   (3,  9, '2026-10-09 10:05:00'),
   (3, 10, '2026-10-09 10:35:00'),
-  (3, 12, '2026-10-15 18:00:00'),  -- Tom : clic sans inscription
+  (3, 12, '2026-10-15 18:00:00'),
   (4, 11, '2026-10-11 20:05:00'),
   (4,  8, '2026-10-14 12:00:00');
 
--- Attendance events
 INSERT INTO attendance_events (user_id, event_id, kind, score_delta, weight, note) VALUES
   (9,  8, 'attended',   2,  1.00, 'Scan QR a 20:30'),
   (7,  8, 'no_show',   -5,  1.00, 'Pas de scan QR'),
   (9,  3, 'paid_click', 0,  0.50, 'Clic billetterie Hackathon'),
   (10, 3, 'paid_click', 0,  0.50, 'Clic billetterie Hackathon'),
   (11, 4, 'paid_click', 0,  0.50, 'Clic billetterie concert jazz'),
-  -- Historique de Ryan (user 13, score 30)
   (13, 8, 'no_show',   -5,  1.00, 'Absence Halloween'),
   (13, 9, 'no_show',   -5,  1.00, 'Absence Meetup'),
   (13, 2, 'cancelled_late', -10, 1.00, 'Annulation moins de 24h');
 
--- Absence corrections
 INSERT INTO absence_corrections
   (registration_id, reason, proof_url, status, reviewed_by, reviewed_at, review_notes)
 VALUES
@@ -290,11 +264,9 @@ VALUES
       'https://files.example.com/leo-justif.pdf',
       'accepted', 1, '2026-10-12 09:00:00', 'Justificatif valide');
 
--- Compense le no_show de Leo suite a la correction acceptee
 INSERT INTO attendance_events (user_id, event_id, kind, score_delta, weight, note)
 VALUES (7, 8, 'corrected', 5, 1.00, 'Correction absence acceptee par admin');
 
--- Plannings
 INSERT INTO plannings (id, user_id, name) VALUES
   (1, 6, 'Mon planning DayOut');
 
@@ -303,12 +275,10 @@ INSERT INTO planning_items (planning_id, event_id, title, start_at, end_at, note
   (1, 2,  NULL,                       '2026-11-14 18:30:00', '2026-11-14 20:30:00', 'Conference IA'),
   (1, NULL,'Revisions partiels S1',   '2026-11-20 14:00:00', '2026-11-20 18:00:00', 'Perso');
 
--- Suggestion dismissals
 INSERT INTO suggestion_dismissals (user_id, event_id, dismissed_at) VALUES
   (6, 5, '2026-10-14 10:00:00'),
   (8, 3, '2026-10-14 11:00:00');
 
--- Event messages
 INSERT INTO event_messages (event_id, user_id, body, created_at) VALUES
   (1, 2, 'Hey ! On a hate de vous voir. Dress code : festif.', '2026-10-03 09:00:00'),
   (1, 6, 'Trop hate ! Qui prend le metro depuis Issy ?',        '2026-10-03 09:30:00'),
@@ -316,7 +286,6 @@ INSERT INTO event_messages (event_id, user_id, body, created_at) VALUES
   (3, 9, 'Possible de venir seule ?',                                '2026-10-10 11:15:00'),
   (6, 7, 'Je ramene qui veut en voiture depuis l''ISEP.',            '2026-10-14 12:00:00');
 
--- Reports
 INSERT INTO reports
   (id, reporter_id, target_type, target_event_id, target_user_id, target_message_id,
    reason, details, status, created_at)
@@ -327,7 +296,6 @@ VALUES
 INSERT INTO report_actions (report_id, admin_id, action, comment, created_at) VALUES
   (1, 1, 'warn', 'Avertissement envoye a l''utilisateur, message conserve.', '2026-10-10 14:00:00');
 
--- FAQ
 INSERT INTO faq_entries (question, answer, sort_order, active) VALUES
   ('Comment créer un compte ?',
    'Utilise ton adresse e-mail étudiante (@isep.fr, @epita.fr…). Un lien de vérification te sera envoyé.',
@@ -360,7 +328,6 @@ INSERT INTO faq_entries (question, answer, sort_order, active) VALUES
    'Utilise la fonction de signalement associée au contenu concerné et précise le motif pour aider l''équipe de modération à examiner la situation.',
    10, 1);
 
--- Legal pages
 INSERT INTO legal_pages (slug, title, body_md) VALUES
   ('cgu',             'Conditions Generales d''Utilisation',
    '# CGU DayOut\n\nEn utilisant DayOut, vous acceptez les presentes conditions...'),
@@ -371,7 +338,6 @@ INSERT INTO legal_pages (slug, title, body_md) VALUES
   ('cookies',         'Cookies',
    '# Cookies\n\nDayOut utilise uniquement des cookies techniques (session).');
 
--- Contact messages
 INSERT INTO contact_messages (user_id, email, subject, body, handled, handled_at, handled_by, created_at) VALUES
   (6,    'yovanne@isep.fr', 'Bug sur le planning',
    'Impossible d''ajouter un item perso, le bouton ne reagit pas.',
@@ -380,7 +346,6 @@ INSERT INTO contact_messages (user_id, email, subject, body, handled, handled_at
    'Bonjour, pouvez-vous ajouter l''UTC a la liste des ecoles ?',
    1, '2026-10-10 10:00:00', 1, '2026-10-09 18:00:00');
 
--- Archivage des events passes (cf. NOTE en tete)
 UPDATE events SET status = 'archived' WHERE id IN (8, 9);
 
 COMMIT;

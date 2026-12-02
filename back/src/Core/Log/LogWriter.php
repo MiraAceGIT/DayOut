@@ -7,7 +7,7 @@ use RuntimeException;
 
 final class LogWriter
 {
-    /** @param array<string, int> $retentionDays canal => jours de conservation */
+    /** @param array<string, int> $retentionDays */
     public function __construct(
         private readonly string $directory,
         private readonly array $retentionDays,
@@ -25,7 +25,6 @@ final class LogWriter
         if (file_put_contents($file, $line . PHP_EOL, FILE_APPEND | LOCK_EX) === false) {
             throw new RuntimeException("Cannot write log file: $file");
         }
-        // Premiere ecriture du jour sur ce canal : purge une fois par jour, sans cron.
         if ($isNewFile) {
             $this->purge($channel);
         }

@@ -4,7 +4,6 @@ import { ConfirmEmailView } from "../../view/user/ConfirmEmailView.js";
 import { PageLoader } from "../PageLoader.js";
 import { ownValue } from "../../shared/lookup.js";
 
-/** Code d'erreur de POST /email-verifications -> issue affichee. */
 const OUTCOME_BY_CODE = /** @type {const} */ ({
   VERIFICATION_TOKEN_INVALID: "invalid",
   VALIDATION_ERROR: "invalid",
@@ -30,8 +29,7 @@ export class ConfirmEmailController {
     this.started = true;
     this.loader = new PageLoader(this.view, { signal });
     this.token = token || null;
-    // Le jeton quitte l'adresse des l'arrivee (historique, copie de l'URL, en-tete Referer d'un lien suivi) ;
-    // il reste en memoire pour « Reessayer » apres une panne.
+    // Jeton retire de l'URL (historique, Referer), garde en memoire pour « Reessayer ».
     setParam("token", "");
     this.view.bind({ onRetry: () => this.load() }, signal);
     if (this.token === null) {

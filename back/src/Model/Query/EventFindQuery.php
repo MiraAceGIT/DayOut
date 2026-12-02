@@ -17,10 +17,6 @@ final readonly class EventFindQuery
     public const MIN_RADIUS_KM = 1;
     public const MAX_RADIUS_KM = 20;
 
-    /**
-     * Filtres propres aux events (camelCase) ; tri et pagination viennent de pageRules(). `ids`, `categories` et
-     * `creatorId` (UUID) ont leur propre lecture.
-     */
     private const FILTERS = [
         'from'      => 'datetime',
         'startFrom' => 'datetime',
@@ -73,7 +69,6 @@ final readonly class EventFindQuery
             throw ValidationException::field('startTo', 'Must be after startFrom');
         }
 
-        // Recherche geographique : les trois parametres vont ensemble, sinon la requete est ambigue.
         $geoKeys  = ['lat', 'lng', 'radius'];
         $geoGiven = array_values(array_filter($geoKeys, static fn (string $k): bool => array_key_exists($k, $clean)));
         if ($geoGiven !== [] && count($geoGiven) !== count($geoKeys)) {

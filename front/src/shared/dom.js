@@ -1,4 +1,4 @@
-// Securite : jamais de HTML brut, de handler en string ni d'URL non http(s) (javascript:, data:).
+// Jamais de HTML brut, de handler en string ni d'URL non http(s) (javascript:, data:).
 
 const FORBIDDEN_PROPS = new Set(["innerhtml", "outerhtml", "srcdoc"]);
 const URL_ATTRS = new Set(["href", "src", "action", "formaction", "poster", "cite", "xlink:href"]);

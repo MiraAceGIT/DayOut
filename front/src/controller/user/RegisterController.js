@@ -23,7 +23,7 @@ export class RegisterController {
     this.sender = this.senderFor(view);
     /** @type {School[]} */
     this.schools = [];
-    /** Champs deja quittes une fois : leurs erreurs s'affichent en direct. @type {Set<string>} */
+    /** @type {Set<string>} */
     this.touched = new Set();
     this.submitted = false;
     this.started = false;
@@ -59,20 +59,12 @@ export class RegisterController {
     });
   }
 
-  /**
-   * L'adresse fait foi : des que son domaine est celui d'une ecole, cette ecole est choisie dans la liste.
-   * Un domaine inconnu ne change rien (l'erreur « aucune ecole partenaire » s'en charge).
-   */
   selectSchoolFromEmail() {
     const values = this.view.readValues();
     const school = schoolForEmail(this.schools, values.email);
     if (school && String(school.id) !== values.schoolId) this.view.selectSchool(school.id);
   }
 
-  /**
-   * Validation en direct a chaque saisie : jauge, ecole de rattachement, erreurs des champs deja quittes
-   * (tous apres un premier envoi). Tout est revalide : changer d'ecole met a jour l'erreur de l'e-mail.
-   */
   refresh() {
     const values = this.view.readValues();
     this.view.showPasswordStrength(passwordStrength(values.password));
@@ -99,9 +91,6 @@ export class RegisterController {
       }),
       onError: (error) => {
         if (!isApiError(error)) return false;
-        // Plus d'EMAIL_TAKEN : l'API repond 201 que l'adresse ait deja un compte ou non (pas d'enumeration),
-        // et previent le titulaire par mail.
-        // Trigger de la base : l'ecole a ete desactivee pendant la saisie.
         if (error.code === "EMAIL_DOMAIN_NOT_ALLOWED") {
           this.view.showFieldErrors({ email: "domain_not_allowed" }, { focus: true });
           return true;
@@ -126,7 +115,6 @@ export class RegisterController {
   }
 
   /**
-   * Envoi du formulaire par PageLoader (un a la fois, message d'erreur, rien apres le depart de la page).
    * @param {Pick<RegisterView, "showSubmitting" | "endSubmitting" | "showSubmitError">} view
    * @param {AbortSignal} [signal]
    */

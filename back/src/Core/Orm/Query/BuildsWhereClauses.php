@@ -6,13 +6,11 @@ namespace App\Core\Orm\Query;
 use Closure;
 use InvalidArgumentException;
 
-/** Reserve a QueryBuilder : s'appuie sur sa propriete privee $parts. */
 trait BuildsWhereClauses
 {
     public function where(Closure|string $column, mixed $operator = null, mixed $value = null, string $boolean = 'AND'): self
     {
         if ($column instanceof Closure) {
-            // Builder sans connexion : il ne sert qu'a collecter les conditions.
             $nested = new self($this->parts->table);
             $column($nested);
             $this->parts->wheres->addGroup($nested->parts->wheres, $boolean);
@@ -77,10 +75,7 @@ trait BuildsWhereClauses
         return $this->addWhere(Grammar::wrap($column) . ' BETWEEN ? AND ?', [$min, $max]);
     }
 
-    /**
-     * SQL brut : ne JAMAIS y concatener d'entree utilisateur, passer par $bindings.
-     * Toujours entoure de parentheses : un OR dans $sql ne peut pas annuler les autres conditions.
-     */
+    /** SQL brut : ne JAMAIS y concatener d'entree utilisateur, passer par $bindings. */
     public function whereRaw(string $sql, array $bindings = [], string $boolean = 'AND'): self
     {
         return $this->addWhere('(' . $sql . ')', $bindings, $boolean);

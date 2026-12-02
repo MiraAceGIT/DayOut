@@ -1,9 +1,7 @@
 import { API_BASE_URL } from "./config.js";
 
-// Contrat de l'API (ADR 0002) : toutes les routes metier sont sous /v1 ; les chemins passes a api.get()... en sont relatifs.
 export const API_VERSION_PREFIX = "/v1";
 
-// Membres reserves d'un Problem Details (RFC 9457) : le reste est une extension (ex. retryAfter).
 const PROBLEM_MEMBERS = new Set(["type", "title", "status", "detail", "instance", "code", "requestId", "errors"]);
 import { buildSignal } from "../shared/signal.js";
 
@@ -57,8 +55,7 @@ function stringOr(value, fallback) {
 }
 
 /**
- * Details d'un problem+json : erreurs par champ (`errors[]` -> { champ: message }) s'il y en a, sinon les membres
- * d'extension (ex. { retryAfter: 900 }). Objet sans prototype : un champ "__proto__" reste une simple cle.
+ * Objet sans prototype : un champ "__proto__" reste une simple cle.
  * @param {any} problem
  * @returns {Record<string, unknown> | null}
  */

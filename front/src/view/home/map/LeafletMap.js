@@ -3,7 +3,6 @@ import { categoryClass, colorCategoryOf } from "../../components/category/catego
 import { renderEventPopup } from "../../components/event/eventPopup/eventPopup.js";
 import { icon, pinIcon } from "../../components/icon/icon.js";
 
-// Leaflet est un <script> classique (index.html) : un import ESM depuis un CDN ne peut pas porter d'attribut integrity.
 const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 // Inseree en HTML par Leaflet : aucune donnee ne doit y entrer.
 const ATTRIBUTION = '<a href="https://leafletjs.com">Leaflet</a> · © '
@@ -15,7 +14,7 @@ function token(name) {
 }
 
 export class LeafletMap {
-  /** @param {HTMLElement|null} containerEl @param {any} [L] fourni par MapView apres loadLeaflet() */
+  /** @param {HTMLElement|null} containerEl @param {any} [L] */
   constructor(containerEl, L = window.L) {
     this.containerEl = containerEl;
     this.L = L;
@@ -37,7 +36,6 @@ export class LeafletMap {
     const L = this.L;
     this.handlers = handlers;
 
-    // 20 % de marge : un cercle de 20 km pose en bordure reste visible en entier.
     const bounds = L.latLngBounds([area.south, area.west], [area.north, area.east]).pad(0.2);
 
     // Vue initiale avant les couches : sans elle, circle.getBounds() echoue.
@@ -46,7 +44,7 @@ export class LeafletMap {
       attributionControl: true,
       maxBounds: bounds,
       maxBoundsViscosity: 1,
-      minZoom: 9, // l'Ile-de-France entiere
+      minZoom: 9,
     }).setView([origin.lat, origin.lng], 14);
     this.map.attributionControl.setPrefix(false);
     L.tileLayer(TILE_URL, { maxZoom: 19, noWrap: true, attribution: ATTRIBUTION }).addTo(this.map);
@@ -77,7 +75,6 @@ export class LeafletMap {
         html: h("span", { class: "map-origin__inner" },
           h("span", { class: "map-origin__dot" }),
           h("span", { class: "map-origin__label" }, "Point choisi")),
-        // Zone de prise de 32 px autour du point de 14 px : attrapable au doigt.
         iconSize: [32, 32],
         iconAnchor: [16, 16],
       }),
@@ -91,12 +88,10 @@ export class LeafletMap {
     this.markerLayer = L.layerGroup().addTo(this.map);
     this.map.fitBounds(this.circle.getBounds(), { padding: [24, 24] });
 
-    // Le point se deplace en le faisant glisser : un clic ou un glisse sur la carte ne fait que la deplacer.
     this.originMarker.on("drag", (e) => this.circle.setLatLng(e.target.getLatLng()));
     this.originMarker.on("dragend", (e) => {
       const { lat, lng } = e.target.getLatLng();
       handlers.onPick({ lat, lng });
-      // Point refuse (hors zone) : setOrigin n'a pas ete appele, on remet le point a sa place.
       this.originMarker.setLatLng(this.originLatLng);
       this.circle.setLatLng(this.originLatLng);
     });
@@ -108,7 +103,6 @@ export class LeafletMap {
     return "ready";
   }
 
-  // Non interactif : le clic hors zone remonte a la carte, qui refuse le point.
   addAreaMask(outline) {
     const L = this.L;
     const brand = token("--color-brand");
@@ -163,7 +157,6 @@ export class LeafletMap {
     this.originMarker.setLatLng(latlng);
     this.circle.setLatLng(latlng);
     this.circle.setRadius(radiusKm * 1000);
-    // On ne recadre que si le point sort de la vue (Me localiser, recherche) : poser le point ne fait pas sauter la carte.
     if (!this.map.getBounds().contains(latlng)) {
       this.map.fitBounds(this.circle.getBounds(), { padding: [24, 24] });
     }
@@ -198,14 +191,12 @@ export class LeafletMap {
     for (const item of items) {
       const { event } = item;
       if (!event.position) continue;
-      // Hors tabulation : la liste du panneau est le contenu accessible.
       const marker = this.L.marker([event.position.lat, event.position.lng], {
         icon: this.pinFor(item, false),
         keyboard: false,
         title: event.title,
         riseOnHover: true,
       });
-      // 72 px : la bulle ne passe pas sous le bandeau d'aide.
       marker.bindPopup(() => renderEventPopup(item), {
         maxWidth: 320, autoPanPaddingTopLeft: [24, 72], autoPanPaddingBottomRight: [24, 24],
       });

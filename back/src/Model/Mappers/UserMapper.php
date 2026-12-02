@@ -10,7 +10,7 @@ use App\Model\Enums\Role;
 
 final class UserMapper
 {
-    /** @return array<string, mixed> colonnes de `users` saisies par le client (FILLABLE du DAO) */
+    /** @return array<string, mixed> */
     public static function toRow(UserCreateDto $dto): array
     {
         return [
@@ -22,7 +22,6 @@ final class UserMapper
         ];
     }
 
-    /** Construit depuis la saisie seule : identique que le compte soit cree, existe deja ou que ce soit un robot. */
     public static function toRegisteredDto(UserCreateDto $dto, CreatorStatus $creatorStatus, ?string $demoUrl): RegisteredUserDto
     {
         return new RegisteredUserDto(

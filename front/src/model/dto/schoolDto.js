@@ -1,5 +1,3 @@
-// Miroir de back/src/Model/Dto/School/SchoolDto.php.
-
 /**
  * @typedef {object} SchoolDto
  * @property {number} id

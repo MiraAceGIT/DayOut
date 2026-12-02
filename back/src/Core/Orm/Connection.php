@@ -9,17 +9,11 @@ use PDO;
 use PDOStatement;
 use Throwable;
 
-/**
- * Seule classe de l'ORM a manipuler PDOStatement : le reste ne voit que SQL + bindings.
- * Ouverture paresseuse si on lui donne une fabrique : une requete qui echoue avant tout SQL
- * (route invalide, validation) ne contacte pas la base.
- */
 final class Connection
 {
     /** @var PDO|Closure(): PDO */
     private PDO|Closure $pdo;
 
-    /** Transactions ouvertes par transaction() : 0 = aucune, 1 = la transaction, au-dela = savepoints. */
     private int $depth = 0;
 
     /** @param PDO|Closure(): PDO $pdo */
@@ -39,13 +33,11 @@ final class Connection
         return $this->run($sql, $bindings)->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    /** false si aucune ligne. */
     public function scalar(string $sql, array $bindings = []): mixed
     {
         return $this->run($sql, $bindings)->fetchColumn();
     }
 
-    /** Id auto-increment, 0 si la table n'en a pas (cle composite). */
     public function insert(string $sql, array $bindings): int
     {
         $this->run($sql, $bindings);
@@ -57,10 +49,6 @@ final class Connection
         return $this->run($sql, $bindings)->rowCount();
     }
 
-    /**
-     * Imbricable : un appel interne pose un SAVEPOINT, son echec n'annule que son propre travail
-     * (si l'appelant rattrape l'exception) ; seul l'appel le plus externe fait COMMIT.
-     */
     public function transaction(callable $fn): mixed
     {
         $savepoint = $this->depth > 0 ? 'sp_' . $this->depth : null;

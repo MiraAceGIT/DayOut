@@ -14,7 +14,7 @@ final class Category extends Dao
 
     protected const CASTS = ['id' => 'int'];
 
-    /** @return list<array{slug: string, label: string}> categories actives, par label */
+    /** @return list<array{slug: string, label: string}> */
     public function listActive(): array
     {
         $rows = $this->query()->where('active', true)->orderBy('label')->orderBy('id')->get();
@@ -23,7 +23,7 @@ final class Category extends Dao
 
     /**
      * @param list<string> $slugs
-     * @return array<string, int> slug => id, pour les seules categories actives (un slug inconnu est absent)
+     * @return array<string, int>
      */
     public function idsByActiveSlugs(array $slugs): array
     {
@@ -35,10 +35,8 @@ final class Category extends Dao
     }
 
     /**
-     * Une seule requete pour toute une page d'events (anti N+1).
-     *
      * @param array<int, int> $eventIds
-     * @return array<int, array<int, array{slug: string, label: string}>> event_id => categories triees par label
+     * @return array<int, array<int, array{slug: string, label: string}>>
      */
     public function listActiveByEvent(array $eventIds): array
     {

@@ -4,10 +4,7 @@ declare(strict_types=1);
 use App\Core\Router;
 
 /**
- * Contrat metier sous /v1 (ADR 0002) : chaque fichier de routes, hors exploitation, est charge dans ce groupe.
- * Restent a la racine : /health (ici) et /docs, /openapi.json (docs.php, charge par public/index.php seulement si
- * DOCS_ENABLED). Les anciennes routes sans prefixe n'existent plus (404) : pas de double contrat.
- * `require` et non `require_once` : un second Router (tests) recharge bien toutes les routes.
+ * `require` et non `require_once` : un second Router (tests) doit recharger toutes les routes.
  *
  * @var Router $router
  */

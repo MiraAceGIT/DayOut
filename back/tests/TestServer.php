@@ -5,7 +5,6 @@ namespace Tests;
 
 use RuntimeException;
 
-/** Serveur PHP integre (php -S) lance en arriere-plan sur un port libre, le temps de la suite. */
 final class TestServer
 {
     /** @var resource */

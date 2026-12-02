@@ -20,11 +20,7 @@ final class ContextSanitizer
         return self::sanitizeArray($context, 0);
     }
 
-    /**
-     * Filet de securite, meme pour un secret cite dans un message libre. $line est du JSON :
-     * recherche sous forme encodee. Moins de 4 caracteres : ignore (trop de faux positifs).
-     * @param array<int, string> $secrets
-     */
+    /** @param array<int, string> $secrets */
     public static function scrubSecrets(string $line, array $secrets): string
     {
         foreach ($secrets as $secret) {

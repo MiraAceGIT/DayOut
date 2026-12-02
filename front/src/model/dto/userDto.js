@@ -1,7 +1,4 @@
-// Miroir de back/src/Model/Dto/User (UserCreateDto, RegisteredUserDto, EmailVerificationDto).
-
 /**
- * Corps de POST /v1/users (UserCreateDto::RULES).
  * @typedef {object} UserCreateDto
  * @property {"participant" | "creator"} profile
  * @property {string} firstName
@@ -10,32 +7,29 @@
  * @property {number} schoolId
  * @property {string} password
  * @property {boolean} termsAccepted
- * @property {string[]} interests              - slugs de categories
+ * @property {string[]} interests
  * @property {number} searchRadiusKm
- * @property {string|null} organizationName    - createur, sauf a titre individuel
+ * @property {string|null} organizationName
  * @property {boolean} individual
- * @property {string} website                 - piege a robots, toujours vide
+ * @property {string} website
  */
 
 /**
- * Reponse de POST /v1/users.
  * @typedef {object} RegisteredUserDto
  * @property {string} email
  * @property {string} firstName
  * @property {string} role
  * @property {string} creatorStatus
  * @property {boolean} emailVerified
- * @property {string|null} demoConfirmationUrl  - mode demo du back seulement
+ * @property {string|null} demoConfirmationUrl
  */
 
 /**
- * Corps de POST /v1/email-verifications.
  * @typedef {object} EmailVerificationCreateDto
  * @property {string} token
  */
 
 /**
- * Reponse de POST /v1/email-verifications.
  * @typedef {object} EmailVerificationDto
  * @property {boolean} emailVerified
  * @property {string} creatorStatus

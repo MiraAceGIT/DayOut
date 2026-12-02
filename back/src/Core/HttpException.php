@@ -6,7 +6,6 @@ namespace App\Core;
 use RuntimeException;
 use Throwable;
 
-/** Seule exception dont le message est renvoye au client : jamais de donnee interne dedans. */
 final class HttpException extends RuntimeException
 {
     /** @param array<string, string> $headers */

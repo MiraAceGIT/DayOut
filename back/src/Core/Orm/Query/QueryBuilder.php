@@ -16,7 +16,6 @@ final class QueryBuilder
     private ?Connection $connection;
     private ?Closure $hydrator = null;
 
-    /** $connection null = builder imbrique (groupe where), non executable. */
     public function __construct(string $table, ?Connection $connection = null)
     {
         $this->parts      = new QueryParts($table);
@@ -29,7 +28,7 @@ final class QueryBuilder
         return $this;
     }
 
-    /** SQL brut sans bindings : expression statique uniquement, jamais d'entree utilisateur. */
+    /** Expression statique uniquement : jamais d'entree utilisateur. */
     public function selectRaw(string $expression): self
     {
         if ($this->parts->columns === ['*']) {
@@ -87,7 +86,6 @@ final class QueryBuilder
         return $this;
     }
 
-    /** $page commence a 1. */
     public function forPage(int $page, int $perPage): self
     {
         return $this->limit($perPage)->offset((max(1, $page) - 1) * $perPage);
@@ -109,7 +107,6 @@ final class QueryBuilder
         return $this->parts->wheres->bindings();
     }
 
-    // Clone profond : first()/value()/pluck() modifient un clone, pas la requete d'origine.
     public function __clone()
     {
         $this->parts = clone $this->parts;

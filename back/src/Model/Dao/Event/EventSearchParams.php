@@ -20,7 +20,7 @@ final readonly class EventSearchParams
         public ?string $city = null,
         public ?array $ids = null,
         public ?array $categories = null,
-        public ?string $creatorId = null, // UUID v7 public du createur (users.public_id)
+        public ?string $creatorId = null,
         public ?bool $isFree = null,
         public bool $onlyAvailable = false,
         public ?float $latitude = null,

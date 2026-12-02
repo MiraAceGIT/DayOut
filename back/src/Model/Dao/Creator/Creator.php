@@ -15,7 +15,6 @@ final class Creator extends Dao
 
     protected const COLUMNS = ['id', 'public_id', 'first_name', 'last_name', 'avatar_url', 'bio'];
 
-    /** Valeur publique de `sortBy` (camelCase) => colonne ; la premiere est le tri par defaut. */
     public const SORT_MAP = [
         'displayName' => 'cp.display_name',
         'createdAt'   => 'users.created_at',

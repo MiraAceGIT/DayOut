@@ -14,11 +14,7 @@ final class EmailVerificationController extends Controller
     {
     }
 
-    /**
-     * Consomme le jeton du lien (action, pas creation : 200 et non 201). POST et non GET : un antivirus ou un apercu
-     * de messagerie qui ouvre le lien ne confirme rien. Jeton dans le corps et non dans l'URL : il n'apparait ni
-     * dans les logs d'acces ni dans l'historique.
-     */
+    /** POST et jeton dans le corps : un apercu de lien ne confirme rien et le jeton reste hors des logs d'acces. */
     public function create(Request $request): Response
     {
         $token = $this->validate($request, ['token' => 'required|string|max:128'])['token'];

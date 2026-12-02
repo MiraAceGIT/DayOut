@@ -1,27 +1,23 @@
-// Regles du formulaire d'inscription, miroir de UserCreateDto (back) : le serveur les reverifie toutes.
-// Les erreurs sont des codes ; leurs textes sont dans view/user/registerMessages.js.
-
 /** @typedef {import("../mappers/schoolMapper.js").School} School */
 
 /**
- * Saisie du formulaire, en camelCase (lue par RegisterView).
  * @typedef {object} RegistrationValues
  * @property {"participant" | "creator"} profile
  * @property {string} firstName
  * @property {string} lastName
  * @property {string} email
- * @property {string} schoolId          - valeur du <select>, "" si aucune ecole
+ * @property {string} schoolId
  * @property {string} password
- * @property {string} passwordConfirm   - jamais envoyee a l'API
+ * @property {string} passwordConfirm
  * @property {boolean} termsAccepted
- * @property {string[]} interests       - slugs
+ * @property {string[]} interests
  * @property {number} searchRadiusKm
  * @property {string} organizationName
  * @property {boolean} individual
- * @property {string} website           - piege a robots : champ cache, toujours vide pour un humain
+ * @property {string} website
  */
 
-/** @typedef {Partial<Record<keyof RegistrationValues, string>>} RegistrationErrors champ -> code d'erreur */
+/** @typedef {Partial<Record<keyof RegistrationValues, string>>} RegistrationErrors */
 
 export const NAME_MAX_LENGTH = 80;
 export const EMAIL_MAX_LENGTH = 190;
@@ -34,17 +30,16 @@ export const RADIUS_MAX_KM = 20;
 export const DEFAULT_RADIUS_KM = 3;
 export const PASSWORD_STRENGTH_MAX = 4;
 
-// Volontairement simple : le back valide aussi (FILTER_VALIDATE_EMAIL).
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** @param {string} email @returns {string} domaine en minuscules, "" sans @ */
+/** @param {string} email @returns {string} */
 export function emailDomain(email) {
   const normalized = normalizeEmail(email);
   const at = normalized.lastIndexOf("@");
   return at < 0 ? "" : normalized.slice(at + 1);
 }
 
-/** Adresse comparee et envoyee sans espaces autour ni majuscules, comme le back (UserCreateDto). @param {string} email */
+/** @param {string} email */
 export function normalizeEmail(email) {
   return email.trim().toLowerCase();
 }
@@ -55,7 +50,7 @@ export function schoolForEmail(schools, email) {
   return domain === "" ? null : schools.find((school) => school.emailDomain === domain) ?? null;
 }
 
-/** @param {string} password @returns {string|null} premier manque, dans l'ordre des consignes */
+/** @param {string} password @returns {string|null} */
 export function passwordIssue(password) {
   if (password === "") return "required";
   if ([...password].length < PASSWORD_MIN_LENGTH) return "too_short";
@@ -66,8 +61,6 @@ export function passwordIssue(password) {
 }
 
 /**
- * Force indicative pour la jauge : 0 (vide), 1 tant que les regles de passwordIssue ne sont pas remplies,
- * puis +1 pour 12 caracteres, minuscules ET majuscules ET chiffres, un symbole (PASSWORD_STRENGTH_MAX au plus).
  * @param {string} password
  */
 export function passwordStrength(password) {
@@ -88,7 +81,7 @@ function textIssue(value, max) {
 
 /**
  * @param {RegistrationValues} values
- * @param {School[]} schools ecoles actives
+ * @param {School[]} schools
  * @returns {RegistrationErrors}
  */
 export function validateRegistration(values, schools) {
@@ -98,7 +91,6 @@ export function validateRegistration(values, schools) {
     if (code) errors[field] = code;
   };
 
-  // Ordre du formulaire : le premier champ en erreur recoit le focus a l'envoi.
   set("lastName", textIssue(values.lastName, NAME_MAX_LENGTH));
   set("firstName", textIssue(values.firstName, NAME_MAX_LENGTH));
 

@@ -5,7 +5,6 @@ namespace Tests;
 
 use RuntimeException;
 
-/** Vraies requetes HTTP sur le serveur demarre par tests/run.php (base de test, seed.sql). */
 abstract class HttpTestCase extends TestCase
 {
     /** Origine autorisee par le serveur de test (CORS_ORIGIN). */
@@ -57,10 +56,6 @@ abstract class HttpTestCase extends TestCase
         $this->assertSame($expected, $response->status, 'HTTP status, body: ' . substr($response->body, 0, 300));
     }
 
-    /**
-     * Erreur au format Problem Details (RFC 9457) : Content-Type, membres obligatoires, title du statut, requestId egal
-     * a X-Request-Id, pas d'enveloppe data. Retourne le corps (problem) pour des assertions supplementaires.
-     */
     protected function assertError(int $status, string $code, TestResponse $response): array
     {
         $this->assertStatus($status, $response);
@@ -76,8 +71,6 @@ abstract class HttpTestCase extends TestCase
     }
 
     /**
-     * errors[] d'un problem de validation, en champ => message (ordre garde).
-     *
      * @return array<string, string>
      */
     protected static function fieldErrors(array $problem): array
@@ -90,8 +83,6 @@ abstract class HttpTestCase extends TestCase
     }
 
     /**
-     * Entrees JSON d'un canal de log du serveur de test.
-     *
      * @return array<int, array<string, mixed>>
      */
     protected function readLog(string $channel): array

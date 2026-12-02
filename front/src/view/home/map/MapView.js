@@ -15,7 +15,6 @@ export class MapView {
     return this.leaflet.isAvailable;
   }
 
-  /** Charge Leaflet a la demande puis cree la carte ; resolu quand la carte est prete (ou indisponible). */
   async init(options) {
     const L = await loadLeaflet();
     if (options.signal?.aborted) return;

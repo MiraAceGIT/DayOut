@@ -12,15 +12,8 @@ use App\Core\ValidationException;
 use PDOException;
 use Throwable;
 
-/**
- * Exception -> Problem Details (RFC 9457, voir Response::problem) : `detail` = message, `code` stable, `instance` =
- * chemin de la requete, `requestId` = X-Request-Id, `errors[]` pour la validation, autres details en membres
- * d'extension (camelCase des la source). Hors exceptions client (HTTP, validation, metier, regle SQL) : 500
- * generique, jamais de message ni de trace au client.
- */
 final class ExceptionRenderer
 {
-    /** @param string $instance chemin de la requete, sans query string (peut porter des jetons) */
     public static function render(Throwable $e, string $instance = ''): Response
     {
         if ($e instanceof PDOException) {
@@ -52,7 +45,7 @@ final class ExceptionRenderer
     }
 
     /**
-     * @param array<string, string> $errors champ => message, dans l'ordre des regles
+     * @param array<string, string> $errors
      * @return list<array{field: string, message: string}>
      */
     private static function fieldErrors(array $errors): array

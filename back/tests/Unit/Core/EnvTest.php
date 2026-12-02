@@ -32,7 +32,7 @@ final class EnvTest extends TestCase
             Env::load($file);
             $this->assertSame('from-env', getenv('ENV_TEST_KEPT'));
             $this->assertSame('from-file', getenv('ENV_TEST_NEW'));
-            Env::load($file . '-missing'); // fichier absent : rien a charger, pas d'erreur
+            Env::load($file . '-missing');
         } finally {
             putenv('ENV_TEST_KEPT');
             putenv('ENV_TEST_NEW');

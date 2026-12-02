@@ -16,8 +16,6 @@ import { OriginPicker } from "./OriginPicker.js";
 
 const RADIUS_RELOAD_DELAY_MS = 220;
 
-// Point choisi pendant la session (memoire seulement, rien dans le stockage du navigateur) :
-// revenir sur la carte le reprend au lieu de relancer la geolocalisation et le geocodage.
 export const homeSession = { origin: /** @type {null | { lat: number, lng: number, label?: string, source?: string }} */ (null) };
 
 export class HomeController {
@@ -44,7 +42,6 @@ export class HomeController {
     this.searches = new LatestTask();
     this.reverseGeocode = reverseGeocode;
     this.session = session;
-    // La position de l'appareil n'est envoyee a l'IGN qu'apres un clic sur "Me localiser" (pas en automatique).
     this.locateRequested = false;
     this.namings = new LatestTask();
     this.origin = new OriginPicker({ map, getPosition, onOrigin: (point) => this.applyOrigin(point) });
@@ -81,7 +78,6 @@ export class HomeController {
       onAddressCancel: () => this.addresses.cancel(),
     }, signal);
     this.searchBox.bindSubmit((q) => this.search(q), { signal });
-    // La carte (Leaflet charge a la demande) arrive en parallele de la liste : une fois prete, elle reprend l'etat courant.
     const mapReady = this.map.init({
       origin,
       radiusKm,
@@ -112,9 +108,6 @@ export class HomeController {
     this.view.setRadius(radiusKm);
 
     await this.load();
-    // CdC D1 : tenter la geoloc au demarrage. Le browser gere le consentement ; on evite d'appeler locate()
-    // si l'utilisateur a deja refuse, pour ne pas reafficher le message d'erreur a chaque navigation.
-    // Une seule fois par session : ensuite on reprend le point deja choisi.
     if (!remembered) void this.maybeAutoLocate();
   }
 
@@ -186,7 +179,6 @@ export class HomeController {
     this.view.setRadius(km);
     this.map.setRadius(km);
     this.render();
-    // Mouvement du curseur : le cercle suit immediatement ; la requete est debouncee pour ne pas inonder l'API.
     this.scheduleReload();
   }
 
@@ -238,8 +230,6 @@ export class HomeController {
     else void this.nameOrigin(origin);
   }
 
-  // Point sans libelle (Me localiser, glisse sur la carte) : on affiche l'adresse la plus proche des qu'elle arrive.
-  // En attendant, ou si l'IGN ne repond pas, le champ garde "Ta position" / les coordonnees.
   async nameOrigin(origin) {
     const task = this.namings.start();
     try {
@@ -249,7 +239,6 @@ export class HomeController {
       this.session.origin = named;
       this.view.setOrigin(named);
     } catch {
-      // Requete annulee ou service indisponible : le libelle provisoire reste.
     }
   }
 }

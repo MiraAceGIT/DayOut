@@ -1,8 +1,5 @@
 import { ownValue } from "../../shared/lookup.js";
 
-// Textes du formulaire d'inscription. Les codes viennent de model/domain/registration.js ;
-// "rejected" = champ refuse par le serveur sans regle cote navigateur (ex. ecole desactivee entre-temps).
-
 /** @type {Record<string, Record<string, string>>} */
 const FIELD_MESSAGES = {
   firstName: { required: "Indique ton prénom.", too_long: "Ton prénom doit faire 80 caractères au plus." },
@@ -51,14 +48,14 @@ export function fieldMessage(field, code) {
   return (messages && (ownValue(messages, code) ?? ownValue(messages, "rejected"))) ?? DEFAULT_MESSAGE;
 }
 
-/** @param {Record<string, string>} errors champ -> code @returns {Record<string, string>} champ -> texte */
+/** @param {Record<string, string>} errors @returns {Record<string, string>} */
 export function fieldMessages(errors) {
   return Object.fromEntries(Object.entries(errors).map(([field, code]) => [field, fieldMessage(field, code)]));
 }
 
 const STRENGTH_LABELS = ["", "Force : faible", "Force : moyenne", "Force : bonne", "Force : excellente"];
 
-/** @param {number} level 0 a 4 */
+/** @param {number} level */
 export function passwordStrengthLabel(level) {
   return STRENGTH_LABELS[level] ?? "";
 }
@@ -90,8 +87,7 @@ export function creatorSchoolText(schoolName) {
 }
 
 /**
- * 429 de l'API : attente annoncee par le serveur (Retry-After), arrondie a la minute superieure.
- * Partage avec la page de confirmation. @param {number|null} seconds
+ * @param {number|null} seconds
  */
 export function rateLimitedText(seconds) {
   if (!Number.isFinite(seconds) || seconds === null || seconds <= 0) {
@@ -101,7 +97,7 @@ export function rateLimitedText(seconds) {
   return `Trop de tentatives depuis ce réseau. Réessaie dans ${minutes} minute${minutes > 1 ? "s" : ""}.`;
 }
 
-/** École choisie d'après le domaine de l'adresse e-mail. @param {string} schoolName */
+/** @param {string} schoolName */
 export function schoolDetectedText(schoolName) {
   return schoolName ? `École sélectionnée d'après ton adresse : ${schoolName}.` : "";
 }

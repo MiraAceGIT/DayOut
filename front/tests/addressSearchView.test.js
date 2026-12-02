@@ -1,4 +1,3 @@
-// Vue du champ "Point choisi" : clavier, suggestions perimees, saisie protegee pendant la frappe.
 import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
 
@@ -92,7 +91,7 @@ describe("AddressSearch (vue)", () => {
     const { search, els, events } = setup();
     type(els, "haussmann");
     search.showSuggestions([HAUSSMANN], "haussmann");
-    type(els, "gare saint lazare"); // nouvelle frappe, resultats pas encore arrives
+    type(els, "gare saint lazare");
     els.formEl.fire("submit");
     assert.deepEqual(events.chosen, []);
   });
@@ -100,7 +99,7 @@ describe("AddressSearch (vue)", () => {
   it("n'ecrase pas la saisie en cours, puis reprend le point a la sortie du champ", () => {
     const { search, els, events } = setup();
     type(els, "40 bd hau");
-    search.setValue("77 Rue de Provence 75009 Paris"); // geolocalisation arrivee pendant la frappe
+    search.setValue("77 Rue de Provence 75009 Paris");
     assert.equal(els.inputEl.value, "40 bd hau");
     fakeDocument.activeElement = null;
     els.inputEl.fire("blur");

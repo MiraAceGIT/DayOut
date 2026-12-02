@@ -5,18 +5,15 @@ namespace App\Core\Orm\Query;
 
 use InvalidArgumentException;
 
-/** Validation des fragments non bindables : identifiants par regex, mots-cles par whitelist. */
 final class Grammar
 {
     public const OPERATORS = ['=', '<>', '!=', '<', '<=', '>', '>=', 'LIKE', 'NOT LIKE'];
 
-    /** Identifiant simple ou qualifie : `col`, `table.col`, `table.*`. */
     private const IDENTIFIER = '/^[A-Za-z_][A-Za-z0-9_]*(\.([A-Za-z_][A-Za-z0-9_]*|\*))?$/';
 
     private const DIRECTIONS = ['ASC', 'DESC'];
     private const JOIN_TYPES = ['INNER', 'LEFT', 'RIGHT'];
 
-    /** Accepte aussi 'col AS alias' -> `col` AS `alias`. */
     public static function wrap(string $identifier): string
     {
         $identifier = trim($identifier);

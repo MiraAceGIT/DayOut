@@ -1,9 +1,6 @@
-// Garde-fous de securite du front : h() / isSafeUrl (XSS, URL dangereuses), images https, tables de codes,
-// et client API (delai, annulation, 401, CSRF, reponses vides ou invalides).
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 
-// DOM minimal : h() n'a besoin que de createElement, setAttribute, append, dataset et addEventListener.
 class FakeNode {}
 class FakeElement extends FakeNode {
   constructor(tag) {
@@ -56,8 +53,8 @@ describe("isSafeUrl / h()", () => {
       assert.equal(el.innerHTML, undefined);
       assert.equal(el.listeners.click, undefined);
       assert.equal(el.attributes.href, undefined);
-      assert.equal(el.attributes.title, "<b>ok</b>"); // attribut texte, jamais interprete
-      assert.deepEqual(el.children, ["<script>alert(1)</script>"]); // noeud texte
+      assert.equal(el.attributes.title, "<b>ok</b>");
+      assert.deepEqual(el.children, ["<script>alert(1)</script>"]);
     } finally {
       console.warn = warn;
     }

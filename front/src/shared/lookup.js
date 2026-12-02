@@ -1,5 +1,4 @@
-// Lecture d'une table de correspondance avec une cle venue de l'exterieur (code d'erreur, nom de champ) :
-// sans Object.hasOwn, "constructor", "toString" ou "__proto__" renverraient une fonction ou le prototype.
+// Object.hasOwn : avec une cle externe, "constructor" ou "__proto__" renverraient le prototype.
 
 /**
  * @template T

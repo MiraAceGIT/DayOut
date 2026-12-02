@@ -17,10 +17,8 @@ use App\Model\Exceptions\RegistrationException;
 use App\Model\Mails\ConfirmationMail;
 use DateInterval;
 
-/** Lien de confirmation de l'adresse : envoi (a l'inscription) et confirmation (POST /v1/email-verifications). */
 final class EmailConfirmationService
 {
-    /** Jetons expires gardes une semaine (trace en cas de reclamation), puis purges (purgeExpired). */
     private const PURGE_AFTER = 'P7D';
 
     public function __construct(
@@ -34,23 +32,17 @@ final class EmailConfirmationService
     ) {
     }
 
-    /**
-     * A appeler dans la transaction de l'appelant : jeton stocke, mail envoye, lien renvoye (pour le mode demo).
-     * Mail dans la transaction : avec LogMailer (ecriture locale) c'est instantane, et un echec annule tout. Avec un
-     * vrai serveur SMTP, passer par une table d'envoi (outbox) pour ne pas garder la transaction ouverte pendant l'envoi.
-     */
+    /** Mail dans la transaction : instantane avec LogMailer ; avec un vrai SMTP, passer par une outbox. */
     public function sendLink(int $userId, string $email, string $firstName, bool $creator): string
     {
         $token = $this->tokens->issue();
         $this->verifications->createFor($userId, $token->hash, $token->expiresAt);
-        // Fragment (#) et non query string : le navigateur ne l'envoie jamais au serveur, donc absent des logs d'acces,
-        // de l'en-tete Referer et des proxies ; la page /confirm-email le lit en JS et l'envoie a POST /v1/email-verifications.
+        // Fragment (#) : jamais envoye au serveur, donc absent des logs d'acces, du Referer et des proxies.
         $link = $this->config->frontUrl . '/confirm-email#token=' . $token->value;
         $this->mailer->send($email, ConfirmationMail::SUBJECT, ConfirmationMail::body($firstName, $creator, $link));
         return $link;
     }
 
-    /** Purge sans cron, apres chaque inscription et hors de sa transaction : jetons expires depuis plus d'une semaine. */
     public function purgeExpired(): void
     {
         $this->verifications->deleteExpiredBefore($this->clock->now()->sub(new DateInterval(self::PURGE_AFTER)));

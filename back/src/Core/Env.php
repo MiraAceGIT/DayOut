@@ -3,11 +3,6 @@ declare(strict_types=1);
 
 namespace App\Core;
 
-/**
- * Lecteur de fichier .env : `CLE=valeur`, lignes vides et `#` ignorees, commentaire en fin de ligne retire
- * sauf entre guillemets. Une variable deja definie dans l'environnement l'emporte (ex. DB_NAME=dayout_test
- * pour les tests).
- */
 final class Env
 {
     public static function load(string $file): void
@@ -34,9 +29,9 @@ final class Env
             $key   = trim($key);
             $value = trim($value);
             if (preg_match('/^(["\'])(.*)\1$/', $value, $m) === 1) {
-                $value = $m[2]; // entre guillemets : pris tel quel, `#` compris
+                $value = $m[2];
             } else {
-                $value = trim((string) preg_replace('/\s+#.*$/', '', $value)); // commentaire en fin de ligne
+                $value = trim((string) preg_replace('/\s+#.*$/', '', $value));
             }
             $vars[$key] = $value;
         }

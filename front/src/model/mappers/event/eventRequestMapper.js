@@ -3,18 +3,17 @@ import { toPageQuery } from "../pageQueryMapper.js";
 
 export const MIN_RADIUS_KM = 1;
 export const MAX_RADIUS_KM = 20;
-// Minimisation : la position part dans l'URL (logs serveur, proxys). 3 decimales = ~100 m,
-// negligeable devant un rayon de 1 a 20 km.
+// Position arrondie a ~100 m : elle part dans l'URL (logs serveur, proxys).
 const ORIGIN_DECIMALS = 3;
 
 /**
  * @typedef {object} EventQuery
  * @property {number} [limit]
  * @property {number} [offset]
- * @property {string} [from]     ISO 8601
+ * @property {string} [from]
  * @property {string} [keyword]
- * @property {{ lat: number, lng: number }} [origin]   centre de recherche geographique
- * @property {number} [radiusKm] rayon en km ; lat, lng et radius vont ensemble
+ * @property {{ lat: number, lng: number }} [origin]
+ * @property {number} [radiusKm]
  */
 
 /** @param {EventQuery} [options] */

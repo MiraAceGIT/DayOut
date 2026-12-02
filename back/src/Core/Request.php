@@ -6,22 +6,17 @@ namespace App\Core;
 use JsonException;
 use LogicException;
 
-/** Immuable ; fromGlobals() est le seul endroit qui lit $_SERVER, $_GET et php://input. */
 final class Request
 {
-    /**
-     * Attribut pose par fromGlobals() : adresse de la connexion (REMOTE_ADDR). Derriere un proxy, c'est celle du
-     * proxy ; l'adresse du client se lit avec Http\ClientIp.
-     */
     public const REMOTE_ADDR = 'remote_addr';
 
     private ?array $json = null;
 
     /**
-     * @param array<string, mixed>  $query
-     * @param array<string, string> $headers noms en minuscules
-     * @param array<string, string> $params  parametres de route ({id})
-     * @param array<string, mixed>  $attributes
+     * @param array<string, mixed> $query
+     * @param array<string, string> $headers
+     * @param array<string, string> $params
+     * @param array<string, mixed> $attributes
      */
     public function __construct(
         public readonly string $method,
@@ -118,7 +113,6 @@ final class Request
             [$name => $value] + $this->attributes);
     }
 
-    /** Prefixe d'installation : /dayout/back/public sous Apache en sous-dossier, vide sous `php -S`. */
     private static function basePath(string $scriptName): string
     {
         $dir = str_replace('\\', '/', dirname($scriptName));

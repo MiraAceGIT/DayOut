@@ -5,7 +5,6 @@ namespace App\Model\Dao\CreatorProfile;
 
 use App\Model\Dao\Dao;
 
-/** Demande de compte createur (table `creator_profiles`) ; la lecture publique est dans Dao\Creator. */
 final class CreatorProfile extends Dao
 {
     protected const TABLE = 'creator_profiles';

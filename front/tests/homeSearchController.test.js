@@ -7,7 +7,6 @@ const { HomeController, homeSession } = await import("../src/controller/HomeCont
 const { ApiError } = await import("../src/core/api.js");
 delete globalThis.window;
 
-// Le point de la session est partage entre controleurs : chaque test repart de zero.
 beforeEach(() => { homeSession.origin = null; });
 
 /** @returns {{ view: any, map: any, searchBox: any }} */
@@ -137,12 +136,12 @@ describe("HomeController : adresse d'un point sans libelle", () => {
   it("n'envoie la position de l'appareil a l'IGN qu'apres un clic sur Me localiser", async () => {
     const asked = [];
     const { view, map, controller } = await started(async (point) => { asked.push(point); return "77 Rue de Provence 75009 Paris"; });
-    controller.applyOrigin({ lat: 48.8738, lng: 2.332, source: "device" }); // geolocalisation automatique
+    controller.applyOrigin({ lat: 48.8738, lng: 2.332, source: "device" });
     await new Promise((resolve) => setTimeout(resolve, 0));
     assert.equal(asked.length, 0);
     assert.equal(view.origins.at(-1).label, "");
 
-    controller.origin.locate = async () => {}; // pas de vraie geolocalisation dans le test
+    controller.origin.locate = async () => {};
     map.handlers.onLocate();
     controller.applyOrigin({ lat: 48.8738, lng: 2.332, source: "device" });
     await new Promise((resolve) => setTimeout(resolve, 0));

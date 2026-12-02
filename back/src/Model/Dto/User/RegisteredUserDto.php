@@ -7,11 +7,7 @@ use App\Model\Enums\CreatorStatus;
 use App\Model\Enums\Role;
 use JsonSerializable;
 
-/**
- * Reponse de POST /v1/users : le compte cree, pas encore confirme. Sans `id` : la meme reponse est renvoyee pour une
- * adresse qui a deja un compte et pour un robot (piege), un identifiant les distinguerait (et l'auto-increment
- * revelerait le nombre de comptes).
- */
+/** Sans `id` : la meme reponse sert aux adresses deja prises et aux robots (anti-enumeration). */
 final readonly class RegisteredUserDto implements JsonSerializable
 {
     public function __construct(
@@ -20,7 +16,6 @@ final readonly class RegisteredUserDto implements JsonSerializable
         public Role $role,
         public CreatorStatus $creatorStatus,
         public bool $emailVerified,
-        // Lien de confirmation, seulement en mode demo (MAIL_DEMO=true) ; sinon null.
         public ?string $demoConfirmationUrl = null,
     ) {
     }

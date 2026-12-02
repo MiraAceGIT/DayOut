@@ -2,9 +2,6 @@ import { h } from "../../../shared/dom.js";
 
 /** @typedef {import("../../../model/mappers/addressMapper.js").AddressSuggestion} AddressSuggestion */
 
-// Le champ affiche le point choisi et sert aussi a le changer : on tape, on choisit une suggestion.
-// Combobox ARIA 1.2 : le focus reste dans le champ, l'option active est designee par aria-activedescendant.
-// Fleches, Entree, Echap ; souris et doigt sur les options. Sans choix, le champ reprend le point actuel.
 export class AddressSearch {
   constructor({ formEl, inputEl, listEl, statusEl }) {
     this.formEl = formEl;
@@ -29,10 +26,8 @@ export class AddressSearch {
     if (!this.isReady) return;
     this.onChoose = onChoose;
     this.onCancel = onCancel;
-    // Tout selectionner : la premiere frappe remplace le point actuel au lieu de s'y ajouter.
     this.inputEl.addEventListener("focus", () => this.inputEl.select(), { signal });
     this.inputEl.addEventListener("input", () => {
-      // Les suggestions affichees correspondent a l'ancien texte : Entree ne doit plus pouvoir en choisir une.
       this.showSuggestions([], "");
       this.setStatus("");
       onInput(this.inputEl.value);
@@ -51,11 +46,8 @@ export class AddressSearch {
     }, { signal });
   }
 
-  /** Le point a change (adresse, glisse sur la carte, Me localiser) : le champ l'affiche. */
   setValue(label) {
     this.current = label;
-    // Pendant la frappe, on n'ecrase pas la saisie (geolocalisation ou adresse arrivee entre-temps) :
-    // le champ reprendra le point a la sortie (blur -> reset).
     if (this.inputEl && !this.isEditing()) this.inputEl.value = label;
   }
 
@@ -63,7 +55,6 @@ export class AddressSearch {
     return typeof document !== "undefined" && document.activeElement === this.inputEl;
   }
 
-  /** Abandon sans choix : on retire les suggestions et le champ reprend le point actuel. */
   reset() {
     if (!this.isReady) return;
     this.onCancel?.();

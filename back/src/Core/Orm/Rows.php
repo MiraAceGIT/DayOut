@@ -5,10 +5,8 @@ namespace App\Core\Orm;
 
 use LogicException;
 
-/** Rattache en PHP des enfants charges en une requete whereIn() (anti N+1). */
 final class Rows
 {
-    /** La derniere ligne gagne en cas de doublon. */
     public static function keyBy(array $rows, string $key): array
     {
         $indexed = [];
@@ -29,7 +27,6 @@ final class Rows
 
     private static function keyOf(array $row, string $key): int|string
     {
-        // Colonne oubliee dans le SELECT : echouer plutot que tout regrouper sous ''.
         if (!array_key_exists($key, $row)) {
             throw new LogicException("Missing key '$key' in row");
         }

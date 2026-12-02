@@ -10,10 +10,8 @@ use InvalidArgumentException;
 use PDO;
 use PDOStatement;
 
-/** Applique a tous les bindings (WHERE compris) : where('start_at', '>=', $date) fonctionne. */
 final class ValueBinder
 {
-    /** Placeholders positionnels `?` : les cles du tableau sont ignorees. */
     public static function bindAll(PDOStatement $stmt, array $bindings): void
     {
         foreach (array_values($bindings) as $i => $value) {
@@ -32,7 +30,6 @@ final class ValueBinder
                 ->format('Y-m-d H:i:s');
         }
         if ($value !== null && !is_scalar($value)) {
-            // Typiquement where('id', $ids) au lieu de whereIn('id', $ids)
             throw new InvalidArgumentException('Unsupported binding type: ' . get_debug_type($value));
         }
         return $value;

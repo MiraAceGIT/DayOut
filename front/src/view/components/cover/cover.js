@@ -3,7 +3,7 @@ import { isSafeUrl } from "../../../shared/dom.js";
 
 const PLACEHOLDER = "assets/img/event-cover-placeholder.svg";
 
-// https seulement : pas de contenu mixte, et une image en http laisserait lire (ou modifier) la requete en route.
+// https seulement : une image en http laisserait lire ou modifier la requete en route.
 /** @param {string|null|undefined} url @returns {url is string} */
 export function isSecureImageUrl(url) {
   if (!url || !isSafeUrl(url)) return false;

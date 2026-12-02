@@ -8,11 +8,6 @@ use LogicException;
 use ReflectionClass;
 use ReflectionNamedType;
 
-/**
- * Conteneur d'injection minimal : une instance par classe et par conteneur (donc par requete).
- * Sans fabrique declaree via set(), une classe est construite en resolvant chaque parametre type
- * classe de son constructeur ; un parametre scalaire doit avoir une valeur par defaut.
- */
 final class Container
 {
     /** @var array<string, Closure(self): object> */
@@ -21,7 +16,7 @@ final class Container
     /** @var array<string, object> */
     private array $instances = [];
 
-    /** @var array<string, true> classes en cours de construction (detection des cycles) */
+    /** @var array<string, true> */
     private array $building = [];
 
     /** @param Closure(self): object $factory */

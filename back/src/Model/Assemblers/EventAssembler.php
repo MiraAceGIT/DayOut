@@ -9,10 +9,6 @@ use App\Model\Dto\Event\EventDto;
 use App\Model\Mappers\EventMapper;
 use LogicException;
 
-/**
- * Lignes `events` -> EventDto complets : ajoute categories et createur en une requete chacun
- * pour toute la liste (anti N+1), puis passe la main a EventMapper.
- */
 final class EventAssembler
 {
     public function __construct(

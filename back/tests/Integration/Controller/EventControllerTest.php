@@ -77,7 +77,6 @@ final class EventControllerTest extends HttpTestCase
         }
     }
 
-    /** ADR 0002 §1 : plus de contrat sans prefixe ; /health reste a la racine. */
     public function testOldRoutesWithoutV1Answer404(): void
     {
         foreach (['/events', '/events/1', '/creators', '/categories', '/schools', '/faq'] as $path) {
@@ -89,7 +88,6 @@ final class EventControllerTest extends HttpTestCase
         $this->assertError(404, 'NOT_FOUND', $this->get('/v1/health'));
     }
 
-    /** Query string en camelCase (ADR 0002 §2) : filtres et tri. */
     public function testCamelCaseQueryParameters(): void
     {
         $this->assertSame([2, 4], array_column($this->list('creatorId=' . SeedIds::ORGA_EPITA)['items'], 'id'), 'creatorId (UUID)');
@@ -105,7 +103,6 @@ final class EventControllerTest extends HttpTestCase
         $this->assertSame(3, $byPrice[0]['id'], 'sortBy=price: 15.00 before 8.00 and the free ones');
     }
 
-    /** ADR 0002 §4 : isPaid + price { amount: "15.00", currency }, plus de price_cents ni de currency au premier niveau. */
     public function testPricesAreDecimalStrings(): void
     {
         $paid = $this->get('/v1/events/3')->json()['data'];
@@ -286,12 +283,11 @@ final class EventControllerTest extends HttpTestCase
         sort($ids);
         $this->assertSame([1, 5], $ids);
 
-        // Elargi a 20 km (borne max du ticket) : tous les events a venir avec coordonnees (6 n'en a pas).
+        // Elargi a 20 km : tous les events a venir avec coordonnees (6 n'en a pas).
         $ids = array_column($this->list('lat=48.8689&lng=2.341&radius=20')['items'], 'id');
         sort($ids);
         $this->assertSame([1, 2, 3, 4, 5, 7], $ids);
 
-        // Zone sans event (ocean Atlantique) : aucune reponse.
         $this->assertSame([], $this->list('lat=48&lng=-30&radius=5')['items']);
     }
 
@@ -332,7 +328,6 @@ final class EventControllerTest extends HttpTestCase
         return sprintf('lat=%.6F&lng=%.6F', rad2deg($phi2), rad2deg($lambda2));
     }
 
-    /** Pre-filtre par boite englobante (docs/adr/0001) : un event juste dans le rayon reste, juste dehors sort. */
     public function testBoundingBoxKeepsAnEventOnTheEdgeOfTheRadius(): void
     {
         foreach ([45.0, 90.0, 180.0, 300.0] as $bearing) {
@@ -343,10 +338,7 @@ final class EventControllerTest extends HttpTestCase
         }
     }
 
-    /**
-     * GET /events et GET /creators partagent la limite de la recherche publique (300 par heure par defaut). On remplit
-     * le compteur d'un client directement en base plutot que d'envoyer 300 requetes.
-     */
+    /** Remplit le compteur d'un client directement en base plutot que d'envoyer 300 requetes. */
     public function testPublicSearchIsRateLimitedPerClient(): void
     {
         $pdo = TestDatabase::pdo();

@@ -7,7 +7,6 @@ use App\Core\Orm\Query\QueryBuilder;
 use InvalidArgumentException;
 use Tests\TestCase;
 
-/** SQL genere sans connexion : toSql() + getBindings(). */
 final class QueryBuilderTest extends TestCase
 {
     private function events(): QueryBuilder

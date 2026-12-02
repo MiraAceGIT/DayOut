@@ -37,7 +37,7 @@ describe("requete GET /events", () => {
     assert.equal(geo.lng, "2.341");
     assert.equal(geo.radius, "3");
 
-    const partial = toEventQuery({ origin: { lat: 48.8689, lng: 2.341 } }); // pas de rayon
+    const partial = toEventQuery({ origin: { lat: 48.8689, lng: 2.341 } });
     assert.equal(partial.has("lat"), false);
     assert.equal(partial.has("lng"), false);
     assert.equal(partial.has("radius"), false);

@@ -12,10 +12,9 @@ use App\Core\Log\Log;
 use App\Core\Request;
 use App\Core\Router;
 
-// Seul endroit qui passe $_SERVER aux logs (Request::fromGlobals() lit le reste).
 Log::captureRequest($_SERVER);
 
-// Avant la config : une config invalide doit aussi produire un 500 JSON journalise.
+// Avant la config : une config invalide doit aussi produire un 500 JSON.
 ErrorHandler::register();
 AccessLog::register((float) ($_SERVER['REQUEST_TIME_FLOAT'] ?? microtime(true)));
 

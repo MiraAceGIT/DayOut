@@ -63,7 +63,6 @@
   background: var(--color-action);
 }
 
-/* Changer le point en tapant une adresse (combobox, AddressSearch.js). */
 .address-search { display: grid; gap: var(--space-2); }
 .address-search__label {
   display: flex;
@@ -97,7 +96,6 @@
   cursor: pointer;
 }
 .address-search__option:hover { background: var(--color-surface-2); }
-/* Option active : filet en couleur de texte (contraste > 3:1, WCAG 1.4.11), pas seulement un fond. */
 .address-search__option[aria-selected="true"] {
   background: var(--color-surface-2);
   box-shadow: inset 4px 0 0 var(--color-text);

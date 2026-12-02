@@ -10,7 +10,6 @@ import { resultsMessage } from "./homeMessages.js";
 
 /** @typedef {import("../../model/mappers/addressMapper.js").AddressSuggestion} AddressSuggestion */
 
-// Annonce role=status differee jusqu'a la fin du glissement : ne sature pas le lecteur d'ecran.
 const STATUS_DELAY_MS = 400;
 
 export class HomeView {
@@ -24,7 +23,6 @@ export class HomeView {
     this.errorEl   = /** @type {HTMLElement} */ (root.querySelector("#home-error"));
     this.statusEl  = /** @type {HTMLElement} */ (root.querySelector("#home-status"));
     this.listEl    = /** @type {HTMLElement} */ (root.querySelector("#home-list"));
-    // Pas de page de connexion pour l'instant : le lien propose la creation de compte.
     this.registerLink = /** @type {HTMLAnchorElement|null} */ (root.querySelector("#home-register-link"));
     this.point = new PointCard(root);
     this.filters = new FilterChips({

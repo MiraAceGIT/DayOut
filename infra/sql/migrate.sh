@@ -1,9 +1,5 @@
 #!/usr/bin/env bash
-# Met une base a jour : schema/ (base de depart, gelee) puis chaque fichier de migrations/ pas encore joue.
-#   ./infra/sql/migrate.sh [base]            applique ce qui manque (defaut : DB_NAME de back/.env)
-#   ./infra/sql/migrate.sh --status [base]   liste appliquees / en attente, sans rien modifier
-#   ./infra/sql/migrate.sh --new nom_court   cree migrations/AAAAMMJJHHMMSS_nom_court.sql
-# Suivi dans la table schema_migrations (version, checksum, applied_at). Connexion : voir lib.sh.
+# Usage : ./infra/sql/migrate.sh [--status] [base] | --new nom_court   (base par defaut : DB_NAME de back/.env)
 set -euo pipefail
 cd "$(dirname "$0")"
 source ./lib.sh
@@ -52,7 +48,7 @@ fi
 migrations=(migrations/*.sql)
 [ -e "${migrations[0]}" ] || migrations=()
 
-# Version -> checksum enregistre ; une migration deja jouee puis modifiee ne serait rejouee nulle part.
+# Une migration deja jouee puis modifiee ne serait rejouee nulle part : son checksum doit rester celui enregistre.
 pending=()
 verify() {
     local version="$1" expected="$2" recorded
@@ -97,8 +93,7 @@ if [ "$STATUS" -eq 1 ]; then
     exit 0
 fi
 
-# Le script et son INSERT partent dans le meme flux : mysql s'arrete a la 1re erreur,
-# une migration en echec n'est donc jamais marquee comme appliquee.
+# Script et INSERT dans le meme flux : mysql s'arrete a la 1re erreur, une migration en echec n'est jamais marquee.
 apply() {
     local version="$1" sum="$2"
     shift 2
@@ -115,7 +110,6 @@ case "$baseline_state" in
         apply "$BASELINE" "$baseline_sum" schema/*.sql
         echo "Schema de depart importe dans '$DB_NAME' ($(ls schema/*.sql | wc -l) fichiers)" ;;
     adopt)
-        # Base creee avant les migrations : son schema est celui de schema/, on ne le rejoue pas.
         { echo "$JOURNAL"; journal_insert "$BASELINE" "$baseline_sum"; } | run_mysql "$DB_NAME"
         echo "Base existante '$DB_NAME' rattachee au schema de depart (si elle date d'avant le dernier schema/, faire un reset_db.sh)." ;;
 esac

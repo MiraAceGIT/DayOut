@@ -31,7 +31,6 @@ final class Uuid7Test extends TestCase
         $this->assertTrue($now >= $before && $now <= $before + 1000, 'current time');
     }
 
-    /** Generes a la suite, meme dans la meme milliseconde : strictement croissants (tri = ordre de creation) et uniques. */
     public function testSuccessiveUuidsAreUniqueAndIncreasing(): void
     {
         $uuids = [];

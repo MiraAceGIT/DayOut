@@ -2,7 +2,7 @@
 
 /**
  * @typedef {object} Creator
- * @property {string} id   UUID v7 public (ADR 0002)
+ * @property {string} id
  * @property {string} displayName
  * @property {string|null} description
  * @property {string|null} avatarUrl
@@ -16,8 +16,8 @@
  * @property {string} slug
  * @property {string} description
  * @property {string|null} coverImageUrl
- * @property {string} startAt              ISO 8601
- * @property {string} endAt                ISO 8601
+ * @property {string} startAt
+ * @property {string} endAt
  * @property {string|null} venueName
  * @property {string|null} addressLine
  * @property {string|null} city
@@ -26,9 +26,9 @@
  * @property {boolean} isPaid
  * @property {string} currency
  * @property {number} registeredCount
- * @property {number|null} capacity        null = illimitee
- * @property {number|null} remainingPlaces null = illimitee
- * @property {Availability|null} availability null = illimitee
+ * @property {number|null} capacity
+ * @property {number|null} remainingPlaces
+ * @property {Availability|null} availability
  * @property {{ lat: number, lng: number }|null} position
  * @property {string|null} externalTicketUrl
  * @property {boolean} schoolRestricted

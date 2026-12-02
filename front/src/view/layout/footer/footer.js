@@ -2,7 +2,6 @@ import { h } from "../../../shared/dom.js";
 import { routeUrl } from "../../../core/routes.js";
 import { renderLogo } from "../../components/logo/logo.js";
 
-// Pages pas encore faites : "Page introuvable" en attendant.
 const FOOTER_LINKS = [
   { label: "FAQ",              path: "/faq" },
   { label: "CGU",              path: "/cgu" },

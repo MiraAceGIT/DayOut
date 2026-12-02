@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
-/** Pour un HttpTestCase : jeton du dernier lien de confirmation envoye (mail-*.log du serveur de test). */
 trait ReadsConfirmationMail
 {
     /** Tous les tests viennent de 127.0.0.1 : sans remise a zero, la limite d'inscriptions par IP les bloquerait. */

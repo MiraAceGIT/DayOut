@@ -39,7 +39,6 @@ final class ConfigTest extends TestCase
         }
     }
 
-    /** Configuration de prod valide ; chaque test en casse une partie. */
     private static function prodEnv(): void
     {
         self::env([

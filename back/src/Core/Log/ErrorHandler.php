@@ -5,7 +5,6 @@ namespace App\Core\Log;
 
 use Throwable;
 
-/** Filets hors Kernel ; ne depend pas de la couche HTTP : la reponse de secours est ecrite a la main. */
 final class ErrorHandler
 {
     /** Types que set_error_handler() ne recoit jamais : visibles seulement au shutdown. */
@@ -21,13 +20,11 @@ final class ErrorHandler
 
     public static function handleError(int $type, string $message, string $file, int $line): bool
     {
-        // Operateur @ ou niveau exclu par error_reporting() dans config.php.
         if ((error_reporting() & $type) === 0) {
             return false;
         }
         Log::log(self::levelFor($type), $message, ['file' => "$file:$line", 'type' => $type]);
 
-        // Traitee : PHP n'affiche rien (le texte casserait le JSON de la reponse), meme en APP_DEBUG.
         return true;
     }
 
@@ -52,18 +49,16 @@ final class ErrorHandler
         if (headers_sent()) {
             return;
         }
-        // Jette une eventuelle sortie partielle (HTML d'erreur PHP, JSON tronque).
         while (ob_get_level() > 0) {
             ob_end_clean();
         }
         http_response_code(500);
-        header_remove('X-Powered-By'); // comme Response::send()
+        header_remove('X-Powered-By');
         header('Content-Type: application/problem+json; charset=utf-8');
         header('X-Request-Id: ' . Log::requestId());
         echo self::internalError();
     }
 
-    /** Problem Details du 500 generique (meme forme que Response::problem, sans dependre de la couche HTTP). */
     private static function internalError(): string
     {
         $problem = ['type' => 'about:blank', 'title' => 'Internal Server Error', 'status' => 500, 'detail' => 'Something went wrong'];

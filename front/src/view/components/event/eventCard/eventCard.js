@@ -20,7 +20,6 @@ export function renderEventCard(event, { variant = "grid", distanceKm = null, se
     class: "event-card__image",
     alt: "", width: 640, height: 360, loading: "lazy", decoding: "async",
   })), event.coverImageUrl);
-  // Variante compacte : la description n'apparait que si c'est elle qui contient le mot-cle.
   const descriptionExcerpt = compact && event.description ? excerptAround(event.description, keyword) : null;
 
   return h("article", { class: ["event-card", `event-card--${variant}`, categoryClass(colorCategoryOf(event))] },

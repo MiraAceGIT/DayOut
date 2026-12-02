@@ -8,10 +8,9 @@ use DateTimeInterface;
 use DateTimeZone;
 use LogicException;
 
-/** Casts a la lecture : PDO MySQL renvoie 0/1 et des chaines, l'API expose bool/int/ISO 8601 UTC. */
 final class Caster
 {
-    /** @param array<string, string> $casts colonne => int | float | bool | datetime | json */
+    /** @param array<string, string> $casts */
     public static function apply(array $row, array $casts, string $owner): array
     {
         foreach ($casts as $column => $type) {
@@ -31,7 +30,6 @@ final class Caster
             'bool'     => (bool) $value,
             'datetime' => (new DateTimeImmutable((string) $value, new DateTimeZone('UTC')))
                 ->format(DateTimeInterface::ATOM),
-            // JSON invalide en base : erreur plutot qu'un null qui passerait pour une colonne vide.
             'json'     => json_decode((string) $value, true, 512, JSON_THROW_ON_ERROR),
             default    => throw new LogicException("Unknown cast '$type' on $context"),
         };

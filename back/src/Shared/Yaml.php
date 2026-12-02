@@ -6,9 +6,6 @@ namespace App\Shared;
 use RuntimeException;
 use stdClass;
 
-/**
- * Lecteur YAML minimal (sans dependance tierce ni extension yaml) pour les fichiers ecrits a la main du projet (docs/openapi).
- */
 final class Yaml
 {
     /** @var list<string> */
@@ -16,7 +13,6 @@ final class Yaml
 
     private int $pos = 0;
 
-    /** Contenu d'un "- cle: valeur", relu comme une ligne a part entiere a sa vraie colonne. */
     private ?array $pending = null;
 
     private function __construct(string $yaml, private readonly string $source)
@@ -50,7 +46,6 @@ final class Yaml
         return $value;
     }
 
-    /** Prochaine ligne utile (ni vide ni commentaire), sans la consommer. */
     private function peek(): ?array
     {
         if ($this->pending !== null) {
@@ -124,7 +119,6 @@ final class Yaml
         return $list;
     }
 
-    /** Ce qui suit "cle:" : bloc imbrique (plus indente, ou liste a la meme colonne), bloc | >, ou scalaire. */
     private function parseValue(string $rest, int $parentIndent, int $lineNo): mixed
     {
         $rest = trim($rest);
@@ -140,7 +134,7 @@ final class Yaml
         return $this->scalar($rest, $lineNo);
     }
 
-    /** @return array{0: string, 1: string}|null [cle, reste de la ligne] */
+    /** @return array{0: string, 1: string}|null */
     private function splitKey(string $text): ?array
     {
         if ($text[0] === '"' || $text[0] === "'") {
@@ -180,10 +174,7 @@ final class Yaml
         return self::plain($plain);
     }
 
-    /**
-     * ": " dans une valeur non quotee : un parseur YAML standard (PyYAML, Swagger) y voit une cle et refuse le fichier,
-     * la ou ce lecteur prendrait le reste de la ligne. Refuse ici aussi : la spec reste lisible par tous les outils.
-     */
+    /** ": " dans une valeur non quotee : refuse, comme le font PyYAML et Swagger. */
     private function assertPlainScalar(string $plain, int $lineNo): void
     {
         if (preg_match('/:(\s|$)/', $plain) === 1) {
@@ -199,7 +190,6 @@ final class Yaml
         }
     }
 
-    /** Collection en flux : [a, b], {k: v}, imbricables ; sur une seule ligne. */
     private function flow(string $s, int &$i, int $lineNo): mixed
     {
         self::skipSpaces($s, $i);
@@ -260,7 +250,6 @@ final class Yaml
         return $isKey ? $text : self::plain($text);
     }
 
-    /** Bloc | (litteral) ou > (replie) ; chomping : rien = un \n final, - = aucun, + = tous. */
     private function blockScalar(string $header, int $parentIndent, int $lineNo): string
     {
         if (preg_match('/^([|>])([-+]?)\s*(?:#.*)?$/', $header, $m) !== 1) {
@@ -301,7 +290,7 @@ final class Yaml
         };
     }
 
-    /** @param list<string> $lines lignes non vides jointes par un espace, ligne vide = saut de ligne */
+    /** @param list<string> $lines */
     private static function fold(array $lines): string
     {
         $text = $lines[0];
@@ -315,7 +304,6 @@ final class Yaml
         return $text;
     }
 
-    /** Schema "core" de YAML 1.2 : null, booleens, entiers, flottants ; le reste est une chaine. */
     private static function plain(string $s): mixed
     {
         $lower = strtolower($s);
@@ -329,7 +317,6 @@ final class Yaml
         };
     }
 
-    /** Index du guillemet fermant de la chaine ouverte en $start ; null si non fermee. */
     private static function quotedEnd(string $s, int $start): ?int
     {
         $quote = $s[$start];
@@ -347,7 +334,6 @@ final class Yaml
         return null;
     }
 
-    /** '...' : '' -> ' ; "..." : echappements JSON (\n, \", \\, \uXXXX), sous-ensemble de ceux de YAML. */
     private function unquote(string $token, int $lineNo): string
     {
         if ($token[0] === "'") {

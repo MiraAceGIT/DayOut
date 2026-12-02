@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Core\Log;
 
-/** Niveaux PSR-3, severite RFC 5424 (0 = plus grave). */
 enum Level: string
 {
     case Emergency = 'emergency';

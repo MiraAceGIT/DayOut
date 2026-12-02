@@ -7,7 +7,7 @@ import { searchEvents } from "../../src/model/domain/event/eventSearch.js";
 import { event } from "../fixtures.js";
 
 const NOW = new Date("2026-11-04T12:00:00Z");
-const ORIGIN = { lat: 48.8455, lng: 2.3275 }; // ISEP
+const ORIGIN = { lat: 48.8455, lng: 2.3275 };
 
 describe("eventFilters", () => {
   it("normalize ignore accents, casse et espaces", () => {
@@ -19,7 +19,7 @@ describe("eventFilters", () => {
     const at = (y, m, d) => new Date(y, m - 1, d, 15);
     const saturday = new Date(2026, 10, 7);
     const monday = new Date(2026, 10, 9);
-    for (const now of [at(2026, 11, 4), at(2026, 11, 7), at(2026, 11, 8)]) { // mercredi, samedi, dimanche
+    for (const now of [at(2026, 11, 4), at(2026, 11, 7), at(2026, 11, 8)]) {
       const { start, end } = weekendRange(now);
       assert.deepEqual([start, end], [saturday, monday], now.toDateString());
     }
@@ -50,10 +50,10 @@ describe("isUpcoming", () => {
 
 describe("searchEvents", () => {
   const events = [
-    event({ id: 1, startAt: "2026-11-10T20:00:00Z", endAt: "2026-11-10T23:00:00Z" }), // ~2,5 km
+    event({ id: 1, startAt: "2026-11-10T20:00:00Z", endAt: "2026-11-10T23:00:00Z" }),
     event({ id: 2, startAt: "2026-11-06T20:00:00Z", endAt: "2026-11-06T23:00:00Z", latitude: null }),
-    event({ id: 3, startAt: "2026-11-08T20:00:00Z", endAt: "2026-11-08T23:00:00Z", latitude: 48.7, longitude: 2.1 }), // ~23 km
-    event({ id: 4, startAt: "2026-10-01T20:00:00Z", endAt: "2026-10-01T23:00:00Z" }), // passe
+    event({ id: 3, startAt: "2026-11-08T20:00:00Z", endAt: "2026-11-08T23:00:00Z", latitude: 48.7, longitude: 2.1 }),
+    event({ id: 4, startAt: "2026-10-01T20:00:00Z", endAt: "2026-10-01T23:00:00Z" }),
   ];
 
   it("garde l'a venir dans le rayon (et sans position), trie par date, compte le cercle", () => {

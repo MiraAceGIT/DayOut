@@ -31,7 +31,6 @@ use Tests\Support\AppRouter;
 use Tests\TestCase;
 use Tests\Unit\Model\Mappers\EventMapperTest;
 
-/** La spec OpenAPI doit suivre le code : routes declarees et champs des DTO. */
 final class OpenApiContractTest extends TestCase
 {
     private const DOC_ROUTES = ['/docs', '/openapi.json'];
@@ -59,7 +58,6 @@ final class OpenApiContractTest extends TestCase
         return (new ReflectionProperty(Router::class, 'routes'))->getValue(AppRouter::load());
     }
 
-    /** "/events/{id}" -> "/events/1" : chemin concret a tester contre les regex du Router. */
     private static function sample(string $path): string
     {
         return (string) preg_replace('#\{[^}]+\}#', '1', $path);
@@ -193,7 +191,6 @@ final class OpenApiContractTest extends TestCase
         }
     }
 
-    /** ADR 0002 §1 et §6 : OpenAPI 3.1.0, contrat sous /v1, exploitation a la racine, "Try it out" sur la meme origine. */
     public function testVersionAndV1Prefix(): void
     {
         $spec = $this->spec();
@@ -207,7 +204,6 @@ final class OpenApiContractTest extends TestCase
         $this->assertStringContains('application/problem+json', $spec['info']['description']);
     }
 
-    /** 3.1 : plus de `nullable` (type: [x, "null"]) ni d'`example` dans les schemas (`examples`, une liste). */
     public function testSchemasUseOpenApi31Keywords(): void
     {
         $found = [];
@@ -231,7 +227,6 @@ final class OpenApiContractTest extends TestCase
         $this->assertSame([], $found);
     }
 
-    /** RFC 9457 : toute reponse d'erreur documentee est un Problem en application/problem+json. */
     public function testErrorResponsesAreProblemDetails(): void
     {
         $spec = $this->spec();
@@ -275,7 +270,6 @@ final class OpenApiContractTest extends TestCase
         }
     }
 
-    /** Parametres de requete documentes (camelCase) = parametres lus par les Query du back. */
     public function testQueryParametersMatchTheQueryClasses(): void
     {
         $paths = $this->spec()['paths'];
@@ -300,7 +294,6 @@ final class OpenApiContractTest extends TestCase
         $this->assertSame(['sortOrder', 'question', 'createdAt'], $sortBy('/v1/faq'));
     }
 
-    /** Les YAML restent lisibles par un parseur standard : pas de ": " dans une valeur non quotee (refuse par Yaml). */
     public function testEverySpecFileIsReadByTheStrictParser(): void
     {
         foreach (glob(self::SPEC_DIR . '/*.yaml') ?: [] as $file) {

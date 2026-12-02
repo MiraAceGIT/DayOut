@@ -6,11 +6,7 @@ namespace App\Core\Http;
 use App\Core\HttpException;
 use PDOException;
 
-/**
- * MESSAGE_TEXT des triggers (anglais, sans donnee sensible) renvoye tel quel ; contraintes
- * natives : message generique, car celui de MariaDB cite des noms de tables et de contraintes.
- * L'errno est dans errorInfo[1] : getCode() vaut '45000' pour tous les triggers.
- */
+/** L'errno est dans errorInfo[1] : getCode() vaut '45000' pour tous les triggers. */
 final class DbErrorMapper
 {
     private const TRIGGER_ERRORS = [
@@ -34,15 +30,14 @@ final class DbErrorMapper
     ];
 
     private const NATIVE_ERRORS = [
-        1062 => [409, 'CONFLICT', 'Resource already exists'],         // cle unique (ex. deja inscrit)
-        1451 => [409, 'CONFLICT', 'Resource is still referenced'],    // suppression d'une ligne referencee
+        1062 => [409, 'CONFLICT', 'Resource already exists'],
+        1451 => [409, 'CONFLICT', 'Resource is still referenced'],
         1452 => [422, 'VALIDATION_ERROR', 'Referenced resource does not exist'],
-        4025 => [422, 'VALIDATION_ERROR', 'Invalid data'],            // CHECK viole
-        1406 => [422, 'VALIDATION_ERROR', 'Value too long'],          // chaine plus longue que la colonne
-        1264 => [422, 'VALIDATION_ERROR', 'Value out of range'],      // nombre hors du type de la colonne
+        4025 => [422, 'VALIDATION_ERROR', 'Invalid data'],
+        1406 => [422, 'VALIDATION_ERROR', 'Value too long'],
+        1264 => [422, 'VALIDATION_ERROR', 'Value out of range'],
     ];
 
-    /** Plage reservee aux triggers : un errno inconnu de cette plage reste une regle metier. */
     private const TRIGGER_RANGE = [50000, 50999];
 
     public static function toHttpException(PDOException $e): ?HttpException

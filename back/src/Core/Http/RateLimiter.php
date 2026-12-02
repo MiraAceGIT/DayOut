@@ -10,11 +10,7 @@ use DateInterval;
 use DateTimeImmutable;
 use DateTimeZone;
 
-/**
- * Compteur de requetes par cle (adresse du client) et par usage (`bucket`), en base (table `rate_limit_hits`) :
- * partage entre processus PHP, sans dependance. La cle est stockee en HMAC-SHA256 avec RATE_LIMIT_SECRET : sans le
- * secret, impossible de retrouver une adresse en essayant toutes les IPv4 (un simple SHA-256 se renverse ainsi).
- */
+/** Cle stockee en HMAC (RATE_LIMIT_SECRET) : un simple SHA-256 d'une IPv4 se renverse par force brute. */
 final class RateLimiter
 {
     private const TABLE = 'rate_limit_hits';
@@ -26,7 +22,6 @@ final class RateLimiter
     ) {
     }
 
-    /** Compte une requete et renvoie son id (pour cancel) ; purge au passage ce qui est sorti de la fenetre (pas de cron). */
     public function hit(string $bucket, string $key, int $windowSeconds): int
     {
         $id = $this->connection->table(self::TABLE)->insert(['bucket' => $bucket, 'key_hash' => $this->hash($key), 'hit_at' => $this->clock->now()]);
@@ -34,7 +29,6 @@ final class RateLimiter
         return $id;
     }
 
-    /** Requetes comptees pour cette cle dans la fenetre, y compris celles encore en cours de traitement. */
     public function count(string $bucket, string $key, int $windowSeconds): int
     {
         return $this->connection->table(self::TABLE)
@@ -44,7 +38,6 @@ final class RateLimiter
             ->count();
     }
 
-    /** Secondes avant que la plus ancienne requete de la fenetre n'en sorte (et libere une place) ; au moins 1. */
     public function secondsUntilFree(string $bucket, string $key, int $windowSeconds): int
     {
         $oldest = $this->connection->table(self::TABLE)
@@ -60,7 +53,6 @@ final class RateLimiter
         return max(1, $freeAt - $this->clock->now()->getTimestamp());
     }
 
-    /** Retire une requete du compte (refusee par la limite, ou qui ne devait finalement pas compter). */
     public function cancel(int $hitId): void
     {
         $this->connection->table(self::TABLE)->where('id', $hitId)->delete();

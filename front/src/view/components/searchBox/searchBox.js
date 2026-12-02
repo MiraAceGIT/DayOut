@@ -27,9 +27,8 @@ export function renderSearchBox({ id = INPUT_ID } = {}) {
   );
 }
 
-// Champs du header et de l'accueil, relus a chaque appel : l'ordre de creation est indifferent.
 export class SearchBox {
-  /** @param {ParentNode} [root] tout le document : le champ du header est hors du <main> */
+  /** @param {ParentNode} [root] */
   constructor(root = document) {
     this.root = root;
   }

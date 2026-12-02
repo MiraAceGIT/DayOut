@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Concatene schema/*.sql puis migrations/*.sql en dist/schema.sql, importable en une fois dans phpMyAdmin
-# sur une base vide. Le journal schema_migrations est rempli : migrate.sh prend ensuite le relais.
+# Usage : ./infra/sql/build_schema.sh   genere dist/schema.sql (schema/ + migrations/ + journal), importable dans phpMyAdmin
 set -euo pipefail
 cd "$(dirname "$0")"
 source ./lib.sh

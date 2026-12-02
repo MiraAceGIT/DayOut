@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\DomainServices;
 
-/** Nom public d'une demande createur : l'association, ou « Prenom N. » a titre individuel (jamais le nom complet). */
 final class CreatorDisplayName
 {
     public static function of(string $firstName, string $lastName, ?string $organizationName): string

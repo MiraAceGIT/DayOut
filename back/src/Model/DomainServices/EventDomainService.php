@@ -10,10 +10,8 @@ use App\Model\Enums\EventStatus;
 use App\Model\Exceptions\EventException;
 use DateTimeImmutable;
 
-/** Regles metier des events, sans base ni etat : appelees par les DTO (422 a la lecture) et par EventService. */
 final class EventDomainService
 {
-    /** Champs JSON figes des qu'il y a des inscrits : changer la date ou le prix tromperait les participants. */
     private const LOCKED_WITH_REGISTRATIONS = ['startAt', 'endAt', 'price'];
 
     public static function checkDates(string $startAt, string $endAt): void
@@ -23,10 +21,6 @@ final class EventDomainService
         }
     }
 
-    /**
-     * Payant (price.amount > 0, `isPaid` derive) : pas d'inscription interne, la billetterie externe est le seul moyen de reserver ; gratuit : pas de
-     * billetterie (QR code sur place). $requireForPaid : faux pour un brouillon, qui peut encore etre incomplet.
-     */
     public static function checkTicketUrl(bool $isPaid, ?string $url, bool $requireForPaid): void
     {
         if (!$isPaid && $url !== null) {
@@ -37,13 +31,11 @@ final class EventDomainService
         }
     }
 
-    /** Champs figes par des inscriptions : l'ecriture doit alors exiger qu'il n'y en ait toujours aucune. */
     public static function needsNoRegistration(EventUpdateDto $dto): bool
     {
         return array_intersect(self::LOCKED_WITH_REGISTRATIONS, $dto->provided) !== [];
     }
 
-    /** Modification de champs (hors statut) : statut, champs verrouilles, puis coherence avec l'existant. */
     public static function checkUpdate(EventRecord $event, EventUpdateDto $dto): void
     {
         if (!$event->status->isEditable()) {

@@ -9,7 +9,6 @@ use App\Model\Dao\Dao;
 use PDO;
 use Tests\TestCase;
 
-/** DAO de test sur SQLite en memoire : ecritures reelles sans MariaDB. */
 final class Note extends Dao
 {
     protected const TABLE    = 'notes';

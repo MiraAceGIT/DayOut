@@ -301,7 +301,6 @@ final class EventWriteServiceTest extends TestCase
         ])));
         $this->assertSame(['externalTicketUrl'], array_keys($insecure->errors), 'https only');
 
-        // Brouillon payant sans billetterie : accepte, mais pas publiable.
         $draft = $this->service->create(EventCreateDto::fromArray(self::body([
             'price' => ['amount' => '10.00', 'currency' => 'EUR'], 'startAt' => '2030-05-01T18:00:00Z', 'endAt' => '2030-05-01T23:00:00Z',
         ])), self::OWNER);
@@ -311,7 +310,6 @@ final class EventWriteServiceTest extends TestCase
         $this->service->update($draft->id, EventUpdateDto::fromArray(['externalTicketUrl' => 'https://billetterie.example/x']), self::OWNER);
         $this->assertSame('published', $publish()->status);
 
-        // Publie : la billetterie ne peut plus etre retiree, et un passage en gratuit doit la retirer.
         $removed = $this->assertThrows(ValidationException::class,
             fn () => $this->service->update($draft->id, EventUpdateDto::fromArray(['externalTicketUrl' => null]), self::OWNER));
         $this->assertSame(['externalTicketUrl' => 'Required for a paid event'], $removed->errors);

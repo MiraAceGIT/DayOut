@@ -8,10 +8,6 @@ use App\Core\Validator;
 use App\Model\DomainServices\EventDomainService;
 use App\Model\Dto\MoneyDto;
 
-/**
- * Corps de POST /v1/events, en camelCase (ADR 0002). `price` = `{ amount, currency }` (MoneyDto) ; `isPaid` n'est pas
- * accepte : il vaut `price.amount > 0`.
- */
 final readonly class EventCreateDto
 {
     public const RULES = [
@@ -28,13 +24,11 @@ final readonly class EventCreateDto
         'latitude'           => 'nullable|number|min:-90|max:90',
         'longitude'          => 'nullable|number|min:-180|max:180',
         'capacity'           => 'nullable|int|min:1|max:' . Validator::INT_UNSIGNED_MAX,
-        // Objet { amount, currency } : detail verifie par MoneyDto::fromInput (erreurs sous price.amount / price.currency).
         'price'              => 'array',
         'externalTicketUrl'  => 'nullable|url|max:255',
         'restrictedSchoolId' => 'nullable|int|min:1|max:' . Validator::INT_UNSIGNED_MAX,
     ];
 
-    /** Champ derive, refuse s'il est envoye : un client qui l'enverrait croirait fixer le caractere payant. */
     public const DERIVED_FIELDS = ['isPaid' => 'Derived from price.amount (paid when greater than 0): do not send it'];
 
     public function __construct(
@@ -63,7 +57,6 @@ final readonly class EventCreateDto
         $v = Validator::check($json, self::RULES);
         $price = array_key_exists('price', $v) ? MoneyDto::fromInput($v['price']) : new MoneyDto(0);
         EventDomainService::checkDates($v['startAt'], $v['endAt']);
-        // Cree en brouillon : la billetterie d'un event payant n'est exigee qu'a la publication.
         EventDomainService::checkTicketUrl($price->isPositive(), $v['externalTicketUrl'] ?? null, false);
 
         return new self(

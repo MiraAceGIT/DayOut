@@ -17,7 +17,7 @@ final readonly class EventDto implements JsonSerializable
         public string $slug,
         public string $description,
         public ?string $coverImageUrl,
-        public string $startAt, // ISO 8601 UTC, comme tous les datetime du Caster
+        public string $startAt,
         public string $endAt,
         public ?string $venueName,
         public ?string $addressLine,
@@ -25,9 +25,9 @@ final readonly class EventDto implements JsonSerializable
         public ?string $postalCode,
         public ?float $latitude,
         public ?float $longitude,
-        public ?int $capacity, // null = illimitee
+        public ?int $capacity,
         public int $registeredCount,
-        public MoneyDto $price, // isPaid en est derive (montant > 0)
+        public MoneyDto $price,
         public ?string $externalTicketUrl,
         public bool $schoolRestricted,
         public string $status,
@@ -41,7 +41,7 @@ final readonly class EventDto implements JsonSerializable
         return $this->price->isPositive();
     }
 
-    /** @return array<string, mixed> contrat JSON en camelCase (ADR 0002) */
+    /** @return array<string, mixed> */
     public function jsonSerialize(): array
     {
         return [

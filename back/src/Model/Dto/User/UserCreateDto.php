@@ -7,7 +7,6 @@ use App\Core\Validator;
 use App\Core\ValidationException;
 use App\Model\Enums\Role;
 
-/** Corps de POST /v1/users (inscription), en camelCase (ADR 0002). La confirmation du mot de passe reste cote navigateur. */
 final readonly class UserCreateDto
 {
     public const PASSWORD_MIN = 8;
@@ -22,7 +21,6 @@ final readonly class UserCreateDto
     public const RADIUS_DEFAULT = 3;
 
     public const RULES = [
-        // Profil demande : un createur reste `participant` tant qu'un admin n'a pas valide sa demande.
         'profile'          => 'required|string|in:' . Role::Participant->value . ',' . Role::Creator->value,
         'firstName'        => 'required|string|max:80',
         'lastName'         => 'required|string|max:80',
@@ -34,11 +32,10 @@ final readonly class UserCreateDto
         'searchRadiusKm'   => 'int|min:' . self::RADIUS_MIN . '|max:' . self::RADIUS_MAX,
         'organizationName' => 'nullable|string|max:120',
         'individual'       => 'bool',
-        // Piege a robots : champ cache du formulaire, qu'un humain ne remplit jamais (voir botTrapFilled).
         'website'          => 'nullable|string|max:500',
     ];
 
-    /** @param list<string> $interests slugs de categories, sans doublon */
+    /** @param list<string> $interests */
     public function __construct(
         public Role $profile,
         public string $firstName,
@@ -50,15 +47,12 @@ final readonly class UserCreateDto
         public int $searchRadiusKm = self::RADIUS_DEFAULT,
         public ?string $organizationName = null,
         public bool $individual = false,
-        // Champ piege rempli : un robot. Le service fait semblant d'accepter (rien n'est cree) pour ne pas lui
-        // apprendre quel champ l'a trahi.
         public bool $botTrapFilled = false,
     ) {
     }
 
     public static function fromArray(array $json): self
     {
-        // E-mail et noms compares sans espaces autour ; l'adresse est stockee en minuscules.
         foreach (['email', 'firstName', 'lastName', 'organizationName'] as $field) {
             if (isset($json[$field]) && is_string($json[$field])) {
                 $json[$field] = trim($json[$field]);
@@ -98,10 +92,8 @@ final readonly class UserCreateDto
     }
 
     /**
-     * Regles sur plusieurs champs ou sur le contenu d'un tableau, apres les regles simples.
-     *
      * @param array<string, mixed> $clean
-     * @return array<string, string> champ => message
+     * @return array<string, string>
      */
     private static function crossFieldErrors(array $clean): array
     {

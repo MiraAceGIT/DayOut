@@ -9,21 +9,15 @@ use App\Model\Enums\CreatorStatus;
 use App\Model\Enums\Role;
 use DateTimeImmutable;
 
-/** Droits des comptes (table `users`) ; les profils publics des createurs sont dans Dao\Creator. */
 final class User extends Dao
 {
     protected const TABLE = 'users';
 
     protected const COLUMNS = ['id'];
 
-    /** Saisie de l'inscription ; mot de passe, role et statuts sont fixes par le serveur. */
     protected const FILLABLE = ['email', 'first_name', 'last_name', 'school_id', 'search_radius_km'];
 
-    /**
-     * Compte qui porte deja cette adresse ($email deja en minuscules, comme en base).
-     *
-     * @return array{id: int, email_verified: bool}|null
-     */
+    /** @return array{id: int, email_verified: bool}|null */
     public function findByEmail(string $email): ?array
     {
         $row = $this->table()->select('id', 'email_verified')->where('email', $email)->first();
@@ -40,7 +34,6 @@ final class User extends Dao
         return $this->active($id)->where('role', Role::Admin->value)->exists();
     }
 
-    /** Admin, ou createur dont la demande est approuvee ; jamais un compte banni ni dont l'adresse n'est pas confirmee. */
     public function canPublish(int $id): bool
     {
         return $this->active($id)

@@ -10,10 +10,6 @@ const ATTRIBUTION = '<a href="https://leafletjs.com">Leaflet</a> · © '
 const DEFAULT_ZOOM = 15;
 const PIN_SIZE = 40;
 
-/**
- * Carte Leaflet reduite d'un unique evenement : tuiles OSM, un marqueur, attribution.
- * Responsabilite unique : afficher la position d'un seul event ; aucune interaction metier.
- */
 export class EventMiniMap {
   /** @param {HTMLElement|null} containerEl @param {typeof window.L} [L] */
   constructor(containerEl, L = window.L) {

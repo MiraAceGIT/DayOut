@@ -40,7 +40,6 @@ final class Compiler
         $q->orders = [];
         $q->limit = $q->offset = null;
 
-        // Avec GROUP BY, COUNT(*) compterait par groupe : on compte les groupes.
         if ($q->groups !== []) {
             // ['1'] : deux colonnes `id` (jointure) feraient echouer la sous-requete (MySQL 1060)
             $q->columns = ['1'];
@@ -60,7 +59,7 @@ final class Compiler
         return self::select($q);
     }
 
-    /** @param string[] $columns noms bruts, valides ici */
+    /** @param string[] $columns */
     public static function insert(string $table, array $columns): string
     {
         $placeholders = implode(', ', array_fill(0, count($columns), '?'));
@@ -68,7 +67,7 @@ final class Compiler
             . ' (' . implode(', ', Grammar::wrapAll($columns)) . ") VALUES ($placeholders)";
     }
 
-    /** @param string[] $columns noms bruts, valides ici */
+    /** @param string[] $columns */
     public static function update(string $table, array $columns, WhereClause $where): string
     {
         self::assertHasWhere('update', $table, $where);

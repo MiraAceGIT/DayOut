@@ -8,7 +8,6 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Throwable;
 
-/** Utilisable sans configure() (erreur avant le chargement de la config) : niveau info, storage/logs. */
 final class Log
 {
     private const AUDIT_CHANNEL = 'audit';
@@ -18,11 +17,11 @@ final class Log
 
     private static ?LogWriter $writer = null;
     private static Level $threshold = Level::Info;
-    /** @var array<int, string> valeurs masquees dans chaque ligne (ex. DB_PASSWORD) */
+    /** @var array<int, string> */
     private static array $secrets = [];
     private static ?string $requestId = null;
     private static ?int $userId = null;
-    /** @var array{method: ?string, path: ?string, ip: ?string} requete en cours, fixee par captureRequest() */
+    /** @var array{method: ?string, path: ?string, ip: ?string} */
     private static array $request = ['method' => null, 'path' => null, 'ip' => null];
     private static bool $writing = false;
 
@@ -59,7 +58,6 @@ final class Log
         }
     }
 
-    /** Toujours ecrit, quel que soit LOG_LEVEL. $outcome : success | failure | denied. */
     public static function audit(
         string $action,
         string $resourceType,
@@ -79,13 +77,7 @@ final class Log
         return self::$requestId ??= bin2hex(random_bytes(8));
     }
 
-    /**
-     * Rattache les entrees suivantes a la requete en cours ; appele par public/index.php avec $_SERVER,
-     * seul endroit ou Log touche aux superglobales. Sans query string : elle peut porter des tokens. IP tronquee
-     * (/24, /48 : IpRange::anonymize) : le journal d'audit, garde des semaines, ne designe pas un abonne.
-     *
-     * @param array<string, mixed> $server
-     */
+    /** @param array<string, mixed> $server */
     public static function captureRequest(array $server): void
     {
         $uri = $server['REQUEST_URI'] ?? null;
@@ -96,13 +88,11 @@ final class Log
         ];
     }
 
-    /** Chemin de la requete en cours (sans query string), null hors requete HTTP. */
     public static function requestPath(): ?string
     {
         return self::$request['path'];
     }
 
-    /** A appeler par le middleware d'auth : rattache les entrees suivantes a l'utilisateur. */
     public static function setUserId(?int $userId): void
     {
         self::$userId = $userId;
@@ -131,7 +121,6 @@ final class Log
             $line = ContextSanitizer::scrubSecrets((string) json_encode($entry, self::JSON_FLAGS), self::$secrets);
             self::writer()->append($channel, $line);
         } catch (Throwable $e) {
-            // Journaliser ne doit jamais casser la requete : repli sur le log PHP.
             error_log('[Log] ' . $e->getMessage());
         } finally {
             self::$writing = false;

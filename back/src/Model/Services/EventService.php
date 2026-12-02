@@ -19,13 +19,8 @@ use App\Model\Mappers\EventMapper;
 use App\Model\Policies\EventPolicy;
 use DateTimeImmutable;
 
-/**
- * Orchestration des cas d'usage : droits (EventPolicy), regles (EventDomainService), ecriture (DAO Event),
- * puis reponse en DTO (EventAssembler) ; le controller n'a plus qu'a les serialiser.
- */
 final class EventService
 {
-    /** Ecriture de champs : un nouvel essai si l'event a change entre la lecture et l'ecriture. */
     private const UPDATE_ATTEMPTS = 2;
 
     public function __construct(
@@ -57,7 +52,6 @@ final class EventService
         return $this->findForWrite($id);
     }
 
-    /** `status` est envoye seul (EventUpdateDto) : c'est soit un changement de statut, soit de champs. */
     public function update(int $id, EventUpdateDto $dto, int $userId): EventDto
     {
         $event = $this->ownedEvent($id, $userId);
@@ -65,8 +59,7 @@ final class EventService
             return $this->changeStatus($event, EventStatus::from($dto->status), $userId);
         }
 
-        // Lecture puis ecriture conditionnelle : si l'event change entre les deux (annule, nouvelle inscription), on
-        // relit et on reverifie, ce qui donne l'erreur precise (409 statut / champs figes, 422 capacite).
+        // Si l'event a change entre la lecture et l'ecriture, on relit pour renvoyer l'erreur precise.
         for ($attempt = 1; ; $attempt++) {
             EventDomainService::checkUpdate($event, $dto);
             $noRegistration = EventDomainService::needsNoRegistration($dto);
@@ -86,14 +79,12 @@ final class EventService
     public function delete(int $id, int $userId): void
     {
         $event = $this->ownedEvent($id, $userId);
-        // deleteDraft() reverifie le statut dans le WHERE : un event publie entre-temps n'est pas supprime.
         if (!$event->status->isDeletable() || $this->events->deleteDraft($id) === 0) {
             throw EventException::invalidStatus($id, $event->status->value, 'delete');
         }
         Log::audit('event.delete', 'event', $id, 'success', ['user_id' => $userId]);
     }
 
-    /** Publier un brouillon ou annuler un event publie ; atomique (le WHERE reverifie le statut de depart). */
     private function changeStatus(EventRecord $event, EventStatus $to, int $userId): EventDto
     {
         $action = $to === EventStatus::Published ? 'publish' : 'cancel';
