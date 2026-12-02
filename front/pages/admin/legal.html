@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Pages légales — Administration DayOut</title>
+</head>
+<body>
+  <main id="app-root" class="container legal-admin">
+    <h1>Pages légales</h1>
+    <p class="legal-admin__intro">Modifie les CGU et les mentions légales affichées sur le site. Réservé aux administrateurs.</p>
+    <nav id="legal-edit-tabs" class="legal-admin__tabs" aria-label="Page à modifier"></nav>
+
+    <p id="legal-edit-status" class="status-message" role="status"></p>
+    <p id="legal-edit-error" class="alert alert--error" role="alert"></p>
+    <button id="legal-edit-retry" class="button button--primary" type="button" hidden>Réessayer</button>
+
+    <form id="legal-edit-form" class="legal-edit-form" method="post" novalidate aria-busy="false" hidden>
+      <p id="legal-edit-updated" class="legal-edit-form__updated"></p>
+      <div class="field">
+        <label for="legal-edit-title">Titre</label>
+        <input id="legal-edit-title" class="input" name="title" type="text" required autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="legal-edit-body">Contenu</label>
+        <p id="legal-edit-help" class="legal-edit-form__help">
+          Mise en forme : <code># Titre</code>, <code>## Sous-titre</code>, <code>**gras**</code>, <code>*italique*</code>,
+          <code>- élément de liste</code>, <code>3. article numéroté</code>, <code>[lien](https://…)</code>. Un retour à la ligne
+          est conservé, une ligne vide sépare deux paragraphes. Le HTML s'affiche comme du texte.
+        </p>
+        <textarea id="legal-edit-body" class="input legal-edit-form__body" name="body_md" rows="18" required
+          aria-describedby="legal-edit-help"></textarea>
+      </div>
+      <div class="legal-edit-form__actions">
+        <button id="legal-edit-submit" class="button button--primary" type="submit">Enregistrer</button>
+      </div>
+      <p id="legal-edit-saved" class="status-message" role="status"></p>
+      <p id="legal-edit-submit-error" class="alert alert--error" role="alert"></p>
+    </form>
+
+    <section class="legal-edit-preview" aria-labelledby="legal-edit-preview-title">
+      <h2 id="legal-edit-preview-title">Aperçu</h2>
+      <article id="legal-edit-preview" class="legal-body"></article>
+    </section>
+  </main>
+</body>
+</html>

@@ -350,6 +350,25 @@ Les ecrans d'administration FAQ restent dans SCRUM-79, la gestion des utilisateu
 dans SCRUM-44 et l'authentification commune dans SCRUM-42. `User::isAdmin()` se limite
 a la verification du droit d'ecriture FAQ ; aucun compte utilisateur n'est modifie.
 
+### Pages legales (CGU, mentions legales)
+
+Une seule gestion pour les deux pages : `LegalController` -> `LegalService` -> DAO `LegalPage`
+(table `legal_pages`). Le type de la route (`LegalPageType` : `cgu`, `mentions`) est le seul parametre ;
+il donne le slug en base (`cgu`, `mentions-legales`).
+
+| Methode | Route | Comportement |
+| --- | --- | --- |
+| GET | `/legal/{type}` | Page publique : `type`, `title`, `body_md`, `updated_at` ; 404 si le type est inconnu |
+| PATCH | `/legal/{type}` | Modification par un administrateur non banni, 200 avec la page a jour |
+
+Le PATCH utilise `RequireAuth` (401 tant que le middleware de token n'est pas raccorde, comme la FAQ), puis
+`User::isAdmin()` (403 `LEGAL_ADMIN_REQUIRED`). Il accepte `title` (160 caracteres) et `body_md` (Markdown,
+100000 caracteres) ; au moins un des deux, textes vides et `null` refuses, champs inconnus (`slug`, `updated_at`)
+ignores. `updated_at` est pose par le service avec l'heure de `Clock` : la date bouge a chaque enregistrement,
+meme si le texte est identique (ce que `ON UPDATE CURRENT_TIMESTAMP` ne ferait pas). `body_md` est stocke et
+renvoye tel quel : le front l'affiche sans jamais l'interpreter comme du HTML. Chaque modification est tracee
+par `Log::audit('legal.update', ...)`.
+
 ### Inscription et confirmation de l'adresse
 
 Un etudiant cree son compte avec l'adresse e-mail de son ecole (SCRUM-41), puis le confirme par un lien a usage

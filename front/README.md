@@ -757,6 +757,8 @@ Voir [`../back/README.md`](../back/README.md) pour la liste complete.
 | GET     | `/events`      | `fetchUpcomingEventPage` (liste), `fetchUpcomingEvents` (carte) |
 | GET     | `/events/{id}` | `fetchEvent` (detail)         |
 | GET     | `/faq`         | `fetchFaq` (FAQ)              |
+| GET     | `/legal/{type}` | `fetchLegalPage` (back-office `/admin-legal`) |
+| PATCH   | `/legal/{type}` | `updateLegalPage` (back-office `/admin-legal`) |
 | GET     | `/schools`     | `fetchSchools` (inscription)  |
 | GET     | `/categories`  | `fetchCategories` (inscription) |
 | POST    | `/users`       | `registerUser` (inscription)  |
@@ -1131,6 +1133,21 @@ tiers dans le header.
 `view/layout/footer/footer.js` remplit `<footer class="site-footer" data-layout>` (logo, accroche, credit),
 comme le header, avec un fallback `<noscript>` statique. **Absent de la page carte** (plein ecran). Liens
 FAQ / CGU / Mentions legales / Contact a ajouter quand ces pages existeront (**pas de lien casse** d'ici la).
+
+### Back-office des pages legales
+
+`/admin-legal?type=cgu|mentions` ouvre le formulaire d'edition (`LegalEditController`, `LegalEditView`), le meme
+pour les CGU et les mentions legales ; les pages publiques relevent de SCRUM-47. Le texte est du
+Markdown limite (titres, paragraphes, listes, gras, italique, liens http(s)) : `shared/markdown.js` le lit en arbre de
+texte et `view/legal/legalMarkdown.js` le rend avec `h()`. Aucun HTML saisi n'est interprete, un lien `javascript:`
+reste du texte. Choix propres aux textes juridiques : un retour a la ligne est garde (adresses), une liste numerotee
+garde son premier numero (`3. Responsabilite`), une ligne en retrait prolonge l'element de liste, et une marque
+`*`/`**` ne met en forme que si elle touche le texte (`5 * 3` reste tel quel).
+
+L'apercu suit le contenu (pas le titre) ; la confirmation « Modifications enregistrées » disparait des que le texte
+change. Les longueurs sont comptees en caracteres comme `mb_strlen` cote back (un emoji vaut 1). Un 403 affiche
+« Seuls les administrateurs… » ; un 401 passe par le handler global de `app/boot.js` (redirection vers
+`pages/login.html?next=...`, page a creer avec la connexion, SCRUM-42) : le texte non enregistre est alors perdu.
 
 ---
 

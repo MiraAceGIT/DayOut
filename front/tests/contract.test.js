@@ -10,6 +10,8 @@ import { toCreator } from "../src/model/mappers/creatorMapper.js";
 import { toSchool } from "../src/model/mappers/schoolMapper.js";
 import { toEmailVerification, toRegisteredUser } from "../src/model/mappers/user/userMapper.js";
 import { toUserCreateDto } from "../src/model/mappers/user/userRequestMapper.js";
+import { toLegalPage, toLegalPageUpdateDto } from "../src/model/mappers/legal/legalMapper.js";
+import { LEGAL_LIMITS, LEGAL_TYPES } from "../src/model/domain/legalPage.js";
 
 const BACK = fileURLToPath(new URL("../../back/", import.meta.url));
 const DTO_FILE = new URL("../src/model/dto/", import.meta.url);
@@ -106,6 +108,22 @@ describe("contrat avec la spec OpenAPI du back", { skip }, () => {
       assert.deepEqual(fields.filter((f) => !read.has(f)), [], `${name} : champs ignores par le mapper`);
     }
     assert.deepEqual(typedefProperties("userDto.js", "EmailVerificationCreateDto"), Object.keys(schemas.EmailVerificationCreate.properties));
+  });
+
+  it("les pages legales suivent les schemas LegalPage et LegalPageUpdate", () => {
+    const fields = Object.keys(schemas.LegalPage.properties);
+    assert.deepEqual(typedefProperties("legalDto.js", "LegalPageDto"), fields);
+    const read = keysReadBy(toLegalPage, Object.fromEntries(fields.map((f) => [f, sample(schemas.LegalPage.properties[f])])));
+    assert.deepEqual(fields.filter((f) => !read.has(f)), [], "champs ignores par toLegalPage");
+    assert.deepEqual(schemas.LegalPage.properties.type.enum, LEGAL_TYPES);
+
+    const update = Object.keys(schemas.LegalPageUpdate.properties);
+    assert.deepEqual(typedefProperties("legalDto.js", "LegalPageUpdateDto"), update);
+    assert.deepEqual(Object.keys(toLegalPageUpdateDto({ title: "T", bodyMd: "B" })), update);
+    for (const type of LEGAL_TYPES) assert.ok(spec.paths[`/legal/${type}`]?.patch, `PATCH /legal/${type}`);
+    for (const field of /** @type {const} */ (["title", "body_md"])) {
+      assert.equal(LEGAL_LIMITS[field], schemas.LegalPageUpdate.properties[field].maxLength, `limite de ${field}`);
+    }
   });
 
   it("toEventDto renvoie exactement les champs du schema Event", () => {
