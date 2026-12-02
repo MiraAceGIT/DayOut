@@ -245,6 +245,49 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
         "500": { $ref: "#/components/responses/InternalError" }
+  /events/{id}/registrations:
+    get:
+      tags: [events]
+      summary: Inscrits d'un evenement (suivi par le createur)
+      description: >-
+        Reserve au createur actif de l'evenement et aux administrateurs. Inscriptions actives (hors annulees) avec
+        nom, prenom, ecole et date d'inscription, triees par nom puis prenom ; jamais l'e-mail. Une fois l'evenement
+        termine, `presence` vaut `present` (QR code scanne) ou `absent` ; elle reste null pour un evenement annule.
+        Un evenement payant passe par une billetterie externe : `presence` reste null, `ticket_clicks` et
+        `estimated_participants` (arrondi de clics x 0,5) sont donnes. Reponse `Cache-Control: private, no-store`.
+      operationId: listEventRegistrations
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identifiant de l'evenement. Toute valeur invalide donne 404.
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Les inscrits et les compteurs
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/EventRegistrations" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: >-
+            Compte ni administrateur ni createur actif (`CREATOR_REQUIRED`, avant toute lecture de l'evenement : rien
+            ne revele si l'identifiant existe), ou evenement d'un autre createur (`EVENT_FORBIDDEN`), meme termine ou annule
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: Evenement inexistant, ou brouillon d'un autre createur (`EVENT_NOT_FOUND`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "500": { $ref: "#/components/responses/InternalError" }
 
 components:
   responses:
@@ -264,6 +307,37 @@ components:
           schema: { $ref: "#/components/schemas/Error" }
 
   schemas:
+    Registrant:
+      type: object
+      required: [last_name, first_name, school, registered_at, presence]
+      properties:
+        last_name: { type: string }
+        first_name: { type: string }
+        school: { type: string, nullable: true, description: Nom de l'ecole de l'inscrit }
+        registered_at: { type: string, format: date-time }
+        presence:
+          type: string
+          enum: [present, absent]
+          nullable: true
+          description: null tant que l'evenement n'est pas termine, et toujours pour un evenement payant
+    EventRegistrations:
+      type: object
+      required: [event_id, title, status, start_at, end_at, ended, is_paid, registered_count, capacity, ticket_clicks, estimated_participants, registrations]
+      properties:
+        event_id: { type: integer }
+        title: { type: string }
+        status: { type: string, enum: [draft, published, cancelled, archived], description: Statut de l'evenement ; annule = pas de presence }
+        start_at: { type: string, format: date-time }
+        end_at: { type: string, format: date-time }
+        ended: { type: boolean, description: L'evenement est termine (fin passee) }
+        is_paid: { type: boolean }
+        registered_count: { type: integer, description: Inscriptions actives (hors annulees) }
+        capacity: { type: integer, nullable: true, description: Places ; null = illimite }
+        ticket_clicks: { type: integer, nullable: true, description: Clics billetterie ; null pour un evenement gratuit }
+        estimated_participants: { type: integer, nullable: true, description: Arrondi de ticket_clicks x 0.5 ; null pour un evenement gratuit }
+        registrations:
+          type: array
+          items: { $ref: "#/components/schemas/Registrant" }
     EventCreate:
       type: object
       description: EventCreateDto. Les valeurs par defaut sont celles de la base (price_cents 0, currency EUR, is_paid false).

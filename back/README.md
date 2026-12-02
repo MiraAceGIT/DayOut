@@ -731,6 +731,7 @@ $items   = array_map(fn ($e) => $e + ['categories' => $byEvent[$e['id']] ?? []],
 | POST    | `/events`            | — ; body `EventCreate` ; **auth**              | `201` `Event` (cree en `draft`)       | `401`, `403 CREATOR_REQUIRED`, `409 CONFLICT` (slug), `415`, `422` |
 | PATCH   | `/events/{id}`       | — ; body `EventUpdate` (partiel, ou `{"status": ...}` seul) ; **auth** | `Event`                               | `401`, `403`, `404`, `409 EVENT_INVALID_STATUS` / `EVENT_FIELDS_LOCKED`, `415`, `422` |
 | DELETE  | `/events/{id}`       | — ; **auth** ; brouillons uniquement           | `204`                                 | `401`, `403`, `404`, `409 EVENT_INVALID_STATUS` |
+| GET     | `/events/{id}/registrations` | — ; **auth** ; createur de l'event ou admin | `EventRegistrations` (voir *Suivi des inscrits*) | `401`, `403 CREATOR_REQUIRED` / `EVENT_FORBIDDEN`, `404 EVENT_NOT_FOUND` |
 | GET     | `/creators`          | `q`, `school_id`, `ids` (CSV), `has_upcoming_events`, `from`, `sort_by` (`display_name`, `created_at`), `sort_dir`, `limit`, `offset` (`CreatorFindQuery`) | `{ items: Creator[], limit, offset, has_more, total }` (approuves, non bannis) | `422 VALIDATION_ERROR` |
 | POST    | `/users`             | — ; body `UserCreate` ; public                 | `201` `RegisteredUser` (non confirme) | `409 EMAIL_TAKEN` / `EMAIL_CONFIRMATION_PENDING` / `CONFLICT`, `415`, `422` (dont domaine refuse sur `email`, `EMAIL_DOMAIN_NOT_ALLOWED`) |
 | POST    | `/email-verifications` | — ; body `{ token }` ; public                | `{ email_verified, creator_status }`  | `410 VERIFICATION_TOKEN_USED` / `_EXPIRED`, `415`, `422 VERIFICATION_TOKEN_INVALID`, `429` |
@@ -738,6 +739,26 @@ $items   = array_map(fn ($e) => $e + ['categories' => $byEvent[$e['id']] ?? []],
 | GET     | `/categories`        | —                                              | `Category[]` (actives, par libelle), cache 1 h | —                                            |
 | GET     | `/docs`              | —                                              | Swagger UI (hors enveloppe)           | `404` si `DOCS_ENABLED=false`                         |
 | GET     | `/openapi.json`      | —                                              | spec OpenAPI 3 brute (hors enveloppe) | `404` si `DOCS_ENABLED=false`                         |
+
+### Suivi des inscrits (SCRUM-77)
+
+`GET /events/{id}/registrations` (`EventRegistrationController` -> `EventRegistrationService`) donne au createur
+de l'event, ou a un admin, la liste de ses inscrits : nom, prenom, ecole (`schools.name`) et date d'inscription,
+tries par nom puis prenom, **jamais l'e-mail**. Les inscriptions `cancelled` sont exclues, comme dans
+`events.registered_count` ; `registered_count` et `capacity` (null = illimite) donnent le compteur « X inscrits / Y places ».
+
+- **Droits** : d'abord createur actif ou admin (`assertCanManage`, `403 CREATOR_REQUIRED`), **avant** de lire
+  l'event, pour qu'un participant ne puisse pas deviner quels identifiants existent ; puis createur de l'event ou admin
+  (`EventPolicy::assertCanSeeRegistrations`). L'event d'un autre donne `403 EVENT_FORBIDDEN`, meme termine ou
+  annule ; seul le brouillon d'un autre reste cache (`404`). La route passe par `RequireAuth` : 401 tant que le
+  middleware de token (SCRUM-42) n'est pas raccorde.
+- **Presence** : une fois l'event termine (`end_at` <= `Clock::now()`), `presence` vaut `present` si le QR code a
+  ete scanne (`status = attended`, SCRUM-74), `absent` sinon (`no_show` ou jamais scanne) ; `null` avant la fin et
+  pour un event annule (personne n'a pu venir : pas de faux « absent »).
+- **Event payant** : billetterie externe, donc pas de presence. `ticket_clicks` compte `paid_event_clicks` (SCRUM-76)
+  et `estimated_participants` = arrondi de clics x 0,5, le poids d'un clic dans le score de fiabilite.
+- Donnees personnelles : chaque lecture est tracee (`Log::audit('event.registrations.read', ...)`) et la reponse
+  porte `Cache-Control: private, no-store` (`CacheControl::PRIVATE_DATA`), jamais gardee par un proxy ou le navigateur.
 
 ### Pagination des evenements
 

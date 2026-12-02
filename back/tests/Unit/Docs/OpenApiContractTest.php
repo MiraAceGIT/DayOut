@@ -9,6 +9,8 @@ use App\Model\Dao\PageRequest;
 use App\Model\Dto\Category\CategoryDto;
 use App\Model\Dto\Creator\CreatorDto;
 use App\Model\Dto\Event\EventCreateDto;
+use App\Model\Dto\Event\EventRegistrationsDto;
+use App\Model\Dto\Event\RegistrantDto;
 use App\Model\Dto\Event\EventUpdateDto;
 use App\Model\Dto\Faq\FaqCreateDto;
 use App\Model\Dto\Faq\FaqDto;
@@ -19,6 +21,7 @@ use App\Model\Dto\User\EmailVerificationDto;
 use App\Model\Dto\User\RegisteredUserDto;
 use App\Model\Dto\User\UserCreateDto;
 use App\Model\Enums\CreatorStatus;
+use App\Model\Enums\EventStatus;
 use App\Model\Enums\Role;
 use App\Model\Mappers\EventMapper;
 use ReflectionProperty;
@@ -94,6 +97,29 @@ final class OpenApiContractTest extends TestCase
 
         $this->assertSame($dtoKeys, array_keys($schema['properties']), 'properties, in DTO order');
         $this->assertSame($dtoKeys, $schema['required'], 'every field is always present (null allowed)');
+    }
+
+    public function testEventRegistrationsSchemasMatchTheirDtos(): void
+    {
+        $spec = $this->spec();
+        $schemas = $spec['components']['schemas'];
+        $registrant = new RegistrantDto('Martin', 'Lea', 'ISEP', '2026-11-21T09:00:00+00:00', RegistrantDto::PRESENT);
+        $keys = array_keys($registrant->jsonSerialize());
+        $this->assertSame($keys, array_keys($schemas['Registrant']['properties']));
+        $this->assertSame($keys, $schemas['Registrant']['required']);
+        $this->assertSame([RegistrantDto::PRESENT, RegistrantDto::ABSENT], $schemas['Registrant']['properties']['presence']['enum']);
+
+        $keys = array_keys((new EventRegistrationsDto(1, 'T', EventStatus::Published->value, '2026-01-01T00:00:00+00:00',
+            '2026-01-01T02:00:00+00:00', true, true, 1, null, 3, 2, [$registrant]))->jsonSerialize());
+        $this->assertSame($keys, array_keys($schemas['EventRegistrations']['properties']));
+        $this->assertSame($keys, $schemas['EventRegistrations']['required']);
+        $this->assertSame(array_column(EventStatus::cases(), 'value'), $schemas['EventRegistrations']['properties']['status']['enum']);
+
+        $operation = $spec['paths']['/events/{id}/registrations']['get'];
+        $this->assertSame([['bearerAuth' => []]], $operation['security'], 'reserved to the creator or an admin');
+        foreach (['200', '401', '403', '404'] as $status) {
+            $this->assertArrayHasKey($status, $operation['responses'], $status);
+        }
     }
 
     public function testCategorySchemaMatchesCategoryDto(): void

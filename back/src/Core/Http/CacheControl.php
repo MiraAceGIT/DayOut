@@ -11,4 +11,7 @@ final class CacheControl
      * au plus 1 h apres.
      */
     public const REFERENCE_DATA = 'public, max-age=3600';
+
+    /** Donnees personnelles propres a l'utilisateur connecte (liste d'inscrits) : jamais en cache, ni partage ni local. */
+    public const PRIVATE_DATA = 'private, no-store';
 }

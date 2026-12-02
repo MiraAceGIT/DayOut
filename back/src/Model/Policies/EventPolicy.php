@@ -23,6 +23,21 @@ final class EventPolicy
         }
     }
 
+    /**
+     * Liste des inscrits, une fois l'event lu (assertCanManage d'abord : createur actif ou admin, sans reveler si l'id
+     * existe) : son createur ou un administrateur. L'event d'un autre donne 403, meme termine ou annule (c'est la que
+     * la presence se consulte) ; seul un brouillon reste cache (404).
+     */
+    public function assertCanSeeRegistrations(EventRecord $event, int $userId): void
+    {
+        if ($event->creatorId === $userId || $this->users->isAdmin($userId)) {
+            return;
+        }
+        throw $event->status === EventStatus::Draft
+            ? EventException::notFound($event->id)
+            : EventException::registrationsForbidden($event->id);
+    }
+
     /** Event d'un autre : 403 s'il est publie, 404 sinon (un brouillon ne doit pas se reveler). */
     public function assertOwner(EventRecord $event, int $userId): void
     {
