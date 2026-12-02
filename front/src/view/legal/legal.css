@@ -1,0 +1,110 @@
+.legal-admin {
+  padding-block: var(--space-7);
+}
+
+.legal-admin > h1 {
+  margin-bottom: var(--space-2);
+}
+
+.legal-edit-form__updated {
+  color: var(--color-muted);
+  font-size: var(--font-size-detail);
+}
+
+.legal-body {
+  max-width: 72ch;
+  margin-top: var(--space-6);
+  overflow-wrap: anywhere;
+}
+
+.legal-body h2,
+.legal-body h3,
+.legal-body h4 {
+  margin-top: var(--space-6);
+  margin-bottom: var(--space-3);
+}
+
+.legal-body p,
+.legal-body ul,
+.legal-body ol {
+  margin-bottom: var(--space-4);
+}
+
+.legal-body ul,
+.legal-body ol {
+  padding-left: var(--space-6);
+}
+
+.legal-body ul { list-style: disc; }
+.legal-body ol { list-style: decimal; }
+
+.legal-admin__intro {
+  color: var(--color-muted);
+}
+
+.legal-admin__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+
+.legal-admin__tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-target);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-field);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.legal-admin__tab--active {
+  border-color: var(--color-action);
+  font-weight: 600;
+}
+
+.legal-edit-form {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 72ch;
+  margin-top: var(--space-5);
+}
+
+.legal-edit-form label {
+  display: block;
+  margin-bottom: var(--space-2);
+  font-weight: 600;
+}
+
+.legal-edit-form__help {
+  color: var(--color-muted);
+  font-size: var(--font-size-detail);
+  margin-bottom: var(--space-2);
+}
+
+.legal-edit-form__body {
+  min-height: 20rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  resize: vertical;
+}
+
+.legal-edit-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.legal-edit-preview {
+  margin-top: var(--space-7);
+  padding: var(--space-5);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-card);
+  max-width: 72ch;
+}
+
+.legal-edit-preview .legal-body {
+  margin-top: var(--space-3);
+}

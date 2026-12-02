@@ -13,12 +13,15 @@ use App\Model\Dto\Event\EventUpdateDto;
 use App\Model\Dto\Faq\FaqCreateDto;
 use App\Model\Dto\Faq\FaqDto;
 use App\Model\Dto\Faq\FaqUpdateDto;
+use App\Model\Dto\Legal\LegalPageDto;
+use App\Model\Dto\Legal\LegalPageUpdateDto;
 use App\Model\Dto\PageDto;
 use App\Model\Dto\School\SchoolDto;
 use App\Model\Dto\User\EmailVerificationDto;
 use App\Model\Dto\User\RegisteredUserDto;
 use App\Model\Dto\User\UserCreateDto;
 use App\Model\Enums\CreatorStatus;
+use App\Model\Enums\LegalPageType;
 use App\Model\Enums\Role;
 use App\Model\Mappers\EventMapper;
 use ReflectionProperty;
@@ -147,6 +150,20 @@ final class OpenApiContractTest extends TestCase
         $this->assertArrayNotHasKey('required', $schemas['FaqUpdate']);
     }
 
+    public function testLegalSchemasMatchTheirDtos(): void
+    {
+        $spec = $this->spec();
+        $keys = array_keys((new LegalPageDto(LegalPageType::Cgu, 'T', 'B', '2026-01-01T00:00:00+00:00'))->jsonSerialize());
+        $this->assertSame($keys, array_keys($spec['components']['schemas']['LegalPage']['properties']));
+        $this->assertSame($keys, $spec['components']['schemas']['LegalPage']['required']);
+        $this->assertSame(array_column(LegalPageType::cases(), 'value'), $spec['components']['schemas']['LegalPage']['properties']['type']['enum']);
+        $this->assertSame(array_keys(LegalPageUpdateDto::RULES), array_keys($spec['components']['schemas']['LegalPageUpdate']['properties']));
+        $this->assertArrayNotHasKey('required', $spec['components']['schemas']['LegalPageUpdate']);
+        foreach (LegalPageType::cases() as $type) {
+            $this->assertSame([], $spec['paths']['/legal/' . $type->value]['get']['security'], $type->value);
+        }
+    }
+
     public function testRegistrationSchemasMatchTheirDtos(): void
     {
         $schemas = $this->spec()['components']['schemas'];
@@ -180,7 +197,8 @@ final class OpenApiContractTest extends TestCase
     {
         $paths = $this->spec()['paths'];
         foreach ([['/events', 'post'], ['/events/{id}', 'patch'], ['/events/{id}', 'delete'],
-            ['/faq', 'post'], ['/faq/{id}', 'patch'], ['/faq/{id}', 'delete']] as [$path, $method]) {
+            ['/faq', 'post'], ['/faq/{id}', 'patch'], ['/faq/{id}', 'delete'],
+            ['/legal/cgu', 'patch'], ['/legal/mentions', 'patch']] as [$path, $method]) {
             $this->assertSame([['bearerAuth' => []]], $paths[$path][$method]['security'], "$method $path");
             $this->assertArrayHasKey('401', $paths[$path][$method]['responses'], "$method $path");
         }

@@ -1,0 +1,112 @@
+tags:
+  - name: legal
+    description: Pages legales (CGU, mentions legales), modifiables par les administrateurs
+
+paths:
+  /legal/cgu:
+    get:
+      tags: [legal]
+      summary: Lire les conditions generales d'utilisation
+      operationId: getLegalCgu
+      security: []
+      responses:
+        "200": { $ref: "#/components/responses/LegalPageOk" }
+        "404": { $ref: "#/components/responses/LegalNotFound" }
+        "500": { $ref: "#/components/responses/InternalError" }
+    patch:
+      tags: [legal]
+      summary: Modifier les conditions generales d'utilisation
+      description: >-
+        Reserve aux administrateurs non bannis. Seuls les champs fournis changent ; updated_at prend
+        l'heure de l'enregistrement, meme si le texte est identique. body_md est du Markdown stocke tel quel,
+        jamais interprete comme du HTML a l'affichage.
+      operationId: updateLegalCgu
+      security:
+        - bearerAuth: []
+      requestBody: { $ref: "#/components/requestBodies/LegalPageUpdate" }
+      responses:
+        "200": { $ref: "#/components/responses/LegalPageOk" }
+        "400": { $ref: "#/components/responses/LegalBadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/LegalForbidden" }
+        "404": { $ref: "#/components/responses/LegalNotFound" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /legal/mentions:
+    get:
+      tags: [legal]
+      summary: Lire les mentions legales
+      operationId: getLegalMentions
+      security: []
+      responses:
+        "200": { $ref: "#/components/responses/LegalPageOk" }
+        "404": { $ref: "#/components/responses/LegalNotFound" }
+        "500": { $ref: "#/components/responses/InternalError" }
+    patch:
+      tags: [legal]
+      summary: Modifier les mentions legales
+      description: Meme regles que la modification des CGU.
+      operationId: updateLegalMentions
+      security:
+        - bearerAuth: []
+      requestBody: { $ref: "#/components/requestBodies/LegalPageUpdate" }
+      responses:
+        "200": { $ref: "#/components/responses/LegalPageOk" }
+        "400": { $ref: "#/components/responses/LegalBadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/LegalForbidden" }
+        "404": { $ref: "#/components/responses/LegalNotFound" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+components:
+  schemas:
+    LegalPage:
+      type: object
+      required: [type, title, body_md, updated_at]
+      properties:
+        type: { type: string, enum: [cgu, mentions] }
+        title: { type: string }
+        body_md: { type: string, description: Markdown brut ; a afficher sans HTML. }
+        updated_at: { type: string, format: date-time }
+    LegalPageUpdate:
+      type: object
+      description: Au moins un champ modifiable, texte non vide, null refuse.
+      minProperties: 1
+      properties:
+        title: { type: string, minLength: 1, maxLength: 160 }
+        body_md: { type: string, minLength: 1, maxLength: 100000 }
+  requestBodies:
+    LegalPageUpdate:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/LegalPageUpdate" }
+  responses:
+    LegalPageOk:
+      description: Page legale avec sa date de derniere modification
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data: { $ref: "#/components/schemas/LegalPage" }
+    LegalBadRequest:
+      description: JSON invalide (`BAD_REQUEST`)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    LegalNotFound:
+      description: Page absente de la base (`LEGAL_PAGE_NOT_FOUND`)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    LegalForbidden:
+      description: Administrateur non banni requis (`LEGAL_ADMIN_REQUIRED`)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
