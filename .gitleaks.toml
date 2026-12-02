@@ -1,0 +1,9 @@
+# Configuration gitleaks (CI, job "Securite") : regles par defaut + exceptions justifiees uniquement.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Faux secret de test (suite 0123456789abcdef) dans les tests de Config, jamais une vraie cle"
+condition = "AND"
+paths = ['''^back/tests/Unit/Core/ConfigTest\.php$''']
+regexes = ['''^[0-9a-f]*0123456789abcdef[0-9a-f]*$''']
