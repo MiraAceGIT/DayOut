@@ -80,3 +80,27 @@ describe("HomeController : recherche par mot-cle", () => {
     assert.equal(controller.state.keyword, "b");
   });
 });
+
+describe("HomeController : changer le point par adresse", () => {
+  it("place le point sur l'adresse choisie, avec son libelle, et recharge les evenements", async () => {
+    const { view, map, searchBox } = stubs();
+    view.bind = function bind(handlers) { this.handlers = handlers; };
+    view.origins = [];
+    view.setOrigin = function setOrigin(point) { this.origins.push(point); };
+    map.origins = [];
+    map.setOrigin = function setOrigin(point) { this.origins.push(point); };
+    map.clearMessage = () => {};
+    let loads = 0;
+    const controller = new HomeController({ view, map, searchBox, loadEvents: async () => { loads += 1; return []; } });
+    await controller.start();
+    const before = loads;
+
+    view.handlers.onAddressChoose({ label: "40 Boulevard Haussmann 75009 Paris", lat: 48.873199, lng: 2.332434 });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const expected = { lat: 48.873199, lng: 2.332434, label: "40 Boulevard Haussmann 75009 Paris", source: "address" };
+    assert.deepEqual(view.origins.at(-1), expected);
+    assert.deepEqual(map.origins.at(-1), expected);
+    assert.equal(loads, before + 1);
+  });
+});

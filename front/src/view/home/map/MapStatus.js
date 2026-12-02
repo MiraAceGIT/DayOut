@@ -23,14 +23,6 @@ export class MapStatus {
     this.show("La carte n'a pas pu être chargée. La liste des événements reste disponible.");
   }
 
-  pickUnavailable() {
-    this.show("La carte est indisponible : le point ne peut pas être changé pour le moment.");
-  }
-
-  pickHint() {
-    this.show("Fais glisser le point pour le déplacer, ou appuie sur Entrée pour le placer au centre de la carte.");
-  }
-
   locating() {
     this.show("Recherche de ta position…");
   }

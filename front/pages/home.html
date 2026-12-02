@@ -22,18 +22,28 @@
 
       <div id="home-panel-nearby" class="map-panel__tabpanel" role="tabpanel" aria-labelledby="home-tab-nearby">
         <div class="point-card">
-          <div class="point-card__row">
-            <svg class="point-card__icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
-                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-              <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/>
-              <circle cx="12" cy="10" r="3"/>
-            </svg>
-            <p class="point-card__place">
-              <span class="point-card__caption">Point choisi</span>
-              <span id="home-point-label" class="point-card__label">ISEP – Notre-Dame-des-Champs</span>
+          <form id="home-address" class="address-search" role="search" aria-label="Point choisi">
+            <label class="address-search__label" for="home-address-input">
+              <svg class="point-card__icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/>
+                <circle cx="12" cy="10" r="3"/>
+              </svg>
+              Point choisi
+            </label>
+            <div class="address-search__field">
+              <input id="home-address-input" class="input" type="text" autocomplete="off" spellcheck="false"
+                     value="ISEP – Notre-Dame-des-Champs" placeholder="Adresse, gare ou lieu" maxlength="200"
+                     role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="home-address-list"
+                     aria-describedby="home-address-hint">
+              <ul id="home-address-list" class="address-search__list" role="listbox"
+                  aria-label="Suggestions d'adresses" hidden></ul>
+            </div>
+            <p id="home-address-hint" class="address-search__hint">
+              Tape une adresse ou fais glisser le point sur la carte. Recherche fournie par l'IGN : ce que tu tapes lui est envoyé.
             </p>
-            <button type="button" id="home-point-change" class="link-button">Changer</button>
-          </div>
+            <p id="home-address-status" class="address-search__status" role="status"></p>
+          </form>
 
           <div class="point-card__radius">
             <label class="point-card__radius-label" for="home-radius">Rayon de recherche</label>

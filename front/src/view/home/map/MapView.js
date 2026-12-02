@@ -42,15 +42,6 @@ export class MapView {
     this.legend.render(categories);
   }
 
-  promptPick() {
-    if (!this.isAvailable) {
-      this.status.pickUnavailable();
-      return;
-    }
-    this.leaflet.focus();
-    this.status.pickHint();
-  }
-
   clearMessage() {
     this.status.clear();
   }

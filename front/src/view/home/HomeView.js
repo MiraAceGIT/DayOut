@@ -8,6 +8,8 @@ import { ResultsList } from "./resultsList/ResultsList.js";
 import { SuggestionsList } from "./suggestions/SuggestionsList.js";
 import { resultsMessage } from "./homeMessages.js";
 
+/** @typedef {import("../../model/mappers/addressMapper.js").AddressSuggestion} AddressSuggestion */
+
 // Annonce role=status differee jusqu'a la fin du glissement : ne sature pas le lecteur d'ecran.
 const STATUS_DELAY_MS = 400;
 
@@ -23,12 +25,7 @@ export class HomeView {
     this.statusEl  = /** @type {HTMLElement} */ (root.querySelector("#home-status"));
     this.listEl    = /** @type {HTMLElement} */ (root.querySelector("#home-list"));
     this.loginLink = /** @type {HTMLAnchorElement|null} */ (root.querySelector("#home-login-link"));
-    this.point = new PointCard({
-      labelEl:   root.querySelector("#home-point-label"),
-      changeBtn: root.querySelector("#home-point-change"),
-      radiusEl:  root.querySelector("#home-radius"),
-      radiusOut: root.querySelector("#home-radius-value"),
-    });
+    this.point = new PointCard(root);
     this.filters = new FilterChips({
       filtersEl:    root.querySelector("#home-filters"),
       categoriesEl: root.querySelector("#home-categories"),
@@ -51,14 +48,16 @@ export class HomeView {
 
   /**
    * @param {{ onRadius: (km: number) => void, onFilter: (name: string, on: boolean) => void,
-   *   onCategory: (slug: string, on: boolean) => void, onSelect: (id: number) => void, onChangePoint: () => void }} handlers
+   *   onCategory: (slug: string, on: boolean) => void, onSelect: (id: number) => void,
+   *   onAddressInput: (text: string) => void, onAddressChoose: (item: AddressSuggestion) => void,
+   *   onAddressCancel: () => void }} handlers
    * @param {AbortSignal} [signal]
    */
-  bind({ onRadius, onFilter, onCategory, onSelect, onChangePoint }, signal) {
+  bind({ onRadius, onFilter, onCategory, onSelect, onAddressInput, onAddressChoose, onAddressCancel }, signal) {
     this.onSelect = onSelect;
     bindTabs(this.tabs, { root: this.root, signal });
     if (this.loginLink) this.loginLink.href = loginUrl();
-    this.point.bind({ onRadius, onChangePoint }, signal);
+    this.point.bind({ onRadius, onAddressInput, onAddressChoose, onAddressCancel }, signal);
     this.filters.bind({ onFilter, onCategory }, signal);
     signal?.addEventListener("abort", () => this.status.cancel(), { once: true });
   }
@@ -69,6 +68,15 @@ export class HomeView {
 
   setRadius(km) {
     this.point.setRadius(km);
+  }
+
+  /** @param {AddressSuggestion[]} items @param {string} text */
+  showAddressSuggestions(items, text) {
+    this.point.address.showSuggestions(items, text);
+  }
+
+  showAddressError() {
+    this.point.address.showError();
   }
 
   renderCategoryFilters(categories, active) {

@@ -147,10 +147,6 @@ export class LeafletMap {
     new Locate({ position: "topright" }).addTo(this.map);
   }
 
-  focus() {
-    this.containerEl?.focus();
-  }
-
   destroy() {
     if (!this.map) return;
     // Leaflet 1.9 plante s'il finit un zoom anime sur une carte detruite (_onZoomTransitionEnd).

@@ -4,12 +4,14 @@ import { currentPosition } from "../core/geolocation.js";
 import { COVERAGE_AREA } from "../model/domain/coverageArea/coverageArea.js";
 import { cleanKeyword } from "../model/domain/keyword.js";
 import { normalizePageLimit } from "../model/mappers/pageQueryMapper.js";
+import { searchAddresses as searchAddressesInArea } from "../model/services/addressService.js";
 import { fetchUpcomingEvents } from "../model/services/eventService.js";
 import { MapSearch } from "../model/state/MapSearch.js";
 import { SearchBox } from "../view/components/searchBox/searchBox.js";
 import { HomeView } from "../view/home/HomeView.js";
 import { MapView } from "../view/home/map/MapView.js";
 import { LatestTask } from "../shared/LatestTask.js";
+import { AddressLookup } from "./AddressLookup.js";
 import { OriginPicker } from "./OriginPicker.js";
 
 const RADIUS_RELOAD_DELAY_MS = 220;
@@ -22,6 +24,7 @@ export class HomeController {
     state = new MapSearch(),
     loadEvents = fetchUpcomingEvents,
     getPosition = currentPosition,
+    searchAddresses = searchAddressesInArea,
     limit = MAX_PAGE_LIMIT,
     radiusReloadDelayMs = RADIUS_RELOAD_DELAY_MS,
   } = {}) {
@@ -34,6 +37,11 @@ export class HomeController {
     this.radiusReloadDelayMs = radiusReloadDelayMs;
     this.searches = new LatestTask();
     this.origin = new OriginPicker({ map, getPosition, onOrigin: (point) => this.applyOrigin(point) });
+    this.addresses = new AddressLookup({
+      search: searchAddresses,
+      onResults: (items, text) => this.view.showAddressSuggestions(items, text),
+      onError: () => this.view.showAddressError(),
+    });
     this.keyword = "";
     this.started = false;
     /** @type {ReturnType<typeof setTimeout>|null} */
@@ -55,7 +63,9 @@ export class HomeController {
       onFilter: (name, on) => this.setFlag(name, on),
       onCategory: (slug, on) => this.toggleCategory(slug, on),
       onSelect: (id) => this.select(id, { from: "list" }),
-      onChangePoint: () => this.map.promptPick(),
+      onAddressInput: (text) => this.addresses.input(text, this.state.criteria.origin),
+      onAddressChoose: (item) => this.origin.pick({ lat: item.lat, lng: item.lng, label: item.label, source: "address" }),
+      onAddressCancel: () => this.addresses.cancel(),
     }, signal);
     this.searchBox.bindSubmit((q) => this.search(q), { signal });
     this.map.init({
@@ -71,6 +81,7 @@ export class HomeController {
     });
     signal?.addEventListener("abort", () => {
       this.origin.cancel();
+      this.addresses.cancel();
       this.searches.cancel();
       this.cancelPendingReload();
       this.map.destroy();
