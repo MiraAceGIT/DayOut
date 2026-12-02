@@ -3,17 +3,17 @@ tags:
     description: Evenements publies
 
 paths:
-  /events:
+  /v1/events:
     get:
       tags: [events]
       summary: Liste des evenements publies a venir
       description: >-
         Evenements publies pas encore termines a `from` (ceux en cours compris), filtres par les parametres
-        ci-dessous (combines en ET), tries par `sort_by` (defaut `start_at`) puis `id`.
-        `total` compte les evenements correspondant aux filtres ; `has_more` indique si d'autres existent apres cette page.
+        ci-dessous (combines en ET), tries par `sortBy` (defaut `startAt`) puis `id`.
+        `total` compte les evenements correspondant aux filtres ; `hasMore` indique si d'autres existent apres cette page.
         Conserver le meme `from` entre les pages pour fixer le filtre temporel.
         Un parametre invalide ou hors bornes donne 422 `VALIDATION_ERROR`.
-        Limite par client et par heure, partagee avec `GET /creators` (300 par defaut : 429 au-dela, en-tete Retry-After).
+        Limite par client et par heure, partagee avec `GET /v1/creators` (300 par defaut ; 429 au-dela, en-tete Retry-After).
       operationId: listEvents
       parameters:
         - name: limit
@@ -29,36 +29,36 @@ paths:
           description: >-
             Instant de reference, ISO 8601 avec fuseau (defaut : maintenant). Ecrire `Z` ou encoder le `+` (`%2B`),
             sinon la query string le lit comme un espace.
-          schema: { type: string, format: date-time, example: "2026-11-01T00:00:00Z" }
-        - name: start_from
+          schema: { type: string, format: date-time, examples: ["2026-11-01T00:00:00Z"] }
+        - name: startFrom
           in: query
           description: Debut au plus tot (inclus), ISO 8601 avec fuseau.
-          schema: { type: string, format: date-time, example: "2026-11-07T00:00:00Z" }
-        - name: start_to
+          schema: { type: string, format: date-time, examples: ["2026-11-07T00:00:00Z"] }
+        - name: startTo
           in: query
-          description: Debut strictement avant cet instant, ISO 8601 avec fuseau.
-          schema: { type: string, format: date-time, example: "2026-11-09T00:00:00Z" }
+          description: Debut strictement avant cet instant, ISO 8601 avec fuseau (apres `startFrom`).
+          schema: { type: string, format: date-time, examples: ["2026-11-09T00:00:00Z"] }
         - name: q
           in: query
-          description: Texte recherche dans le titre, le lieu ou la ville (insensible a la casse ; `%` et `_` litteraux).
-          schema: { type: string, maxLength: 100, example: jazz }
+          description: Texte recherche dans le titre, la description, le lieu, la ville ou le libelle d'une categorie (insensible a la casse ; `%` et `_` litteraux).
+          schema: { type: string, maxLength: 100, examples: [jazz] }
         - name: city
           in: query
           description: Ville exacte.
-          schema: { type: string, maxLength: 80, example: Paris }
+          schema: { type: string, maxLength: 80, examples: [Paris] }
         - name: categories
           in: query
           description: Slugs de categories actives separes par des virgules (au moins une correspond), 50 au plus.
-          schema: { type: string, example: "soiree,sport" }
+          schema: { type: string, examples: ["soiree,sport"] }
         - name: ids
           in: query
-          description: Identifiants separes par des virgules, 50 au plus.
-          schema: { type: string, example: "1,4,7" }
-        - name: creator_id
+          description: Identifiants d'evenements separes par des virgules, 50 au plus.
+          schema: { type: string, examples: ["1,4,7"] }
+        - name: creatorId
           in: query
-          description: Evenements d'un createur.
-          schema: { type: integer, minimum: 1 }
-        - name: is_free
+          description: Evenements d'un createur, par son identifiant public (UUID v7, `creator.id`). Un entier ou un UUID mal forme donne 422.
+          schema: { type: string, format: uuid, examples: ["01a19467-efd0-7cb8-b5c0-682a6cd52880"] }
+        - name: isFree
           in: query
           description: "`true` : gratuits uniquement ; `false` : payants uniquement ; absent : tous."
           schema: { type: boolean }
@@ -72,20 +72,20 @@ paths:
             Latitude du centre de recherche (degres decimaux). Doit etre envoyee avec `lng` et `radius` ;
             les trois ensemble filtrent par distance au grand cercle (Haversine, rayon 6371 km). Les evenements
             sans coordonnees sont exclus. Envoye seul : 422.
-          schema: { type: number, format: double, minimum: -90, maximum: 90, example: 48.8689 }
+          schema: { type: number, format: double, minimum: -90, maximum: 90, examples: [48.8689] }
         - name: lng
           in: query
           description: Longitude du centre de recherche (degres decimaux). Voir `lat`.
-          schema: { type: number, format: double, minimum: -180, maximum: 180, example: 2.341 }
+          schema: { type: number, format: double, minimum: -180, maximum: 180, examples: [2.341] }
         - name: radius
           in: query
-          description: Rayon de recherche en kilometres (CdC D1 : 1 a 20 km). Voir `lat`.
-          schema: { type: number, format: double, minimum: 1, maximum: 20, example: 3 }
-        - name: sort_by
+          description: "Rayon de recherche en kilometres (CdC D1 : 1 a 20 km). Voir `lat`."
+          schema: { type: number, format: double, minimum: 1, maximum: 20, examples: [3] }
+        - name: sortBy
           in: query
-          description: Tri principal, toujours departage par `id` dans le meme sens.
-          schema: { type: string, enum: [start_at, created_at, title, price_cents], default: start_at }
-        - name: sort_dir
+          description: Tri principal, toujours departage par `id` dans le meme sens. `price` trie par montant.
+          schema: { type: string, enum: [startAt, createdAt, title, price], default: startAt }
+        - name: sortDir
           in: query
           schema: { type: string, enum: [asc, desc], default: asc }
       responses:
@@ -106,8 +106,9 @@ paths:
       summary: Creer un evenement (brouillon)
       description: >-
         Reserve aux createurs approuves et aux admins non bannis. L'evenement est cree en `draft` :
-        il n'apparait pas dans `GET /events` tant qu'il n'est pas publie. `creator_id`, `status` et
-        `registered_count` sont fixes par le serveur ; s'ils sont envoyes, ils sont ignores.
+        il n'apparait pas dans `GET /v1/events` tant qu'il n'est pas publie. `creator`, `status` et
+        `registeredCount` sont fixes par le serveur ; s'ils sont envoyes, ils sont ignores. `isPaid` est derive de
+        `price.amount` (payant si superieur a 0) : l'envoyer donne 422.
       operationId: createEvent
       security:
         - bearerAuth: []
@@ -130,24 +131,24 @@ paths:
         "403":
           description: L'utilisateur n'est pas un createur approuve et non banni, ni un admin (`CREATOR_REQUIRED`)
           content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Error" }
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
         "409":
           description: Slug deja utilise (`CONFLICT`)
           content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Error" }
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
         "415": { $ref: "#/components/responses/UnsupportedMediaType" }
         "422": { $ref: "#/components/responses/ValidationError" }
         "500": { $ref: "#/components/responses/InternalError" }
 
-  /events/{id}:
+  /v1/events/{id}:
     get:
       tags: [events]
       summary: Detail d'un evenement publie
       description: >-
-        Meme representation qu'un element de `GET /events` : categories actives et profil public du createur.
-        registered_count est le compteur d'inscriptions actives tenu a jour par la base.
+        Meme representation qu'un element de `GET /v1/events` : categories actives et profil public du createur.
+        registeredCount est le compteur d'inscriptions actives tenu a jour par la base.
       operationId: getEvent
       parameters:
         - name: id
@@ -168,8 +169,8 @@ paths:
         "404":
           description: Evenement inexistant ou non publie (`EVENT_NOT_FOUND`), ou `id` non numerique (`NOT_FOUND`)
           content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Error" }
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
         "500": { $ref: "#/components/responses/InternalError" }
     patch:
       tags: [events]
@@ -177,13 +178,13 @@ paths:
       description: >-
         Modification partielle par son createur, en `draft` ou `published` uniquement. Seuls les champs envoyes
         changent ; `null` vide un champ facultatif. `{"status": "published"}` publie un brouillon (refuse s'il est
-        deja termine) et `{"status": "cancelled"}` annule un event publie ; `status` doit etre envoye seul. Les regles croisees (fin apres debut, prix et `is_paid`) sont
-        verifiees avec les valeurs actuelles pour les champs non envoyes. Une fois publie, `restricted_school_id`
-        est fige ; avec des inscriptions, `start_at`, `end_at`, `is_paid`, `price_cents` et `currency` aussi.
-        `capacity` ne peut pas descendre sous le nombre d'inscrits, meme si une inscription arrive pendant la
-        modification (la base refuse aussi : `CAPACITY_BELOW_REGISTRATIONS`). Un event payant doit avoir
-        `external_ticket_url` pour etre publie (et le garder une fois publie) ; un event gratuit n'en a jamais
-        (422 sur `external_ticket_url`).
+        deja termine) et `{"status": "cancelled"}` annule un event publie ; `status` doit etre envoye seul. Les
+        regles croisees (fin apres debut, billetterie selon le prix) sont verifiees avec les valeurs actuelles pour
+        les champs non envoyes. Une fois publie, `restrictedSchoolId` est fige ; avec des inscriptions, `startAt`,
+        `endAt` et `price` aussi. `capacity` ne peut pas descendre sous le nombre d'inscrits, meme si une
+        inscription arrive pendant la modification (la base refuse aussi : `CAPACITY_BELOW_REGISTRATIONS`). Un event
+        payant doit avoir `externalTicketUrl` pour etre publie (et le garder une fois publie) ; un event gratuit n'en
+        a jamais (422 sur `externalTicketUrl`).
       operationId: updateEvent
       security:
         - bearerAuth: []
@@ -212,21 +213,21 @@ paths:
         "403":
           description: Createur non actif (`CREATOR_REQUIRED`) ou event publie d'un autre createur (`EVENT_FORBIDDEN`)
           content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Error" }
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
         "404":
           description: Evenement inexistant, ou brouillon d'un autre createur (`EVENT_NOT_FOUND`)
           content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Error" }
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
         "409":
           description: >-
-            Slug deja utilise (`CONFLICT`), statut incompatible (`EVENT_INVALID_STATUS` : modification d'un event
-            annule ou archive, publication d'un event non brouillon, annulation d'un event non publie)
-            ou champ fige (`EVENT_FIELDS_LOCKED`, `details.fields`)
+            Slug deja utilise (`CONFLICT`), statut incompatible (`EVENT_INVALID_STATUS`, membres `currentStatus` et
+            `action` : modification d'un event annule ou archive, publication d'un event non brouillon, annulation
+            d'un event non publie) ou champ fige (`EVENT_FIELDS_LOCKED`, membre `fields` : noms des champs JSON)
           content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Error" }
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
         "415": { $ref: "#/components/responses/UnsupportedMediaType" }
         "422": { $ref: "#/components/responses/ValidationError" }
         "500": { $ref: "#/components/responses/InternalError" }
@@ -252,18 +253,18 @@ paths:
         "403":
           description: Createur non actif (`CREATOR_REQUIRED`) ou event publie d'un autre createur (`EVENT_FORBIDDEN`)
           content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Error" }
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
         "404":
           description: Evenement inexistant, ou brouillon d'un autre createur (`EVENT_NOT_FOUND`)
           content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Error" }
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
         "409":
           description: L'evenement n'est pas un brouillon (`EVENT_INVALID_STATUS`)
           content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Error" }
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
         "500": { $ref: "#/components/responses/InternalError" }
 
 components:
@@ -271,66 +272,77 @@ components:
     UnsupportedMediaType:
       description: Corps non JSON (`UNSUPPORTED_MEDIA_TYPE`) ; envoyer `Content-Type application/json`
       content:
-        application/json:
-          schema: { $ref: "#/components/schemas/Error" }
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
 
     Unauthorized:
       description: Authentification requise (`UNAUTHORIZED`)
       headers:
         WWW-Authenticate:
-          schema: { type: string, example: Bearer }
+          schema: { type: string, examples: [Bearer] }
       content:
-        application/json:
-          schema: { $ref: "#/components/schemas/Error" }
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
 
   schemas:
+    Money:
+      type: object
+      description: >-
+        Montant (ADR 0002) : chaine decimale a deux decimales, jamais un nombre flottant. En ecriture, au plus deux
+        decimales, sans signe ni exposant, entre "0" et "42949672.95" ; seule la devise EUR est acceptee. Erreurs
+        sous `price.amount` / `price.currency`.
+      required: [amount, currency]
+      properties:
+        amount: { type: string, pattern: "^(0|[1-9][0-9]*)(\\.[0-9]{1,2})?$", examples: ["15.00"] }
+        currency: { type: string, enum: [EUR] }
+
     EventCreate:
       type: object
-      description: EventCreateDto. Les valeurs par defaut sont celles de la base (price_cents 0, currency EUR, is_paid false).
-      required: [title, slug, description, start_at, end_at]
+      description: >-
+        EventCreateDto. Sans `price`, l'evenement est gratuit (0.00 EUR). `isPaid` n'est pas accepte : il vaut
+        `price.amount > 0`.
+      required: [title, slug, description, startAt, endAt]
       properties:
-        title: { type: string, maxLength: 180, example: Soiree de rentree }
-        slug: { type: string, maxLength: 200, pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$", example: soiree-de-rentree }
+        title: { type: string, maxLength: 180, examples: [Soiree de rentree] }
+        slug: { type: string, maxLength: 200, pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$", examples: [soiree-de-rentree] }
         description: { type: string, maxLength: 16000 }
-        cover_image_url: { type: string, format: uri, pattern: "^https://", maxLength: 255, nullable: true, description: URL https publique }
-        start_at: { type: string, format: date-time, example: "2026-11-07T20:00:00Z" }
-        end_at: { type: string, format: date-time, description: Strictement apres start_at, example: "2026-11-08T02:00:00Z" }
-        venue_name: { type: string, maxLength: 160, nullable: true }
-        address_line: { type: string, maxLength: 200, nullable: true }
-        city: { type: string, maxLength: 80, nullable: true }
-        postal_code: { type: string, maxLength: 20, nullable: true }
-        latitude: { type: number, minimum: -90, maximum: 90, nullable: true }
-        longitude: { type: number, minimum: -180, maximum: 180, nullable: true }
-        capacity: { type: integer, minimum: 1, maximum: 4294967295, nullable: true, description: null = illimitee }
-        price_cents: { type: integer, minimum: 0, maximum: 4294967295, description: "> 0 si et seulement si is_paid" }
-        currency: { type: string, enum: [EUR] }
-        is_paid: { type: boolean }
-        external_ticket_url: { type: string, format: uri, pattern: "^https://", maxLength: 255, nullable: true, description: "URL https publique de la billetterie : interdite si gratuit, obligatoire a la publication si payant" }
-        restricted_school_id: { type: integer, minimum: 1, nullable: true, description: Reserve aux etudiants de cette ecole }
+        coverImageUrl: { type: [string, "null"], format: uri, pattern: "^https://", maxLength: 255, description: URL https publique }
+        startAt: { type: string, format: date-time, examples: ["2026-11-07T20:00:00Z"] }
+        endAt: { type: string, format: date-time, description: Strictement apres startAt, examples: ["2026-11-08T02:00:00Z"] }
+        venueName: { type: [string, "null"], maxLength: 160 }
+        addressLine: { type: [string, "null"], maxLength: 200 }
+        city: { type: [string, "null"], maxLength: 80 }
+        postalCode: { type: [string, "null"], maxLength: 20 }
+        latitude: { type: [number, "null"], minimum: -90, maximum: 90 }
+        longitude: { type: [number, "null"], minimum: -180, maximum: 180 }
+        capacity: { type: [integer, "null"], minimum: 1, maximum: 4294967295, description: null = illimitee }
+        price: { $ref: "#/components/schemas/Money" }
+        externalTicketUrl: { type: [string, "null"], format: uri, pattern: "^https://", maxLength: 255, description: "URL https publique de la billetterie : interdite si gratuit, obligatoire a la publication si payant" }
+        restrictedSchoolId: { type: [integer, "null"], minimum: 1, description: Reserve aux etudiants de cette ecole }
 
     EventUpdate:
       type: object
-      description: EventUpdateDto. Tout est optionnel mais au moins un champ est requis ; title, slug et description ne peuvent etre ni null ni vides.
+      description: >-
+        EventUpdateDto. Tout est optionnel mais au moins un champ est requis ; title, slug, description et price ne
+        peuvent etre ni null ni vides. `isPaid` n'est pas accepte (derive de `price.amount`).
       minProperties: 1
       properties:
-        title: { type: string, maxLength: 180, example: Soiree de rentree }
-        slug: { type: string, maxLength: 200, pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$", example: soiree-de-rentree }
+        title: { type: string, maxLength: 180, examples: [Soiree de rentree] }
+        slug: { type: string, maxLength: 200, pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$", examples: [soiree-de-rentree] }
         description: { type: string, maxLength: 16000 }
-        cover_image_url: { type: string, format: uri, pattern: "^https://", maxLength: 255, nullable: true, description: URL https publique }
-        start_at: { type: string, format: date-time, example: "2026-11-07T20:00:00Z" }
-        end_at: { type: string, format: date-time, description: Strictement apres start_at, example: "2026-11-08T02:00:00Z" }
-        venue_name: { type: string, maxLength: 160, nullable: true }
-        address_line: { type: string, maxLength: 200, nullable: true }
-        city: { type: string, maxLength: 80, nullable: true }
-        postal_code: { type: string, maxLength: 20, nullable: true }
-        latitude: { type: number, minimum: -90, maximum: 90, nullable: true }
-        longitude: { type: number, minimum: -180, maximum: 180, nullable: true }
-        capacity: { type: integer, minimum: 1, maximum: 4294967295, nullable: true, description: null = illimitee }
-        price_cents: { type: integer, minimum: 0, maximum: 4294967295, description: "> 0 si et seulement si is_paid" }
-        currency: { type: string, enum: [EUR] }
-        is_paid: { type: boolean }
-        external_ticket_url: { type: string, format: uri, pattern: "^https://", maxLength: 255, nullable: true, description: "URL https publique de la billetterie : interdite si gratuit, obligatoire a la publication si payant" }
-        restricted_school_id: { type: integer, minimum: 1, nullable: true, description: Reserve aux etudiants de cette ecole }
+        coverImageUrl: { type: [string, "null"], format: uri, pattern: "^https://", maxLength: 255, description: URL https publique }
+        startAt: { type: string, format: date-time, examples: ["2026-11-07T20:00:00Z"] }
+        endAt: { type: string, format: date-time, description: Strictement apres startAt, examples: ["2026-11-08T02:00:00Z"] }
+        venueName: { type: [string, "null"], maxLength: 160 }
+        addressLine: { type: [string, "null"], maxLength: 200 }
+        city: { type: [string, "null"], maxLength: 80 }
+        postalCode: { type: [string, "null"], maxLength: 20 }
+        latitude: { type: [number, "null"], minimum: -90, maximum: 90 }
+        longitude: { type: [number, "null"], minimum: -180, maximum: 180 }
+        capacity: { type: [integer, "null"], minimum: 1, maximum: 4294967295, description: null = illimitee }
+        price: { $ref: "#/components/schemas/Money" }
+        externalTicketUrl: { type: [string, "null"], format: uri, pattern: "^https://", maxLength: 255, description: "URL https publique de la billetterie : interdite si gratuit, obligatoire a la publication si payant" }
+        restrictedSchoolId: { type: [integer, "null"], minimum: 1, description: Reserve aux etudiants de cette ecole }
         status:
           type: string
           enum: [published, cancelled]
@@ -338,22 +350,24 @@ components:
 
     Creator:
       type: object
-      description: Profil public du createur. Nom et description du profil, ou nom et bio de l'utilisateur en secours.
-      required: [id, display_name, description, avatar_url, school_name]
+      description: >-
+        Profil public du createur. Nom et description du profil, ou nom et bio de l'utilisateur en secours.
+        `id` est l'identifiant public (UUID v7) ; l'identifiant interne n'est jamais expose.
+      required: [id, displayName, description, avatarUrl, schoolName]
       properties:
-        id: { type: integer, example: 2 }
-        display_name: { type: string, example: Garage ISEP }
-        description: { type: string, nullable: true }
-        avatar_url: { type: string, format: uri, nullable: true }
-        school_name: { type: string, nullable: true, example: ISEP }
+        id: { type: string, format: uuid, examples: ["01a19467-efd0-7cb8-b5c0-682a6cd52880"] }
+        displayName: { type: string, examples: [Garage ISEP] }
+        description: { type: [string, "null"] }
+        avatarUrl: { type: [string, "null"], format: uri }
+        schoolName: { type: [string, "null"], examples: [ISEP] }
 
     Category:
       type: object
       description: CategoryDto. Seules les categories actives sont exposees.
       required: [slug, label]
       properties:
-        slug: { type: string, example: soiree }
-        label: { type: string, example: Soiree }
+        slug: { type: string, examples: [soiree] }
+        label: { type: string, examples: [Soiree] }
 
     Event:
       type: object
@@ -363,55 +377,51 @@ components:
         - title
         - slug
         - description
-        - cover_image_url
-        - start_at
-        - end_at
-        - venue_name
-        - address_line
+        - coverImageUrl
+        - startAt
+        - endAt
+        - venueName
+        - addressLine
         - city
-        - postal_code
+        - postalCode
         - latitude
         - longitude
         - capacity
-        - registered_count
-        - price_cents
-        - currency
-        - is_paid
-        - external_ticket_url
-        - school_restricted
+        - registeredCount
+        - isPaid
+        - price
+        - externalTicketUrl
+        - schoolRestricted
         - status
         - categories
         - creator
       properties:
-        id: { type: integer, example: 1 }
-        title: { type: string, example: Soiree de rentree ISEP 2026 }
-        slug: { type: string, example: soiree-rentree-isep-2026 }
+        id: { type: integer, examples: [1] }
+        title: { type: string, examples: [Soiree de rentree ISEP 2026] }
+        slug: { type: string, examples: [soiree-rentree-isep-2026] }
         description: { type: string }
-        cover_image_url: { type: string, format: uri, nullable: true }
-        start_at: { type: string, format: date-time, example: "2026-11-07T20:00:00+00:00" }
-        end_at: { type: string, format: date-time, example: "2026-11-08T02:00:00+00:00" }
-        venue_name: { type: string, nullable: true, example: Le Rooftop }
-        address_line: { type: string, nullable: true }
-        city: { type: string, nullable: true, example: Paris }
-        postal_code: { type: string, nullable: true, example: "75002" }
+        coverImageUrl: { type: [string, "null"], format: uri }
+        startAt: { type: string, format: date-time, examples: ["2026-11-07T20:00:00+00:00"] }
+        endAt: { type: string, format: date-time, examples: ["2026-11-08T02:00:00+00:00"] }
+        venueName: { type: [string, "null"], examples: [Le Rooftop] }
+        addressLine: { type: [string, "null"] }
+        city: { type: [string, "null"], examples: [Paris] }
+        postalCode: { type: [string, "null"], examples: ["75002"] }
         latitude:
-          type: number
+          type: [number, "null"]
           format: double
-          nullable: true
           description: null = non geolocalise
-          example: 48.8689
-        longitude: { type: number, format: double, nullable: true, example: 2.341 }
+          examples: [48.8689]
+        longitude: { type: [number, "null"], format: double, examples: [2.341] }
         capacity:
-          type: integer
-          nullable: true
+          type: [integer, "null"]
           description: null = capacite illimitee
-          example: 250
-        registered_count: { type: integer, minimum: 0, example: 12 }
-        price_cents: { type: integer, minimum: 0, example: 1500 }
-        currency: { type: string, minLength: 3, maxLength: 3, example: EUR }
-        is_paid: { type: boolean }
-        external_ticket_url: { type: string, format: uri, nullable: true }
-        school_restricted: { type: boolean, description: Reserve aux etudiants d'une ecole }
+          examples: [250]
+        registeredCount: { type: integer, minimum: 0, examples: [12] }
+        isPaid: { type: boolean, description: Derive du montant (price.amount > 0) }
+        price: { $ref: "#/components/schemas/Money" }
+        externalTicketUrl: { type: [string, "null"], format: uri }
+        schoolRestricted: { type: boolean, description: Reserve aux etudiants d'une ecole }
         status:
           type: string
           enum: [draft, published, cancelled, archived]
@@ -424,12 +434,12 @@ components:
 
     EventPage:
       type: object
-      required: [items, limit, offset, has_more, total]
+      required: [items, limit, offset, hasMore, total]
       properties:
         items:
           type: array
           items: { $ref: "#/components/schemas/Event" }
-        limit: { type: integer, example: 20 }
-        offset: { type: integer, example: 0 }
-        has_more: { type: boolean, description: D'autres evenements existent apres cette page. }
-        total: { type: integer, example: 42, description: Nombre total d'evenements correspondant aux filtres. }
+        limit: { type: integer, examples: [20] }
+        offset: { type: integer, examples: [0] }
+        hasMore: { type: boolean, description: D'autres evenements existent apres cette page. }
+        total: { type: integer, examples: [42], description: Nombre total d'evenements correspondant aux filtres. }

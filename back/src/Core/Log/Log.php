@@ -96,6 +96,12 @@ final class Log
         ];
     }
 
+    /** Chemin de la requete en cours (sans query string), null hors requete HTTP. */
+    public static function requestPath(): ?string
+    {
+        return self::$request['path'];
+    }
+
     /** A appeler par le middleware d'auth : rattache les entrees suivantes a l'utilisateur. */
     public static function setUserId(?int $userId): void
     {

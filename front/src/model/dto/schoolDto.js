@@ -4,8 +4,8 @@
  * @typedef {object} SchoolDto
  * @property {number} id
  * @property {string} name
- * @property {string|null} short_name
- * @property {string} email_domain
+ * @property {string|null} shortName
+ * @property {string} emailDomain
  * @property {string|null} city
  */
 

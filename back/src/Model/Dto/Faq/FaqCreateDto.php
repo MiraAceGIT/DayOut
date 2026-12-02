@@ -10,7 +10,7 @@ final readonly class FaqCreateDto
     public const RULES = [
         'question'   => 'required|string|max:255',
         'answer'     => 'required|string|max:16000',
-        'sort_order' => 'int|min:0|max:' . Validator::INT_UNSIGNED_MAX,
+        'sortOrder'  => 'int|min:0|max:' . Validator::INT_UNSIGNED_MAX,
         'active'     => 'bool',
     ];
 
@@ -29,7 +29,7 @@ final readonly class FaqCreateDto
         return new self(
             question: $clean['question'],
             answer: $clean['answer'],
-            sortOrder: $clean['sort_order'] ?? 0,
+            sortOrder: $clean['sortOrder'] ?? 0,
             active: $clean['active'] ?? true,
         );
     }

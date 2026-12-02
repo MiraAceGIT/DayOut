@@ -14,7 +14,7 @@ final readonly class FaqUpdateDto
         return Validator::forUpdate(FaqCreateDto::RULES);
     }
 
-    /** @param list<string> $provided */
+    /** @param list<string> $provided champs JSON envoyes (camelCase) */
     public function __construct(
         public array $provided = [],
         public ?string $question = null,
@@ -36,7 +36,7 @@ final readonly class FaqUpdateDto
             provided: array_keys($clean),
             question: $clean['question'] ?? null,
             answer: $clean['answer'] ?? null,
-            sortOrder: $clean['sort_order'] ?? null,
+            sortOrder: $clean['sortOrder'] ?? null,
             active: $clean['active'] ?? null,
         );
     }

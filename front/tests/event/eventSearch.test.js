@@ -26,9 +26,9 @@ describe("eventFilters", () => {
   });
 
   it("matchesCriteria combine les filtres actifs en ET", () => {
-    const free = event({ is_paid: false, title: "Concert gratuit" });
-    const paid = event({ is_paid: true, title: "Gala" });
-    const full = event({ is_paid: false, capacity: 5, registered_count: 5 });
+    const free = event({ isPaid: false, title: "Concert gratuit" });
+    const paid = event({ isPaid: true, title: "Gala" });
+    const full = event({ isPaid: false, capacity: 5, registeredCount: 5 });
 
     assert.equal(matchesCriteria({})(paid), true, "aucun filtre actif");
     assert.equal(matchesCriteria({ free: true })(paid), false);
@@ -50,10 +50,10 @@ describe("isUpcoming", () => {
 
 describe("searchEvents", () => {
   const events = [
-    event({ id: 1, start_at: "2026-11-10T20:00:00Z", end_at: "2026-11-10T23:00:00Z" }), // ~2,5 km
-    event({ id: 2, start_at: "2026-11-06T20:00:00Z", end_at: "2026-11-06T23:00:00Z", latitude: null }),
-    event({ id: 3, start_at: "2026-11-08T20:00:00Z", end_at: "2026-11-08T23:00:00Z", latitude: 48.7, longitude: 2.1 }), // ~23 km
-    event({ id: 4, start_at: "2026-10-01T20:00:00Z", end_at: "2026-10-01T23:00:00Z" }), // passe
+    event({ id: 1, startAt: "2026-11-10T20:00:00Z", endAt: "2026-11-10T23:00:00Z" }), // ~2,5 km
+    event({ id: 2, startAt: "2026-11-06T20:00:00Z", endAt: "2026-11-06T23:00:00Z", latitude: null }),
+    event({ id: 3, startAt: "2026-11-08T20:00:00Z", endAt: "2026-11-08T23:00:00Z", latitude: 48.7, longitude: 2.1 }), // ~23 km
+    event({ id: 4, startAt: "2026-10-01T20:00:00Z", endAt: "2026-10-01T23:00:00Z" }), // passe
   ];
 
   it("garde l'a venir dans le rayon (et sans position), trie par date, compte le cercle", () => {

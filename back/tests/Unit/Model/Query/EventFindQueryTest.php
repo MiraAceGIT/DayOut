@@ -6,6 +6,7 @@ namespace Tests\Unit\Model\Query;
 use App\Core\ValidationException;
 use App\Model\Query\EventFindQuery;
 use DateTimeImmutable;
+use Tests\Support\PublicIds;
 use Tests\TestCase;
 
 final class EventFindQueryTest extends TestCase
@@ -21,7 +22,7 @@ final class EventFindQueryTest extends TestCase
         $this->assertSame(null, $params->categories);
         $this->assertSame(null, $params->isFree);
         $this->assertSame(false, $params->onlyAvailable);
-        $this->assertSame('start_at', $params->page->sortBy);
+        $this->assertSame('startAt', $params->page->sortBy);
         $this->assertSame('asc', $params->page->sortDir);
         $this->assertSame(20, $params->page->limit);
         $this->assertSame(0, $params->page->offset);
@@ -30,9 +31,9 @@ final class EventFindQueryTest extends TestCase
     public function testParsesCsvListsAndCastsScalars(): void
     {
         $query = EventFindQuery::fromQuery([
-            'ids' => '3, 1,,3', 'categories' => ['soiree', ' sport '], 'q' => '  jazz ', 'is_free' => 'true',
-            'available' => '1', 'creator_id' => '7', 'sort_by' => 'title', 'sort_dir' => 'desc', 'limit' => '5',
-            'start_from' => '2026-11-07T00:00:00Z',
+            'ids' => '3, 1,,3', 'categories' => ['soiree', ' sport '], 'q' => '  jazz ', 'isFree' => 'true',
+            'available' => '1', 'creatorId' => strtoupper(PublicIds::of(7)), 'sortBy' => 'title', 'sortDir' => 'desc', 'limit' => '5',
+            'startFrom' => '2026-11-07T00:00:00Z',
         ]);
 
         $this->assertSame([3, 1], $query->ids);
@@ -40,7 +41,7 @@ final class EventFindQueryTest extends TestCase
         $this->assertSame('jazz', $query->q);
         $this->assertSame(true, $query->isFree);
         $this->assertSame(true, $query->available);
-        $this->assertSame(7, $query->creatorId);
+        $this->assertSame(PublicIds::of(7), $query->creatorId, 'public UUID, lowercased');
         $this->assertSame('title', $query->page->sortBy);
         $this->assertSame('desc', $query->page->sortDir);
         $this->assertSame(5, $query->page->limit);
@@ -62,11 +63,17 @@ final class EventFindQueryTest extends TestCase
             [['ids' => '0'], 'ids'],
             [['categories' => 'Soiree'], 'categories'],
             [['categories' => [['x']]], 'categories'],
-            [['sort_by' => 'password'], 'sort_by'],
-            [['sort_dir' => 'up'], 'sort_dir'],
-            [['is_free' => 'yes'], 'is_free'],
-            [['start_to' => '2026-11-07'], 'start_to'],
-            [['start_from' => '2026-11-09T00:00:00Z', 'start_to' => '2026-11-07T00:00:00Z'], 'start_to'],
+            [['sortBy' => 'password'], 'sortBy'],
+            [['sortBy' => 'start_at'], 'sortBy'],
+            [['sortBy' => 'price_cents'], 'sortBy'],
+            [['creatorId' => '7'], 'creatorId'],
+            [['creatorId' => 'abc'], 'creatorId'],
+            [['creatorId' => '3f2504e0-4f89-41d3-9a0c-0305e82c3301'], 'creatorId'],
+            [['creatorId' => [PublicIds::of(7)]], 'creatorId'],
+            [['sortDir' => 'up'], 'sortDir'],
+            [['isFree' => 'yes'], 'isFree'],
+            [['startTo' => '2026-11-07'], 'startTo'],
+            [['startFrom' => '2026-11-09T00:00:00Z', 'startTo' => '2026-11-07T00:00:00Z'], 'startTo'],
             [['ids' => implode(',', range(1, 51))], 'ids'],
             [['lat' => '91', 'lng' => '2', 'radius' => '3'], 'lat'],
             [['lat' => '48', 'lng' => '181', 'radius' => '3'], 'lng'],

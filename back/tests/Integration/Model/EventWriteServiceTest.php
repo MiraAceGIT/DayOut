@@ -42,7 +42,7 @@ final class EventWriteServiceTest extends TestCase
     {
         return EventCreateDto::fromArray($overrides + [
             'title' => 'Test integration', 'slug' => 'test-integration', 'description' => 'd',
-            'start_at' => '2030-05-01T18:00:00Z', 'end_at' => '2030-05-01T23:00:00Z',
+            'startAt' => '2030-05-01T18:00:00Z', 'endAt' => '2030-05-01T23:00:00Z',
         ]);
     }
 
@@ -65,20 +65,34 @@ final class EventWriteServiceTest extends TestCase
         ));
     }
 
+    /** ADR 0002 §4 : "15.50" -> 1550 centimes en base, is_paid derive (accepte par chk_events_price), relu "15.50". */
+    public function testPriceIsStoredInCentsAndReadBackAsADecimalString(): void
+    {
+        $event = $this->service->create(self::body(['price' => ['amount' => '15.5', 'currency' => 'EUR']]), self::CREATOR);
+
+        $this->assertSame(['1550', 'EUR', '1'], array_map('strval', (array) ($this->pdo->query(
+            "SELECT price_cents, currency, is_paid FROM events WHERE id = {$event->id}") ?: throw new \LogicException())->fetch(PDO::FETCH_NUM)));
+        $this->assertSame([true, ['amount' => '15.50', 'currency' => 'EUR']], [$event->isPaid(), $event->price->jsonSerialize()]);
+
+        $free = $this->service->update($event->id, EventUpdateDto::fromArray(['price' => ['amount' => '0', 'currency' => 'EUR']]), self::CREATOR);
+        $this->assertSame([false, '0.00'], [$free->isPaid(), $free->price->jsonSerialize()['amount']]);
+        $this->assertSame('0', (string) $this->scalar("SELECT is_paid FROM events WHERE id = {$event->id}"));
+    }
+
     public function testDatabaseConstraintsMapToClientErrors(): void
     {
         $taken = (string) $this->scalar('SELECT slug FROM events WHERE id = 1');
         $this->assertSame(409, $this->dbError(fn () => $this->service->create(self::body(['slug' => $taken]), self::CREATOR)));
-        $this->assertSame(422, $this->dbError(fn () => $this->service->create(self::body(['restricted_school_id' => 999999]), self::CREATOR)));
+        $this->assertSame(422, $this->dbError(fn () => $this->service->create(self::body(['restrictedSchoolId' => 999999]), self::CREATOR)));
     }
 
     public function testDraftLifecycle(): void
     {
-        $draft = $this->service->create(self::body(['restricted_school_id' => 1]), self::CREATOR);
+        $draft = $this->service->create(self::body(['restrictedSchoolId' => 1]), self::CREATOR);
         $this->assertSame('draft', $draft->status);
         $this->assertSame(true, $draft->schoolRestricted, 'trg_events_bi keeps school_restricted consistent');
 
-        $this->assertSame(false, $this->service->update($draft->id, EventUpdateDto::fromArray(['restricted_school_id' => null]), self::CREATOR)->schoolRestricted);
+        $this->assertSame(false, $this->service->update($draft->id, EventUpdateDto::fromArray(['restrictedSchoolId' => null]), self::CREATOR)->schoolRestricted);
         $this->assertSame('published', $this->service->update($draft->id, EventUpdateDto::fromArray(['status' => 'published']), self::CREATOR)->status);
         $this->assertSame($draft->id, $this->service->findOne($draft->id)->id);
 
@@ -100,7 +114,7 @@ final class EventWriteServiceTest extends TestCase
         $this->assertSame(['capacity'], array_keys($capacity->errors));
 
         $locked = $this->assertThrows(EventException::class,
-            fn () => $this->service->update($event, EventUpdateDto::fromArray(['end_at' => '2030-01-01T00:00:00Z']), self::CREATOR));
+            fn () => $this->service->update($event, EventUpdateDto::fromArray(['endAt' => '2030-01-01T00:00:00Z']), self::CREATOR));
         $this->assertSame('EVENT_FIELDS_LOCKED', $locked->errorCode);
 
         $registrations = (int) $this->scalar("SELECT COUNT(*) FROM registrations WHERE event_id = $event");

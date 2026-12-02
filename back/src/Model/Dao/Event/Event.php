@@ -43,12 +43,12 @@ final class Event extends Dao
         'created_at'           => 'datetime',
     ];
 
-    /** Cle publique (sort_by) => colonne ; la premiere est le tri par defaut. */
+    /** Valeur publique de `sortBy` (camelCase) => colonne ; la premiere est le tri par defaut. `price` : par montant. */
     public const SORT_MAP = [
-        'start_at'    => 'start_at',
-        'created_at'  => 'created_at',
-        'title'       => 'title',
-        'price_cents' => 'price_cents',
+        'startAt'   => 'start_at',
+        'createdAt' => 'created_at',
+        'title'     => 'title',
+        'price'     => 'price_cents',
     ];
 
     private const HAVERSINE_KM_SQL =
@@ -98,7 +98,8 @@ final class Event extends Dao
             );
         }
         if ($param->creatorId !== null) {
-            $query->where('creator_id', $param->creatorId);
+            // Identifiant public du createur (UUID) : l'id interne n'est jamais recu du client.
+            $query->whereRaw('creator_id = (SELECT creator_filter.id FROM users AS creator_filter WHERE creator_filter.public_id = ?)', [$param->creatorId]);
         }
         if ($param->isFree !== null) {
             $query->where('is_paid', !$param->isFree);

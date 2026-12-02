@@ -17,7 +17,7 @@ use App\Model\Exceptions\RegistrationException;
 use App\Model\Mails\ConfirmationMail;
 use DateInterval;
 
-/** Lien de confirmation de l'adresse : envoi (a l'inscription) et confirmation (POST /email-verifications). */
+/** Lien de confirmation de l'adresse : envoi (a l'inscription) et confirmation (POST /v1/email-verifications). */
 final class EmailConfirmationService
 {
     /** Jetons expires gardes une semaine (trace en cas de reclamation), puis purges (purgeExpired). */
@@ -44,7 +44,7 @@ final class EmailConfirmationService
         $token = $this->tokens->issue();
         $this->verifications->createFor($userId, $token->hash, $token->expiresAt);
         // Fragment (#) et non query string : le navigateur ne l'envoie jamais au serveur, donc absent des logs d'acces,
-        // de l'en-tete Referer et des proxies ; la page /confirm-email le lit en JS et l'envoie a POST /email-verifications.
+        // de l'en-tete Referer et des proxies ; la page /confirm-email le lit en JS et l'envoie a POST /v1/email-verifications.
         $link = $this->config->frontUrl . '/confirm-email#token=' . $token->value;
         $this->mailer->send($email, ConfirmationMail::SUBJECT, ConfirmationMail::body($firstName, $creator, $link));
         return $link;

@@ -39,75 +39,76 @@ INSERT INTO categories (id, slug, label, icon, active) VALUES
   (10, 'gastronomie',  'Gastronomie',      'utensils',    1),
   (11, 'afterwork',    'Afterwork',        'glass',       0);  -- desactivee : jamais exposee par l'API
 
--- Users
+-- Users. public_id : UUID v7 (ADR 0002) fixes, horodates au 2026-11-01 UTC + id secondes : identifiants publics
+-- stables d'un reset a l'autre (tests, liens de dev). Hors seed, l'application les genere (App\Shared\Uuid7).
 INSERT INTO users
-  (id, email, email_domain, password_hash, first_name, last_name, birth_date, phone,
+  (id, public_id, email, email_domain, password_hash, first_name, last_name, birth_date, phone,
    school_id, role, creator_status, email_verified, email_verified_at, reliability_score)
 VALUES
   -- Admin : exempte de la whitelist ecoles
-  (1,  'admin@dayout.local',   'dayout.local',
+  (1, '01a19467-ebe8-7861-9998-7edaa05cdf57',  'admin@dayout.local',   'dayout.local',
        '$2b$10$q6RtXwb8LDjOlbqdZ4wARe/aPP0VfqskrSN1ex9ErlQ47C0505IP6',
        'Alice',  'Admin',      '1990-04-12', '+33600000001',
        NULL, 'admin', 'none', 1, NOW(), 100),
 
   -- Createurs approuves
-  (2,  'bde.isep@isep.fr',     'isep.fr',
+  (2, '01a19467-efd0-7cb8-b5c0-682a6cd52880',  'bde.isep@isep.fr',     'isep.fr',
        '$2b$10$q6RtXwb8LDjOlbqdZ4wARe/aPP0VfqskrSN1ex9ErlQ47C0505IP6',
        'BDE',    'ISEP',       '2001-09-01', '+33600000002',
        1, 'creator', 'approved', 1, NOW(), 100),
-  (3,  'orga.epita@epita.fr',  'epita.fr',
+  (3, '01a19467-f3b8-7e71-aadf-ab3aa738e912',  'orga.epita@epita.fr',  'epita.fr',
        '$2b$10$q6RtXwb8LDjOlbqdZ4wARe/aPP0VfqskrSN1ex9ErlQ47C0505IP6',
        'Clement','Epita',      '2000-05-21', '+33600000003',
        2, 'creator', 'approved', 1, NOW(), 100),
-  (4,  'events@epitech.eu',    'epitech.eu',
+  (4, '01a19467-f7a0-77d5-a2c2-7f494146a364',  'events@epitech.eu',    'epitech.eu',
        '$2b$10$q6RtXwb8LDjOlbqdZ4wARe/aPP0VfqskrSN1ex9ErlQ47C0505IP6',
        'Diane',  'Epitech',    '2001-02-14', '+33600000004',
        3, 'creator', 'approved', 1, NOW(), 100),
 
   -- Demande createur en attente
-  (5,  'pending@efrei.net',    'efrei.net',
+  (5, '01a19467-fb88-7fd9-a8cb-22297d79dbfb',  'pending@efrei.net',    'efrei.net',
        '$2b$10$q6RtXwb8LDjOlbqdZ4wARe/aPP0VfqskrSN1ex9ErlQ47C0505IP6',
        'Enzo',   'Pending',    '2002-11-30', '+33600000005',
        13, 'participant', 'pending', 1, NOW(), 100),
 
   -- Participants
-  (6,  'yovanne@isep.fr',      'isep.fr',
+  (6, '01a19467-ff70-7b22-b8d4-ea2b18730713',  'yovanne@isep.fr',      'isep.fr',
        '$2b$10$q6RtXwb8LDjOlbqdZ4wARe/aPP0VfqskrSN1ex9ErlQ47C0505IP6',
        'Yovanne','Ponnou',     '2003-03-15', '+33600000006',
        1, 'participant', 'none', 1, NOW(), 100),
-  (7,  'leo.martin@isep.fr',   'isep.fr',
+  (7, '01a19468-0358-777a-a54d-020eed4b1ace',  'leo.martin@isep.fr',   'isep.fr',
        '$2b$10$q6RtXwb8LDjOlbqdZ4wARe/aPP0VfqskrSN1ex9ErlQ47C0505IP6',
        'Leo',    'Martin',     '2003-07-22', '+33600000007',
        1, 'participant', 'none', 1, NOW(), 95),
-  (8,  'maya.dupont@isep.fr',  'isep.fr',
+  (8, '01a19468-0740-7a50-9b9b-3a26eef46235',  'maya.dupont@isep.fr',  'isep.fr',
        '$2b$10$q6RtXwb8LDjOlbqdZ4wARe/aPP0VfqskrSN1ex9ErlQ47C0505IP6',
        'Maya',   'Dupont',     '2003-01-05', '+33600000008',
        1, 'participant', 'none', 1, NOW(), 90),
 
-  (9,  'ines.rousseau@epita.fr','epita.fr',
+  (9, '01a19468-0b28-7cdd-b0a0-45d8ab3fd376',  'ines.rousseau@epita.fr','epita.fr',
        '$2b$10$q6RtXwb8LDjOlbqdZ4wARe/aPP0VfqskrSN1ex9ErlQ47C0505IP6',
        'Ines',   'Rousseau',   '2002-10-11', '+33600000009',
        2, 'participant', 'none', 1, NOW(), 85),
-  (10, 'arthur.chen@epitech.eu','epitech.eu',
+  (10, '01a19468-0f10-78ef-81a8-9312bc75b941', 'arthur.chen@epitech.eu','epitech.eu',
        '$2b$10$q6RtXwb8LDjOlbqdZ4wARe/aPP0VfqskrSN1ex9ErlQ47C0505IP6',
        'Arthur', 'Chen',       '2002-06-08', '+33600000010',
        3, 'participant', 'none', 1, NOW(), 80),
-  (11, 'sofia.lopez@student-cs.fr','student-cs.fr',
+  (11, '01a19468-12f8-7345-9406-3066809dfa14', 'sofia.lopez@student-cs.fr','student-cs.fr',
        '$2b$10$q6RtXwb8LDjOlbqdZ4wARe/aPP0VfqskrSN1ex9ErlQ47C0505IP6',
        'Sofia',  'Lopez',      '2003-12-19', '+33600000011',
        4, 'participant', 'none', 1, NOW(), 75),
-  (12, 'tom.bernard@telecom-paris.fr','telecom-paris.fr',
+  (12, '01a19468-16e0-77c3-b376-9d60740186b5', 'tom.bernard@telecom-paris.fr','telecom-paris.fr',
        '$2b$10$q6RtXwb8LDjOlbqdZ4wARe/aPP0VfqskrSN1ex9ErlQ47C0505IP6',
        'Tom',    'Bernard',    '2001-08-27', '+33600000012',
        6, 'participant', 'none', 1, NOW(), 70),
 
   -- Score 30 (< 40) : inscription bloquee
-  (13, 'risky@esiee.fr',       'esiee.fr',
+  (13, '01a19468-1ac8-718b-9192-937ff7384318', 'risky@esiee.fr',       'esiee.fr',
        '$2b$10$q6RtXwb8LDjOlbqdZ4wARe/aPP0VfqskrSN1ex9ErlQ47C0505IP6',
        'Ryan',   'Risky',      '2002-04-04', '+33600000013',
        11, 'participant', 'none', 1, NOW(), 30),
 
-  (14, 'unverified@devinci.fr', 'devinci.fr',
+  (14, '01a19468-1eb0-75b2-a4e5-1755525ea77a', 'unverified@devinci.fr', 'devinci.fr',
        '$2b$10$q6RtXwb8LDjOlbqdZ4wARe/aPP0VfqskrSN1ex9ErlQ47C0505IP6',
        'Nora',   'Unverified', '2003-11-02', '+33600000014',
        12, 'participant', 'none', 0, NULL, 100);
@@ -231,35 +232,35 @@ INSERT INTO event_categories (event_id, category_id) VALUES
   (9, 7),               -- Meetup : tech
   (10, 1), (10, 8);     -- Gala : soiree + BDE
 
--- Registrations
+-- Registrations. public_id : UUID v7 fixe, horodate a registered_at (pret pour le QR code, pas encore expose).
 INSERT INTO registrations
-  (id, event_id, user_id, status, qr_code_hash, registered_at, cancelled_at, checked_in_at)
+  (id, public_id, event_id, user_id, status, qr_code_hash, registered_at, cancelled_at, checked_in_at)
 VALUES
   -- Event 1 : soiree rentree ISEP
-  (1,  1,  6,  'registered', 'a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1', '2026-10-02 10:00:00', NULL, NULL),
-  (2,  1,  7,  'registered', 'a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2', '2026-10-02 10:15:00', NULL, NULL),
-  (3,  1,  8,  'registered', 'a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3', '2026-10-02 10:30:00', NULL, NULL),
-  (4,  1,  2,  'registered', 'a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4', '2026-10-02 11:00:00', NULL, NULL),
+  (1, '01a0fc0e-7100-7007-bebf-c344ca8cb11c',  1,  6,  'registered', 'a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1', '2026-10-02 10:00:00', NULL, NULL),
+  (2, '01a0fc1c-2ca0-7fd2-a225-d1512b60dcac',  1,  7,  'registered', 'a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2', '2026-10-02 10:15:00', NULL, NULL),
+  (3, '01a0fc29-e840-70e7-9086-f398aa1076d0',  1,  8,  'registered', 'a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3', '2026-10-02 10:30:00', NULL, NULL),
+  (4, '01a0fc45-5f80-7a70-bb3e-92c7a918c9aa',  1,  2,  'registered', 'a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4', '2026-10-02 11:00:00', NULL, NULL),
 
   -- Event 2 : conference IA
-  (5,  2,  6,  'registered', 'b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1', '2026-10-06 09:00:00', NULL, NULL),
-  (6,  2,  10, 'registered', 'b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2', '2026-10-06 09:15:00', NULL, NULL),
-  (7,  2,  11, 'registered', 'b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3', '2026-10-06 09:30:00', NULL, NULL),
+  (5, '01a11070-f280-7a51-8a1a-ff9309278177',  2,  6,  'registered', 'b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1', '2026-10-06 09:00:00', NULL, NULL),
+  (6, '01a1107e-ae20-789a-b2e7-00d6f87d9596',  2,  10, 'registered', 'b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2', '2026-10-06 09:15:00', NULL, NULL),
+  (7, '01a1108c-69c0-71c7-8a53-615bd7cb9d23',  2,  11, 'registered', 'b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3', '2026-10-06 09:30:00', NULL, NULL),
 
   -- Events 3 et 4 (payants) : aucune inscription interne, la billetterie externe fait foi (paid_event_clicks).
   -- Ids 8 a 10 laisses libres (anciennes inscriptions a ces events).
 
   -- Event 5 : tournoi LoL
-  (11, 5,  9,  'registered', 'e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1', '2026-10-12 09:00:00', NULL, NULL),
-  (12, 5, 10,  'registered', 'e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2', '2026-10-12 09:10:00', NULL, NULL),
+  (11, '01a12f57-1a80-7989-88a1-e2bbe6f40d47', 5,  9,  'registered', 'e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1', '2026-10-12 09:00:00', NULL, NULL),
+  (12, '01a12f60-4240-7ff6-83ec-5fe57e0bf0a6', 5, 10,  'registered', 'e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2', '2026-10-12 09:10:00', NULL, NULL),
 
   -- Event 6 : afterwork ISEP
-  (13, 6,  6,  'registered', 'f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1', '2026-10-13 11:00:00', NULL, NULL),
-  (14, 6,  7,  'registered', 'f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2', '2026-10-13 11:15:00', NULL, NULL),
+  (13, '01a134eb-5380-72c6-b745-f20a6708272b', 6,  6,  'registered', 'f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1', '2026-10-13 11:00:00', NULL, NULL),
+  (14, '01a134f9-0f20-7f75-b36f-6c2132af08aa', 6,  7,  'registered', 'f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2', '2026-10-13 11:15:00', NULL, NULL),
 
   -- Event 8 : Halloween EPITA (passe)
-  (15, 8,  9,  'attended', '080808080808080808080808080808080808080808080808080808080808a8a8', '2026-09-25 10:00:00', NULL, '2026-10-10 20:30:00'),
-  (16, 8,  7,  'no_show',  '080808080808080808080808080808080808080808080808080808080808b8b8', '2026-09-28 15:00:00', NULL, NULL);
+  (15, '01a0d801-ed00-7eac-8bd2-2f428e6b0f11', 8,  9,  'attended', '080808080808080808080808080808080808080808080808080808080808a8a8', '2026-09-25 10:00:00', NULL, '2026-10-10 20:30:00'),
+  (16, '01a0e887-a980-71cb-9ebc-01da12c3eae8', 8,  7,  'no_show',  '080808080808080808080808080808080808080808080808080808080808b8b8', '2026-09-28 15:00:00', NULL, NULL);
 
 -- Paid event clicks
 INSERT INTO paid_event_clicks (event_id, user_id, clicked_at) VALUES

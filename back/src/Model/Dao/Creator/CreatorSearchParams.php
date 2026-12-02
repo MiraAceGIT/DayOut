@@ -8,7 +8,7 @@ use DateTimeImmutable;
 
 final readonly class CreatorSearchParams
 {
-    /** @param list<int>|null $ids */
+    /** @param list<string>|null $ids identifiants publics (UUID v7, users.public_id) */
     public function __construct(
         public ?string $text = null,
         public ?int $schoolId = null,

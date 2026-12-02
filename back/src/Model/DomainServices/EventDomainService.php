@@ -13,34 +13,27 @@ use DateTimeImmutable;
 /** Regles metier des events, sans base ni etat : appelees par les DTO (422 a la lecture) et par EventService. */
 final class EventDomainService
 {
-    /** Figees des qu'il y a des inscrits : changer la date ou le prix tromperait les participants. */
-    private const LOCKED_WITH_REGISTRATIONS = ['start_at', 'end_at', 'is_paid', 'price_cents', 'currency'];
+    /** Champs JSON figes des qu'il y a des inscrits : changer la date ou le prix tromperait les participants. */
+    private const LOCKED_WITH_REGISTRATIONS = ['startAt', 'endAt', 'price'];
 
     public static function checkDates(string $startAt, string $endAt): void
     {
         if ((new DateTimeImmutable($endAt))->getTimestamp() <= (new DateTimeImmutable($startAt))->getTimestamp()) {
-            throw ValidationException::field('end_at', 'Must be after start_at');
-        }
-    }
-
-    public static function checkPrice(bool $isPaid, int $priceCents): void
-    {
-        if ($isPaid !== ($priceCents > 0)) {
-            throw ValidationException::field('price_cents', $isPaid ? 'Must be greater than 0 for a paid event' : 'Must be 0 for a free event');
+            throw ValidationException::field('endAt', 'Must be after startAt');
         }
     }
 
     /**
-     * Payant : pas d'inscription interne, la billetterie externe est le seul moyen de reserver ; gratuit : pas de
+     * Payant (price.amount > 0, `isPaid` derive) : pas d'inscription interne, la billetterie externe est le seul moyen de reserver ; gratuit : pas de
      * billetterie (QR code sur place). $requireForPaid : faux pour un brouillon, qui peut encore etre incomplet.
      */
     public static function checkTicketUrl(bool $isPaid, ?string $url, bool $requireForPaid): void
     {
         if (!$isPaid && $url !== null) {
-            throw ValidationException::field('external_ticket_url', 'Must be empty for a free event');
+            throw ValidationException::field('externalTicketUrl', 'Must be empty for a free event');
         }
         if ($isPaid && $url === null && $requireForPaid) {
-            throw ValidationException::field('external_ticket_url', 'Required for a paid event');
+            throw ValidationException::field('externalTicketUrl', 'Required for a paid event');
         }
     }
 
@@ -58,16 +51,13 @@ final class EventDomainService
         }
         self::checkUnlockedFields($event, $dto);
 
-        if ($dto->has('start_at') || $dto->has('end_at')) {
+        if ($dto->has('startAt') || $dto->has('endAt')) {
             self::checkDates($dto->startAt ?? $event->startAt, $dto->endAt ?? $event->endAt);
         }
-        if ($dto->has('is_paid') || $dto->has('price_cents')) {
-            self::checkPrice($dto->isPaid ?? $event->isPaid, $dto->priceCents ?? $event->priceCents);
-        }
-        if ($dto->has('is_paid') || $dto->has('external_ticket_url')) {
+        if ($dto->has('price') || $dto->has('externalTicketUrl')) {
             self::checkTicketUrl(
-                $dto->isPaid ?? $event->isPaid,
-                $dto->has('external_ticket_url') ? $dto->externalTicketUrl : $event->externalTicketUrl,
+                $dto->isPaid() ?? $event->isPaid,
+                $dto->has('externalTicketUrl') ? $dto->externalTicketUrl : $event->externalTicketUrl,
                 $event->status === EventStatus::Published,
             );
         }
@@ -79,15 +69,16 @@ final class EventDomainService
     public static function checkPublishable(EventRecord $event, DateTimeImmutable $now): void
     {
         if (new DateTimeImmutable($event->endAt) <= $now) {
-            throw ValidationException::field('end_at', 'Must be in the future to publish');
+            throw ValidationException::field('endAt', 'Must be in the future to publish');
         }
         self::checkTicketUrl($event->isPaid, $event->externalTicketUrl, true);
     }
 
     private static function checkUnlockedFields(EventRecord $event, EventUpdateDto $dto): void
     {
-        if ($event->status !== EventStatus::Draft && $dto->has('restricted_school_id')) {
-            throw EventException::fieldsLocked($event->id, ['restricted_school_id'], 'the event is published');
+        if ($event->status !== EventStatus::Draft && $dto->has('restrictedSchoolId')) {
+            throw EventException::fieldsLocked($event->id, ['restrictedSchoolId'], 'the event is published');
+
         }
         if ($event->registeredCount > 0) {
             $locked = array_values(array_intersect(self::LOCKED_WITH_REGISTRATIONS, $dto->provided));

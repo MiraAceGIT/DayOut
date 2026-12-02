@@ -9,7 +9,7 @@ final class CategoryControllerTest extends HttpTestCase
 {
     public function testListsActiveCategoriesWithoutTheDisabledOne(): void
     {
-        $response = $this->get('/categories');
+        $response = $this->get('/v1/categories');
         $this->assertStatus(200, $response);
         $categories = $response->json()['data'];
         $this->assertCount(10, $categories);

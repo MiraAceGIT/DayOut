@@ -13,6 +13,7 @@ use App\Model\Dto\Event\EventUpdateDto;
 use App\Model\Dto\Faq\FaqCreateDto;
 use App\Model\Dto\Faq\FaqDto;
 use App\Model\Dto\Faq\FaqUpdateDto;
+use App\Model\Dto\MoneyDto;
 use App\Model\Dto\PageDto;
 use App\Model\Dto\School\SchoolDto;
 use App\Model\Dto\User\EmailVerificationDto;
@@ -21,6 +22,10 @@ use App\Model\Dto\User\UserCreateDto;
 use App\Model\Enums\CreatorStatus;
 use App\Model\Enums\Role;
 use App\Model\Mappers\EventMapper;
+use App\Model\Query\CreatorFindQuery;
+use App\Model\Query\EventFindQuery;
+use App\Model\Query\FaqFindQuery;
+use App\Shared\Uuid7;
 use ReflectionProperty;
 use Tests\Support\AppRouter;
 use Tests\TestCase;
@@ -117,7 +122,7 @@ final class OpenApiContractTest extends TestCase
     public function testCreatorSchemaMatchesPublicDto(): void
     {
         $schemas = $this->spec()['components']['schemas'];
-        $keys = array_keys((new CreatorDto(1, 'Garage', null, null, null))->jsonSerialize());
+        $keys = array_keys((new CreatorDto(Uuid7::generate(), 'Garage', null, null, null))->jsonSerialize());
         $this->assertSame($keys, array_keys($schemas['Creator']['properties']));
         $this->assertSame($keys, $schemas['Creator']['required']);
         $this->assertSame('#/components/schemas/Creator', $schemas['Event']['properties']['creator']['$ref']);
@@ -158,8 +163,8 @@ final class OpenApiContractTest extends TestCase
         $registered = array_keys((new RegisteredUserDto('a@isep.fr', 'A', Role::Participant, CreatorStatus::None, false))->jsonSerialize());
         $this->assertSame($registered, array_keys($schemas['RegisteredUser']['properties']));
         $this->assertArrayNotHasKey('id', $schemas['RegisteredUser']['properties'], 'no id: same answer for a new account, a taken email and a bot');
-        $this->assertArrayNotHasKey('409', $this->spec()['paths']['/users']['post']['responses'], 'a taken email is not revealed');
-        $this->assertSame($registered, $schemas['RegisteredUser']['required'], 'demo_confirmation_url always present (null allowed)');
+        $this->assertArrayNotHasKey('409', $this->spec()['paths']['/v1/users']['post']['responses'], 'a taken email is not revealed');
+        $this->assertSame($registered, $schemas['RegisteredUser']['required'], 'demoConfirmationUrl always present (null allowed)');
 
         $verification = array_keys((new EmailVerificationDto(true, CreatorStatus::None))->jsonSerialize());
         $this->assertSame($verification, array_keys($schemas['EmailVerification']['properties']));
@@ -173,7 +178,7 @@ final class OpenApiContractTest extends TestCase
     public function testRegistrationRoutesArePublic(): void
     {
         $paths = $this->spec()['paths'];
-        foreach ([['/users', 'post'], ['/email-verifications', 'post'], ['/schools', 'get'], ['/categories', 'get']] as [$path, $method]) {
+        foreach ([['/v1/users', 'post'], ['/v1/email-verifications', 'post'], ['/v1/schools', 'get'], ['/v1/categories', 'get']] as [$path, $method]) {
             $this->assertSame([], $paths[$path][$method]['security'], "$method $path");
         }
     }
@@ -181,10 +186,125 @@ final class OpenApiContractTest extends TestCase
     public function testWriteOperationsRequireTheBearerToken(): void
     {
         $paths = $this->spec()['paths'];
-        foreach ([['/events', 'post'], ['/events/{id}', 'patch'], ['/events/{id}', 'delete'],
-            ['/faq', 'post'], ['/faq/{id}', 'patch'], ['/faq/{id}', 'delete']] as [$path, $method]) {
+        foreach ([['/v1/events', 'post'], ['/v1/events/{id}', 'patch'], ['/v1/events/{id}', 'delete'],
+            ['/v1/faq', 'post'], ['/v1/faq/{id}', 'patch'], ['/v1/faq/{id}', 'delete']] as [$path, $method]) {
             $this->assertSame([['bearerAuth' => []]], $paths[$path][$method]['security'], "$method $path");
             $this->assertArrayHasKey('401', $paths[$path][$method]['responses'], "$method $path");
+        }
+    }
+
+    /** ADR 0002 §1 et §6 : OpenAPI 3.1.0, contrat sous /v1, exploitation a la racine, "Try it out" sur la meme origine. */
+    public function testVersionAndV1Prefix(): void
+    {
+        $spec = $this->spec();
+
+        $this->assertSame('3.1.0', $spec['openapi']);
+        $this->assertSame('.', $spec['servers'][0]['url'], 'relative to /docs: paths already carry /v1');
+        foreach (array_keys($spec['paths']) as $path) {
+            $this->assertTrue(str_starts_with((string) $path, '/v1/') || $path === '/health', "$path outside /v1");
+        }
+        $this->assertStringContains('/v1', $spec['info']['description']);
+        $this->assertStringContains('application/problem+json', $spec['info']['description']);
+    }
+
+    /** 3.1 : plus de `nullable` (type: [x, "null"]) ni d'`example` dans les schemas (`examples`, une liste). */
+    public function testSchemasUseOpenApi31Keywords(): void
+    {
+        $found = [];
+        $walk = function (mixed $node, string $path, bool $inSchema) use (&$walk, &$found): void {
+            if (!is_array($node)) {
+                return;
+            }
+            foreach ($node as $key => $value) {
+                $isSchema = $inSchema || $key === 'schema' || $key === 'schemas' || $key === 'properties' || $key === 'items';
+                if ($key === 'nullable' || ($inSchema && $key === 'example')) {
+                    $found[] = "$path.$key";
+                }
+                if ($key === 'examples' && $inSchema && !array_is_list((array) $value)) {
+                    $found[] = "$path.examples (must be a list)";
+                }
+                $walk($value, "$path.$key", $isSchema);
+            }
+        };
+        $walk($this->spec(), '', false);
+
+        $this->assertSame([], $found);
+    }
+
+    /** RFC 9457 : toute reponse d'erreur documentee est un Problem en application/problem+json. */
+    public function testErrorResponsesAreProblemDetails(): void
+    {
+        $spec = $this->spec();
+        $problem = $spec['components']['schemas']['Problem'];
+        $this->assertArrayNotHasKey('Error', $spec['components']['schemas'], 'renamed Problem');
+        $this->assertSame(['type', 'title', 'status', 'detail', 'code', 'requestId'], $problem['required']);
+        foreach (['type', 'title', 'status', 'detail', 'instance', 'code', 'requestId', 'errors', 'retryAfter'] as $member) {
+            $this->assertArrayHasKey($member, $problem['properties'], $member);
+        }
+        $this->assertSame(['field', 'message'], $problem['properties']['errors']['items']['required']);
+
+        $responses = $spec['components']['responses'];
+        foreach ($spec['paths'] as $path => $operations) {
+            foreach ($operations as $method => $operation) {
+                foreach ($operation['responses'] as $status => $response) {
+                    if ((int) $status < 400) {
+                        continue;
+                    }
+                    $ref = $response['$ref'] ?? null;
+                    $resolved = $ref === null ? $response : $responses[substr($ref, strlen('#/components/responses/'))];
+                    $this->assertSame(['application/problem+json'], array_keys($resolved['content'] ?? []), "$method $path $status");
+                    $this->assertSame('#/components/schemas/Problem', $resolved['content']['application/problem+json']['schema']['$ref'],
+                        "$method $path $status");
+                }
+            }
+        }
+    }
+
+    public function testMoneySchemaMatchesMoneyDto(): void
+    {
+        $schemas = $this->spec()['components']['schemas'];
+
+        $this->assertSame(array_keys((new MoneyDto(1500))->jsonSerialize()), $schemas['Money']['required']);
+        $this->assertSame(MoneyDto::CURRENCIES, $schemas['Money']['properties']['currency']['enum']);
+        $this->assertSame('#/components/schemas/Money', $schemas['Event']['properties']['price']['$ref']);
+        $this->assertSame('#/components/schemas/Money', $schemas['EventCreate']['properties']['price']['$ref']);
+        $this->assertArrayNotHasKey('isPaid', $schemas['EventCreate']['properties'], 'derived, refused in a request');
+        $pattern = '/' . $schemas['Money']['properties']['amount']['pattern'] . '/';
+        foreach (['15.00' => true, '0' => true, '15.5' => true, '1.999' => false, '-1' => false, 'abc' => false] as $amount => $valid) {
+            $this->assertSame($valid, preg_match($pattern, (string) $amount) === 1 && MoneyDto::parseCents((string) $amount) !== null, (string) $amount);
+        }
+    }
+
+    /** Parametres de requete documentes (camelCase) = parametres lus par les Query du back. */
+    public function testQueryParametersMatchTheQueryClasses(): void
+    {
+        $paths = $this->spec()['paths'];
+        $cases = [
+            '/v1/events'   => [...array_keys(EventFindQuery::rules()), 'ids', 'categories', 'creatorId'],
+            '/v1/creators' => [...array_keys(CreatorFindQuery::rules()), 'ids'],
+            '/v1/faq'      => [...array_keys(FaqFindQuery::rules()), 'ids'],
+        ];
+        foreach ($cases as $path => $expected) {
+            $documented = array_map(static fn (array $p): string => $p['name'], $paths[$path]['get']['parameters']);
+            sort($documented);
+            sort($expected);
+            $this->assertSame($expected, $documented, $path);
+            foreach ($documented as $name) {
+                $this->assertTrue(preg_match('/^[a-z][a-zA-Z]*$/', $name) === 1, "$path ?$name is camelCase");
+            }
+        }
+        $sortBy = static fn (string $path): array => array_values(array_filter($paths[$path]['get']['parameters'],
+            static fn (array $p): bool => $p['name'] === 'sortBy'))[0]['schema']['enum'];
+        $this->assertSame(['startAt', 'createdAt', 'title', 'price'], $sortBy('/v1/events'));
+        $this->assertSame(['displayName', 'createdAt'], $sortBy('/v1/creators'));
+        $this->assertSame(['sortOrder', 'question', 'createdAt'], $sortBy('/v1/faq'));
+    }
+
+    /** Les YAML restent lisibles par un parseur standard : pas de ": " dans une valeur non quotee (refuse par Yaml). */
+    public function testEverySpecFileIsReadByTheStrictParser(): void
+    {
+        foreach (glob(self::SPEC_DIR . '/*.yaml') ?: [] as $file) {
+            $this->assertTrue(is_array(\App\Shared\Yaml::parseFile($file)), basename($file));
         }
     }
 

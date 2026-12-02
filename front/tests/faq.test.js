@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { problem } from "./fixtures.js";
 
 globalThis.window = /** @type {Window & typeof globalThis} */ ({});
 const { FaqController } = await import("../src/controller/FaqController.js");
@@ -8,12 +9,12 @@ const { toFaqEntry, toFaqDto } = await import("../src/model/mappers/faq/faqMappe
 const { searchFaq } = await import("../src/model/domain/faqSearch.js");
 delete globalThis.window;
 
-const dto = { id: 3, question: "Qui peut s'inscrire ?", answer: "Les étudiants.", sort_order: 1, active: true };
+const dto = { id: 3, question: "Qui peut s'inscrire ?", answer: "Les étudiants.", sortOrder: 1, active: true };
 const entry = { id: 3, question: "Qui peut s'inscrire ?", answer: "Les étudiants.", sortOrder: 1, active: true };
 const entries = [entry];
 
-function page(items, { offset = 0, has_more = false, total = items.length } = {}) {
-  return { items, limit: 100, offset, has_more, total };
+function page(items, { offset = 0, hasMore = false, total = items.length } = {}) {
+  return { items, limit: 100, offset, hasMore, total };
 }
 
 function viewStub() {
@@ -70,7 +71,7 @@ describe("FAQ : API", () => {
   it("charge la route publique avec limit/offset et convertit les questions", async t => {
     t.mock.method(globalThis, "fetch", async (url, options) => {
       const query = new URL(url).searchParams;
-      assert.equal(new URL(url).pathname, "/faq");
+      assert.equal(new URL(url).pathname, "/v1/faq");
       assert.equal(query.get("limit"), "100");
       assert.equal(query.get("offset"), "0");
       assert.equal(options.method, "GET");
@@ -80,9 +81,9 @@ describe("FAQ : API", () => {
   });
 
   it("accepte une liste vide mais refuse une reponse sans liste ou une pagination sans fin", async t => {
-    for (const data of [page([]), null, {}, [], page([], { has_more: true })]) {
+    for (const data of [page([]), null, {}, [], page([], { hasMore: true })]) {
       const mock = t.mock.method(globalThis, "fetch", async () => Response.json({ data }));
-      if (data?.items?.length === 0 && data.has_more === false) assert.deepEqual(await fetchFaq(), []);
+      if (data?.items?.length === 0 && data.hasMore === false) assert.deepEqual(await fetchFaq(), []);
       else await assert.rejects(fetchFaq(), TypeError);
       mock.mock.restore();
     }
@@ -96,7 +97,7 @@ describe("FAQ : API", () => {
       const offset = Number(new URL(url).searchParams.get("offset"));
       offsets.push(offset);
       return Response.json({ data: offset === 0
-        ? page(first, { has_more: true, total: 101 })
+        ? page(first, { hasMore: true, total: 101 })
         : page(last, { offset: 100, total: 101 }) });
     });
     assert.deepEqual((await fetchFaq()).map(e => e.id), [...first, ...last].map(e => e.id));
@@ -104,7 +105,7 @@ describe("FAQ : API", () => {
   });
 
   it("propage une erreur HTTP sans la confondre avec une liste vide", async t => {
-    t.mock.method(globalThis, "fetch", async () => Response.json({ error: { message: "Unavailable" } }, { status: 503 }));
+    t.mock.method(globalThis, "fetch", async () => problem(503, { code: "SERVICE_UNAVAILABLE", detail: "Unavailable" }));
     await assert.rejects(fetchFaq(), { status: 503 });
   });
 });

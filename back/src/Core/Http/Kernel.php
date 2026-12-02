@@ -31,7 +31,7 @@ final class Kernel
                 ? Response::noContent()
                 : $this->router->dispatch($request);
         } catch (Throwable $e) {
-            $response = ExceptionRenderer::render($e);
+            $response = ExceptionRenderer::render($e, $request->path);
         }
 
         // Apres le rendu des erreurs : sans CORS, le navigateur masquerait le body d'erreur au front.

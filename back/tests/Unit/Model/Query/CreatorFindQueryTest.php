@@ -6,6 +6,7 @@ namespace Tests\Unit\Model\Query;
 use App\Core\ValidationException;
 use App\Model\Query\CreatorFindQuery;
 use DateTimeImmutable;
+use Tests\Support\PublicIds;
 use Tests\TestCase;
 
 final class CreatorFindQueryTest extends TestCase
@@ -18,7 +19,7 @@ final class CreatorFindQueryTest extends TestCase
         $this->assertSame(null, $params->schoolId);
         $this->assertSame(null, $params->ids);
         $this->assertSame(null, $params->withEventsEndingAfter, 'no event filter unless has_upcoming_events');
-        $this->assertSame('display_name', $params->page->sortBy);
+        $this->assertSame('displayName', $params->page->sortBy);
         $this->assertSame('asc', $params->page->sortDir);
         $this->assertSame(20, $params->page->limit);
         $this->assertSame(0, $params->page->offset);
@@ -27,15 +28,16 @@ final class CreatorFindQueryTest extends TestCase
     public function testParsesAndCastsValues(): void
     {
         $query = CreatorFindQuery::fromQuery([
-            'q' => '  isep ', 'school_id' => '1', 'ids' => '3, 2,,3', 'has_upcoming_events' => 'true',
-            'sort_by' => 'created_at', 'sort_dir' => 'desc', 'limit' => '5', 'offset' => '10',
+            'q' => '  isep ', 'schoolId' => '1', 'hasUpcomingEvents' => 'true',
+            'ids' => PublicIds::of(3) . ', ' . strtoupper(PublicIds::of(2)) . ',,' . PublicIds::of(3),
+            'sortBy' => 'createdAt', 'sortDir' => 'desc', 'limit' => '5', 'offset' => '10',
         ]);
 
         $this->assertSame('isep', $query->q);
         $this->assertSame(1, $query->schoolId);
-        $this->assertSame([3, 2], $query->ids);
+        $this->assertSame([PublicIds::of(3), PublicIds::of(2)], $query->ids, 'public UUIDs, lowercased, without duplicates');
         $this->assertSame(true, $query->hasUpcomingEvents);
-        $this->assertSame('created_at', $query->page->sortBy);
+        $this->assertSame('createdAt', $query->page->sortBy);
         $this->assertSame('desc', $query->page->sortDir);
         $this->assertSame(5, $query->page->limit);
         $this->assertSame(10, $query->page->offset);
@@ -44,20 +46,23 @@ final class CreatorFindQueryTest extends TestCase
     public function testUpcomingEventsUseFromOrNow(): void
     {
         $now = new DateTimeImmutable('2026-11-01T00:00:00Z');
-        $this->assertSame($now, CreatorFindQuery::fromQuery(['has_upcoming_events' => '1'])->toParams($now)->withEventsEndingAfter);
+        $this->assertSame($now, CreatorFindQuery::fromQuery(['hasUpcomingEvents' => '1'])->toParams($now)->withEventsEndingAfter);
 
-        $from = CreatorFindQuery::fromQuery(['has_upcoming_events' => '1', 'from' => '2026-10-19T00:00:00Z'])->toParams($now);
+        $from = CreatorFindQuery::fromQuery(['hasUpcomingEvents' => '1', 'from' => '2026-10-19T00:00:00Z'])->toParams($now);
         $this->assertSame('2026-10-19', $from->withEventsEndingAfter?->format('Y-m-d'));
     }
 
     public function testInvalidValuesAre422(): void
     {
         foreach ([
-            [['ids' => '2,abc'], 'ids'],
-            [['school_id' => '0'], 'school_id'],
-            [['sort_by' => 'email'], 'sort_by'],
-            [['sort_dir' => 'up'], 'sort_dir'],
-            [['has_upcoming_events' => 'yes'], 'has_upcoming_events'],
+            [['ids' => PublicIds::of(2) . ',abc'], 'ids'],
+            [['ids' => '2,3'], 'ids'],
+            [['ids' => '3f2504e0-4f89-41d3-9a0c-0305e82c3301'], 'ids'],
+            [['sortBy' => 'display_name'], 'sortBy'],
+            [['schoolId' => '0'], 'schoolId'],
+            [['sortBy' => 'email'], 'sortBy'],
+            [['sortDir' => 'up'], 'sortDir'],
+            [['hasUpcomingEvents' => 'yes'], 'hasUpcomingEvents'],
             [['from' => '2026-11-07'], 'from'],
             [['limit' => '101'], 'limit'],
         ] as [$input, $field]) {

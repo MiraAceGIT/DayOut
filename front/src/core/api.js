@@ -1,4 +1,10 @@
 import { API_BASE_URL } from "./config.js";
+
+// Contrat de l'API (ADR 0002) : toutes les routes metier sont sous /v1 ; les chemins passes a api.get()... en sont relatifs.
+export const API_VERSION_PREFIX = "/v1";
+
+// Membres reserves d'un Problem Details (RFC 9457) : le reste est une extension (ex. retryAfter).
+const PROBLEM_MEMBERS = new Set(["type", "title", "status", "detail", "instance", "code", "requestId", "errors"]);
 import { buildSignal } from "../shared/signal.js";
 
 export { buildSignal };
@@ -44,6 +50,32 @@ export class ApiError extends Error {
   get isValidation() {
     return this.status === 422 && this.code === "VALIDATION_ERROR";
   }
+}
+
+function stringOr(value, fallback) {
+  return typeof value === "string" && value !== "" ? value : fallback;
+}
+
+/**
+ * Details d'un problem+json : erreurs par champ (`errors[]` -> { champ: message }) s'il y en a, sinon les membres
+ * d'extension (ex. { retryAfter: 900 }). Objet sans prototype : un champ "__proto__" reste une simple cle.
+ * @param {any} problem
+ * @returns {Record<string, unknown> | null}
+ */
+function problemDetails(problem) {
+  if (!problem) return null;
+  /** @type {Record<string, unknown>} */
+  const details = Object.create(null);
+  if (Array.isArray(problem.errors) && problem.errors.length > 0) {
+    for (const item of problem.errors) {
+      if (item && typeof item.field === "string") details[item.field] = String(item.message ?? "");
+    }
+  } else {
+    for (const [key, value] of Object.entries(problem)) {
+      if (!PROBLEM_MEMBERS.has(key)) details[key] = value;
+    }
+  }
+  return Object.keys(details).length > 0 ? details : null;
 }
 
 /** @param {unknown} cause @param {AbortSignal|undefined} signal @param {string|null} [requestId] */
@@ -94,7 +126,7 @@ async function apiFetch(path, {
 
   let res;
   try {
-    res = await fetch(API_BASE_URL + path, options);
+    res = await fetch(API_BASE_URL + API_VERSION_PREFIX + path, options);
   } catch (cause) {
     throw transportError(cause, finalSignal);
   }
@@ -112,7 +144,8 @@ async function apiFetch(path, {
     throw transportError(cause, finalSignal, requestId);
   }
 
-  const isJson = res.headers.get("content-type")?.includes("application/json") ?? false;
+  const contentType = res.headers.get("content-type") ?? "";
+  const isJson = contentType.includes("application/json") || contentType.includes("application/problem+json");
   /** @type {any} */
   let payload = text;
   let parseError = null;
@@ -126,13 +159,13 @@ async function apiFetch(path, {
   }
 
   if (!res.ok) {
-    const err = payload && typeof payload === "object" && payload.error ? payload.error : null;
-    const error = new ApiError(err?.message || `HTTP ${res.status}`, {
+    const problem = payload && typeof payload === "object" ? payload : null;
+    const error = new ApiError(stringOr(problem?.detail, stringOr(problem?.title, `HTTP ${res.status}`)), {
       type: "http",
       status: res.status,
-      code: err?.code ?? null,
-      details: err?.details ?? null,
-      requestId,
+      code: typeof problem?.code === "string" ? problem.code : null,
+      details: problemDetails(problem),
+      requestId: requestId ?? (typeof problem?.requestId === "string" ? problem.requestId : null),
       ...(parseError ? { cause: parseError } : {}),
     });
     if (res.status === 401 && unauthorizedHandler) {

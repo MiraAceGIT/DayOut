@@ -11,6 +11,8 @@ use Tests\TestCase;
 
 final class EventMapperTest extends TestCase
 {
+    public const CREATOR_PUBLIC_ID = '01a19467-efd0-7cb8-b5c0-682a6cd52880';
+
     /** Ligne telle que la renvoie Event (DAO) apres le Caster, colonnes internes comprises. Reprise par DocsTest. */
     public static function eventRow(array $overrides = []): array
     {
@@ -22,25 +24,55 @@ final class EventMapperTest extends TestCase
             'price_cents' => 1500, 'currency' => 'EUR', 'is_paid' => true, 'external_ticket_url' => null,
             'school_restricted' => true, 'restricted_school_id' => 1, 'status' => 'published',
             'published_at' => '2026-10-01T09:00:00+00:00', 'created_at' => '2026-10-01T09:00:00+00:00',
-            'detail_creator_id' => 2, 'detail_first_name' => 'BDE', 'detail_last_name' => 'ISEP', 'detail_avatar_url' => null,
+            'detail_creator_id' => 2, 'detail_creator_public_id' => self::CREATOR_PUBLIC_ID,
+            'detail_first_name' => 'BDE', 'detail_last_name' => 'ISEP', 'detail_avatar_url' => null,
             'detail_bio' => null, 'detail_display_name' => 'BDE ISEP', 'detail_creator_description' => null,
             'detail_school_name' => 'Institut superieur', 'detail_school_short_name' => 'ISEP',
         ];
     }
 
-    public function testEventDtoExposesOnlyPublicFieldsInSnakeCase(): void
+    public function testEventDtoExposesOnlyPublicFieldsInCamelCase(): void
     {
-        $json = EventMapper::toDto(self::eventRow(['categories' => [['slug' => 'bde', 'label' => 'BDE / Assoc']]]))->jsonSerialize();
+        $dto = EventMapper::toDto(self::eventRow(['categories' => [['slug' => 'bde', 'label' => 'BDE / Assoc']]]));
+        $json = $dto->jsonSerialize();
 
         $this->assertSame([
-            'id', 'title', 'slug', 'description', 'cover_image_url', 'start_at', 'end_at', 'venue_name',
-            'address_line', 'city', 'postal_code', 'latitude', 'longitude', 'capacity', 'registered_count',
-            'price_cents', 'currency', 'is_paid', 'external_ticket_url', 'school_restricted', 'status', 'categories', 'creator',
+            'id', 'title', 'slug', 'description', 'coverImageUrl', 'startAt', 'endAt', 'venueName',
+            'addressLine', 'city', 'postalCode', 'latitude', 'longitude', 'capacity', 'registeredCount',
+            'isPaid', 'price', 'externalTicketUrl', 'schoolRestricted', 'status', 'categories', 'creator',
         ], array_keys($json));
         $this->assertSame('BDE ISEP', $json['creator']->displayName);
-        $this->assertSame(12, $json['registered_count']);
+        $this->assertSame(12, $json['registeredCount']);
         $this->assertSame(48.8689, $json['latitude']);
         $this->assertSame('{"slug":"bde","label":"BDE / Assoc"}', json_encode($json['categories'][0], JSON_UNESCAPED_SLASHES));
+    }
+
+    /** ADR 0002 §4 : prix en chaine decimale (jamais un flottant), isPaid derive ; ni price_cents ni currency au premier niveau. */
+    public function testPriceIsADecimalStringAndIsPaidIsDerived(): void
+    {
+        $json = json_decode((string) json_encode(EventMapper::toDto(self::eventRow())), true);
+        $this->assertSame(['amount' => '15.00', 'currency' => 'EUR'], $json['price']);
+        $this->assertSame(true, $json['isPaid']);
+        foreach (['price_cents', 'priceCents', 'currency', 'is_paid'] as $key) {
+            $this->assertArrayNotHasKey($key, $json, $key);
+        }
+
+        $free = json_decode((string) json_encode(EventMapper::toDto(self::eventRow(['price_cents' => 0, 'is_paid' => false]))), true);
+        $this->assertSame([false, ['amount' => '0.00', 'currency' => 'EUR']], [$free['isPaid'], $free['price']]);
+        $odd = json_decode((string) json_encode(EventMapper::toDto(self::eventRow(['price_cents' => 5]))), true);
+        $this->assertSame('0.05', $odd['price']['amount']);
+    }
+
+    /** L'id entier d'un utilisateur n'est jamais expose : creator.id est son UUID v7 public. */
+    public function testCreatorIsExposedByItsPublicUuid(): void
+    {
+        $json = json_decode((string) json_encode(EventMapper::toDto(self::eventRow())), true);
+
+        $this->assertSame([
+            'id' => self::CREATOR_PUBLIC_ID, 'displayName' => 'BDE ISEP', 'description' => null, 'avatarUrl' => null, 'schoolName' => 'ISEP',
+        ], $json['creator']);
+        $this->assertArrayNotHasKey('creatorId', $json);
+        $this->assertArrayNotHasKey('creator_id', $json);
     }
 
     public function testEventWithoutCategoriesNorCoordinates(): void
@@ -69,35 +101,36 @@ final class EventMapperTest extends TestCase
     {
         return $overrides + [
             'title' => 'Soiree', 'slug' => 'soiree', 'description' => 'Desc',
-            'start_at' => '2026-11-07T21:00:00+01:00', 'end_at' => '2026-11-08T02:00:00Z',
+            'startAt' => '2026-11-07T21:00:00+01:00', 'endAt' => '2026-11-08T02:00:00Z',
         ];
     }
 
     public function testCreateDtoAppliesColumnDefaultsAndIgnoresServerFields(): void
     {
         $dto = EventCreateDto::fromArray(self::input([
-            'latitude' => '48.8689', 'id' => 99, 'creator_id' => 1, 'status' => 'published', 'registered_count' => 500,
+            'latitude' => '48.8689', 'id' => 99, 'creatorId' => 1, 'status' => 'published', 'registeredCount' => 500,
         ]));
 
         $this->assertSame(48.8689, $dto->latitude, 'numeric string cast to float');
-        $this->assertSame(0, $dto->priceCents);
-        $this->assertSame('EUR', $dto->currency);
-        $this->assertSame(false, $dto->isPaid);
+        $this->assertSame(0, $dto->price->cents);
+        $this->assertSame('EUR', $dto->price->currency);
+        $this->assertSame(false, $dto->isPaid());
         $this->assertSame(null, $dto->restrictedSchoolId);
     }
 
     public function testCreateDtoRejectsInvalidBodiesWith422PerField(): void
     {
         $cases = [
-            'title'        => [self::input(['title' => '']), 'This field is required'],
-            'end_at'       => [self::input(['end_at' => '2026-11-07T19:00:00Z']), 'Must be after start_at'],
-            'latitude'     => [self::input(['latitude' => 91]), 'Must be at most 90'],
-            'currency'     => [self::input(['currency' => 'EURO']), 'Must be one of: EUR'],
-            'slug'         => [self::input(['slug' => 'Soiree Rentree']), 'Must be lowercase letters, digits and single dashes'],
-            'description'  => [self::input(['description' => str_repeat('a', 16001)]), 'Must be at most 16000 characters'],
-            'restricted_school_id' => [self::input(['restricted_school_id' => 4294967296]), 'Must be at most 4294967295'],
-            'capacity'     => [self::input(['capacity' => 0]), 'Must be at least 1'],
-            'cover_image_url' => [self::input(['cover_image_url' => 'javascript:alert(1)']), 'Must be a public https URL'],
+            'title'              => [self::input(['title' => '']), 'This field is required'],
+            'endAt'              => [self::input(['endAt' => '2026-11-07T19:00:00Z']), 'Must be after startAt'],
+            'latitude'           => [self::input(['latitude' => 91]), 'Must be at most 90'],
+            'price.currency'     => [self::input(['price' => ['amount' => '10.00', 'currency' => 'EURO']]), 'Must be one of: EUR'],
+            'slug'               => [self::input(['slug' => 'Soiree Rentree']), 'Must be lowercase letters, digits and single dashes'],
+            'description'        => [self::input(['description' => str_repeat('a', 16001)]), 'Must be at most 16000 characters'],
+            'restrictedSchoolId' => [self::input(['restrictedSchoolId' => 4294967296]), 'Must be at most 4294967295'],
+            'capacity'           => [self::input(['capacity' => 0]), 'Must be at least 1'],
+            'coverImageUrl'      => [self::input(['coverImageUrl' => 'javascript:alert(1)']), 'Must be a public https URL'],
+            'isPaid'             => [self::input(['isPaid' => true]), 'Derived from price.amount (paid when greater than 0): do not send it'],
         ];
         foreach ($cases as $field => [$body, $message]) {
             $e = $this->assertThrows(ValidationException::class, fn () => EventCreateDto::fromArray($body), $field);
@@ -105,21 +138,49 @@ final class EventMapperTest extends TestCase
         }
     }
 
-    /** chk_events_price verifie en PHP : le client sait quel champ corriger (le CHECK SQL ne le dirait pas). */
-    public function testPaidFlagAndPriceMustAgree(): void
+    /** Montant strict : chaine decimale, 2 decimales au plus, positif, borne par la colonne INT UNSIGNED ; seul EUR. */
+    public function testPriceAmountIsStrictlyValidated(): void
     {
-        $cases = [
-            'Must be greater than 0 for a paid event' => ['is_paid' => true],
-            'Must be 0 for a free event'              => ['price_cents' => 500],
-        ];
-        foreach ($cases as $message => $overrides) {
-            $e = $this->assertThrows(ValidationException::class, fn () => EventCreateDto::fromArray(self::input($overrides)), $message);
-            $this->assertSame(['price_cents' => $message], $e->errors);
+        foreach (['1.999', '-1', 'abc', '', '1,50', '1.', '.5', '01.00', '1e3', ' 1.00', '42949672.96', '99999999999'] as $amount) {
+            $e = $this->assertThrows(ValidationException::class,
+                fn () => EventCreateDto::fromArray(self::input(['price' => ['amount' => $amount, 'currency' => 'EUR']])), $amount);
+            $this->assertSame(['price.amount'], array_keys($e->errors), $amount);
         }
+        foreach ([15, 15.5, null] as $amount) {
+            $e = $this->assertThrows(ValidationException::class,
+                fn () => EventCreateDto::fromArray(self::input(['price' => ['amount' => $amount, 'currency' => 'EUR']])), (string) json_encode($amount));
+            $this->assertSame(['price.amount'], array_keys($e->errors), 'a JSON number is refused: ' . json_encode($amount));
+        }
+        foreach (['USD', 'eur', null, 1] as $currency) {
+            $e = $this->assertThrows(ValidationException::class,
+                fn () => EventCreateDto::fromArray(self::input(['price' => ['amount' => '1.00', 'currency' => $currency]])), (string) json_encode($currency));
+            $this->assertSame(['price.currency'], array_keys($e->errors), (string) json_encode($currency));
+        }
+        $e = $this->assertThrows(ValidationException::class, fn () => EventCreateDto::fromArray(self::input(['price' => '15.00'])));
+        $this->assertSame(['price'], array_keys($e->errors), 'price must be an object');
+    }
 
-        $paid = EventCreateDto::fromArray(self::input(['is_paid' => true, 'price_cents' => 1500]));
-        $this->assertSame(true, $paid->isPaid);
-        $this->assertSame(1500, $paid->priceCents);
+    public function testAmountIsConvertedToCentsWithoutFloats(): void
+    {
+        $cases = ['15.00' => 1500, '15' => 1500, '15.5' => 1550, '0.1' => 10, '0.29' => 29, '19.99' => 1999, '0' => 0, '0.00' => 0,
+            '42949672.95' => 4294967295];
+        foreach ($cases as $amount => $cents) {
+            $dto = EventCreateDto::fromArray(self::input(['price' => ['amount' => (string) $amount, 'currency' => 'EUR'],
+                'externalTicketUrl' => $cents > 0 ? 'https://billetterie.example/x' : null]));
+            $this->assertSame($cents, $dto->price->cents, (string) $amount);
+            $this->assertSame($cents > 0, $dto->isPaid(), "isPaid derived from $amount");
+        }
+    }
+
+    /** Payant => billetterie seulement, gratuit => aucune : la regle porte sur la valeur derivee du montant. */
+    public function testTicketUrlRuleUsesTheDerivedPaidFlag(): void
+    {
+        $e = $this->assertThrows(ValidationException::class, fn () => EventCreateDto::fromArray(self::input([
+            'price' => ['amount' => '0.00', 'currency' => 'EUR'], 'externalTicketUrl' => 'https://billetterie.example/x'])));
+        $this->assertSame(['externalTicketUrl' => 'Must be empty for a free event'], $e->errors);
+
+        $draft = EventCreateDto::fromArray(self::input(['price' => ['amount' => '12.50', 'currency' => 'EUR']]));
+        $this->assertSame([true, 1250, null], [$draft->isPaid(), $draft->price->cents, $draft->externalTicketUrl], 'a draft may wait for its ticket url');
     }
 
     public function testToRowWritesDbDatetimesAndDerivesSchoolRestriction(): void
@@ -130,48 +191,57 @@ final class EventMapperTest extends TestCase
         $this->assertSame('2026-11-08 02:00:00', $row['end_at'], 'Z suffix');
         $this->assertSame(false, $row['school_restricted']);
         $this->assertSame(null, $row['restricted_school_id']);
+        $this->assertSame([0, 'EUR', false], [$row['price_cents'], $row['currency'], $row['is_paid']]);
         foreach (['id', 'registered_count', 'creator_id', 'status', 'categories'] as $key) {
             $this->assertFalse(array_key_exists($key, $row), "toRow writes $key");
         }
 
-        $restricted = EventMapper::toRow(EventCreateDto::fromArray(self::input(['restricted_school_id' => 3])));
+        $restricted = EventMapper::toRow(EventCreateDto::fromArray(self::input(['restrictedSchoolId' => 3,
+            'price' => ['amount' => '9.90', 'currency' => 'EUR']])));
         $this->assertSame(true, $restricted['school_restricted']);
         $this->assertSame(3, $restricted['restricted_school_id']);
+        $this->assertSame([990, 'EUR', true], [$restricted['price_cents'], $restricted['currency'], $restricted['is_paid']]);
     }
 
     public function testUpdateDtoKeepsOnlySentFieldsAndDistinguishesNullFromAbsent(): void
     {
-        $dto = EventUpdateDto::fromArray(['title' => 'Nouveau titre', 'cover_image_url' => null, 'id' => 99, 'creator_id' => 1]);
+        $dto = EventUpdateDto::fromArray(['title' => 'Nouveau titre', 'coverImageUrl' => null, 'id' => 99, 'creatorId' => 1]);
 
-        $this->assertSame(['title', 'cover_image_url'], $dto->provided, 'server fields ignored');
+        $this->assertSame(['title', 'coverImageUrl'], $dto->provided, 'server fields ignored');
         $this->assertSame('Nouveau titre', $dto->title);
-        $this->assertTrue($dto->has('cover_image_url'));
+        $this->assertTrue($dto->has('coverImageUrl'));
         $this->assertFalse($dto->has('city'));
+        $this->assertSame(null, $dto->isPaid(), 'price not sent');
         $this->assertSame(['title' => 'Nouveau titre', 'cover_image_url' => null], EventMapper::toUpdateRow($dto));
     }
 
     public function testUpdateDtoRejectsInvalidOrEmptyBodies(): void
     {
         $cases = [
-            'body'        => [[], 'No writable field'],
-            'title'       => [['title' => null], 'This field cannot be null'],
-            'latitude'    => [['latitude' => 91], 'Must be at most 90'],
-            'end_at'      => [['start_at' => '2026-11-07T21:00:00Z', 'end_at' => '2026-11-07T20:00:00Z'], 'Must be after start_at'],
-            'price_cents' => [['is_paid' => true, 'price_cents' => 0], 'Must be greater than 0 for a paid event'],
+            'body'         => [[], 'No writable field'],
+            'title'        => [['title' => null], 'This field cannot be null'],
+            'latitude'     => [['latitude' => 91], 'Must be at most 90'],
+            'endAt'        => [['startAt' => '2026-11-07T21:00:00Z', 'endAt' => '2026-11-07T20:00:00Z'], 'Must be after startAt'],
+            'price'        => [['price' => null], 'This field cannot be null'],
+            'price.amount' => [['price' => ['amount' => '1.999', 'currency' => 'EUR']], 'at most 2 decimals'],
+            'isPaid'       => [['isPaid' => false], 'Derived from price.amount'],
         ];
         foreach ($cases as $field => [$body, $message]) {
             $e = $this->assertThrows(ValidationException::class, fn () => EventUpdateDto::fromArray($body), $field);
             $this->assertStringContains($message, $e->errors[$field] ?? '', $field);
         }
-        $this->assertSame(['end_at'], EventUpdateDto::fromArray(['end_at' => '2026-11-07T20:00:00Z'])->provided);
+        $this->assertSame(['endAt'], EventUpdateDto::fromArray(['endAt' => '2026-11-07T20:00:00Z'])->provided);
     }
 
-    public function testUpdateRowConvertsDatesAndKeepsSchoolRestrictionConsistent(): void
+    public function testUpdateRowConvertsDatesPriceAndKeepsSchoolRestrictionConsistent(): void
     {
-        $row = EventMapper::toUpdateRow(EventUpdateDto::fromArray(['start_at' => '2026-11-07T21:00:00+01:00', 'restricted_school_id' => 3]));
+        $row = EventMapper::toUpdateRow(EventUpdateDto::fromArray(['startAt' => '2026-11-07T21:00:00+01:00', 'restrictedSchoolId' => 3]));
         $this->assertSame(['start_at' => '2026-11-07 20:00:00', 'restricted_school_id' => 3, 'school_restricted' => true], $row);
 
-        $open = EventMapper::toUpdateRow(EventUpdateDto::fromArray(['restricted_school_id' => null]));
+        $open = EventMapper::toUpdateRow(EventUpdateDto::fromArray(['restrictedSchoolId' => null]));
         $this->assertSame(['restricted_school_id' => null, 'school_restricted' => false], $open);
+
+        $price = EventMapper::toUpdateRow(EventUpdateDto::fromArray(['price' => ['amount' => '7.5', 'currency' => 'EUR']]));
+        $this->assertSame(['price_cents' => 750, 'currency' => 'EUR', 'is_paid' => true], $price, 'is_paid follows the amount');
     }
 }

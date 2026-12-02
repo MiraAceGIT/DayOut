@@ -8,7 +8,7 @@ use App\Model\Enums\Role;
 use JsonSerializable;
 
 /**
- * Reponse de POST /users : le compte cree, pas encore confirme. Sans `id` : la meme reponse est renvoyee pour une
+ * Reponse de POST /v1/users : le compte cree, pas encore confirme. Sans `id` : la meme reponse est renvoyee pour une
  * adresse qui a deja un compte et pour un robot (piege), un identifiant les distinguerait (et l'auto-increment
  * revelerait le nombre de comptes).
  */
@@ -25,17 +25,17 @@ final readonly class RegisteredUserDto implements JsonSerializable
     ) {
     }
 
-    /** @return array{email: string, first_name: string, role: string, creator_status: string,
-     *  email_verified: bool, demo_confirmation_url: ?string} */
+    /** @return array{email: string, firstName: string, role: string, creatorStatus: string,
+     *  emailVerified: bool, demoConfirmationUrl: ?string} */
     public function jsonSerialize(): array
     {
         return [
             'email' => $this->email,
-            'first_name' => $this->firstName,
+            'firstName' => $this->firstName,
             'role' => $this->role->value,
-            'creator_status' => $this->creatorStatus->value,
-            'email_verified' => $this->emailVerified,
-            'demo_confirmation_url' => $this->demoConfirmationUrl,
+            'creatorStatus' => $this->creatorStatus->value,
+            'emailVerified' => $this->emailVerified,
+            'demoConfirmationUrl' => $this->demoConfirmationUrl,
         ];
     }
 }

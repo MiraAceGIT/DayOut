@@ -13,11 +13,11 @@ final class Faq extends Dao
     protected const FILLABLE = ['question', 'answer', 'sort_order', 'active'];
     protected const CASTS = ['id' => 'int', 'sort_order' => 'int', 'active' => 'bool'];
 
-    /** Cle publique (sort_by) => colonne ; la premiere est le tri par defaut. */
+    /** Valeur publique de `sortBy` (camelCase) => colonne ; la premiere est le tri par defaut. */
     public const SORT_MAP = [
-        'sort_order' => 'sort_order',
-        'question'   => 'question',
-        'created_at' => 'created_at',
+        'sortOrder' => 'sort_order',
+        'question'  => 'question',
+        'createdAt' => 'created_at',
     ];
 
     /** @return array{0: array<int, array<string, mixed>>, 1: int} */

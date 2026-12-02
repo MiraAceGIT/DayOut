@@ -7,7 +7,8 @@ import { toEmailVerificationCreateDto, toFormFields, toUserCreateDto } from "../
 /** @typedef {import("../mappers/user/userMapper.js").EmailVerification} EmailVerification */
 
 /**
- * POST /users : inscription ; 422 (champs) et 409 EMAIL_TAKEN arrivent en ApiError.
+ * POST /v1/users : inscription ; 422 (champs) et 429 arrivent en ApiError. Meme 201 que l'adresse ait deja
+ * un compte ou non (pas d'enumeration).
  * @param {RegistrationValues} values
  * @param {{ signal?: AbortSignal }} [options]
  * @returns {Promise<RegisteredUser>}
@@ -17,7 +18,7 @@ export async function registerUser(values, { signal } = {}) {
 }
 
 /**
- * Champs du formulaire refuses par le serveur (details d'une 422 de POST /users).
+ * Champs du formulaire refuses par le serveur (`errors[]` d'une 422 de POST /v1/users).
  * @param {import("../../core/api.js").ApiError} error
  * @returns {string[]}
  */
@@ -26,12 +27,12 @@ export function rejectedRegistrationFields(error) {
 }
 
 /**
- * Attente annoncee par une 429 (`details.retry_after_seconds`, comme l'en-tete Retry-After), null si absente.
+ * Attente annoncee par une 429 (membre `retryAfter` du problem+json, comme l'en-tete Retry-After), null si absente.
  * @param {import("../../core/api.js").ApiError} error
  * @returns {number|null}
  */
 export function retryAfterSeconds(error) {
-  const seconds = /** @type {Record<string, unknown> | null} */ (error.details)?.retry_after_seconds;
+  const seconds = /** @type {Record<string, unknown> | null} */ (error.details)?.retryAfter;
   return typeof seconds === "number" && Number.isFinite(seconds) && seconds > 0 ? seconds : null;
 }
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { eventDto } from "../fixtures.js";
+import { eventDto, problem } from "../fixtures.js";
 
 globalThis.window = /** @type {Window & typeof globalThis} */ ({});
 const { ApiError } = await import("../../src/core/api.js");
@@ -8,7 +8,7 @@ const { fetchEvent, fetchUpcomingEventPage } = await import("../../src/model/ser
 const { toEventQuery } = await import("../../src/model/mappers/event/eventRequestMapper.js");
 delete globalThis.window;
 
-const pageDto = (overrides = {}) => ({ items: [eventDto()], limit: 20, offset: 0, has_more: false, total: 1, ...overrides });
+const pageDto = (overrides = {}) => ({ items: [eventDto()], limit: 20, offset: 0, hasMore: false, total: 1, ...overrides });
 
 describe("requete GET /events", () => {
   it("encode la pagination et la date avec fuseau", () => {
@@ -56,7 +56,7 @@ describe("service evenement", () => {
     const { signal } = new AbortController();
     t.mock.method(globalThis, "fetch", async (url, options) => {
       const requested = new URL(url);
-      assert.equal(requested.pathname, "/events");
+      assert.equal(requested.pathname, "/v1/events");
       assert.deepEqual(Object.fromEntries(requested.searchParams), { limit: "50", offset: "10" });
       assert.equal(options.signal?.aborted, false);
       return Response.json({ data: pageDto({ limit: 50, offset: 10, total: 11 }) });
@@ -80,24 +80,23 @@ describe("service evenement", () => {
       return Response.json({ data: eventDto() });
     });
     for (const id of ["9223372036854775807", "../faq", "1?x=2", 42]) await fetchEvent(id);
-    assert.deepEqual(paths, ["/events/9223372036854775807", "/events/..%2Ffaq", "/events/1%3Fx%3D2", "/events/42"]);
+    assert.deepEqual(paths, ["/v1/events/9223372036854775807", "/v1/events/..%2Ffaq", "/v1/events/1%3Fx%3D2", "/v1/events/42"]);
   });
 
   it("une reponse 404 de l'API (identifiant invalide ou inconnu) devient une ApiError 404", async t => {
-    t.mock.method(globalThis, "fetch", async () => Response.json(
-      { error: { code: "NOT_FOUND", message: "Event not found" } }, { status: 404 }));
+    t.mock.method(globalThis, "fetch", async () => problem(404, { code: "NOT_FOUND", detail: "Event not found" }));
     await assert.rejects(fetchEvent("abc"), error => error instanceof ApiError && error.status === 404);
   });
 
   it("preserve les erreurs HTTP et leur diagnostic", async t => {
     for (const status of [404, 422, 500]) {
-      const mock = t.mock.method(globalThis, "fetch", async () => Response.json(
-        { error: { code: "TEST_ERROR", message: "Failure", details: { field: "q" } } },
-        { status, headers: { "X-Request-Id": "req-42" } },
-      ));
+      const mock = t.mock.method(globalThis, "fetch", async () => problem(status, {
+        code: "TEST_ERROR", detail: "Failure", errors: [{ field: "q", message: "Too long" }], headers: { "X-Request-Id": "req-42" },
+      }));
       for (const call of [() => fetchEvent(1), () => fetchUpcomingEventPage()]) {
-        await assert.rejects(call(), error => error instanceof ApiError
-          && error.status === status && error.code === "TEST_ERROR" && error.requestId === "req-42");
+        await assert.rejects(call(), error => error instanceof ApiError && error.message === "Failure"
+          && error.status === status && error.code === "TEST_ERROR" && error.requestId === "req-42"
+          && error.details?.q === "Too long");
       }
       mock.mock.restore();
     }

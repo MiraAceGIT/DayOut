@@ -30,14 +30,14 @@ final readonly class PageDto implements JsonSerializable
         return new self($items, $page->limit, $page->offset, $page->offset + count($items) < $total, $total);
     }
 
-    /** @return array{items: list<T>, limit: int, offset: int, has_more: bool, total: int} */
+    /** @return array{items: list<T>, limit: int, offset: int, hasMore: bool, total: int} */
     public function jsonSerialize(): array
     {
         return [
             'items' => $this->items,
             'limit' => $this->limit,
             'offset' => $this->offset,
-            'has_more' => $this->hasMore,
+            'hasMore' => $this->hasMore,
             'total' => $this->total,
         ];
     }

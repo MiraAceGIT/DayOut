@@ -21,18 +21,18 @@
 export function toRegisteredUser(dto) {
   return {
     email: String(dto.email ?? ""),
-    firstName: String(dto.first_name ?? ""),
+    firstName: String(dto.firstName ?? ""),
     role: String(dto.role ?? ""),
-    creatorStatus: String(dto.creator_status ?? "none"),
-    emailVerified: dto.email_verified === true,
-    demoConfirmationUrl: typeof dto.demo_confirmation_url === "string" ? dto.demo_confirmation_url : null,
+    creatorStatus: String(dto.creatorStatus ?? "none"),
+    emailVerified: dto.emailVerified === true,
+    demoConfirmationUrl: typeof dto.demoConfirmationUrl === "string" ? dto.demoConfirmationUrl : null,
   };
 }
 
 /** @param {EmailVerificationDto} dto @returns {EmailVerification} */
 export function toEmailVerification(dto) {
   return {
-    emailVerified: dto.email_verified === true,
-    creatorPending: dto.creator_status === "pending",
+    emailVerified: dto.emailVerified === true,
+    creatorPending: dto.creatorStatus === "pending",
   };
 }

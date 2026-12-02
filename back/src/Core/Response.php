@@ -8,6 +8,30 @@ use JsonException;
 
 final class Response
 {
+    public const PROBLEM_CONTENT_TYPE = 'application/problem+json; charset=utf-8';
+
+    /** Membres definis par la RFC 9457 et par notre contrat : jamais remplaces par une extension. */
+    public const PROBLEM_MEMBERS = ['type', 'title', 'status', 'detail', 'instance', 'code', 'requestId', 'errors'];
+
+    private const REASON_PHRASES = [
+        400 => 'Bad Request',
+        401 => 'Unauthorized',
+        403 => 'Forbidden',
+        404 => 'Not Found',
+        405 => 'Method Not Allowed',
+        406 => 'Not Acceptable',
+        409 => 'Conflict',
+        410 => 'Gone',
+        413 => 'Content Too Large',
+        415 => 'Unsupported Media Type',
+        422 => 'Unprocessable Content',
+        429 => 'Too Many Requests',
+        500 => 'Internal Server Error',
+        501 => 'Not Implemented',
+        502 => 'Bad Gateway',
+        503 => 'Service Unavailable',
+    ];
+
     /** @param array<string, string> $headers */
     private function __construct(
         public readonly int $status,
@@ -28,13 +52,46 @@ final class Response
         return new self($status, null, ['Content-Type' => $contentType], $body);
     }
 
-    public static function error(string $code, string $message, int $status, array $details = []): self
-    {
-        $error = ['code' => $code, 'message' => $message];
-        if ($details !== []) {
-            $error['details'] = $details;
+    /**
+     * Erreur au format Problem Details (RFC 9457), `application/problem+json`, sans enveloppe `data`.
+     * `title` = libelle HTTP standard du statut (`type` vaut toujours about:blank). Les membres d'extension
+     * (`$extensions`, deja en camelCase) ne remplacent jamais un membre reserve.
+     *
+     * @param list<array{field: string, message: string}> $errors   erreurs par champ, dans l'ordre de validation
+     * @param array<string, mixed>                       $extensions membres supplementaires au premier niveau
+     */
+    public static function problem(
+        int $status,
+        string $code,
+        string $detail,
+        string $instance = '',
+        string $requestId = '',
+        array $errors = [],
+        array $extensions = [],
+    ): self {
+        $problem = ['type' => 'about:blank', 'title' => self::reasonPhrase($status), 'status' => $status, 'detail' => $detail];
+        if ($instance !== '') {
+            $problem['instance'] = $instance;
         }
-        return new self($status, ['error' => $error]);
+        $problem['code'] = $code;
+        if ($requestId !== '') {
+            $problem['requestId'] = $requestId;
+        }
+        if ($errors !== []) {
+            $problem['errors'] = $errors;
+        }
+        foreach ($extensions as $name => $value) {
+            if (!in_array($name, self::PROBLEM_MEMBERS, true)) {
+                $problem[$name] = $value;
+            }
+        }
+        return new self($status, $problem, ['Content-Type' => self::PROBLEM_CONTENT_TYPE]);
+    }
+
+    /** Libelle standard du statut (RFC 9110), repris tel quel dans `title`. */
+    public static function reasonPhrase(int $status): string
+    {
+        return self::REASON_PHRASES[$status] ?? ($status >= 500 ? 'Internal Server Error' : 'Bad Request');
     }
 
     public static function noContent(): self
@@ -85,13 +142,20 @@ final class Response
     {
         $body = null;
         $status = $this->status;
+        // Defaut d'un payload JSON ; une erreur porte le sien (application/problem+json).
+        $contentType = $this->header('Content-Type') ?? 'application/json; charset=utf-8';
         if ($this->payload !== null) {
             try {
                 $body = $this->jsonBody();
             } catch (JsonException $e) {
                 // Sinon le client recevrait un body vide avec le statut d'origine (ex. 200).
                 $status = 500;
-                $body = '{"error":{"code":"ENCODING_ERROR","message":"Response could not be encoded"}}';
+                $body = (string) json_encode(
+                    ['type' => 'about:blank', 'title' => self::reasonPhrase(500), 'status' => 500,
+                        'detail' => 'Response could not be encoded', 'code' => 'ENCODING_ERROR', 'requestId' => Log::requestId()],
+                    JSON_UNESCAPED_SLASHES
+                );
+                $contentType = self::PROBLEM_CONTENT_TYPE;
                 Log::error('Response encoding failed', ['exception' => $e]);
             }
         }
@@ -103,7 +167,7 @@ final class Response
             header("$name: $value");
         }
         if ($body !== null) {
-            header('Content-Type: application/json; charset=utf-8');
+            header("Content-Type: $contentType");
             echo $body;
         } elseif ($this->body !== null) {
             echo $this->body; // Content-Type pose par raw()

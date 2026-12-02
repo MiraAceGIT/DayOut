@@ -9,7 +9,7 @@ final class SchoolControllerTest extends HttpTestCase
 {
     public function testListsTheSeededActiveSchoolsByName(): void
     {
-        $response = $this->get('/schools');
+        $response = $this->get('/v1/schools');
         $this->assertStatus(200, $response);
         $this->assertSame('public, max-age=3600', $response->header('Cache-Control'));
         $schools = $response->json()['data'];
@@ -19,7 +19,7 @@ final class SchoolControllerTest extends HttpTestCase
         sort($sorted, SORT_STRING | SORT_FLAG_CASE);
         $this->assertSame($sorted, $names);
         $isep = array_values(array_filter($schools, static fn (array $s): bool => $s['id'] === 1))[0];
-        $this->assertSame(['id', 'name', 'short_name', 'email_domain', 'city'], array_keys($isep));
-        $this->assertSame('isep.fr', $isep['email_domain']);
+        $this->assertSame(['id', 'name', 'shortName', 'emailDomain', 'city'], array_keys($isep));
+        $this->assertSame('isep.fr', $isep['emailDomain']);
     }
 }

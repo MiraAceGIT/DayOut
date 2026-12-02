@@ -27,7 +27,7 @@ final class RegistrationPolicy
     public function assertSchoolMatchesEmail(UserCreateDto $dto): void
     {
         $school = $this->schools->findActiveById($dto->schoolId)
-            ?? throw ValidationException::field('school_id', 'Unknown or inactive school');
+            ?? throw ValidationException::field('schoolId', 'Unknown or inactive school');
         $domain = self::domainOf($dto->email);
         if (!$this->schools->activeDomainExists($domain)) {
             throw ValidationException::field('email', 'This email domain does not belong to an allowed school');

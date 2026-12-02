@@ -57,13 +57,36 @@ abstract class HttpTestCase extends TestCase
         $this->assertSame($expected, $response->status, 'HTTP status, body: ' . substr($response->body, 0, 300));
     }
 
+    /**
+     * Erreur au format Problem Details (RFC 9457) : Content-Type, membres obligatoires, title du statut, requestId egal
+     * a X-Request-Id, pas d'enveloppe data. Retourne le corps (problem) pour des assertions supplementaires.
+     */
     protected function assertError(int $status, string $code, TestResponse $response): array
     {
         $this->assertStatus($status, $response);
-        $json = $response->json();
-        $this->assertArrayHasKey('error', $json);
-        $this->assertSame($code, $json['error']['code'] ?? null);
-        return $json['error'];
+        $this->assertSame('application/problem+json; charset=utf-8', $response->header('Content-Type'), 'problem+json');
+        $problem = $response->json();
+        $this->assertSame($code, $problem['code'] ?? null, 'code, body: ' . substr($response->body, 0, 300));
+        $this->assertSame(['about:blank', $status], [$problem['type'] ?? null, $problem['status'] ?? null]);
+        $this->assertTrue(is_string($problem['title'] ?? null) && is_string($problem['detail'] ?? null), 'title and detail');
+        $this->assertSame($response->header('X-Request-Id'), $problem['requestId'] ?? null, 'requestId = X-Request-Id');
+        $this->assertArrayNotHasKey('data', $problem);
+        $this->assertArrayNotHasKey('error', $problem);
+        return $problem;
+    }
+
+    /**
+     * errors[] d'un problem de validation, en champ => message (ordre garde).
+     *
+     * @return array<string, string>
+     */
+    protected static function fieldErrors(array $problem): array
+    {
+        $errors = [];
+        foreach ($problem['errors'] ?? [] as $error) {
+            $errors[$error['field']] = $error['message'];
+        }
+        return $errors;
     }
 
     /**

@@ -13,12 +13,12 @@ final class Creator extends Dao
 {
     protected const TABLE = 'users';
 
-    protected const COLUMNS = ['id', 'first_name', 'last_name', 'avatar_url', 'bio'];
+    protected const COLUMNS = ['id', 'public_id', 'first_name', 'last_name', 'avatar_url', 'bio'];
 
-    /** Cle publique (sort_by) => colonne ; la premiere est le tri par defaut. */
+    /** Valeur publique de `sortBy` (camelCase) => colonne ; la premiere est le tri par defaut. */
     public const SORT_MAP = [
-        'display_name' => 'cp.display_name',
-        'created_at'   => 'users.created_at',
+        'displayName' => 'cp.display_name',
+        'createdAt'   => 'users.created_at',
     ];
 
     /**
@@ -59,7 +59,7 @@ final class Creator extends Dao
             $query->where('users.school_id', $param->schoolId);
         }
         if ($param->ids) {
-            $query->whereIn('users.id', $param->ids);
+            $query->whereIn('users.public_id', $param->ids);
         }
         if ($param->withEventsEndingAfter !== null) {
             $query->whereRaw(
@@ -74,7 +74,7 @@ final class Creator extends Dao
     private function publicProfiles(): QueryBuilder
     {
         return $this->table()
-            ->selectRaw('users.id AS detail_creator_id, users.first_name AS detail_first_name, users.last_name AS detail_last_name, users.avatar_url AS detail_avatar_url, users.bio AS detail_bio')
+            ->selectRaw('users.id AS detail_creator_id, users.public_id AS detail_creator_public_id, users.first_name AS detail_first_name, users.last_name AS detail_last_name, users.avatar_url AS detail_avatar_url, users.bio AS detail_bio')
             ->selectRaw('cp.display_name AS detail_display_name, cp.description AS detail_creator_description, s.name AS detail_school_name, s.short_name AS detail_school_short_name')
             ->leftJoin('creator_profiles AS cp', 'cp.user_id', '=', 'users.id')
             ->leftJoin('schools AS s', 's.id', '=', 'users.school_id');

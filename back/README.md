@@ -5,6 +5,8 @@
 - Installation BDD, migrations, seed, codes triggers : [../infra/README.md](../infra/README.md)
 - Front qui consomme cette API : [../front/README.md](../front/README.md)
 - Spec OpenAPI interactive (Swagger UI) : `http://localhost:8000/docs` en dev (`DOCS_ENABLED=true`)
+- Contrat de l'API v1 (prefixe `/v1`, camelCase, erreurs RFC 9457, prix decimal, UUID) : [ADR 0002](../docs/adr/0002-contrat-api-v1.md),
+  et [Migration vers /v1](#migration-vers-v1) ci-dessous pour les clients existants
 
 ## 1) Contexte rapide
 
@@ -16,8 +18,9 @@ PSR-4 et aux rares libs tierces (JWT), sans abstraction type Symfony/Laravel.
 
 ### Statut actuel
 
-**V1 publique en lecture seule** — Les routes `GET /events`, `GET /events/{id}`,
-`GET /health`, `GET /docs` et `GET /openapi.json` sont implementees et testees.
+**Contrat v1** (ADR 0002) — Toutes les routes metier sont sous `/v1` (`GET /v1/events`, `GET /v1/events/{id}`,
+`POST /v1/users`...) ; `GET /health`, `GET /docs` et `GET /openapi.json` restent a la racine. Les routes sans
+prefixe repondent 404.
 L'ORM maison, le logger, le routeur, la gestion d'erreurs et le middleware
 d'auth (base) sont prets pour la suite.
 
@@ -27,7 +30,7 @@ d'auth (base) sont prets pour la suite.
 
 - Liste et detail d'evenements publies (triee, paginee, filtree par date)
 - Categories (pastilles, filtres cote client)
-- Documentation OpenAPI 3 servie en dev, verifiee par un test de contrat
+- Documentation OpenAPI 3.1 servie en dev, verifiee par un test de contrat (YAML strictement valide)
 - ORM maison (`App\Core\Orm`) : QueryBuilder fluide, casts, batch anti N+1
 - Logger structure (JSON) avec `requestId`, audit separe, rotation quotidienne
 - Validation d'entrees par regles (`Validator`) et DTO d'ecriture (`EventCreateDto`, `EventUpdateDto`)
@@ -132,12 +135,12 @@ manquante, un entier invalide, un booleen malforme (`true`/`false`, `1`/`0`,
 | `LOG_RETENTION_DAYS`   | `30`              | Purge des `error-*.log` et `info-*.log`                             |
 | `AUDIT_RETENTION_DAYS` | `90`              | Purge des `audit-*.log` (IP tronquee /24 ou /48, jamais l'adresse brute) |
 | `FRONT_URL`            | `http://localhost:5500` | Adresse du front (URL http(s), `https` obligatoire en prod) : base des liens envoyes par mail |
-| `MAIL_DEMO`            | `false`           | `true` : `POST /users` renvoie aussi le lien de confirmation (demo sans serveur de mail). **`false` en prod.** |
+| `MAIL_DEMO`            | `false`           | `true` : `POST /v1/users` renvoie aussi le lien de confirmation (`demoConfirmationUrl`, demo sans serveur de mail). **`false` en prod.** |
 | `TRUSTED_PROXIES`      | _(vide)_          | Reverse proxies devant l'API (IP ou CIDR, separees par des virgules) : `X-Forwarded-For` n'est lu que derriere eux. **A renseigner en prod derriere un proxy.** |
 | `RATE_LIMIT_REGISTRATIONS_PER_HOUR` | `5` | Inscriptions reussies par client et par heure |
 | `RATE_LIMIT_REGISTRATION_ATTEMPTS_PER_HOUR` | `30` | Tentatives d'inscription (refusees ou non) par client et par heure |
 | `RATE_LIMIT_EMAIL_VERIFICATIONS_PER_HOUR` | `30` | Essais de confirmation par client et par heure |
-| `RATE_LIMIT_PUBLIC_SEARCH_PER_HOUR` | `300` | Recherches publiques (`GET /events` et `GET /creators`, compteur commun) par client et par heure |
+| `RATE_LIMIT_PUBLIC_SEARCH_PER_HOUR` | `300` | Recherches publiques (`GET /v1/events` et `GET /v1/creators`, compteur commun) par client et par heure |
 | `HEALTH_TOKEN`         | _(vide)_          | Optionnel. `GET /health` avec `X-Health-Token: <jeton>` renvoie aussi l'etat de la base ; vide = jamais. 32 caracteres au moins en prod |
 | `RATE_LIMIT_SECRET`    | _(secret de dev)_ | Cle HMAC des compteurs par IP (aucune adresse retrouvable depuis la base). **Obligatoire en prod**, 32 caracteres au moins (`openssl rand -hex 32`) |
 
@@ -240,7 +243,7 @@ back/
 │   ├── config.php      ← charge le .env (Core\Env), construit la Config
 │   └── container.php   ← racine de composition (Container : Config, Connection, Mailer)
 ├── routes/             ← un fichier par ressource (charges par api.php)
-├── docs/openapi/       ← spec OpenAPI 3 en YAML, un fichier par controller
+├── docs/openapi/       ← spec OpenAPI 3.1 en YAML, un fichier par controller
 ├── storage/logs/       ← logs (crees a la volee, ignores par git)
 ├── tests/              ← runner maison : Unit/ + Integration/, meme arborescence que src/
 ├── composer.json       ← autoload PSR-4 : App\ -> src/, Tests\ -> tests/
@@ -275,13 +278,18 @@ back/
 #### DTO (contrat JSON)
 
 - `final readonly class ... implements JsonSerializable`
-- Proprietes en **camelCase** cote PHP ; `jsonSerialize()` renvoie les noms **snake_case** cote API
+- Proprietes en **camelCase** cote PHP **et** cote API (ADR 0002) : `jsonSerialize()` ecrit les cles camelCase
+  (`startAt`, `hasMore`), les regles des DTO d'ecriture lisent des cles camelCase ; la base reste en snake_case et
+  seuls les DTO / mappers traduisent (jamais de renommage automatique global des cles)
 - Un DTO par usage, comme `XxxCreateDTO` / `XxxUpdateDTO` / `XxxDTO` en Pydantic :
   - `EventDto` : lecture (ce que l'API renvoie)
   - `EventCreateDto` : corps de creation, champs obligatoires et valeurs par defaut
   - `EventUpdateDto` : corps de modification partielle, tout optionnel ; `provided` distingue « absent » de « null »
 - Les DTO d'ecriture portent leurs regles (`RULES` pour la creation ; l'update les derive avec `Validator::forUpdate()`, `required` devenant `filled`) et se construisent par `fromArray($json)`, qui valide (422 sinon)
-  et ignore ce qu'un client ne peut pas ecrire (`id`, `creator_id`, `status`...)
+  et ignore ce qu'un client ne peut pas ecrire (`id`, `creatorId`, `status`...) ; un champ derive envoye quand meme
+  (`isPaid`) est refuse (422)
+- Argent : `MoneyDto` (`{ amount: "15.00", currency: "EUR" }`), centimes en base, conversion par manipulation de
+  chaine (jamais de flottant)
 
 #### Mapper
 
@@ -292,7 +300,7 @@ back/
 #### Exceptions
 
 - **`HttpException`** (Core) : reservee a la couche HTTP (routeur, `Request`, middlewares)
-- **`ValidationException`** (Core) : levee par `Validator`, mappers et DAO -> 422 avec `details = champ -> message`
+- **`ValidationException`** (Core) : levee par `Validator`, mappers et DAO -> 422 avec `errors[] = { field, message }`
 - **`BusinessException`** (Core, heritee par `Model/Exceptions`) : regle metier levee par un service ; une classe par ressource, un cas par factory nommee ; `ErrorKind` fixe le statut (`NotFound` 404, `Forbidden` 403, `Conflict` 409, `Gone` 410, `Invalid` 422)
 
 ### Flux d'une requete
@@ -301,13 +309,13 @@ back/
 HTTP -> public/.htaccess -> public/index.php
      -> autoload, ErrorHandler, config/config.php (Config, Log)
      -> config/container.php (Container : Config + Connection, le reste par les constructeurs)
-     -> routes/api.php -> routes/<ressource>.php [+ routes/docs.php si DOCS_ENABLED]
+     -> routes/api.php -> routes/health.php + groupe /v1 (routes/<ressource>.php) [+ routes/docs.php si DOCS_ENABLED]
      -> Kernel::handle(Request::fromGlobals())
           -> Router::dispatch : match {param}, middlewares, Controller::action -> Response
              (controllers et middlewares obtenus du Container, dependances injectees)
              -> Service (Policy, DomainServices) -> DAO (methode nommee) -> QueryBuilder -> Compiler (SQL)
                 -> Connection (bindings) -> PDO -> MariaDB -> Caster -> Assembler / Mapper -> DTO
-          -> toute exception -> ExceptionRenderer -> Response d'erreur
+          -> toute exception -> ExceptionRenderer -> Response problem+json (RFC 9457)
           -> SecurityHeaders + Cors + X-Request-Id sur toutes les reponses
      -> Response::send() (seul endroit qui ecrit statut, en-tetes et body)
 ```
@@ -318,31 +326,31 @@ HTTP -> public/.htaccess -> public/index.php
 
 ### FAQ
 
-La ressource `/faq` suit la meme structure que les evenements :
+La ressource `/v1/faq` suit la meme structure que les evenements :
 `FaqFindQuery` valide la query string, puis `FaqSearchParams` porte les filtres
 jusqu'au DAO. `FaqService` renvoie les DTO convertis par `FaqMapper`.
 
 | Methode | Route | Comportement |
 | --- | --- | --- |
-| GET | `/faq` | Recherche paginee des questions actives |
-| GET | `/faq/{id}` | Question active, sinon 404 `FAQ_NOT_FOUND` |
-| POST | `/faq` | Creation, 201 avec la question creee |
-| PATCH | `/faq/{id}` | Modification des seuls champs fournis, 200 |
-| DELETE | `/faq/{id}` | Suppression, 204 sans corps ; 404 si absente |
+| GET | `/v1/faq` | Recherche paginee des questions actives |
+| GET | `/v1/faq/{id}` | Question active, sinon 404 `FAQ_NOT_FOUND` |
+| POST | `/v1/faq` | Creation, 201 avec la question creee |
+| PATCH | `/v1/faq/{id}` | Modification des seuls champs fournis, 200 |
+| DELETE | `/v1/faq/{id}` | Suppression, 204 sans corps ; 404 si absente |
 
 La liste accepte `q` (question ou reponse, 100 caracteres maximum), `ids`
-(50 identifiants maximum), `sort_by` (`sort_order`, `question`, `created_at`),
-`sort_dir` (`asc`, `desc`), `limit` (1 a 100, defaut 20) et `offset`
+(50 identifiants maximum), `sortBy` (`sortOrder`, `question`, `createdAt`),
+`sortDir` (`asc`, `desc`), `limit` (1 a 100, defaut 20) et `offset`
 (0 a 10000, defaut 0). Exemple :
-`GET /faq?q=inscription&limit=10&offset=0`.
-La reponse utilise `data: { items, limit, offset, has_more, total }` comme `/events`.
+`GET /v1/faq?q=inscription&limit=10&offset=0`.
+La reponse utilise `data: { items, limit, offset, hasMore, total }` comme `/v1/events`.
 Le front FAQ charge les pages successives pour afficher toutes les questions.
 
 Les ecritures utilisent `RequireAuth`, comme les evenements, puis verifient en base
 que l'utilisateur est un administrateur non banni. Le middleware de verification
 des tokens reste a raccorder sur cette branche : en son absence, les routes
 d'ecriture repondent 401, comme celles des evenements. Elles acceptent `question`
-(255 caracteres), `answer` (16000 caracteres), `sort_order` (entier non negatif,
+(255 caracteres), `answer` (16000 caracteres), `sortOrder` (entier non negatif,
 defaut 0) et `active` (booleen, defaut true). Les textes vides et `null` sont refuses.
 `question` et `answer` sont obligatoires a la creation ; un PATCH doit contenir
 au moins un champ modifiable. Les champs inconnus sont ignores.
@@ -361,10 +369,10 @@ unique. Chaque classe a un role :
 
 | Classe | Role |
 | --- | --- |
-| `Dto/User/UserCreateDto` | corps de `POST /users` : normalisation (e-mail en minuscules, espaces), regles simples et regles multi-champs (meme modele que les autres DTO d'ecriture) |
+| `Dto/User/UserCreateDto` | corps de `POST /v1/users` : normalisation (e-mail en minuscules, espaces), regles simples et regles multi-champs (meme modele que les autres DTO d'ecriture) |
 | `Policies/RegistrationPolicy` | ecole et domaine de l'e-mail, adresse deja prise ou compte a remplacer, slugs des centres d'interet |
-| `Services/RegistrationService` | ecrit le compte, ses interets et la demande createur dans **une transaction**, puis demande le lien |
-| `Services/EmailConfirmationService` | envoie le lien (jeton + mail) et confirme l'adresse (`POST /email-verifications`) |
+| `Services/RegistrationService` | ecrit le compte (avec son `public_id` UUID v7, `Shared\Uuid7`), ses interets et la demande createur dans **une transaction**, puis demande le lien |
+| `Services/EmailConfirmationService` | envoie le lien (jeton + mail) et confirme l'adresse (`POST /v1/email-verifications`) |
 | `DomainServices/ConfirmationTokenIssuer` | jeton (32 octets, 64 hex), son SHA-256, expiration 24 h ; reutilisable (mot de passe oublie) |
 | `DomainServices/CreatorDisplayName` | nom public de la demande : l'association, ou « Prenom N. » a titre individuel |
 | `Mails/ConfirmationMail` | sujet et texte du mail de confirmation (hors du service qui l'envoie) |
@@ -372,24 +380,24 @@ unique. Chaque classe a un role :
 
 | Methode | Route | Comportement |
 | --- | --- | --- |
-| POST | `/users` | Inscription publique : 201 avec le compte cree (`email_verified: false`) |
-| POST | `/email-verifications` | Confirme l'adresse avec `{ "token": "..." }` du lien, 200 |
-| GET | `/schools` | Ecoles actives, triees par nom (liste du formulaire, domaines autorises) ; cache 1 h |
-| GET | `/categories` | Categories actives, triees par libelle (centres d'interet) ; cache 1 h |
+| POST | `/v1/users` | Inscription publique : 201 avec le compte cree (`emailVerified: false`) |
+| POST | `/v1/email-verifications` | Confirme l'adresse avec `{ "token": "..." }` du lien, 200 |
+| GET | `/v1/schools` | Ecoles actives, triees par nom (liste du formulaire, domaines autorises) ; cache 1 h |
+| GET | `/v1/categories` | Categories actives, triees par libelle (centres d'interet) ; cache 1 h |
 
-Regles de `POST /users` (toutes reverifiees par le serveur, meme si le front les controle deja) :
+Regles de `POST /v1/users` (toutes reverifiees par le serveur, meme si le front les controle deja) :
 
-- `profile` : `participant` ou `creator` ; `first_name`, `last_name` (80 caracteres), `email` (sans espaces, stocke
-  en minuscules), `school_id`, `password` (8 caracteres au moins, une majuscule et un chiffre, 72 octets au plus pour bcrypt),
-  `terms_accepted` (doit valoir `true`), `interests` (au moins un slug de categorie active), `search_radius_km` (1 a 20, defaut 3).
-- Createur : `organization_name` (association, club ou BDE, 120 caracteres), sauf `individual: true`.
+- `profile` : `participant` ou `creator` ; `firstName`, `lastName` (80 caracteres), `email` (sans espaces, stocke
+  en minuscules), `schoolId`, `password` (8 caracteres au moins, une majuscule et un chiffre, 72 octets au plus pour bcrypt),
+  `termsAccepted` (doit valoir `true`), `interests` (au moins un slug de categorie active), `searchRadiusKm` (1 a 20, defaut 3).
+- Createur : `organizationName` (association, club ou BDE, 120 caracteres), sauf `individual: true`.
 - `website` : piege a robots, champ cache du formulaire. Rempli : `201` identique a une vraie inscription, sans
   compte ni mail, audit `user.register` `blocked` : le robot n'apprend ni quel champ l'a trahi ni si l'adresse a un compte.
 - **Reponse identique dans tous les cas** (anti-enumeration) : `201` et un corps construit depuis la saisie seule
-  (`email`, `first_name`, `role`, `creator_status`, `email_verified: false`, `demo_confirmation_url`), **sans `id`**
+  (`email`, `firstName`, `role`, `creatorStatus`, `emailVerified: false`, `demoConfirmationUrl`), **sans `id`**
   (l'auto-increment distinguerait un vrai compte et revelerait le nombre d'inscrits).
 - Le domaine de l'e-mail doit etre celui d'une ecole **active** (sinon `422`, erreur sur `email`) et celui de
-  l'ecole choisie (`422` sur `email`) ; ecole inconnue ou inactive : `422` sur `school_id`. Le trigger
+  l'ecole choisie (`422` sur `email`) ; ecole inconnue ou inactive : `422` sur `schoolId`. Le trigger
   `trg_users_bi_whitelist` (`50101`, `422 EMAIL_DOMAIN_NOT_ALLOWED`) reste le dernier filet.
 - Adresse deja utilisee, par un compte confirme ou par un compte non confirme dont le lien est encore valable (24 h) :
   **meme `201`**, mais aucun compte n'est cree ni remplace ; le proprietaire de l'adresse recoit le mail
@@ -401,8 +409,9 @@ Regles de `POST /users` (toutes reverifiees par le serveur, meme si le front les
   sinon une adresse prise par erreur ou au nom d'un autre etudiant le resterait pour toujours (audit :
   `replaced_unverified_user_id`). Deux inscriptions simultanees avec la meme adresse : la cle unique refuse la seconde,
   qui recoit la meme reponse (et declenche le mail « compte existant »). En demo (`MAIL_DEMO=true`, jamais en prod),
-  `demo_confirmation_url` n'est rempli que si un compte a ete cree.
-- **Limites** par client et par heure, `429 TOO_MANY_REQUESTS` + `Retry-After` au-dela : 5 inscriptions reussies
+  `demoConfirmationUrl` n'est rempli que si un compte a ete cree.
+- **Limites** par client et par heure, `429 TOO_MANY_REQUESTS` + `Retry-After` (et le membre `retryAfter` du
+  problem+json) au-dela : 5 inscriptions reussies
   (`RegistrationRateLimit`, un formulaire refuse ne compte pas) et 30 tentatives, refusees ou non
   (`RegistrationAttemptRateLimit`). Une adresse deja prise repond `201` et compte donc parmi les inscriptions
   reussies. `Retry-After` donne l'attente reelle avant qu'une place se libere (pas toute la fenetre).
@@ -414,13 +423,13 @@ Regles de `POST /users` (toutes reverifiees par le serveur, meme si le front les
   (absent des logs d'acces, du `Referer` et des proxies ; la page front le lit en JS). Seul le SHA-256 du jeton est stocke (`email_verifications`), valable 24 h,
   usage unique. Les jetons expires depuis plus de 7 jours sont purges apres chaque inscription, hors de sa transaction
   (pas de cron). Texte du mail : `Model/Mails/ConfirmationMail`.
-- 201 sans en-tete `Location` : aucune route `GET /users/{id}` n'existe (le profil est SCRUM-43).
+- 201 sans en-tete `Location` : aucune route `GET /v1/users/{id}` n'existe (le profil est SCRUM-43).
 - Audit : `user.register`, `user.email_verified` (sans e-mail, mot de passe ni jeton).
 
-`POST /email-verifications` : jeton mal forme ou inconnu `422 VERIFICATION_TOKEN_INVALID`, expire
+`POST /v1/email-verifications` : jeton mal forme ou inconnu `422 VERIFICATION_TOKEN_INVALID`, expire
 `410 VERIFICATION_TOKEN_EXPIRED`, deja utilise `410 VERIFICATION_TOKEN_USED` (le lien a existe mais ne servira plus ;
 `UPDATE ... WHERE used_at IS NULL`, atomique : deux clics simultanes ne confirment qu'une fois). 30 essais par adresse
-IP et par heure (`EmailVerificationRateLimit`). Reponse : `{ email_verified: true, creator_status }` (`none` ou
+IP et par heure (`EmailVerificationRateLimit`). Reponse : `{ emailVerified: true, creatorStatus }` (`none` ou
 `pending`). **Choix REST assume** : c'est la consommation d'un jeton, pas la creation d'une ressource, d'ou `200` et
 non `201`. `POST` et non `GET` : un antivirus ou un apercu de messagerie qui ouvre le lien ne consomme rien (la page
 front `/confirm-email` fait l'appel) ; jeton dans le corps et non dans l'URL : absent des logs d'acces.
@@ -433,7 +442,7 @@ verification CORS refusee hors de `CORS_ORIGIN`. La connexion (SCRUM-42) devra r
 mot de passe oublie (SCRUM-56). Sans serveur de mail dans le projet, `LogMailer` ecrit chaque mail (une ligne JSON :
 destinataire, sujet, corps) dans `LOG_PATH/mail-AAAA-MM-JJ.log`, a part des logs `info` / `audit`. En production
 (`APP_ENV=prod`), le corps (qui contient le lien) n'est **pas** ecrit. En demo, `MAIL_DEMO=true` renvoie aussi le
-lien dans `demo_confirmation_url` pour l'afficher a l'ecran ; `APP_ENV=prod` avec `MAIL_DEMO=true` est refuse au
+lien dans `demoConfirmationUrl` pour l'afficher a l'ecran ; `APP_ENV=prod` avec `MAIL_DEMO=true` est refuse au
 demarrage. Un vrai envoi (SMTP) = une autre classe qui implemente `Mailer`, declaree dans `config/container.php` ;
 le mail part aujourd'hui dans la transaction (un echec annule l'inscription), ce qui est instantane avec `LogMailer` :
 avec SMTP, passer par une table d'envoi (outbox) pour ne pas garder la transaction ouverte pendant l'envoi reseau.
@@ -444,7 +453,7 @@ avec SMTP, passer par une table d'envoi (outbox) pour ne pas garder la transacti
 route. La requete est comptee **avant** d'etre traitee, puis retiree du compte si elle depasse la limite (ou, avec
 `COUNT_ONLY_SUCCESS`, si elle echoue) : une rafale de requetes paralleles ne passe pas. Seuils dans `.env`
 (`RATE_LIMIT_*_PER_HOUR`) : un campus derriere une seule IP publique (NAT) partage les limites, a relever si besoin.
-Recherche publique : `PublicSearchRateLimit` sur `GET /events` et `GET /creators` (un compteur commun, 300 par heure
+Recherche publique : `PublicSearchRateLimit` sur `GET /v1/events` et `GET /v1/creators` (un compteur commun, 300 par heure
 par defaut, genereux car la carte recharge a chaque deplacement). `GET /health` n'en a pas : le compteur est en base,
 et `/health` doit repondre meme base indisponible.
 
@@ -483,7 +492,7 @@ final class User extends Dao
 
 ### Entites principales (voir `infra/sql/schema/`)
 
-- **users** : id, email, first_name, last_name, school_id, search_radius_km, role, creator_status, email_verified, banned, reliability_score, created_at
+- **users** : id (interne, jamais expose), public_id (UUID v7, l'`id` de l'API), email, first_name, last_name, school_id, search_radius_km, role, creator_status, email_verified, banned, reliability_score, created_at
 - **email_verifications** : user_id, token_hash (SHA-256), expires_at, used_at ; **user_interests** : user_id, category_id ;
   **creator_profiles** : user_id, display_name (demande createur)
 - **schools** : id, name, email_domain (whitelist des domaines d'inscription)
@@ -493,7 +502,7 @@ final class User extends Dao
   status (`draft` / `published`), published_at, created_at
 - **categories** : id, slug, label, active
 - **event_categories** : association N<->N (events <-> categories)
-- **registrations** : id, user_id, event_id, status (`confirmed` / `cancelled` / `no_show`)
+- **registrations** : id, public_id (UUID v7, pret pour le QR code, pas encore expose), user_id, event_id, status (`registered` / `cancelled` / `attended` / `no_show`)
 
 ### Regles metier gerees par triggers SQL
 
@@ -501,7 +510,7 @@ Voir *Gestion des erreurs* (section 13) et [`infra/README.md`](../infra/README.m
 
 - Domaine email verifie contre `schools.email_domain` (`50101`)
 - Compatibilite entre `school_restricted` et `restricted_school_id` (`50201`, `50202`)
-- `capacity` jamais sous `registered_count` (`50203`, filet de `PATCH /events/{id}`)
+- `capacity` jamais sous `registered_count` (`50203`, filet de `PATCH /v1/events/{id}`)
 - Utilisateur banni (`50301`), score de fiabilite trop bas (`50302`), adresse non confirmee (`50305`)
 - Event non ouvert (`50303`), event complet (`50304`), reserve a une autre ecole (`50306`),
   payant : billetterie externe seulement, pas d'inscription interne (`50307`)
@@ -522,8 +531,8 @@ final readonly class EventDto implements JsonSerializable
         public string $title,
         public string $slug,
         public ?string $coverImageUrl,
-        public \DateTimeImmutable $startAt,
-        public \DateTimeImmutable $endAt,
+        public string $startAt, // ISO 8601 UTC
+        public MoneyDto $price, // centimes -> { amount: "15.00", currency: "EUR" }
         // ...
     ) {}
 
@@ -533,8 +542,10 @@ final readonly class EventDto implements JsonSerializable
             'id' => $this->id,
             'title' => $this->title,
             'slug' => $this->slug,
-            'cover_image_url' => $this->coverImageUrl,
-            'start_at' => $this->startAt->format(DateTimeInterface::ATOM),
+            'coverImageUrl' => $this->coverImageUrl,
+            'startAt' => $this->startAt,
+            'isPaid' => $this->isPaid(),   // derive : price.amount > 0
+            'price' => $this->price,
             // ...
         ];
     }
@@ -549,12 +560,13 @@ final readonly class EventCreateDto
 {
     public const RULES = [
         'title'    => 'required|string|max:180',
-        'start_at' => 'required|datetime',
+        'startAt'  => 'required|datetime',          // cles du JSON, en camelCase
         'capacity' => 'nullable|int|min:1|max:4294967295',
+        'price'    => 'array',                      // { amount, currency } -> MoneyDto::fromInput()
         // ...
     ];
 
-    public static function fromArray(array $json): self; // valide + regles croisees (dates, prix)
+    public static function fromArray(array $json): self; // valide + regles croisees (dates, billetterie)
 }
 
 // src/Model/Dto/Event/EventUpdateDto.php : memes champs, tous optionnels
@@ -603,11 +615,23 @@ public function create(Request $request): Response
 }
 ```
 
-Reponse en cas d'erreur (une par champ, premiere regle qui echoue) :
+Reponse en cas d'erreur (`application/problem+json`, une entree par champ, premiere regle qui echoue, dans l'ordre
+des regles) :
 
 ```json
-{ "error": { "code": "VALIDATION_ERROR", "message": "Invalid input",
-  "details": { "title": "This field is required", "capacity": "Must be at least 1" } } }
+{
+  "type": "about:blank",
+  "title": "Unprocessable Content",
+  "status": 422,
+  "detail": "Invalid input",
+  "instance": "/v1/events",
+  "code": "VALIDATION_ERROR",
+  "requestId": "53a02c344276db71",
+  "errors": [
+    { "field": "title", "message": "This field is required" },
+    { "field": "price.amount", "message": "Must be a decimal string with at most 2 decimals, between \"0.00\" and \"42949672.95\"" }
+  ]
+}
 ```
 
 ### Dates
@@ -637,8 +661,9 @@ EventMapper::toUpdateRow(EventUpdateDto $dto): array      // modification -> col
 
 ### Regle
 
-- Les mappers sont **les seuls** a traduire entre convention BDD (snake_case) et convention
-  API (snake_case aussi dans la reponse, mais calculs camelCase cote PHP)
+- Les mappers (et les regles des DTO d'ecriture) sont **les seuls** a traduire entre convention BDD (snake_case) et
+  convention API (camelCase) ; `EventMapper::FIELD_COLUMNS` dit quelles colonnes ecrit chaque champ JSON
+  (`price` -> `price_cents`, `currency`, `is_paid`)
 - Renommer un champ touche **uniquement** le mapper et le DTO
 - **Aucune** logique metier (reservee au service)
 
@@ -743,18 +768,21 @@ $items   = array_map(fn ($e) => $e + ['categories' => $byEvent[$e['id']] ?? []],
 | Methode | Chemin               | Query params                                   | 200 — shape (sous `data`)             | Erreurs                                               |
 | ------- | -------------------- | ---------------------------------------------- | ------------------------------------- | ----------------------------------------------------- |
 | GET     | `/health`            | — ; en-tete optionnel `X-Health-Token`         | `{ api, time }` ; `{ api, db, time }` avec le bon jeton (`HEALTH_TOKEN`) | —                       |
-| GET     | `/events`            | `limit` (1-100, def. 20), `offset` (0-10000, def. 0), `from` (ISO 8601, def. maintenant) + filtres (`EventFindQuery`, voir ci-dessous) | `{ items: Event[], limit, offset, has_more, total }` | `422 VALIDATION_ERROR` (param invalide ou hors bornes), `429` (recherche publique) |
-| GET     | `/events/{id}`       | — (`id` entier via regex `\d+`)                | `Event` (avec `creator`)                | `404 EVENT_NOT_FOUND`, `404 NOT_FOUND` si `{id}` non num. |
-| POST    | `/events`            | — ; body `EventCreate` ; **auth**              | `201` `Event` (cree en `draft`)       | `401`, `403 CREATOR_REQUIRED`, `409 CONFLICT` (slug), `415`, `422` |
-| PATCH   | `/events/{id}`       | — ; body `EventUpdate` (partiel, ou `{"status": ...}` seul) ; **auth** | `Event`                               | `401`, `403`, `404`, `409 EVENT_INVALID_STATUS` / `EVENT_FIELDS_LOCKED`, `415`, `422` |
-| DELETE  | `/events/{id}`       | — ; **auth** ; brouillons uniquement           | `204`                                 | `401`, `403`, `404`, `409 EVENT_INVALID_STATUS` |
-| GET     | `/creators`          | `q`, `school_id`, `ids` (CSV), `has_upcoming_events`, `from`, `sort_by` (`display_name`, `created_at`), `sort_dir`, `limit`, `offset` (`CreatorFindQuery`) | `{ items: Creator[], limit, offset, has_more, total }` (approuves, non bannis) | `422 VALIDATION_ERROR`, `429` (recherche publique) |
-| POST    | `/users`             | — ; body `UserCreate` ; public                 | `201` `RegisteredUser` (sans `id`, meme reponse si l'adresse a deja un compte) | `415`, `422` (dont domaine refuse sur `email`, `EMAIL_DOMAIN_NOT_ALLOWED`), `429` |
-| POST    | `/email-verifications` | — ; body `{ token }` ; public                | `{ email_verified, creator_status }`  | `410 VERIFICATION_TOKEN_USED` / `_EXPIRED`, `415`, `422 VERIFICATION_TOKEN_INVALID`, `429` |
-| GET     | `/schools`           | —                                              | `School[]` (actives, par nom), cache 1 h | —                                                  |
-| GET     | `/categories`        | —                                              | `Category[]` (actives, par libelle), cache 1 h | —                                            |
+| GET     | `/v1/events`         | `limit` (1-100, def. 20), `offset` (0-10000, def. 0), `from` (ISO 8601, def. maintenant) + filtres (`EventFindQuery`, voir ci-dessous) | `{ items: Event[], limit, offset, hasMore, total }` | `422 VALIDATION_ERROR` (param invalide ou hors bornes), `429` (recherche publique) |
+| GET     | `/v1/events/{id}`    | — (`id` entier via regex `\d+`)                | `Event` (avec `creator`)                | `404 EVENT_NOT_FOUND`, `404 NOT_FOUND` si `{id}` non num. |
+| POST    | `/v1/events`         | — ; body `EventCreate` ; **auth**              | `201` `Event` (cree en `draft`)       | `401`, `403 CREATOR_REQUIRED`, `409 CONFLICT` (slug), `415`, `422` |
+| PATCH   | `/v1/events/{id}`    | — ; body `EventUpdate` (partiel, ou `{"status": ...}` seul) ; **auth** | `Event`                               | `401`, `403`, `404`, `409 EVENT_INVALID_STATUS` / `EVENT_FIELDS_LOCKED`, `415`, `422` |
+| DELETE  | `/v1/events/{id}`    | — ; **auth** ; brouillons uniquement           | `204`                                 | `401`, `403`, `404`, `409 EVENT_INVALID_STATUS` |
+| GET     | `/v1/creators`       | `q`, `schoolId`, `ids` (UUID, CSV), `hasUpcomingEvents`, `from`, `sortBy` (`displayName`, `createdAt`), `sortDir`, `limit`, `offset` (`CreatorFindQuery`) | `{ items: Creator[], limit, offset, hasMore, total }` (approuves, non bannis ; `id` = UUID v7) | `422 VALIDATION_ERROR`, `429` (recherche publique) |
+| POST    | `/v1/users`          | — ; body `UserCreate` ; public                 | `201` `RegisteredUser` (sans `id`, meme reponse si l'adresse a deja un compte) | `415`, `422` (dont domaine refuse sur `email`, `EMAIL_DOMAIN_NOT_ALLOWED`), `429` |
+| POST    | `/v1/email-verifications` | — ; body `{ token }` ; public             | `{ emailVerified, creatorStatus }`    | `410 VERIFICATION_TOKEN_USED` / `_EXPIRED`, `415`, `422 VERIFICATION_TOKEN_INVALID`, `429` |
+| GET     | `/v1/schools`        | —                                              | `School[]` (actives, par nom), cache 1 h | —                                                  |
+| GET     | `/v1/categories`     | —                                              | `Category[]` (actives, par libelle), cache 1 h | —                                            |
+| GET     | `/v1/faq`, `/v1/faq/{id}` (+ POST, PATCH, DELETE) | voir [FAQ](#faq) | `{ items: Faq[], limit, offset, hasMore, total }` / `Faq` | `404 FAQ_NOT_FOUND`, `401`, `403`, `422` |
 | GET     | `/docs`              | —                                              | Swagger UI (hors enveloppe)           | `404` si `DOCS_ENABLED=false`                         |
-| GET     | `/openapi.json`      | —                                              | spec OpenAPI 3 brute (hors enveloppe) | `404` si `DOCS_ENABLED=false`                         |
+| GET     | `/openapi.json`      | —                                              | spec OpenAPI 3.1 brute (hors enveloppe) | `404` si `DOCS_ENABLED=false`                       |
+
+Toute route metier hors `/v1` (`/events`, `/users`...) repond `404 NOT_FOUND`.
 
 ### Pagination des evenements
 
@@ -762,23 +790,24 @@ $items   = array_map(fn ($e) => $e + ['categories' => $byEvent[$e['id']] ?? []],
 du ticket. La query string est lue par `EventFindQuery` (`src/Model/Query`), qui valide
 et convertit les filtres en `EventSearchParams`. Le DAO `Event::findManyPublished()` applique
 le filtre `published`, `end_at > from` et les filtres optionnels, puis `paginate()` (herite du DAO de base)
-applique le tri (`sort_by` puis `id`) et `LIMIT / OFFSET`, et renvoie `[items, total]`. Tri et fenetre voyagent
-dans un `PageRequest` commun a toutes les listes : les regles `sort_by` / `sort_dir` / `limit` / `offset` viennent
+applique le tri (`sortBy` puis `id`) et `LIMIT / OFFSET`, et renvoie `[items, total]`. Tri et fenetre voyagent
+dans un `PageRequest` commun a toutes les listes : les regles `sortBy` / `sortDir` / `limit` / `offset` viennent
 de `ParsesQueryString::pageRules()`, les tris acceptes sont les cles de `SORT_MAP` du DAO (la premiere est le tri
 par defaut). Le service renvoie un `PageDto` (generique, commun a toutes les listes).
 Les evenements en cours sont inclus jusqu'a leur fin.
 
-Filtres : `start_from` / `start_to` (debut), `q` (titre, lieu, ville), `city`,
-`categories` et `ids` (CSV), `creator_id`, `is_free`, `available`, `sort_by`
-(`start_at`, `created_at`, `title`, `price_cents`), `sort_dir` (`asc`, `desc`).
+Filtres : `startFrom` / `startTo` (debut), `q` (titre, description, lieu, ville, libelle de categorie), `city`,
+`categories` et `ids` (CSV), `creatorId` (UUID v7 du createur, `creator.id` ; un entier donne 422), `isFree`,
+`available`, `lat` / `lng` / `radius` (ensemble), `sortBy` (`startAt`, `createdAt`, `title`, `price`),
+`sortDir` (`asc`, `desc`).
 
 Chaque element porte son `creator`, comme le detail : categories et createurs sont charges
 en une requete chacun pour toute la page (pas de N+1).
 
-Exemples : `GET /events?limit=20&offset=0`, puis `GET /events?limit=20&offset=20`.
+Exemples : `GET /v1/events?limit=20&offset=0`, puis `GET /v1/events?limit=20&offset=20`.
 Conserver le meme `from` ISO 8601 entre les pages fixe le filtre temporel.
-`total` vient d'un `COUNT(*)` sur la meme requete filtree, et `has_more` vaut
-`offset + nombre d'elements < total`. Une derniere page pleine a aussi `has_more: false` ; un offset
+`total` vient d'un `COUNT(*)` sur la meme requete filtree, et `hasMore` vaut
+`offset + nombre d'elements < total`. Une derniere page pleine a aussi `hasMore: false` ; un offset
 au-dela des resultats renvoie `items: []`. Ce filtre temporel ne constitue pas un
 instantane des donnees : une creation ou une modification concurrente peut encore deplacer les pages.
 
@@ -796,11 +825,15 @@ d'un autre : `403 EVENT_FORBIDDEN` s'il est publie, `404` sinon (un brouillon ne
 Le corps doit etre en `Content-Type: application/json` (`415` sinon : pas de requete CSRF « simple »).
 Chaque ecriture est tracee par `Log::audit` (`event.create`, `event.update`...).
 
-- `create` : l'event est cree en `draft` ; `creator_id` et `status` sont fixes par le serveur.
+- `create` : l'event est cree en `draft` ; le createur et `status` sont fixes par le serveur.
+- Prix : `price: { "amount": "15.00", "currency": "EUR" }` (chaine decimale, 2 decimales au plus, de `"0"` a
+  `"42949672.95"`, borne de la colonne `price_cents INT UNSIGNED` ; seule `EUR` est acceptee ; erreurs sur
+  `price.amount` / `price.currency`). Converti en centimes sans flottant (`MoneyDto::parseCents`). `isPaid` est
+  **derive** (`amount > 0`) et ecrit en base avec le prix ; l'envoyer donne 422. Sans `price` a la creation : gratuit.
 - `update` : en `draft` ou `published` seulement (`409 EVENT_INVALID_STATUS`). Les regles croisees
-  (fin apres debut, prix / `is_paid`) se verifient avec les valeurs actuelles des champs non envoyes.
-  Publie, `restricted_school_id` est fige ; avec des inscriptions, `start_at`, `end_at`, `is_paid`,
-  `price_cents` et `currency` aussi (`409 EVENT_FIELDS_LOCKED`, `details.fields`). `capacity` ne peut
+  (fin apres debut, billetterie selon le prix) se verifient avec les valeurs actuelles des champs non envoyes.
+  Publie, `restrictedSchoolId` est fige ; avec des inscriptions, `startAt`, `endAt` et `price` aussi
+  (`409 EVENT_FIELDS_LOCKED`, membre `fields` du problem+json : noms des champs JSON). `capacity` ne peut
   pas descendre sous `registered_count` (`422` sur `capacity`).
   **Concurrence** : verifications sur la ligne lue, puis ecriture conditionnelle (`Event::updateIfUnchanged` :
   `UPDATE ... WHERE id = ? AND status = <statut lu> [AND registered_count = 0] [AND registered_count <= <capacite>]`),
@@ -808,9 +841,9 @@ Chaque ecriture est tracee par `Log::audit` (`event.create`, `event.update`...).
   (annule, nouvelle inscription), il est relu et reverifie : erreur precise (`409 EVENT_INVALID_STATUS`,
   `409 EVENT_FIELDS_LOCKED`, `422` sur `capacity`). Dernier filet en base : `trg_events_bu` refuse
   `capacity < registered_count` (`50203`, `422 CAPACITY_BELOW_REGISTRATIONS`).
-- Billetterie : un event **payant** n'a pas d'inscription interne (`50307` en base), il lui faut `external_ticket_url`
-  (URL `https` publique) pour etre publie, et il la garde une fois publie ; un event **gratuit** n'en a jamais
-  (`422` sur `external_ticket_url`). Un brouillon payant peut encore en etre depourvu.
+- Billetterie : un event **payant** (`price.amount > 0`) n'a pas d'inscription interne (`50307` en base), il lui faut
+  `externalTicketUrl` (URL `https` publique) pour etre publie, et il la garde une fois publie ; un event **gratuit**
+  n'en a jamais (`422` sur `externalTicketUrl`). Un brouillon payant peut encore en etre depourvu.
 - Changement de statut par `PATCH`, avec `status` seul dans le corps :
   - `{"status": "published"}` : `draft` -> `published` et `published_at`, refuse si l'event est deja termine ;
   - `{"status": "cancelled"}` : `published` -> `cancelled` ; inscriptions et historique conserves.
@@ -830,7 +863,7 @@ ordre `label, id`) et `Creator::listPublicByIds()` (jointures `creator_profiles`
 `fn_registration_is_active`) : la liste et le detail affichent le meme compteur.
 
 Un seul DTO, `EventDto`, sert en liste et en detail ; il contient `creator`
-(`id`, `display_name`, `description`, `avatar_url`, `school_name`). Le nom et la description
+(`id` = UUID v7 public `users.public_id`, `displayName`, `description`, `avatarUrl`, `schoolName`). Le nom et la description
 proviennent de `creator_profiles`, avec en secours le prenom et l'initiale du nom (« Alice A. »,
 jamais le nom complet) et la bio utilisateur ;
 l'ecole et l'avatar peuvent etre `null`. Aucun email, telephone, score de fiabilite ou
@@ -846,24 +879,47 @@ erreur `EVENT_NOT_FOUND` (HTTP 404), sans indiquer s'il s'agit d'un brouillon ou
 
 ### Format de reponse
 
-```json
-// Succes
-{ "data": { ... } }
+Succes (`application/json`) :
 
-// Erreur
-{ "error": { "code": "NOT_FOUND", "message": "Event not found", "details": { "id": 42 } } }
+```json
+{ "data": { "id": 3, "title": "Hackathon DayOut 48h", "isPaid": true, "price": { "amount": "15.00", "currency": "EUR" },
+            "creator": { "id": "01a19467-f7a0-77d5-a2c2-7f494146a364", "displayName": "Epitech Events" } } }
 ```
+
+Erreur (`application/problem+json`, RFC 9457, jamais d'enveloppe `data`) :
+
+```json
+{
+  "type": "about:blank",
+  "title": "Not Found",
+  "status": 404,
+  "detail": "Event not found",
+  "instance": "/v1/events/42",
+  "code": "EVENT_NOT_FOUND",
+  "requestId": "53a02c344276db71",
+  "id": 42
+}
+```
+
+`Response::problem()` construit ce corps : `title` = libelle HTTP standard du statut, `requestId` = en-tete
+`X-Request-Id`, `instance` = chemin sans query string. Les `details` d'une exception deviennent des membres
+d'extension au premier niveau, deja en camelCase a la source (`retryAfter`, `id`, `fields`, `currentStatus`, `path`) ;
+ils ne remplacent jamais un membre reserve (`type`, `title`, `status`, `detail`, `instance`, `code`, `requestId`,
+`errors`).
 
 ### Declarer une route
 
 ```php
-// routes/users.php
+// routes/users.php (charge dans le groupe /v1 par routes/api.php : la route sert GET /v1/users/{id})
 <?php declare(strict_types=1);
 use App\Controller\UserController;
 
 /** @var \App\Core\Router $router */
 $router->get('/users/{id:\d+}', [UserController::class, 'show']);
 ```
+
+Un fichier de routes ne porte jamais `/v1` lui-meme : `routes/api.php` charge tous les fichiers (sauf `health.php` et
+`docs.php`, a la racine) dans `$router->group('/v1', ...)`.
 
 Parametres : `{id}` (tout sauf `/`) ou `{id:regex}` ; `.` n'est pas un joker (le reste du chemin est pris a la lettre).
 
@@ -899,18 +955,29 @@ La source est en YAML dans [`docs/openapi/`](docs/openapi/) :
 
 ```
 docs/openapi/
-├── openapi.yaml   ← en-tete + composants communs (Error, ValidationError, NotFound...)
-├── events.yaml    ← EventController : /events*, schemas Event, Category, EventPage
+├── openapi.yaml   ← en-tete (format problem+json, prefixe /v1) + composants communs (Problem, ValidationError, NotFound...)
+├── events.yaml    ← EventController : /v1/events*, schemas Event, Money, Category, EventPage
 └── health.yaml    ← HealthController : /health, schema Health
 ```
 
 Un fichier de controller ne contient que `tags`, `paths` et `components` ;
 `App\Docs\OpenApiSpec` les fusionne dans `openapi.yaml`. `/openapi.json` sert
-le resultat en JSON, relu a chaque appel.
+le resultat en JSON, relu a chaque appel. OpenAPI **3.1.0** : `type: [string, "null"]` (plus de `nullable`),
+`examples: [...]` dans les schemas ; les chemins portent `/v1` et `servers` vaut `"."` (relatif a `/docs`) : « Try it
+out » appelle la meme origine.
+
+Le YAML doit rester **strictement valide** pour un parseur standard : quoter toute valeur qui contient `": "` (ex.
+`description: "Defaut : maintenant"`). `App\Shared\Yaml` le refuse aussi, avec fichier et ligne. Verifier a la main :
+
+```bash
+for f in back/docs/openapi/*.yaml; do python -c "import yaml,sys; yaml.safe_load(open(sys.argv[1],encoding='utf-8'))" "$f" || echo "KO $f"; done
+```
 
 `tests/Unit/Docs/OpenApiContractTest.php` echoue si la spec derive du code :
 route declaree mais non documentee (ou l'inverse), fichier de routes sans YAML,
-champs du schema `Event` / `Category` differents de `EventDto` / `CategoryDto`.
+champs des schemas differents des DTO (`Event`, `Creator`, `Money`, pages, corps d'ecriture), parametres de requete
+differents des `XxxFindQuery`, chemin metier hors `/v1`, reponse d'erreur qui n'est pas un `Problem` en
+`application/problem+json`, `nullable` ou `example` dans un schema.
 
 ---
 
@@ -921,17 +988,27 @@ a `App\Core\Http\ExceptionRenderer`.
 
 ### Types d'exception
 
-- **`HttpException`** -> renvoyee avec son statut, code, message, en-tetes. Reservee a la couche HTTP :
+Toutes les erreurs sortent au format **Problem Details** (RFC 9457, ADR 0002 §3), en `application/problem+json`,
+sans enveloppe `data` (exemples dans [Format de reponse](#format-de-reponse)). Membres : `type` (`about:blank`),
+`title` (libelle HTTP standard du statut : `Unprocessable Content`, `Not Found`...), `status`, `detail` (message
+lisible), `instance` (chemin de la requete, sans query string), `code` (code stable que testent les clients),
+`requestId` (= en-tete `X-Request-Id`), `errors[]` (`{ field, message }`, validation seulement, ordre des regles,
+`field` en camelCase ou chemin pointe `price.amount`), puis les membres d'extension (`details` de l'exception, en
+camelCase). Un 500 n'a que les membres de base (`detail: "Something went wrong"`).
+
+- **`HttpException`** -> renvoyee avec son statut, code, message (`detail`), en-tetes ; `details` -> membres
+  d'extension. Reservee a la couche HTTP :
   ```php
   throw HttpException::badRequest('Missing field', ['field' => 'title']);
-  throw new HttpException(401, 'UNAUTHENTICATED', 'Login required');
+  throw new HttpException(429, 'TOO_MANY_REQUESTS', 'Too many requests, try again later', ['retryAfter' => 60], null, ['Retry-After' => '60']);
   ```
-- **`ValidationException`** -> `422 VALIDATION_ERROR`, `details` = champ -> message :
+- **`ValidationException`** -> `422 VALIDATION_ERROR`, `errors[]` = un `{ field, message }` par champ (noms camelCase) :
   ```php
-  throw ValidationException::field('end_at', 'Must be after start_at');
+  throw ValidationException::field('endAt', 'Must be after startAt');
   ```
 - **`BusinessException`** -> regle metier levee par un service. `ErrorKind` fixe le statut
-  (`NotFound` 404, `Forbidden` 403, `Conflict` 409, `Gone` 410, `Invalid` 422) ; `details` part au client,
+  (`NotFound` 404, `Forbidden` 403, `Conflict` 409, `Gone` 410, `Invalid` 422) ; `details` part au client (membres
+  d'extension, cles camelCase, jamais un membre reserve : `currentStatus` et non `status`),
   `context` reste dans `info-*.log` avec le `requestId` :
   ```php
   // src/Model/Exceptions/EventException.php
@@ -976,13 +1053,24 @@ Chaque erreur SQL traduite est journalisee en `info` (`Database rule violated`, 
 ### Autres exceptions
 
 - Toute autre exception (PDO, logique) -> journalisee dans `error.log`, client recoit un `500 INTERNAL_ERROR` generique
-- Hors du Kernel, `App\Core\Log\ErrorHandler` journalise les warnings PHP et repond `500 INTERNAL_ERROR` en JSON meme pour une exception au demarrage
+- Hors du Kernel, `App\Core\Log\ErrorHandler` journalise les warnings PHP et repond `500 INTERNAL_ERROR` en problem+json
+  (avec `requestId` et `X-Request-Id`) meme pour une exception au demarrage
 
 ### Codes emis globalement
 
-`BAD_REQUEST`, `NOT_FOUND`, `METHOD_NOT_ALLOWED`, `VALIDATION_ERROR`, `CONFLICT`,
-codes metier (`EVENT_NOT_FOUND`, `VERIFICATION_TOKEN_*`...), `TOO_MANY_REQUESTS`, codes triggers (`EVENT_FULL`...),
-`INTERNAL_ERROR`, `ENCODING_ERROR`.
+| HTTP | `title` | `code` | Membres d'extension |
+| ---- | ------- | ------ | ------------------- |
+| 400 | Bad Request | `BAD_REQUEST` (JSON invalide) | — |
+| 401 | Unauthorized | `UNAUTHORIZED` (+ en-tete `WWW-Authenticate: Bearer`) | — |
+| 403 | Forbidden | `CREATOR_REQUIRED`, `EVENT_FORBIDDEN`, `FAQ_ADMIN_REQUIRED`, codes triggers (`USER_BANNED`...) | `id` |
+| 404 | Not Found | `NOT_FOUND` (route, id invalide), `EVENT_NOT_FOUND`, `FAQ_NOT_FOUND` | `path` (route), `id` |
+| 405 | Method Not Allowed | `METHOD_NOT_ALLOWED` (+ en-tete `Allow`) | — |
+| 409 | Conflict | `CONFLICT`, `EVENT_INVALID_STATUS`, `EVENT_FIELDS_LOCKED`, codes triggers (`EVENT_FULL`...) | `id`, `currentStatus`, `action`, `fields` |
+| 410 | Gone | `VERIFICATION_TOKEN_USED`, `VERIFICATION_TOKEN_EXPIRED` | — |
+| 415 | Unsupported Media Type | `UNSUPPORTED_MEDIA_TYPE` | — |
+| 422 | Unprocessable Content | `VALIDATION_ERROR` (avec `errors[]`), `VERIFICATION_TOKEN_INVALID`, codes triggers (`EMAIL_DOMAIN_NOT_ALLOWED`...) | `errors` |
+| 429 | Too Many Requests | `TOO_MANY_REQUESTS` (+ en-tete `Retry-After`) | `retryAfter` (secondes) |
+| 500 | Internal Server Error | `INTERNAL_ERROR`, `ENCODING_ERROR` | — |
 
 ---
 
@@ -1095,8 +1183,8 @@ final class EventControllerTest extends HttpTestCase
 {
     public function testShowUnknownEventReturns404(): void
     {
-        $error = $this->assertError(404, 'EVENT_NOT_FOUND', $this->get('/events/99999'));
-        $this->assertSame(['id' => 99999], $error['details']);
+        $error = $this->assertError(404, 'EVENT_NOT_FOUND', $this->get('/v1/events/99999')); // verifie aussi problem+json
+        $this->assertSame(99999, $error['id']);                                            // membre d'extension
     }
 }
 ```
@@ -1104,7 +1192,10 @@ final class EventControllerTest extends HttpTestCase
 ### Assertions
 
 - Unitaires : `assertSame`, `assertTrue`/`assertFalse`, `assertCount`, `assertArrayHasKey`, `assertStringContains`, `assertThrows`, `self::payload($response)`
-- HTTP : `assertStatus`, `assertError`, `get` / `post` / `request` -> `TestResponse` (`status`, `header()`, `json()`)
+- HTTP : `assertStatus`, `assertError` (verifie le format problem+json et renvoie le corps), `self::fieldErrors($problem)`
+  (`errors[]` en champ => message), `get` / `post` / `request` -> `TestResponse` (`status`, `header()`, `json()`)
+- Identifiants publics : `Tests\Support\SeedIds` (UUID des comptes du seed), `Tests\Support\PublicIds` (UUID
+  deterministes des bases SQLite unitaires)
 
 ### PHP utilise
 
@@ -1138,7 +1229,8 @@ php -l src/Controller/EventController.php    # verifie la syntaxe
 - **Classes** : `PascalCase`
 - **Methodes / variables** : `camelCase`
 - **Constantes** : `UPPER_SNAKE_CASE`
-- **Noms publics API** : `snake_case` (geres par les DTO)
+- **Noms publics API** : `camelCase` (corps, reponses, parametres de requete ; geres par les DTO, ADR 0002) ; valeurs
+  d'enumeration en minuscules (`published`)
 - **Declare types** : `declare(strict_types=1);` en tete de chaque fichier
 - **Typage** : `final readonly class` pour les DTO, `final class` ailleurs sauf si extension prevue
 
@@ -1194,13 +1286,16 @@ php -S localhost:8000 -t back/public
 
 ```bash
 curl http://localhost:8000/health
-curl http://localhost:8000/events
-curl 'http://localhost:8000/events?limit=5&offset=0'
-curl 'http://localhost:8000/events?from=2026-10-19T00:00:00Z'
-curl 'http://localhost:8000/events?limit=500'          # 422 VALIDATION_ERROR
-curl http://localhost:8000/events/1
-curl http://localhost:8000/events/9999                 # 404 EVENT_NOT_FOUND
-curl http://localhost:8000/events/abc                  # 404 NOT_FOUND (regex)
+curl http://localhost:8000/v1/events
+curl 'http://localhost:8000/v1/events?limit=5&offset=0'
+curl 'http://localhost:8000/v1/events?from=2026-10-19T00:00:00Z&sortBy=price&sortDir=desc'
+curl 'http://localhost:8000/v1/events?creatorId=01a19467-f3b8-7e71-aadf-ab3aa738e912'
+curl 'http://localhost:8000/v1/events?limit=500'       # 422 VALIDATION_ERROR (problem+json, errors[])
+curl http://localhost:8000/v1/events/1
+curl http://localhost:8000/v1/events/9999              # 404 EVENT_NOT_FOUND
+curl http://localhost:8000/v1/events/abc               # 404 NOT_FOUND (regex)
+curl http://localhost:8000/events                      # 404 NOT_FOUND : plus de route sans /v1
+curl 'http://localhost:8000/v1/creators?limit=1'       # id = UUID v7
 ```
 
 ### Reset BDD (dev)
@@ -1353,7 +1448,8 @@ back/tests/run.sh --integration        # remet dayout_test a zero avant de lance
 La spec OpenAPI et le code ont divergue. Causes frequentes :
 
 - Route ajoutee dans `routes/<ressource>.php` sans entree dans `docs/openapi/<ressource>.yaml`
-- Champ ajoute a `EventDto` / `CategoryDto` sans update du schema YAML
+- Champ ajoute a un DTO sans update du schema YAML, ou parametre de requete ajoute a une `XxxFindQuery` sans entree YAML
+- Valeur YAML non quotee qui contient `": "` (refusee par `App\Shared\Yaml` comme par PyYAML)
 - Fichier de routes sans fichier YAML correspondant
 
 Verifier `tests/Unit/Docs/OpenApiContractTest.php` : il indique exactement ce qui manque.
@@ -1378,16 +1474,39 @@ Verifier `tests/Unit/Docs/OpenApiContractTest.php` : il indique exactement ce qu
    regles sans base dans `DomainServices/XxxDomainService` (testables sans SQLite), relations a charger dans `Assemblers/`.
    Dependances par le constructeur (resolues par le `Container`), jamais de `new`.
 3. **DTO** dans `src/Model/Dto/<Ressource>/` (ex. `Dto/Event/`) (`final readonly class ... implements JsonSerializable` :
-   proprietes en camelCase, `jsonSerialize()` donne les noms publics en snake_case).
+   proprietes en camelCase, `jsonSerialize()` donne les noms publics en camelCase ; un utilisateur s'expose par son
+   `public_id` UUID v7, jamais par son id ; un montant par `MoneyDto`).
 4. **Mapper** dans `src/Model/Mappers/` (`toDto(array $row)`, `toDtos(array $rows)`) ;
    pour une ressource ecrite, `XxxCreateDto` (`RULES`) / `XxxUpdateDto` (`rules()` = `Validator::forUpdate(XxxCreateDto::RULES)`) et `fromArray($json)`, et `toRow` / `toUpdateRow` dans le mapper, construits sur une seule liste `columns()`.
 5. **Controller** dans `src/Controller/` (herite de `App\Core\Controller`) ;
    recoit son service par le constructeur, logique HTTP seulement (`$this->idParam()` pour un `{id}`),
    **renvoie** une `Response`. Actions nommees comme le service (`findMany`, `findOne`, `create`...).
 6. **Documentation** dans `docs/openapi/<ressource>.yaml` (sinon `OpenApiContractTest` echoue).
-7. **Routes** dans `routes/<ressource>.php` (ex. `routes/users.php`), charge automatiquement par `routes/api.php`.
+7. **Routes** dans `routes/<ressource>.php` (ex. `routes/users.php`), charge automatiquement par `routes/api.php`
+   dans le groupe `/v1` (ne pas ecrire `/v1` dans le fichier).
 8. **Middlewares** (optionnels) par route ou par groupe (`Authenticate::class`, `RequireRole('admin')`...).
 9. **Tests** : au moins un test d'integration qui exerce le succes et les erreurs attendues.
+
+---
+
+## Migration vers /v1
+
+Changement cassant du 2026-12-02 ([ADR 0002](../docs/adr/0002-contrat-api-v1.md)) : ce qui change pour un client
+(front, collections Postman, scripts).
+
+| Sujet | Avant | Depuis /v1 |
+| ----- | ----- | ---------- |
+| Prefixe | `/events`, `/users`, `/creators`... | `/v1/events`, `/v1/users`, `/v1/creators`... ; l'ancienne URL repond `404`. `/health`, `/docs`, `/openapi.json` ne changent pas |
+| Casse | `start_at`, `has_more`, `sort_by=start_at`, `creator_id=2` | `startAt`, `hasMore`, `sortBy=startAt`, `creatorId=<uuid>` (corps, reponses **et** query string) ; valeurs d'enum inchangees |
+| Erreurs | `{ "error": { code, message, details } }` en `application/json` | Problem Details en `application/problem+json` : `detail` (ancien `message`), `code` inchange, `errors[]` (ancien `details` de validation), autres details au premier niveau (`retryAfter`, ancien `details.retry_after_seconds`) |
+| Prix (reponse) | `price_cents: 1500, currency: "EUR", is_paid: true` | `isPaid: true, price: { amount: "15.00", currency: "EUR" }` |
+| Prix (requete) | `price_cents`, `currency`, `is_paid` | `price: { amount: "15.00", currency: "EUR" }` ; `isPaid` n'est plus envoye (derive, 422 s'il l'est) |
+| Utilisateurs | `creator.id: 2`, `GET /creators` id entier, `creator_id=2`, `ids=2,3` | UUID v7 : `creator.id: "01a19467-..."`, `creatorId=<uuid>`, `ids=<uuid>,<uuid>` (un entier donne 422) |
+| Tris | `sort_by=start_at` / `price_cents` / `display_name` / `sort_order` | `sortBy=startAt` / `price` / `displayName` / `sortOrder` |
+
+Postman : remplacer la variable d'URL de base par `{{baseUrl}}/v1`, passer les corps et les parametres en camelCase,
+tester `code` (inchange) au lieu de `error.code`, et lire les identifiants de createurs dans `GET /v1/creators`
+(UUID fixes du seed : voir `back/tests/Support/SeedIds.php`).
 
 ---
 

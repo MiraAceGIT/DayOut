@@ -14,6 +14,7 @@ use App\Model\Query\EventFindQuery;
 use App\Model\Services\EventService;
 use DateTimeImmutable;
 use PDO;
+use Tests\Support\PublicIds;
 use Tests\Support\TestContainer;
 use Tests\TestCase;
 
@@ -40,6 +41,7 @@ final class EventServiceTest extends TestCase
         $pdo->exec("INSERT INTO schools VALUES (1, 'Institut superieur', 'ISEP')");
         $pdo->exec("INSERT INTO users VALUES (1, 'Camille', 'Martin', 1, NULL, 'Bio', 'secret@example.test', 'secret-hash', 0),
             (2, 'Alex', 'Durand', NULL, NULL, NULL, 'secret2@example.test', 'secret-hash', 0)");
+        PublicIds::addTo($pdo);
         $pdo->exec("INSERT INTO creator_profiles VALUES (1, 'Garage ISEP', 'Projets tech')");
         $pdo->exec('CREATE TABLE event_categories (event_id INTEGER, category_id INTEGER, PRIMARY KEY (event_id, category_id))');
         $pdo->exec("INSERT INTO events (id, creator_id, title, slug, description, start_at, end_at, status) VALUES
@@ -152,13 +154,16 @@ final class EventServiceTest extends TestCase
         $this->assertSame([1], $this->search(['city' => 'Paris']));
         $this->assertSame([1], $this->search(['categories' => 'soiree,sport']));
         $this->assertSame([], $this->search(['categories' => 'sport']), 'draft 3 is never exposed');
-        $this->assertSame([2], $this->search(['is_free' => 'true']));
-        $this->assertSame([1], $this->search(['is_free' => 'false']));
+        $this->assertSame([2], $this->search(['isFree' => 'true']));
+        $this->assertSame([1], $this->search(['isFree' => 'false']));
         $this->assertSame([2], $this->search(['available' => 'true']), 'event 1 is full');
         $this->assertSame([1], $this->search(['ids' => '1,3,4']), 'draft and ended ids are dropped');
-        $this->assertSame([1], $this->search(['start_from' => '2026-11-07T00:00:00Z', 'start_to' => '2026-11-09T00:00:00Z']));
-        $this->assertSame([1, 2], $this->search(['sort_dir' => 'desc']));
-        $this->assertSame([2, 1], $this->search(['sort_by' => 'title']));
+        $this->assertSame([1], $this->search(['startFrom' => '2026-11-07T00:00:00Z', 'startTo' => '2026-11-09T00:00:00Z']));
+        $this->assertSame([1, 2], $this->search(['sortDir' => 'desc']));
+        $this->assertSame([2, 1], $this->search(['sortBy' => 'title']));
+        $this->assertSame([2, 1], $this->search(['sortBy' => 'price']), 'price sorts by amount (free first)');
+        $this->assertSame([1], $this->search(['creatorId' => PublicIds::of(1)]), 'creator filter by public UUID');
+        $this->assertSame([], $this->search(['creatorId' => PublicIds::of(9)]), 'unknown creator');
     }
 
     public function testKeywordSearchCoversTitleDescriptionAndCategoryIgnoringCase(): void
@@ -194,14 +199,15 @@ final class EventServiceTest extends TestCase
         $page = $this->service->findMany(EventFindQuery::fromQuery(['from' => '2026-10-19T00:00:00Z'])->toParams());
 
         [$match, $soiree] = $page->items;
-        $this->assertSame(2, $match->creator->id);
+        $this->assertSame(PublicIds::of(2), $match->creator->id);
         $this->assertSame('Alex D.', $match->creator->displayName, 'no creator profile: user name');
         $this->assertSame(null, $match->creator->schoolName);
         $this->assertSame('Garage ISEP', $soiree->creator->displayName);
         $this->assertSame('ISEP', $soiree->creator->schoolName);
 
         $json = json_encode($page, JSON_THROW_ON_ERROR);
-        $this->assertStringContains('"creator":{"id":1,"display_name":"Garage ISEP"', $json);
+        $this->assertStringContains('"creator":{"id":"' . PublicIds::of(1) . '","displayName":"Garage ISEP"', $json);
+        $this->assertStringContains('"isPaid":false,"price":{"amount":"0.00","currency":"EUR"}', $json);
         $this->assertStringNotContains('secret', $json, 'no email nor password hash');
     }
 

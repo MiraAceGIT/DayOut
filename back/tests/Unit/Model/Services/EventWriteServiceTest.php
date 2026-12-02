@@ -16,6 +16,7 @@ use App\Model\Services\EventService;
 use LogicException;
 use PDO;
 use Tests\Support\RacingPdo;
+use Tests\Support\PublicIds;
 use Tests\Support\TestContainer;
 use Tests\TestCase;
 
@@ -55,6 +56,7 @@ final class EventWriteServiceTest extends TestCase
             (7, 'Yo', 'User', 'participant', 'none', 0),
             (8, 'Bob', 'Banni', 'creator', 'approved', 1),
             (9, 'Enzo', 'Pending', 'participant', 'pending', 0)");
+        PublicIds::addTo($pdo);
         $pdo->exec('UPDATE users SET email_verified = 0 WHERE id = ' . self::UNVERIFIED_CREATOR);
         $pdo->exec("INSERT INTO creator_profiles VALUES (2, 'BDE ISEP', NULL)");
         $pdo->exec("INSERT INTO events (id, creator_id, title, slug, description, start_at, end_at, status, is_paid, price_cents, registered_count) VALUES
@@ -83,7 +85,7 @@ final class EventWriteServiceTest extends TestCase
     {
         return $overrides + [
             'title' => 'Afterwork', 'slug' => 'afterwork', 'description' => 'Desc',
-            'start_at' => '2026-11-20T18:00:00+01:00', 'end_at' => '2026-11-20T23:00:00+01:00',
+            'startAt' => '2026-11-20T18:00:00+01:00', 'endAt' => '2026-11-20T23:00:00+01:00',
         ];
     }
 
@@ -93,14 +95,14 @@ final class EventWriteServiceTest extends TestCase
 
         $this->assertSame('Afterwork', $event->title);
         $this->assertSame('2026-11-20T17:00:00+00:00', $event->startAt, 'stored in UTC');
-        $this->assertSame(self::OWNER, $event->creator->id);
+        $this->assertSame(PublicIds::of(self::OWNER), $event->creator->id, 'public UUID of the creator');
         $this->assertSame('BDE ISEP', $event->creator->displayName);
         $this->assertNotSame(99, $event->id, 'client id ignored');
         $this->assertSame(['draft'], $this->column("SELECT status FROM events WHERE id = {$event->id}"), 'status set by the server');
         $this->assertSame([self::OWNER], array_map('intval', $this->column("SELECT creator_id FROM events WHERE id = {$event->id}")));
 
         $byAdmin = $this->service->create(EventCreateDto::fromArray(self::body(['slug' => 'admin-event'])), self::ADMIN);
-        $this->assertSame(self::ADMIN, $byAdmin->creator->id);
+        $this->assertSame(PublicIds::of(self::ADMIN), $byAdmin->creator->id);
     }
 
     public function testOnlyActiveApprovedCreatorsCanCreate(): void
@@ -115,28 +117,31 @@ final class EventWriteServiceTest extends TestCase
 
     public function testOwnerUpdatesOnlyTheSentFields(): void
     {
-        $event = $this->service->update(10, EventUpdateDto::fromArray(['title' => 'Soiree XXL', 'venue_name' => null]), self::OWNER);
+        $event = $this->service->update(10, EventUpdateDto::fromArray(['title' => 'Soiree XXL', 'venueName' => null]), self::OWNER);
 
         $this->assertSame('Soiree XXL', $event->title);
         $this->assertSame(null, $event->venueName);
-        $this->assertSame(1500, $event->priceCents, 'untouched');
+        $this->assertSame(['amount' => '15.00', 'currency' => 'EUR'], $event->price->jsonSerialize(), 'untouched');
+        $this->assertSame(true, $event->isPaid());
         $this->assertSame('2026-11-07T20:00:00+00:00', $event->startAt, 'untouched');
     }
 
     public function testCrossFieldRulesUseCurrentValuesForFieldsNotSent(): void
     {
         $cases = [
-            'end_at'      => [['end_at' => '2026-11-07T19:00:00Z'], 'Must be after start_at'],
-            'price_cents' => [['is_paid' => false], 'Must be 0 for a free event'],
+            'endAt'             => [10, ['endAt' => '2026-11-07T19:00:00Z'], 'Must be after startAt'],
+            // Event 11 is free (stored price): a ticket url alone is refused, isPaid being derived from the stored amount.
+            'externalTicketUrl' => [11, ['externalTicketUrl' => 'https://billetterie.example/x'], 'Must be empty for a free event'],
         ];
-        foreach ($cases as $field => [$body, $message]) {
+        foreach ($cases as $field => [$id, $body, $message]) {
             $e = $this->assertThrows(ValidationException::class,
-                fn () => $this->service->update(10, EventUpdateDto::fromArray($body), self::OWNER), $field);
+                fn () => $this->service->update($id, EventUpdateDto::fromArray($body), self::OWNER), $field);
             $this->assertSame([$field => $message], $e->errors);
         }
 
-        $free = $this->service->update(10, EventUpdateDto::fromArray(['is_paid' => false, 'price_cents' => 0]), self::OWNER);
-        $this->assertSame(false, $free->isPaid);
+        $free = $this->service->update(10, EventUpdateDto::fromArray(['price' => ['amount' => '0', 'currency' => 'EUR'], 'externalTicketUrl' => null]), self::OWNER);
+        $this->assertSame([false, '0.00'], [$free->isPaid(), $free->price->jsonSerialize()['amount']]);
+        $this->assertSame(['0'], array_map('strval', $this->column('SELECT is_paid FROM events WHERE id = 10')), 'is_paid derived in the database too');
     }
 
     public function testOnlyTheOwnerCanUpdateOrDelete(): void
@@ -156,7 +161,7 @@ final class EventWriteServiceTest extends TestCase
     {
         $e = $this->assertThrows(EventException::class, fn () => $this->service->delete(10, self::OWNER));
         $this->assertSame('EVENT_INVALID_STATUS', $e->errorCode);
-        $this->assertSame(['id' => 10, 'status' => 'published', 'action' => 'delete'], $e->details);
+        $this->assertSame(['id' => 10, 'currentStatus' => 'published', 'action' => 'delete'], $e->details);
 
         $draft = $this->service->create(EventCreateDto::fromArray(self::body()), self::OWNER);
         $this->service->delete($draft->id, self::OWNER);
@@ -185,7 +190,7 @@ final class EventWriteServiceTest extends TestCase
         $this->pdo->exec('UPDATE users SET banned = 1 WHERE id = ' . self::OWNER);
 
         foreach ([
-            fn () => $this->service->update(10, EventUpdateDto::fromArray(['external_ticket_url' => 'https://phishing.example']), self::OWNER),
+            fn () => $this->service->update(10, EventUpdateDto::fromArray(['externalTicketUrl' => 'https://phishing.example']), self::OWNER),
             fn () => $this->service->delete(10, self::OWNER),
             fn () => $this->service->update(10, EventUpdateDto::fromArray(['status' => 'cancelled']), self::OWNER),
         ] as $call) {
@@ -229,16 +234,16 @@ final class EventWriteServiceTest extends TestCase
     public function testFieldsAreLockedOnceRegistrationsOrPublicationExist(): void
     {
         $dates = $this->assertThrows(EventException::class,
-            fn () => $this->service->update(11, EventUpdateDto::fromArray(['start_at' => '2026-12-01T21:00:00Z', 'title' => 'Gala 2']), self::OWNER));
+            fn () => $this->service->update(11, EventUpdateDto::fromArray(['startAt' => '2026-12-01T21:00:00Z', 'title' => 'Gala 2']), self::OWNER));
         $this->assertSame('EVENT_FIELDS_LOCKED', $dates->errorCode);
-        $this->assertSame(['start_at'], $dates->details['fields']);
+        $this->assertSame(['startAt'], $dates->details['fields']);
 
         $school = $this->assertThrows(EventException::class,
-            fn () => $this->service->update(10, EventUpdateDto::fromArray(['restricted_school_id' => null]), self::OWNER));
-        $this->assertSame(['restricted_school_id'], $school->details['fields']);
+            fn () => $this->service->update(10, EventUpdateDto::fromArray(['restrictedSchoolId' => null]), self::OWNER));
+        $this->assertSame(['restrictedSchoolId'], $school->details['fields']);
 
         $this->assertSame('Gala 2', $this->service->update(11, EventUpdateDto::fromArray(['title' => 'Gala 2']), self::OWNER)->title);
-        $this->assertSame('2026-11-07T21:00:00+00:00', $this->service->update(10, EventUpdateDto::fromArray(['start_at' => '2026-11-07T21:00:00Z']), self::OWNER)->startAt,
+        $this->assertSame('2026-11-07T21:00:00+00:00', $this->service->update(10, EventUpdateDto::fromArray(['startAt' => '2026-11-07T21:00:00Z']), self::OWNER)->startAt,
             'no registration: dates still editable');
     }
 
@@ -252,7 +257,7 @@ final class EventWriteServiceTest extends TestCase
     public function testPublishThenCancel(): void
     {
         $draft = $this->service->create(EventCreateDto::fromArray(self::body([
-            'start_at' => '2030-05-01T18:00:00Z', 'end_at' => '2030-05-01T23:00:00Z',
+            'startAt' => '2030-05-01T18:00:00Z', 'endAt' => '2030-05-01T23:00:00Z',
         ])), self::OWNER);
         $this->assertSame('draft', $draft->status);
         $this->assertThrows(EventException::class, fn () => $this->service->findOne($draft->id), 'draft hidden');
@@ -262,7 +267,7 @@ final class EventWriteServiceTest extends TestCase
         $this->assertSame($draft->id, $this->service->findOne($draft->id)->id);
         $this->assertSame(1, count($this->column("SELECT published_at FROM events WHERE id = {$draft->id} AND published_at IS NOT NULL")));
         $again = $this->assertThrows(EventException::class, fn () => $this->service->update($draft->id, EventUpdateDto::fromArray(['status' => 'published']), self::OWNER));
-        $this->assertSame(['id' => $draft->id, 'status' => 'published', 'action' => 'publish'], $again->details);
+        $this->assertSame(['id' => $draft->id, 'currentStatus' => 'published', 'action' => 'publish'], $again->details);
 
         $this->assertSame('cancelled', $this->service->update($draft->id, EventUpdateDto::fromArray(['status' => 'cancelled']), self::OWNER)->status);
         $this->assertThrows(EventException::class, fn () => $this->service->findOne($draft->id), 'cancelled hidden');
@@ -272,49 +277,50 @@ final class EventWriteServiceTest extends TestCase
     public function testEndedDraftCannotBePublished(): void
     {
         $draft = $this->service->create(EventCreateDto::fromArray(self::body([
-            'start_at' => '2020-01-01T18:00:00Z', 'end_at' => '2020-01-01T23:00:00Z',
+            'startAt' => '2020-01-01T18:00:00Z', 'endAt' => '2020-01-01T23:00:00Z',
         ])), self::OWNER);
         $e = $this->assertThrows(ValidationException::class, fn () => $this->service->update($draft->id, EventUpdateDto::fromArray(['status' => 'published']), self::OWNER));
-        $this->assertSame(['end_at' => 'Must be in the future to publish'], $e->errors);
+        $this->assertSame(['endAt' => 'Must be in the future to publish'], $e->errors);
     }
 
     public function testSubSecondDatesAreComparedLikeTheDatabase(): void
     {
         $e = $this->assertThrows(ValidationException::class, fn () => EventCreateDto::fromArray(self::body([
-            'start_at' => '2026-11-20T20:00:00.100Z', 'end_at' => '2026-11-20T20:00:00.900Z',
+            'startAt' => '2026-11-20T20:00:00.100Z', 'endAt' => '2026-11-20T20:00:00.900Z',
         ])));
-        $this->assertSame(['end_at' => 'Must be after start_at'], $e->errors);
+        $this->assertSame(['endAt' => 'Must be after startAt'], $e->errors);
     }
 
     public function testPaidEventsNeedATicketUrlAndFreeOnesMustNotHaveOne(): void
     {
         $free = $this->assertThrows(ValidationException::class,
-            fn () => EventCreateDto::fromArray(self::body(['external_ticket_url' => 'https://billetterie.example/x'])));
-        $this->assertSame(['external_ticket_url' => 'Must be empty for a free event'], $free->errors);
+            fn () => EventCreateDto::fromArray(self::body(['externalTicketUrl' => 'https://billetterie.example/x'])));
+        $this->assertSame(['externalTicketUrl' => 'Must be empty for a free event'], $free->errors);
         $insecure = $this->assertThrows(ValidationException::class, fn () => EventCreateDto::fromArray(self::body([
-            'is_paid' => true, 'price_cents' => 1000, 'external_ticket_url' => 'http://billetterie.example/x',
+            'price' => ['amount' => '10.00', 'currency' => 'EUR'], 'externalTicketUrl' => 'http://billetterie.example/x',
         ])));
-        $this->assertSame(['external_ticket_url'], array_keys($insecure->errors), 'https only');
+        $this->assertSame(['externalTicketUrl'], array_keys($insecure->errors), 'https only');
 
         // Brouillon payant sans billetterie : accepte, mais pas publiable.
         $draft = $this->service->create(EventCreateDto::fromArray(self::body([
-            'is_paid' => true, 'price_cents' => 1000, 'start_at' => '2030-05-01T18:00:00Z', 'end_at' => '2030-05-01T23:00:00Z',
+            'price' => ['amount' => '10.00', 'currency' => 'EUR'], 'startAt' => '2030-05-01T18:00:00Z', 'endAt' => '2030-05-01T23:00:00Z',
         ])), self::OWNER);
         $publish = fn () => $this->service->update($draft->id, EventUpdateDto::fromArray(['status' => 'published']), self::OWNER);
-        $this->assertSame(['external_ticket_url' => 'Required for a paid event'], $this->assertThrows(ValidationException::class, $publish)->errors);
+        $this->assertSame(['externalTicketUrl' => 'Required for a paid event'], $this->assertThrows(ValidationException::class, $publish)->errors);
 
-        $this->service->update($draft->id, EventUpdateDto::fromArray(['external_ticket_url' => 'https://billetterie.example/x']), self::OWNER);
+        $this->service->update($draft->id, EventUpdateDto::fromArray(['externalTicketUrl' => 'https://billetterie.example/x']), self::OWNER);
         $this->assertSame('published', $publish()->status);
 
         // Publie : la billetterie ne peut plus etre retiree, et un passage en gratuit doit la retirer.
         $removed = $this->assertThrows(ValidationException::class,
-            fn () => $this->service->update($draft->id, EventUpdateDto::fromArray(['external_ticket_url' => null]), self::OWNER));
-        $this->assertSame(['external_ticket_url' => 'Required for a paid event'], $removed->errors);
+            fn () => $this->service->update($draft->id, EventUpdateDto::fromArray(['externalTicketUrl' => null]), self::OWNER));
+        $this->assertSame(['externalTicketUrl' => 'Required for a paid event'], $removed->errors);
         $stillLinked = $this->assertThrows(ValidationException::class,
-            fn () => $this->service->update($draft->id, EventUpdateDto::fromArray(['is_paid' => false, 'price_cents' => 0]), self::OWNER));
-        $this->assertSame(['external_ticket_url' => 'Must be empty for a free event'], $stillLinked->errors);
-        $nowFree = $this->service->update($draft->id, EventUpdateDto::fromArray(['is_paid' => false, 'price_cents' => 0, 'external_ticket_url' => null]), self::OWNER);
-        $this->assertSame([false, null], [$nowFree->isPaid, $nowFree->externalTicketUrl]);
+            fn () => $this->service->update($draft->id, EventUpdateDto::fromArray(['price' => ['amount' => '0.00', 'currency' => 'EUR']]), self::OWNER));
+        $this->assertSame(['externalTicketUrl' => 'Must be empty for a free event'], $stillLinked->errors);
+        $nowFree = $this->service->update($draft->id, EventUpdateDto::fromArray(['price' => ['amount' => '0.00', 'currency' => 'EUR'],
+            'externalTicketUrl' => null]), self::OWNER);
+        $this->assertSame([false, null], [$nowFree->isPaid(), $nowFree->externalTicketUrl]);
     }
 
     /** Annule par une autre requete entre la lecture et l'ecriture : l'ecriture conditionnelle le voit. */
@@ -323,7 +329,7 @@ final class EventWriteServiceTest extends TestCase
         $this->pdo->beforeNextUpdate = "UPDATE events SET status = 'cancelled' WHERE id = 10";
         $e = $this->assertThrows(EventException::class,
             fn () => $this->service->update(10, EventUpdateDto::fromArray(['title' => 'Trop tard']), self::OWNER));
-        $this->assertSame(['EVENT_INVALID_STATUS', ['id' => 10, 'status' => 'cancelled', 'action' => 'update']], [$e->errorCode, $e->details]);
+        $this->assertSame(['EVENT_INVALID_STATUS', ['id' => 10, 'currentStatus' => 'cancelled', 'action' => 'update']], [$e->errorCode, $e->details]);
         $this->assertSame(['Soiree'], $this->column('SELECT title FROM events WHERE id = 10'));
     }
 
@@ -339,8 +345,8 @@ final class EventWriteServiceTest extends TestCase
         // Premiere inscription pendant un changement de date : la date est figee entre-temps.
         $this->pdo->beforeNextUpdate = 'UPDATE events SET registered_count = 1 WHERE id = 10';
         $locked = $this->assertThrows(EventException::class,
-            fn () => $this->service->update(10, EventUpdateDto::fromArray(['start_at' => '2026-11-07T21:00:00Z']), self::OWNER));
-        $this->assertSame(['EVENT_FIELDS_LOCKED', ['start_at']], [$locked->errorCode, $locked->details['fields']]);
+            fn () => $this->service->update(10, EventUpdateDto::fromArray(['startAt' => '2026-11-07T21:00:00Z']), self::OWNER));
+        $this->assertSame(['EVENT_FIELDS_LOCKED', ['startAt']], [$locked->errorCode, $locked->details['fields']]);
         $this->assertSame(['2026-11-07 20:00:00'], $this->column('SELECT start_at FROM events WHERE id = 10'));
     }
 

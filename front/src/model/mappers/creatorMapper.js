@@ -4,10 +4,10 @@
 export function toCreator(dto) {
   return {
     id: dto.id,
-    displayName: dto.display_name,
+    displayName: dto.displayName,
     description: dto.description,
-    avatarUrl: dto.avatar_url,
-    schoolName: dto.school_name,
+    avatarUrl: dto.avatarUrl,
+    schoolName: dto.schoolName,
   };
 }
 
@@ -15,9 +15,9 @@ export function toCreator(dto) {
 export function toCreatorDto(creator) {
   return {
     id: creator.id,
-    display_name: creator.displayName,
+    displayName: creator.displayName,
     description: creator.description,
-    avatar_url: creator.avatarUrl,
-    school_name: creator.schoolName,
+    avatarUrl: creator.avatarUrl,
+    schoolName: creator.schoolName,
   };
 }

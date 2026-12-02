@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { creatorDto, event, eventDto } from "../fixtures.js";
+import { creatorDto, event, eventDto, problem } from "../fixtures.js";
 
 globalThis.window = /** @type {Window & typeof globalThis} */ ({});
 const { EventsController } = await import("../../src/controller/event/EventsController.js");
@@ -98,7 +98,7 @@ describe("service de liste", () => {
     const urls = [];
     globalThis.fetch = async (url) => {
       urls.push(new URL(String(url)));
-      return new Response(JSON.stringify({ data: { items: [{ ...eventDto(), creator: creatorDto() }], limit: 2, offset: 4, has_more: true, total: 7 } }),
+      return new Response(JSON.stringify({ data: { items: [{ ...eventDto(), creator: creatorDto() }], limit: 2, offset: 4, hasMore: true, total: 7 } }),
         { status: 200, headers: { "content-type": "application/json" } });
     };
     try {
@@ -124,12 +124,12 @@ describe("service de detail", () => {
     globalThis.fetch = async (url) => {
       path = new URL(String(url)).pathname;
       return new Response(JSON.stringify({ data: { ...eventDto({ id: 42 }), creator: {
-        id: 2, display_name: "Garage ISEP", description: null, avatar_url: null, school_name: "ISEP",
+        id: 2, displayName: "Garage ISEP", description: null, avatarUrl: null, schoolName: "ISEP",
       } } }), { status: 200, headers: { "content-type": "application/json" } });
     };
     try {
       const detail = await fetchEvent(42);
-      assert.equal(path, "/events/42");
+      assert.equal(path, "/v1/events/42");
       assert.equal(detail.id, 42);
       assert.equal(detail.creator.displayName, "Garage ISEP");
     } finally { globalThis.fetch = previousFetch; }
@@ -137,8 +137,7 @@ describe("service de detail", () => {
 
   it("transmet l'erreur 404 de l'API pour un evenement inaccessible", async () => {
     const previousFetch = globalThis.fetch;
-    globalThis.fetch = async () => new Response(JSON.stringify({ error: { code: "EVENT_NOT_FOUND", message: "Event not found" } }),
-      { status: 404, headers: { "content-type": "application/json" } });
+    globalThis.fetch = async () => problem(404, { code: "EVENT_NOT_FOUND", detail: "Event not found" });
     try { await assert.rejects(fetchEvent(9999), error => error instanceof ApiError && error.status === 404); }
     finally { globalThis.fetch = previousFetch; }
   });

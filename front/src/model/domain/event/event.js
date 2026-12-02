@@ -2,7 +2,7 @@
 
 /**
  * @typedef {object} Creator
- * @property {number} id
+ * @property {string} id   UUID v7 public (ADR 0002)
  * @property {string} displayName
  * @property {string|null} description
  * @property {string|null} avatarUrl

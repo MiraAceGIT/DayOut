@@ -3,7 +3,7 @@ tags:
     description: Questions frequentes publiques, gerees par les administrateurs
 
 paths:
-  /faq:
+  /v1/faq:
     get:
       tags: [faq]
       summary: Rechercher les questions visibles
@@ -20,11 +20,12 @@ paths:
         - name: ids
           in: query
           description: Identifiants positifs separes par des virgules, 50 au plus.
-          schema: { type: string, example: "1,3,5" }
-        - name: sort_by
+          schema: { type: string, examples: ["1,3,5"] }
+        - name: sortBy
           in: query
-          schema: { type: string, enum: [sort_order, question, created_at], default: sort_order }
-        - name: sort_dir
+          description: Tri principal, toujours departage par id dans le meme sens.
+          schema: { type: string, enum: [sortOrder, question, createdAt], default: sortOrder }
+        - name: sortDir
           in: query
           schema: { type: string, enum: [asc, desc], default: asc }
         - name: limit
@@ -74,7 +75,7 @@ paths:
         "422": { $ref: "#/components/responses/ValidationError" }
         "500": { $ref: "#/components/responses/InternalError" }
 
-  /faq/{id}:
+  /v1/faq/{id}:
     get:
       tags: [faq]
       summary: Lire une question visible
@@ -156,23 +157,23 @@ components:
   schemas:
     Faq:
       type: object
-      required: [id, question, answer, sort_order, active]
+      required: [id, question, answer, sortOrder, active]
       properties:
         id: { type: integer, minimum: 1 }
         question: { type: string }
         answer: { type: string }
-        sort_order: { type: integer, minimum: 0 }
+        sortOrder: { type: integer, minimum: 0 }
         active: { type: boolean }
     FaqPage:
       type: object
-      required: [items, limit, offset, has_more, total]
+      required: [items, limit, offset, hasMore, total]
       properties:
         items:
           type: array
           items: { $ref: "#/components/schemas/Faq" }
         limit: { type: integer, minimum: 1, maximum: 100 }
         offset: { type: integer, minimum: 0, maximum: 10000 }
-        has_more: { type: boolean }
+        hasMore: { type: boolean }
         total: { type: integer, minimum: 0 }
     FaqCreate:
       type: object
@@ -180,7 +181,7 @@ components:
       properties:
         question: { type: string, minLength: 1, maxLength: 255 }
         answer: { type: string, minLength: 1, maxLength: 16000 }
-        sort_order: { type: integer, minimum: 0, maximum: 4294967295, default: 0 }
+        sortOrder: { type: integer, minimum: 0, maximum: 4294967295, default: 0 }
         active: { type: boolean, default: true }
     FaqUpdate:
       type: object
@@ -189,21 +190,21 @@ components:
       properties:
         question: { type: string, minLength: 1, maxLength: 255 }
         answer: { type: string, minLength: 1, maxLength: 16000 }
-        sort_order: { type: integer, minimum: 0, maximum: 4294967295 }
+        sortOrder: { type: integer, minimum: 0, maximum: 4294967295 }
         active: { type: boolean }
   responses:
     FaqBadRequest:
       description: JSON invalide (`BAD_REQUEST`)
       content:
-        application/json:
-          schema: { $ref: "#/components/schemas/Error" }
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
     FaqNotFound:
       description: Question inexistante ou inactive en lecture publique (`FAQ_NOT_FOUND`), identifiant invalide (`NOT_FOUND`)
       content:
-        application/json:
-          schema: { $ref: "#/components/schemas/Error" }
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
     FaqForbidden:
       description: Administrateur non banni requis (`FAQ_ADMIN_REQUIRED`)
       content:
-        application/json:
-          schema: { $ref: "#/components/schemas/Error" }
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }

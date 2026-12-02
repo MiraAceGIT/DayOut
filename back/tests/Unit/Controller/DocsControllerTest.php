@@ -20,7 +20,7 @@ final class DocsControllerTest extends TestCase
         $spec = $kernel->handle(new Request('GET', '/openapi.json'));
         $this->assertSame(200, $spec->status);
         $this->assertStringContains('application/json', (string) $spec->header('Content-Type'));
-        $this->assertSame('3.0.3', json_decode((string) $spec->body(), true)['openapi'], 'not wrapped in data');
+        $this->assertSame('3.1.0', json_decode((string) $spec->body(), true)['openapi'], 'not wrapped in data');
 
         $ui = $kernel->handle(new Request('GET', '/docs'));
         $csp = (string) $ui->header('Content-Security-Policy');

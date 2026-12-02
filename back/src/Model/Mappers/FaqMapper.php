@@ -26,10 +26,19 @@ final class FaqMapper
         return self::columns($dto);
     }
 
-    /** @return array<string, mixed> seulement les champs envoyes (`provided`) */
+    /** Champ JSON (camelCase) => colonne de `faq_entries` (snake_case). */
+    private const FIELD_COLUMNS = [
+        'question'  => 'question',
+        'answer'    => 'answer',
+        'sortOrder' => 'sort_order',
+        'active'    => 'active',
+    ];
+
+    /** @return array<string, mixed> seulement les colonnes des champs envoyes (`provided`) */
     public static function toUpdateRow(FaqUpdateDto $dto): array
     {
-        return array_intersect_key(self::columns($dto), array_flip($dto->provided));
+        $columns = array_values(array_intersect_key(self::FIELD_COLUMNS, array_flip($dto->provided)));
+        return array_intersect_key(self::columns($dto), array_flip($columns));
     }
 
     /** @return array<string, mixed> seule liste des colonnes ecrites */

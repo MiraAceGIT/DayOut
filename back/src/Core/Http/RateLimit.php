@@ -11,7 +11,7 @@ use Throwable;
 
 /**
  * Limite de debit par client (ClientIp) : au-dela de maxHits() requetes comptees dans WINDOW_SECONDS,
- * `429 TOO_MANY_REQUESTS` avec `Retry-After` (attente reelle avant qu'une place se libere). Une sous-classe par usage, declaree sur sa route ; COUNT_ONLY_SUCCESS :
+ * `429 TOO_MANY_REQUESTS` avec `Retry-After` et le membre `retryAfter` (attente reelle avant qu'une place se libere). Une sous-classe par usage, declaree sur sa route ; COUNT_ONLY_SUCCESS :
  * seules les reponses reussies restent comptees (ex. inscriptions : un formulaire refuse ne consomme rien).
  */
 abstract class RateLimit implements Middleware
@@ -43,7 +43,7 @@ abstract class RateLimit implements Middleware
             $this->limiter->cancel($hitId);
             $wait = $this->limiter->secondsUntilFree(static::BUCKET, $key, static::WINDOW_SECONDS);
             throw new HttpException(429, 'TOO_MANY_REQUESTS', 'Too many requests, try again later',
-                ['retry_after_seconds' => $wait], null, ['Retry-After' => (string) $wait]);
+                ['retryAfter' => $wait], null, ['Retry-After' => (string) $wait]);
         }
         if (!static::COUNT_ONLY_SUCCESS) {
             return $next($request);

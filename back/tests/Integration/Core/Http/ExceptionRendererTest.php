@@ -9,7 +9,7 @@ final class ExceptionRendererTest extends HttpTestCase
 {
     public function testBusinessExceptionIsLoggedWithItsRequestId(): void
     {
-        $requestId = (string) $this->get('/events/99999')->header('X-Request-Id');
+        $requestId = (string) $this->get('/v1/events/99999')->header('X-Request-Id');
 
         $entries = array_values(array_filter(
             $this->readLog('info'),

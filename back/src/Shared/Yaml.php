@@ -175,7 +175,20 @@ final class Yaml
         if (str_contains('&*!%@`', $rest[0])) {
             throw $this->error($lineNo, "unsupported or reserved indicator '{$rest[0]}' (quote the value)");
         }
-        return self::plain(trim((string) preg_replace('/\s+#.*$/', '', $rest)));
+        $plain = trim((string) preg_replace('/\s+#.*$/', '', $rest));
+        $this->assertPlainScalar($plain, $lineNo);
+        return self::plain($plain);
+    }
+
+    /**
+     * ": " dans une valeur non quotee : un parseur YAML standard (PyYAML, Swagger) y voit une cle et refuse le fichier,
+     * la ou ce lecteur prendrait le reste de la ligne. Refuse ici aussi : la spec reste lisible par tous les outils.
+     */
+    private function assertPlainScalar(string $plain, int $lineNo): void
+    {
+        if (preg_match('/:(\s|$)/', $plain) === 1) {
+            throw $this->error($lineNo, "': ' inside an unquoted value (quote the value): '$plain'");
+        }
     }
 
     private function assertOnlyComment(string $tail, int $lineNo): void
@@ -240,6 +253,9 @@ final class Yaml
         $text = trim($token);
         if ($text === '') {
             throw $this->error($lineNo, 'empty entry in flow collection');
+        }
+        if (!$isKey) {
+            $this->assertPlainScalar($text, $lineNo);
         }
         return $isKey ? $text : self::plain($text);
     }

@@ -81,7 +81,7 @@ describe("resultsMessage avec mot-cle", () => {
 
 describe("MapSearch avec mot-cle", () => {
   const future = (id, extra = {}) => event({
-    id, start_at: "2026-11-10T20:00:00Z", end_at: "2026-11-10T23:00:00Z", ...extra,
+    id, startAt: "2026-11-10T20:00:00Z", endAt: "2026-11-10T23:00:00Z", ...extra,
   });
 
   it("n'applique pas de second filtre texte : les resultats de l'API sont gardes (description, categorie)", () => {

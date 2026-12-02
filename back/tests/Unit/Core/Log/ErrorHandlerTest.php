@@ -9,7 +9,20 @@ use Tests\TestCase;
 /** Filets de securite hors Kernel : chaque cas tourne dans un processus PHP a part. */
 final class ErrorHandlerTest extends TestCase
 {
-    private const INTERNAL_ERROR = ['error' => ['code' => 'INTERNAL_ERROR', 'message' => 'Something went wrong']];
+    private const INTERNAL_ERROR = ['type' => 'about:blank', 'title' => 'Internal Server Error', 'status' => 500,
+        'detail' => 'Something went wrong', 'code' => 'INTERNAL_ERROR'];
+
+    /** Problem Details du 500, sans le requestId (aleatoire, verifie a part). */
+    private static function problem(string $output): array
+    {
+        $problem = json_decode($output, true);
+        if (!is_array($problem)) {
+            return ['not json' => $output];
+        }
+        $requestId = $problem['requestId'] ?? null;
+        unset($problem['requestId']);
+        return is_string($requestId) && preg_match('/^[0-9a-f]{16}$/', $requestId) === 1 ? $problem : ['bad requestId' => $requestId];
+    }
 
     private string $logDir;
 
@@ -22,7 +35,7 @@ final class ErrorHandlerTest extends TestCase
     {
         $output = $this->runFixture('uncaught');
 
-        $this->assertSame(self::INTERNAL_ERROR, json_decode($output, true));
+        $this->assertSame(self::INTERNAL_ERROR, self::problem($output));
         $this->assertStringNotContains('secret_detail', $output);
 
         $entry = $this->lastErrorEntry();
@@ -35,7 +48,7 @@ final class ErrorHandlerTest extends TestCase
     {
         $output = $this->runFixture('fatal');
 
-        $this->assertSame(self::INTERNAL_ERROR, json_decode($output, true), 'partial output discarded');
+        $this->assertSame(self::INTERNAL_ERROR, self::problem($output), 'partial output discarded');
         $entry = $this->lastErrorEntry();
         $this->assertSame('Fatal error', $entry['message']);
         $this->assertStringContains('Maximum execution time', $entry['context']['message']);

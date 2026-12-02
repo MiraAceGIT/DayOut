@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Tests\Integration\Model;
 
 use App\Core\Http\DbErrorMapper;
+use App\Shared\Uuid7;
 use PDO;
 use PDOException;
 use Tests\Support\TestDatabase;
@@ -31,8 +32,24 @@ final class RegistrationRulesTest extends TestCase
 
     private function register(int $eventId, int $userId): void
     {
-        $this->pdo->prepare("INSERT INTO registrations (event_id, user_id, status, qr_code_hash) VALUES (?, ?, 'registered', ?)")
-            ->execute([$eventId, $userId, bin2hex(random_bytes(32))]);
+        $this->pdo->prepare("INSERT INTO registrations (public_id, event_id, user_id, status, qr_code_hash) VALUES (?, ?, ?, 'registered', ?)")
+            ->execute([Uuid7::generate(), $eventId, $userId, bin2hex(random_bytes(32))]);
+    }
+
+    /** ADR 0002 §5 : chaque inscription a un identifiant public UUID v7, unique, obligatoire (pas de valeur par defaut). */
+    public function testRegistrationsHaveAMandatoryUniquePublicId(): void
+    {
+        $ids = ($this->pdo->query('SELECT public_id FROM registrations') ?: throw new \LogicException())->fetchAll(PDO::FETCH_COLUMN);
+        $this->assertTrue($ids !== [], 'seeded registrations');
+        $this->assertSame([], array_values(array_filter($ids, static fn (mixed $id): bool => !Uuid7::isValid($id))), 'valid UUID v7');
+        $this->assertCount(count($ids), array_unique($ids));
+
+        $withoutId = fn () => $this->pdo->prepare("INSERT INTO registrations (event_id, user_id, status, qr_code_hash) VALUES (7, 9, 'registered', ?)")
+            ->execute([bin2hex(random_bytes(32))]);
+        $this->assertThrows(PDOException::class, $withoutId, 'no default public_id');
+        $duplicate = fn () => $this->pdo->prepare("INSERT INTO registrations (public_id, event_id, user_id, status, qr_code_hash) VALUES (?, 7, 9, 'registered', ?)")
+            ->execute([$ids[0], bin2hex(random_bytes(32))]);
+        $this->assertThrows(PDOException::class, $duplicate, 'unique');
     }
 
     /** @return array{0: int, 1: string} statut HTTP et code de l'erreur traduite */

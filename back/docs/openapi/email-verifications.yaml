@@ -3,7 +3,7 @@ tags:
     description: Confirmation de l'adresse e-mail par le lien recu a l'inscription
 
 paths:
-  /email-verifications:
+  /v1/email-verifications:
     post:
       tags: [email-verifications]
       summary: Confirmer une adresse e-mail
@@ -45,21 +45,21 @@ components:
         token: { type: string, maxLength: 128, description: "64 caracteres hexadecimaux" }
     EmailVerification:
       type: object
-      required: [email_verified, creator_status]
+      required: [emailVerified, creatorStatus]
       properties:
-        email_verified: { type: boolean, description: "Toujours true en cas de succes" }
-        creator_status: { type: string, enum: [none, pending], description: "pending : demande createur a valider par un admin" }
+        emailVerified: { type: boolean, description: "Toujours true en cas de succes" }
+        creatorStatus: { type: string, enum: [none, pending], description: "pending : demande createur a valider par un admin" }
   responses:
     VerificationTokenUsed:
       description: >-
         Lien qui ne servira plus jamais (410 Gone) : deja utilise (`VERIFICATION_TOKEN_USED`) ou expire
         (`VERIFICATION_TOKEN_EXPIRED`)
       content:
-        application/json:
-          schema: { $ref: "#/components/schemas/Error" }
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
     VerificationTokenRejected:
       description: >-
-        Jeton absent (`VALIDATION_ERROR`), inconnu ou mal forme (`VERIFICATION_TOKEN_INVALID`)
+        Jeton absent (`VALIDATION_ERROR`, `errors[]` sur `token`), inconnu ou mal forme (`VERIFICATION_TOKEN_INVALID`)
       content:
-        application/json:
-          schema: { $ref: "#/components/schemas/Error" }
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }

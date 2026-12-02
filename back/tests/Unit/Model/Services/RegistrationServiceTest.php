@@ -28,6 +28,7 @@ use PDOStatement;
 use RuntimeException;
 use Tests\Support\FakeMailer;
 use Tests\Support\FixedClock;
+use Tests\Support\PublicIds;
 use Tests\Support\RacingPdo;
 use Tests\Support\TestContainer;
 use Tests\TestCase;
@@ -63,6 +64,7 @@ final class RegistrationServiceTest extends TestCase
             (3, 'afterwork', 'Afterwork', NULL, 0), (4, 'culture', 'Culture', NULL, 1)");
         $this->pdo->exec("INSERT INTO users (id, email, email_domain, password_hash, first_name, last_name, school_id, email_verified)
             VALUES (1, 'deja@isep.fr', 'isep.fr', 'x', 'Deja', 'Inscrit', 1, 1)");
+        PublicIds::addTo($this->pdo);
 
         $this->mailer = new FakeMailer();
         $this->clock = new FixedClock();
@@ -103,11 +105,11 @@ final class RegistrationServiceTest extends TestCase
 
     public function testRegistersAnUnverifiedParticipantWithInterestsAndAHashedToken(): void
     {
-        $user = $this->register(['email' => 'Lina.Martin@ISEP.fr', 'search_radius_km' => 7]);
+        $user = $this->register(['email' => 'Lina.Martin@ISEP.fr', 'searchRadiusKm' => 7]);
         $id = $this->idOf('lina.martin@isep.fr');
 
-        $this->assertSame(['email' => 'lina.martin@isep.fr', 'first_name' => 'Lina', 'role' => 'participant',
-            'creator_status' => 'none', 'email_verified' => false, 'demo_confirmation_url' => null], $user->jsonSerialize());
+        $this->assertSame(['email' => 'lina.martin@isep.fr', 'firstName' => 'Lina', 'role' => 'participant',
+            'creatorStatus' => 'none', 'emailVerified' => false, 'demoConfirmationUrl' => null], $user->jsonSerialize());
 
         $row = $this->sql("SELECT * FROM users WHERE id = $id")->fetch();
         $this->assertSame('lina.martin@isep.fr', $row['email']);
@@ -132,13 +134,13 @@ final class RegistrationServiceTest extends TestCase
 
     public function testCreatorStaysParticipantWithAPendingRequest(): void
     {
-        $club = $this->register(['profile' => 'creator', 'organization_name' => 'BDE ISEP']);
+        $club = $this->register(['profile' => 'creator', 'organizationName' => 'BDE ISEP']);
         $this->assertSame('participant', $club->role->value);
         $this->assertSame(CreatorStatus::Pending, $club->creatorStatus);
         $this->assertStringContains('administrateur', $this->mailer->sent[0]['body']);
 
-        $solo = $this->register(['profile' => 'creator', 'individual' => true, 'email' => 'eve.durand@epita.fr', 'school_id' => 2,
-            'first_name' => 'Eve', 'last_name' => 'durand']);
+        $solo = $this->register(['profile' => 'creator', 'individual' => true, 'email' => 'eve.durand@epita.fr', 'schoolId' => 2,
+            'firstName' => 'Eve', 'lastName' => 'durand']);
         $profiles = $this->sql('SELECT user_id, display_name FROM creator_profiles ORDER BY user_id')->fetchAll(PDO::FETCH_KEY_PAIR);
         $this->assertSame([$this->idOf($club->email) => 'BDE ISEP', $this->idOf($solo->email) => 'Eve D.'], array_map('strval', $profiles));
         $this->assertSame(['pending', 'participant'], array_values($this->sql("SELECT creator_status, role FROM users WHERE email = '$solo->email'")->fetch()));
@@ -148,10 +150,10 @@ final class RegistrationServiceTest extends TestCase
     {
         foreach ([
             [['email' => 'lina@gmail.com'], 'email'],
-            [['email' => 'lina@fermee.fr', 'school_id' => 3], 'school_id'],
+            [['email' => 'lina@fermee.fr', 'schoolId' => 3], 'schoolId'],
             [['email' => 'lina@fermee.fr'], 'email'],
             [['email' => 'lina@epita.fr'], 'email'],
-            [['school_id' => 99], 'school_id'],
+            [['schoolId' => 99], 'schoolId'],
             [['interests' => ['soiree', 'inconnue']], 'interests'],
             [['interests' => ['afterwork']], 'interests'],
         ] as [$input, $field]) {
@@ -165,11 +167,11 @@ final class RegistrationServiceTest extends TestCase
     /** Adresse deja prise : meme reponse qu'une inscription, rien de cree, seul le proprietaire est prevenu. */
     public function testAnEmailAlreadyUsedLooksRegisteredButOnlyWarnsItsOwner(): void
     {
-        $taken = $this->register(['email' => ' DEJA@isep.fr', 'profile' => 'creator', 'organization_name' => 'BDE']);
-        $bot = $this->register(['email' => 'deja@isep.fr', 'profile' => 'creator', 'organization_name' => 'BDE', 'website' => 'x']);
+        $taken = $this->register(['email' => ' DEJA@isep.fr', 'profile' => 'creator', 'organizationName' => 'BDE']);
+        $bot = $this->register(['email' => 'deja@isep.fr', 'profile' => 'creator', 'organizationName' => 'BDE', 'website' => 'x']);
         $this->assertSame($bot->jsonSerialize(), $taken->jsonSerialize(), 'same answer as a bot, built from the form only');
-        $this->assertSame(['email' => 'deja@isep.fr', 'first_name' => 'Lina', 'role' => 'participant', 'creator_status' => 'pending',
-            'email_verified' => false, 'demo_confirmation_url' => null], $taken->jsonSerialize());
+        $this->assertSame(['email' => 'deja@isep.fr', 'firstName' => 'Lina', 'role' => 'participant', 'creatorStatus' => 'pending',
+            'emailVerified' => false, 'demoConfirmationUrl' => null], $taken->jsonSerialize());
 
         $this->assertSame([1, 0, 0], [$this->count('users'), $this->count('email_verifications'), $this->count('creator_profiles')]);
         $this->assertSame([['deja@isep.fr', AccountExistsMail::SUBJECT]],
@@ -197,7 +199,7 @@ final class RegistrationServiceTest extends TestCase
     {
         $first = $this->register();
         $token = $this->mailer->lastToken();
-        $second = $this->register(['first_name' => 'Autre']);
+        $second = $this->register(['firstName' => 'Autre']);
         $this->assertSame(array_keys($first->jsonSerialize()), array_keys($second->jsonSerialize()));
         $this->assertSame(['lina.martin@isep.fr', 'Autre'], [$second->email, $second->firstName], 'echoes the form, like a new account');
         $this->assertSame([2, 1], [$this->count('users'), $this->count('email_verifications')], 'nothing replaced');
@@ -208,12 +210,12 @@ final class RegistrationServiceTest extends TestCase
 
     public function testUnconfirmedAccountWhoseLinkExpiredIsReplaced(): void
     {
-        $this->register(['profile' => 'creator', 'organization_name' => 'BDE ISEP']);
+        $this->register(['profile' => 'creator', 'organizationName' => 'BDE ISEP']);
         $oldToken = $this->mailer->lastToken();
         $this->clock->advance('PT24H'); // lien expire : a 24 h pile, il ne sert plus
 
         // SQLite peut reprendre l'id supprime (MariaDB non) : on verifie les lignes, pas l'id.
-        $new = $this->register(['first_name' => 'Lina', 'interests' => ['sport']]);
+        $new = $this->register(['firstName' => 'Lina', 'interests' => ['sport']]);
         $this->assertSame(CreatorStatus::None, $new->creatorStatus);
         $this->assertSame(['none'], $this->sql("SELECT creator_status FROM users WHERE email = 'lina.martin@isep.fr'")->fetchAll(PDO::FETCH_COLUMN));
         $this->assertSame(2, $this->count('users'));
@@ -230,11 +232,11 @@ final class RegistrationServiceTest extends TestCase
     {
         $this->register();
         $this->clock->advance('P9D');
-        $this->register(['email' => 'eve@epita.fr', 'school_id' => 2]);
+        $this->register(['email' => 'eve@epita.fr', 'schoolId' => 2]);
         $this->assertSame(1, $this->count('email_verifications'), 'the 9-day-old link is gone, the new one stays');
 
         $this->clock->advance('PT1H');
-        $this->register(['email' => 'tom@epita.fr', 'school_id' => 2]);
+        $this->register(['email' => 'tom@epita.fr', 'schoolId' => 2]);
         $this->assertSame(2, $this->count('email_verifications'), 'a link expired for less than a week is kept');
     }
 
@@ -259,7 +261,7 @@ final class RegistrationServiceTest extends TestCase
     public function testNothingIsKeptWhenTheMailCannotBeSent(): void
     {
         $this->mailer->fail = true;
-        $this->assertThrows(RuntimeException::class, fn () => $this->register(['profile' => 'creator', 'organization_name' => 'BDE']));
+        $this->assertThrows(RuntimeException::class, fn () => $this->register(['profile' => 'creator', 'organizationName' => 'BDE']));
         foreach (['users' => 1, 'user_interests' => 0, 'creator_profiles' => 0, 'email_verifications' => 0] as $table => $count) {
             $this->assertSame($count, $this->count($table), $table);
         }
@@ -276,10 +278,10 @@ final class RegistrationServiceTest extends TestCase
 
     public function testConfirmationActivatesTheAccountOnce(): void
     {
-        $user = $this->register(['profile' => 'creator', 'organization_name' => 'BDE ISEP']);
+        $user = $this->register(['profile' => 'creator', 'organizationName' => 'BDE ISEP']);
         $token = $this->mailer->lastToken();
 
-        $this->assertSame(['email_verified' => true, 'creator_status' => 'pending'], $this->confirmations->confirm($token)->jsonSerialize());
+        $this->assertSame(['emailVerified' => true, 'creatorStatus' => 'pending'], $this->confirmations->confirm($token)->jsonSerialize());
         $row = $this->sql("SELECT email_verified, email_verified_at, creator_status FROM users WHERE email = '$user->email'")->fetch();
         $this->assertSame(1, (int) $row['email_verified']);
         $this->assertTrue($row['email_verified_at'] !== null);
@@ -341,7 +343,7 @@ final class RegistrationServiceTest extends TestCase
     {
         $schools = array_map(static fn ($s): array => $s->jsonSerialize(), $this->container->get(SchoolService::class)->findActive());
         $this->assertSame(['EPITA', 'ISEP'], array_column($schools, 'name'));
-        $this->assertSame(['id' => 1, 'name' => 'ISEP', 'short_name' => 'ISEP', 'email_domain' => 'isep.fr', 'city' => 'Issy'], $schools[1]);
+        $this->assertSame(['id' => 1, 'name' => 'ISEP', 'shortName' => 'ISEP', 'emailDomain' => 'isep.fr', 'city' => 'Issy'], $schools[1]);
 
         $categories = array_map(static fn ($c): array => $c->jsonSerialize(), $this->container->get(CategoryService::class)->findActive());
         $this->assertSame(['culture', 'soiree', 'sport'], array_column($categories, 'slug'));

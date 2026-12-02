@@ -14,17 +14,17 @@ final class UserCreateDtoTest extends TestCase
     public static function body(array $override = []): array
     {
         return $override + [
-            'profile' => 'participant', 'first_name' => 'Lina', 'last_name' => 'Martin', 'email' => 'lina.martin@isep.fr',
-            'school_id' => 1, 'password' => 'Soiree2026', 'terms_accepted' => true, 'interests' => ['soiree', 'sport'],
-            'search_radius_km' => 5,
+            'profile' => 'participant', 'firstName' => 'Lina', 'lastName' => 'Martin', 'email' => 'lina.martin@isep.fr',
+            'schoolId' => 1, 'password' => 'Soiree2026', 'termsAccepted' => true, 'interests' => ['soiree', 'sport'],
+            'searchRadiusKm' => 5,
         ];
     }
 
     public function testBuildsANormalizedParticipant(): void
     {
         $dto = UserCreateDto::fromArray(self::body([
-            'email' => '  Lina.MARTIN@Isep.FR ', 'first_name' => ' Lina ', 'interests' => ['soiree', 'soiree', 'sport'],
-            'organization_name' => 'Ignore', 'role' => 'admin', 'creator_status' => 'approved', 'email_verified' => true,
+            'email' => '  Lina.MARTIN@Isep.FR ', 'firstName' => ' Lina ', 'interests' => ['soiree', 'soiree', 'sport'],
+            'organizationName' => 'Ignore', 'role' => 'admin', 'creatorStatus' => 'approved', 'emailVerified' => true,
         ]));
 
         $this->assertSame(Role::Participant, $dto->profile);
@@ -34,21 +34,21 @@ final class UserCreateDtoTest extends TestCase
         $this->assertSame(['soiree', 'sport'], $dto->interests);
         $this->assertSame(5, $dto->searchRadiusKm);
         $this->assertSame(null, $dto->organizationName, 'only a creator has an organization');
-        $this->assertSame(UserCreateDto::RADIUS_DEFAULT, UserCreateDto::fromArray(array_diff_key(self::body(), ['search_radius_km' => 0]))->searchRadiusKm);
+        $this->assertSame(UserCreateDto::RADIUS_DEFAULT, UserCreateDto::fromArray(array_diff_key(self::body(), ['searchRadiusKm' => 0]))->searchRadiusKm);
     }
 
     public function testCreatorNeedsAnOrganizationUnlessIndividual(): void
     {
         $error = $this->assertThrows(ValidationException::class, fn () => UserCreateDto::fromArray(self::body(['profile' => 'creator'])));
-        $this->assertSame(['organization_name'], array_keys($error->errors));
-        $this->assertThrows(ValidationException::class, fn () => UserCreateDto::fromArray(self::body(['profile' => 'creator', 'organization_name' => '  '])));
+        $this->assertSame(['organizationName'], array_keys($error->errors));
+        $this->assertThrows(ValidationException::class, fn () => UserCreateDto::fromArray(self::body(['profile' => 'creator', 'organizationName' => '  '])));
 
-        $club = UserCreateDto::fromArray(self::body(['profile' => 'creator', 'organization_name' => ' BDE ISEP ']));
+        $club = UserCreateDto::fromArray(self::body(['profile' => 'creator', 'organizationName' => ' BDE ISEP ']));
         $this->assertTrue($club->isCreator());
         $this->assertSame('BDE ISEP', $club->organizationName);
         $this->assertFalse($club->individual);
 
-        $solo = UserCreateDto::fromArray(self::body(['profile' => 'creator', 'individual' => true, 'organization_name' => 'Ignore']));
+        $solo = UserCreateDto::fromArray(self::body(['profile' => 'creator', 'individual' => true, 'organizationName' => 'Ignore']));
         $this->assertTrue($solo->individual);
         $this->assertSame(null, $solo->organizationName);
     }
@@ -65,11 +65,11 @@ final class UserCreateDtoTest extends TestCase
     public function testRejectsEachInvalidField(): void
     {
         foreach ([
-            ['profile' => 'admin'], ['profile' => null], ['first_name' => ' '], ['last_name' => str_repeat('n', 81)],
-            ['email' => 'pas-un-email'], ['email' => ''], ['school_id' => 0], ['school_id' => 'isep'],
-            ['terms_accepted' => false], ['terms_accepted' => 'oui'], ['terms_accepted' => null],
+            ['profile' => 'admin'], ['profile' => null], ['firstName' => ' '], ['lastName' => str_repeat('n', 81)],
+            ['email' => 'pas-un-email'], ['email' => ''], ['schoolId' => 0], ['schoolId' => 'isep'],
+            ['termsAccepted' => false], ['termsAccepted' => 'oui'], ['termsAccepted' => null],
             ['interests' => []], ['interests' => 'soiree'], ['interests' => [1, 2]], ['interests' => ['a' => 'soiree']],
-            ['search_radius_km' => 0], ['search_radius_km' => 21], ['search_radius_km' => 2.5],
+            ['searchRadiusKm' => 0], ['searchRadiusKm' => 21], ['searchRadiusKm' => 2.5],
             ['individual' => 'peut-etre'], ['website' => ['x']],
         ] as $input) {
             $error = $this->assertThrows(ValidationException::class, fn () => UserCreateDto::fromArray(self::body($input)), json_encode($input) ?: '');

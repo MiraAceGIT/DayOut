@@ -43,23 +43,26 @@ final class EventDomainServiceTest extends TestCase
     public function testFieldsLockedOncePublishedOrRegistered(): void
     {
         $published = $this->assertThrows(EventException::class,
-            fn () => EventDomainService::checkUpdate(self::event(EventStatus::Published), self::update(['restricted_school_id' => 1])));
-        $this->assertSame(['id' => 5, 'fields' => ['restricted_school_id']], $published->details);
+            fn () => EventDomainService::checkUpdate(self::event(EventStatus::Published), self::update(['restrictedSchoolId' => 1])));
+        $this->assertSame(['id' => 5, 'fields' => ['restrictedSchoolId']], $published->details);
 
         $registered = $this->assertThrows(EventException::class,
-            fn () => EventDomainService::checkUpdate(self::event(EventStatus::Published, 3), self::update(['price_cents' => 500, 'is_paid' => true])));
-        $this->assertSame(['is_paid', 'price_cents'], $registered->details['fields']);
+            fn () => EventDomainService::checkUpdate(self::event(EventStatus::Published, 3), self::update(['price' => ['amount' => '5.00', 'currency' => 'EUR'],
+                'startAt' => '2030-01-01T21:00:00Z'])));
+        $this->assertSame(['startAt', 'price'], $registered->details['fields'], 'JSON field names, camelCase');
     }
 
     public function testNewValuesAreCheckedAgainstTheStoredOnes(): void
     {
         $dates = $this->assertThrows(ValidationException::class,
-            fn () => EventDomainService::checkUpdate(self::event(), self::update(['end_at' => '2030-01-01T19:00:00Z'])));
-        $this->assertSame(['end_at'], array_keys($dates->errors));
+            fn () => EventDomainService::checkUpdate(self::event(), self::update(['endAt' => '2030-01-01T19:00:00Z'])));
+        $this->assertSame(['endAt'], array_keys($dates->errors));
 
-        $price = $this->assertThrows(ValidationException::class,
-            fn () => EventDomainService::checkUpdate(self::event(), self::update(['is_paid' => true])));
-        $this->assertSame(['price_cents'], array_keys($price->errors));
+        // Free event that becomes paid while keeping no ticket url: fine for a draft, the url is required to publish.
+        EventDomainService::checkUpdate(self::event(), self::update(['price' => ['amount' => '5.00', 'currency' => 'EUR']]));
+        $url = $this->assertThrows(ValidationException::class,
+            fn () => EventDomainService::checkUpdate(self::event(), self::update(['externalTicketUrl' => 'https://b.example/x'])));
+        $this->assertSame(['externalTicketUrl' => 'Must be empty for a free event'], $url->errors, 'stored price is free');
 
         $capacity = $this->assertThrows(ValidationException::class,
             fn () => EventDomainService::checkUpdate(self::event(EventStatus::Published, 4), self::update(['capacity' => 3])));
@@ -80,9 +83,9 @@ final class EventDomainServiceTest extends TestCase
         EventDomainService::checkTicketUrl(false, null, true);
 
         $free = $this->assertThrows(ValidationException::class, fn () => EventDomainService::checkTicketUrl(false, 'https://b.example', false));
-        $this->assertSame(['external_ticket_url' => 'Must be empty for a free event'], $free->errors);
+        $this->assertSame(['externalTicketUrl' => 'Must be empty for a free event'], $free->errors);
         $paid = $this->assertThrows(ValidationException::class, fn () => EventDomainService::checkTicketUrl(true, null, true));
-        $this->assertSame(['external_ticket_url' => 'Required for a paid event'], $paid->errors);
+        $this->assertSame(['externalTicketUrl' => 'Required for a paid event'], $paid->errors);
     }
 
     public function testAPaidEventNeedsItsTicketUrlToBePublished(): void
@@ -94,21 +97,25 @@ final class EventDomainServiceTest extends TestCase
         );
         $now = new DateTimeImmutable('2029-12-31T00:00:00Z');
         $e = $this->assertThrows(ValidationException::class, fn () => EventDomainService::checkPublishable($paid, $now));
-        $this->assertSame(['external_ticket_url'], array_keys($e->errors));
+        $this->assertSame(['externalTicketUrl'], array_keys($e->errors));
 
         $withUrl = new EventRecord(5, 2, EventStatus::Draft, $paid->startAt, $paid->endAt, true, 1000, 0, 'https://b.example/x');
         EventDomainService::checkPublishable($withUrl, $now);
 
         $published = new EventRecord(5, 2, EventStatus::Published, $paid->startAt, $paid->endAt, true, 1000, 0, 'https://b.example/x');
         $removed = $this->assertThrows(ValidationException::class,
-            fn () => EventDomainService::checkUpdate($published, self::update(['external_ticket_url' => null])));
-        $this->assertSame(['external_ticket_url'], array_keys($removed->errors), 'a published paid event keeps its ticket url');
+            fn () => EventDomainService::checkUpdate($published, self::update(['externalTicketUrl' => null])));
+        $this->assertSame(['externalTicketUrl'], array_keys($removed->errors), 'a published paid event keeps its ticket url');
+        $toFree = $this->assertThrows(ValidationException::class,
+            fn () => EventDomainService::checkUpdate($published, self::update(['price' => ['amount' => '0', 'currency' => 'EUR']])));
+        $this->assertSame(['externalTicketUrl' => 'Must be empty for a free event'], $toFree->errors, 'derived isPaid = false');
         EventDomainService::checkUpdate($published, self::update(['title' => 'x'])); // champs sans rapport : pas de verification
     }
 
     public function testFieldsLockedByRegistrationsRequireAnEmptyEventAtWriteTime(): void
     {
-        $this->assertTrue(EventDomainService::needsNoRegistration(self::update(['end_at' => '2030-01-03T00:00:00Z'])));
+        $this->assertTrue(EventDomainService::needsNoRegistration(self::update(['endAt' => '2030-01-03T00:00:00Z'])));
+        $this->assertTrue(EventDomainService::needsNoRegistration(self::update(['price' => ['amount' => '1.00', 'currency' => 'EUR']])));
         $this->assertFalse(EventDomainService::needsNoRegistration(self::update(['title' => 'x', 'capacity' => 10])));
     }
 }

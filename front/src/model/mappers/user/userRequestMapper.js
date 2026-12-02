@@ -1,4 +1,3 @@
-import { ownValue } from "../../../shared/lookup.js";
 import { normalizeEmail } from "../../domain/registration.js";
 
 /** @typedef {import("../../dto/userDto.js").UserCreateDto} UserCreateDto */
@@ -16,15 +15,15 @@ export function toUserCreateDto(values) {
   const individual = creator && values.individual;
   return {
     profile: creator ? "creator" : "participant",
-    first_name: values.firstName.trim(),
-    last_name: values.lastName.trim(),
+    firstName: values.firstName.trim(),
+    lastName: values.lastName.trim(),
     email: normalizeEmail(values.email),
-    school_id: Number(values.schoolId),
+    schoolId: Number(values.schoolId),
     password: values.password,
-    terms_accepted: values.termsAccepted,
+    termsAccepted: values.termsAccepted,
     interests: [...new Set(values.interests)],
-    search_radius_km: values.searchRadiusKm,
-    organization_name: creator && !individual ? values.organizationName.trim() : null,
+    searchRadiusKm: values.searchRadiusKm,
+    organizationName: creator && !individual ? values.organizationName.trim() : null,
     individual,
     website: values.website,
   };
@@ -35,27 +34,12 @@ export function toEmailVerificationCreateDto(token) {
   return { token };
 }
 
-/** Nom d'un champ de l'API (`details` d'une 422) -> nom du champ du formulaire. */
-const FORM_FIELDS = /** @type {const} */ ({
-  profile: "profile",
-  first_name: "firstName",
-  last_name: "lastName",
-  email: "email",
-  school_id: "schoolId",
-  password: "password",
-  terms_accepted: "termsAccepted",
-  interests: "interests",
-  search_radius_km: "searchRadiusKm",
-  organization_name: "organizationName",
-  individual: "individual",
-  website: "website",
-});
-
 /**
- * Champs refuses par le serveur, renommes comme le formulaire ; un champ inconnu reste sous son nom d'API.
+ * Champs refuses par le serveur (`errors[].field` d'une 422). Depuis /v1 (camelCase, ADR 0002) ils portent
+ * deja le nom du champ du formulaire ; un sous-champ ("price.amount") est ramene a son champ.
  * @param {Record<string, unknown> | null | undefined} details
  * @returns {string[]}
  */
 export function toFormFields(details) {
-  return Object.keys(details ?? {}).map((field) => ownValue(FORM_FIELDS, field) ?? field);
+  return [...new Set(Object.keys(details ?? {}).map((field) => field.split(".")[0]))];
 }

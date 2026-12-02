@@ -16,14 +16,14 @@ final readonly class FaqDto implements JsonSerializable
     ) {
     }
 
-    /** @return array{id: int, question: string, answer: string, sort_order: int, active: bool} */
+    /** @return array{id: int, question: string, answer: string, sortOrder: int, active: bool} */
     public function jsonSerialize(): array
     {
         return [
             'id' => $this->id,
             'question' => $this->question,
             'answer' => $this->answer,
-            'sort_order' => $this->sortOrder,
+            'sortOrder' => $this->sortOrder,
             'active' => $this->active,
         ];
     }

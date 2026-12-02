@@ -130,11 +130,24 @@ final class YamlTest extends TestCase
             "a: [1, 2"                     => "src.yaml:1: expected ',' or ']'",
             "a: 'x' y"                     => "src.yaml:1: unexpected 'y'",
             "a: b\n  continuation"         => 'src.yaml:2: unexpected indentation',
+            "a: defaut : maintenant"       => "src.yaml:1: ': ' inside an unquoted value",
+            "a: fin:"                      => "src.yaml:1: ': ' inside an unquoted value",
+            "a: { b: c: d }"               => "src.yaml:1: ': ' inside an unquoted value",
+            "a:\n  - x: y: z"              => "src.yaml:2: ': ' inside an unquoted value",
         ];
         foreach ($cases as $yaml => $expected) {
             $e = $this->assertThrows(RuntimeException::class, fn () => Yaml::parse($yaml, 'src.yaml'), $yaml);
             $this->assertStringContains($expected, $e->getMessage());
         }
+    }
+
+    /** Ce qu'un parseur standard accepte reste accepte : ':' sans espace, et ': ' entre guillemets ou dans un bloc. */
+    public function testColonsThatStandardYamlAccepts(): void
+    {
+        $this->assertSame(
+            ['url' => 'https://x.test/a', 'time' => '12:30', 'quoted' => 'a : b', 'block' => "a : b\n", 'ref' => ['$ref' => '#/c']],
+            Yaml::parse("url: https://x.test/a\ntime: '12:30'\nquoted: \"a : b\"\nblock: >\n  a : b\nref: { \$ref: \"#/c\" }")
+        );
     }
 
     public function testEmptyDocumentAndMissingFile(): void

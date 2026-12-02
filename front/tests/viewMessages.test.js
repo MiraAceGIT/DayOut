@@ -29,7 +29,7 @@ describe("messages de la FAQ", () => {
 describe("presenter de la page detail", () => {
   it("compose adresse, capacite, prix et createur", () => {
     const view = presentEventDetail(toEvent({
-      ...eventDto({ registered_count: 3, capacity: 10, address_line: "10 rue X", postal_code: "75015", city: "Paris" }),
+      ...eventDto({ registeredCount: 3, capacity: 10, addressLine: "10 rue X", postalCode: "75015", city: "Paris" }),
       creator: creatorDto(),
     }));
     assert.equal(view.address, "10 rue X, 75015 Paris");
@@ -41,7 +41,7 @@ describe("presenter de la page detail", () => {
 
   it("gere capacite illimitee, lieu inconnu et evenement complet", () => {
     const view = presentEventDetail(toEvent({
-      ...eventDto({ capacity: null, venue_name: null, city: null, address_line: null, postal_code: null }),
+      ...eventDto({ capacity: null, venueName: null, city: null, addressLine: null, postalCode: null }),
       creator: creatorDto(),
     }));
     assert.equal(view.capacity, null);
@@ -49,7 +49,7 @@ describe("presenter de la page detail", () => {
     assert.equal(view.address, "Adresse à préciser");
     assert.match(view.practicalSummary, /^Capacité illimitée · /);
 
-    const full = presentEventDetail(toEvent({ ...eventDto({ capacity: 2, registered_count: 2 }), creator: creatorDto() }));
+    const full = presentEventDetail(toEvent({ ...eventDto({ capacity: 2, registeredCount: 2 }), creator: creatorDto() }));
     assert.equal(full.registerLabel, "Complet");
     assert.equal(initials("  garage   isep club "), "GI");
   });

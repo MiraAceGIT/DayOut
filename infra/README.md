@@ -188,6 +188,25 @@ Après un reset complet (`reset_db.sh`), les compteurs sont toujours justes : le
 triggers. Une migration qui change la définition d'une inscription active doit aussi recalculer
 `registered_count` sur les lignes existantes.
 
+## Identifiants publics (`public_id`, UUID v7)
+
+Depuis la migration `users_registrations_public_id` ([ADR 0002](../docs/adr/0002-contrat-api-v1.md) §5),
+`users` et `registrations` ont une colonne `public_id CHAR(36) NOT NULL UNIQUE` (ASCII) : un UUID v7 (RFC 9562,
+horodatage en millisecondes puis aléatoire), seul identifiant d'utilisateur exposé par l'API (`creator.id`,
+`GET /v1/creators`, filtre `creatorId`). L'`id` auto-incrémenté reste la clé interne (clés étrangères) et ne sort
+jamais. Événements, FAQ, écoles et catégories gardent leur id entier.
+
+- **Pas de valeur par défaut** : tout `INSERT INTO users` / `INSERT INTO registrations` doit fournir `public_id`
+  (l'application le génère avec `App\Shared\Uuid7::generate()`, en minuscules). Un INSERT qui l'oublie échoue.
+- Lignes déjà présentes lors de la migration : UUID v7 calculé en SQL (horodatage tiré de `created_at` /
+  `registered_at`, aléatoire `MD5(RAND())`), compatible MariaDB 10.4+.
+- `seed.sql` fixe les UUID des comptes et inscriptions (stables d'un reset à l'autre, ex. `bde.isep@isep.fr` =
+  `01a19467-efd0-7cb8-b5c0-682a6cd52880`) : liste dans `back/tests/Support/SeedIds.php`.
+
+```sql
+SELECT id, public_id, email FROM users ORDER BY id;   -- correspondance interne <-> publique
+```
+
 ## Écoles : désactiver, ne jamais supprimer
 
 Une école ne se supprime pas tant qu'elle est référencée : `users.school_id` et
@@ -244,9 +263,9 @@ Mot de passe commun : **`Password!2026`** (hash bcrypt dans le seed).
 | Email                              | Rôle                | Note                                |
 | ---------------------------------- | ------------------- | ----------------------------------- |
 | `admin@dayout.local`               | admin               | accès back-office complet           |
-| `bde.isep@isep.fr`                 | créateur approuvé   | BDE ISEP                            |
-| `orga.epita@epita.fr`              | créateur approuvé   | Orga EPITA                          |
-| `events@epitech.eu`                | créateur approuvé   | Events EPITECH                      |
+| `bde.isep@isep.fr`                 | créateur approuvé   | BDE ISEP, `creatorId=01a19467-efd0-7cb8-b5c0-682a6cd52880` |
+| `orga.epita@epita.fr`              | créateur approuvé   | Orga EPITA, `creatorId=01a19467-f3b8-7e71-aadf-ab3aa738e912` |
+| `events@epitech.eu`                | créateur approuvé   | Events EPITECH, `creatorId=01a19467-f7a0-77d5-a2c2-7f494146a364` |
 | `pending@efrei.net`                | créateur en attente | demande à valider par l'admin       |
 | `yovanne@isep.fr`                  | participant         | profil nominal                      |
 | `risky@esiee.fr`                   | participant         | score fiabilité 30 → inscriptions bloquées |

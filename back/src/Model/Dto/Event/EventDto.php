@@ -5,6 +5,7 @@ namespace App\Model\Dto\Event;
 
 use App\Model\Dto\Category\CategoryDto;
 use App\Model\Dto\Creator\CreatorDto;
+use App\Model\Dto\MoneyDto;
 use JsonSerializable;
 
 final readonly class EventDto implements JsonSerializable
@@ -26,9 +27,7 @@ final readonly class EventDto implements JsonSerializable
         public ?float $longitude,
         public ?int $capacity, // null = illimitee
         public int $registeredCount,
-        public int $priceCents,
-        public string $currency,
-        public bool $isPaid,
+        public MoneyDto $price, // isPaid en est derive (montant > 0)
         public ?string $externalTicketUrl,
         public bool $schoolRestricted,
         public string $status,
@@ -37,33 +36,37 @@ final readonly class EventDto implements JsonSerializable
     ) {
     }
 
-    /** @return array<string, mixed> */
+    public function isPaid(): bool
+    {
+        return $this->price->isPositive();
+    }
+
+    /** @return array<string, mixed> contrat JSON en camelCase (ADR 0002) */
     public function jsonSerialize(): array
     {
         return [
-            'id'                  => $this->id,
-            'title'               => $this->title,
-            'slug'                => $this->slug,
-            'description'         => $this->description,
-            'cover_image_url'     => $this->coverImageUrl,
-            'start_at'            => $this->startAt,
-            'end_at'              => $this->endAt,
-            'venue_name'          => $this->venueName,
-            'address_line'        => $this->addressLine,
-            'city'                => $this->city,
-            'postal_code'         => $this->postalCode,
-            'latitude'            => $this->latitude,
-            'longitude'           => $this->longitude,
-            'capacity'            => $this->capacity,
-            'registered_count'    => $this->registeredCount,
-            'price_cents'         => $this->priceCents,
-            'currency'            => $this->currency,
-            'is_paid'             => $this->isPaid,
-            'external_ticket_url' => $this->externalTicketUrl,
-            'school_restricted'   => $this->schoolRestricted,
-            'status'              => $this->status,
-            'categories'          => $this->categories,
-            'creator'             => $this->creator,
+            'id'                => $this->id,
+            'title'             => $this->title,
+            'slug'              => $this->slug,
+            'description'       => $this->description,
+            'coverImageUrl'     => $this->coverImageUrl,
+            'startAt'           => $this->startAt,
+            'endAt'             => $this->endAt,
+            'venueName'         => $this->venueName,
+            'addressLine'       => $this->addressLine,
+            'city'              => $this->city,
+            'postalCode'        => $this->postalCode,
+            'latitude'          => $this->latitude,
+            'longitude'         => $this->longitude,
+            'capacity'          => $this->capacity,
+            'registeredCount'   => $this->registeredCount,
+            'isPaid'            => $this->isPaid(),
+            'price'             => $this->price,
+            'externalTicketUrl' => $this->externalTicketUrl,
+            'schoolRestricted'  => $this->schoolRestricted,
+            'status'            => $this->status,
+            'categories'        => $this->categories,
+            'creator'           => $this->creator,
         ];
     }
 }

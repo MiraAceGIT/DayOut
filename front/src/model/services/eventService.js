@@ -14,7 +14,7 @@ export async function fetchUpcomingEventPage({
   /** @type {EventPageDto} */
   const page = await api.get(`/events?${query}`, { signal });
   return {
-    items: toEvents(page.items), limit: page.limit, offset: page.offset, hasMore: page.has_more, total: page.total ?? null,
+    items: toEvents(page.items), limit: page.limit, offset: page.offset, hasMore: page.hasMore, total: page.total ?? null,
   };
 }
 

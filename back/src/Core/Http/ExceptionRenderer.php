@@ -12,10 +12,16 @@ use App\Core\ValidationException;
 use PDOException;
 use Throwable;
 
-/** Hors exceptions client (HTTP, validation, metier, regle SQL) : 500 generique, jamais de message ni de trace au client. */
+/**
+ * Exception -> Problem Details (RFC 9457, voir Response::problem) : `detail` = message, `code` stable, `instance` =
+ * chemin de la requete, `requestId` = X-Request-Id, `errors[]` pour la validation, autres details en membres
+ * d'extension (camelCase des la source). Hors exceptions client (HTTP, validation, metier, regle SQL) : 500
+ * generique, jamais de message ni de trace au client.
+ */
 final class ExceptionRenderer
 {
-    public static function render(Throwable $e): Response
+    /** @param string $instance chemin de la requete, sans query string (peut porter des jetons) */
+    public static function render(Throwable $e, string $instance = ''): Response
     {
         if ($e instanceof PDOException) {
             $mapped = DbErrorMapper::toHttpException($e);
@@ -25,23 +31,37 @@ final class ExceptionRenderer
                 $e = $mapped;
             }
         }
+        $requestId = Log::requestId();
         if ($e instanceof HttpException) {
-            $response = Response::error($e->errorCode, $e->getMessage(), $e->status, $e->details);
+            $response = Response::problem($e->status, $e->errorCode, $e->getMessage(), $instance, $requestId, [], $e->details);
             foreach ($e->headers as $name => $value) {
                 $response = $response->withHeader($name, $value);
             }
             return $response;
         }
         if ($e instanceof ValidationException) {
-            return Response::error('VALIDATION_ERROR', $e->getMessage(), 422, $e->errors);
+            return Response::problem(422, 'VALIDATION_ERROR', $e->getMessage(), $instance, $requestId, self::fieldErrors($e->errors));
         }
         if ($e instanceof BusinessException) {
             Log::info('Business rule violated', ['class' => $e::class, 'code' => $e->errorCode] + $e->details + $e->context);
-            return Response::error($e->errorCode, $e->getMessage(), self::statusFor($e->kind), $e->details);
+            return Response::problem(self::statusFor($e->kind), $e->errorCode, $e->getMessage(), $instance, $requestId, [], $e->details);
         }
 
         Log::error('Unhandled exception', ['exception' => $e]);
-        return Response::error('INTERNAL_ERROR', 'Something went wrong', 500);
+        return Response::problem(500, 'INTERNAL_ERROR', 'Something went wrong', $instance, $requestId);
+    }
+
+    /**
+     * @param array<string, string> $errors champ => message, dans l'ordre des regles
+     * @return list<array{field: string, message: string}>
+     */
+    private static function fieldErrors(array $errors): array
+    {
+        $list = [];
+        foreach ($errors as $field => $message) {
+            $list[] = ['field' => (string) $field, 'message' => $message];
+        }
+        return $list;
     }
 
     private static function statusFor(ErrorKind $kind): int

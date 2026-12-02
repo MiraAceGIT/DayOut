@@ -5,7 +5,7 @@ namespace App\Model\Dto\School;
 
 use JsonSerializable;
 
-/** Ecole active : `email_domain` permet au formulaire d'inscription de verifier l'adresse saisie. */
+/** Ecole active : `emailDomain` permet au formulaire d'inscription de verifier l'adresse saisie. */
 final readonly class SchoolDto implements JsonSerializable
 {
     public function __construct(
@@ -17,14 +17,14 @@ final readonly class SchoolDto implements JsonSerializable
     ) {
     }
 
-    /** @return array{id: int, name: string, short_name: ?string, email_domain: string, city: ?string} */
+    /** @return array{id: int, name: string, shortName: ?string, emailDomain: string, city: ?string} */
     public function jsonSerialize(): array
     {
         return [
             'id' => $this->id,
             'name' => $this->name,
-            'short_name' => $this->shortName,
-            'email_domain' => $this->emailDomain,
+            'shortName' => $this->shortName,
+            'emailDomain' => $this->emailDomain,
             'city' => $this->city,
         ];
     }

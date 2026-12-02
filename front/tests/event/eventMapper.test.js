@@ -24,11 +24,11 @@ describe("toEvent", () => {
 
   it("calcule places restantes et disponibilite", () => {
     const cases = [
-      [{ capacity: 250, registered_count: 12 }, 238, "open"],
-      [{ capacity: 10, registered_count: 5 }, 5, "last"],
-      [{ capacity: 10, registered_count: 10 }, 0, "full"],
-      [{ capacity: 10, registered_count: 14 }, 0, "full"],
-      [{ capacity: null, registered_count: 3 }, null, null],
+      [{ capacity: 250, registeredCount: 12 }, 238, "open"],
+      [{ capacity: 10, registeredCount: 5 }, 5, "last"],
+      [{ capacity: 10, registeredCount: 10 }, 0, "full"],
+      [{ capacity: 10, registeredCount: 14 }, 0, "full"],
+      [{ capacity: null, registeredCount: 3 }, null, null],
     ];
     for (const [overrides, remaining, availability] of cases) {
       const event = toEvent(eventDto(overrides));

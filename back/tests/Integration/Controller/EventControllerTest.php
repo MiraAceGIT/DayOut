@@ -5,6 +5,7 @@ namespace Tests\Integration\Controller;
 
 use App\Model\Dao\Event\BoundingBox;
 use Tests\HttpTestCase;
+use Tests\Support\SeedIds;
 use Tests\Support\TestDatabase;
 
 /**
@@ -18,27 +19,27 @@ final class EventControllerTest extends HttpTestCase
 
     private function list(string $query = ''): array
     {
-        return $this->get('/events?from=' . self::SEED_NOW . ($query === '' ? '' : "&$query"))->json()['data'];
+        return $this->get('/v1/events?from=' . self::SEED_NOW . ($query === '' ? '' : "&$query"))->json()['data'];
     }
 
     public function testListReturnsOnlyPublishedEventsSortedByStartDate(): void
     {
-        $response = $this->get('/events?from=' . self::SEED_NOW);
+        $response = $this->get('/v1/events?from=' . self::SEED_NOW);
 
         $this->assertStatus(200, $response);
         $data = $response->json()['data'];
         $this->assertSame(20, $data['limit']);
         $this->assertSame(0, $data['offset']);
-        $this->assertSame(false, $data['has_more']);
+        $this->assertSame(false, $data['hasMore']);
 
         $ids = array_column($data['items'], 'id');
         sort($ids);
         $this->assertSame([1, 2, 3, 4, 5, 6, 7], $ids);
 
-        $starts = array_column($data['items'], 'start_at');
+        $starts = array_column($data['items'], 'startAt');
         $sorted = $starts;
         sort($sorted);
-        $this->assertSame($sorted, $starts, 'items sorted by start_at');
+        $this->assertSame($sorted, $starts, 'items sorted by startAt');
     }
 
     public function testPagesDoNotOverlap(): void
@@ -50,8 +51,8 @@ final class EventControllerTest extends HttpTestCase
         $this->assertSame(3, $second['offset']);
         $this->assertCount(3, $first['items']);
         $this->assertCount(3, $second['items']);
-        $this->assertSame(true, $first['has_more']);
-        $this->assertSame(true, $second['has_more']);
+        $this->assertSame(true, $first['hasMore']);
+        $this->assertSame(true, $second['hasMore']);
         $this->assertSame([], array_intersect(array_column($first['items'], 'id'), array_column($second['items'], 'id')));
     }
 
@@ -64,34 +65,80 @@ final class EventControllerTest extends HttpTestCase
             'offset=-1'          => ['offset' => 'Must be at least 0'],
             'offset=20000'       => ['offset' => 'Must be at most 10000'],
             'from=2026-10-19'    => ['from' => 'Must be an ISO 8601 datetime with timezone'],
+            'sortBy=start_at'    => ['sortBy' => 'Must be one of: startAt, createdAt, title, price'],
+            'creatorId=2'        => ['creatorId' => 'Must be a UUID (v7)'],
+            'limit=abc&offset=x' => ['limit' => 'Must be an integer', 'offset' => 'Must be an integer'],
         ];
-        foreach ($cases as $query => $details) {
-            $error = $this->assertError(422, 'VALIDATION_ERROR', $this->get("/events?$query"));
-            $this->assertSame($details, $error['details'], $query);
+        foreach ($cases as $query => $errors) {
+            $error = $this->assertError(422, 'VALIDATION_ERROR', $this->get("/v1/events?$query"));
+            $this->assertSame($errors, self::fieldErrors($error), $query);
+            $this->assertSame(['Unprocessable Content', '/v1/events', 'Invalid input'], [$error['title'], $error['instance'], $error['detail']],
+                'instance without the query string');
         }
+    }
+
+    /** ADR 0002 §1 : plus de contrat sans prefixe ; /health reste a la racine. */
+    public function testOldRoutesWithoutV1Answer404(): void
+    {
+        foreach (['/events', '/events/1', '/creators', '/categories', '/schools', '/faq'] as $path) {
+            $error = $this->assertError(404, 'NOT_FOUND', $this->get($path));
+            $this->assertSame([$path, $path], [$error['instance'], $error['path']], $path);
+        }
+        $this->assertError(404, 'NOT_FOUND', $this->post('/users', ['email' => 'x@isep.fr']));
+        $this->assertStatus(200, $this->get('/health'));
+        $this->assertError(404, 'NOT_FOUND', $this->get('/v1/health'));
+    }
+
+    /** Query string en camelCase (ADR 0002 §2) : filtres et tri. */
+    public function testCamelCaseQueryParameters(): void
+    {
+        $this->assertSame([2, 4], array_column($this->list('creatorId=' . SeedIds::ORGA_EPITA)['items'], 'id'), 'creatorId (UUID)');
+        $this->assertSame([2, 4], array_column($this->list('creatorId=' . strtoupper(SeedIds::ORGA_EPITA))['items'], 'id'), 'case-insensitive');
+        $this->assertSame([], $this->list('creatorId=' . SeedIds::PENDING)['items'], 'creator without events');
+        $this->assertSame([3, 4], array_column($this->list('isFree=false')['items'], 'id'));
+        $this->assertSame([1], array_column($this->list('startFrom=2026-11-07T00:00:00Z&startTo=2026-11-08T00:00:00Z')['items'], 'id'));
+        $titles = array_column($this->list('sortBy=title&sortDir=desc&limit=100')['items'], 'title');
+        $sorted = $titles;
+        rsort($sorted);
+        $this->assertSame($sorted, $titles, 'sortBy=title&sortDir=desc');
+        $byPrice = $this->list('sortBy=price&sortDir=desc&limit=1')['items'];
+        $this->assertSame(3, $byPrice[0]['id'], 'sortBy=price: 15.00 before 8.00 and the free ones');
+    }
+
+    /** ADR 0002 §4 : isPaid + price { amount: "15.00", currency }, plus de price_cents ni de currency au premier niveau. */
+    public function testPricesAreDecimalStrings(): void
+    {
+        $paid = $this->get('/v1/events/3')->json()['data'];
+        $this->assertSame([true, ['amount' => '15.00', 'currency' => 'EUR']], [$paid['isPaid'], $paid['price']]);
+        $free = $this->get('/v1/events/1')->json()['data'];
+        $this->assertSame([false, ['amount' => '0.00', 'currency' => 'EUR']], [$free['isPaid'], $free['price']]);
+        foreach (['price_cents', 'priceCents', 'currency', 'is_paid'] as $key) {
+            $this->assertArrayNotHasKey($key, $paid, $key);
+        }
+        $this->assertStringContains('"price":{"amount":"15.00","currency":"EUR"}', $this->get('/v1/events/3')->body);
     }
 
     public function testOffsetPastTheEndGivesAnEmptyPage(): void
     {
         $page = $this->list('offset=10000');
         $this->assertSame([], $page['items'], 'never page 1 again (infinite scroll)');
-        $this->assertSame(false, $page['has_more']);
+        $this->assertSame(false, $page['hasMore']);
     }
 
     public function testLastFullPageDoesNotClaimAnotherPageExists(): void
     {
         $page = $this->list('limit=1&offset=6');
         $this->assertCount(1, $page['items']);
-        $this->assertSame(false, $page['has_more']);
+        $this->assertSame(false, $page['hasMore']);
     }
 
     public function testDefaultListHidesEventsThatAlreadyEnded(): void
     {
-        $items = $this->get('/events?limit=100')->json()['data']['items'];
+        $items = $this->get('/v1/events?limit=100')->json()['data']['items'];
 
         $now = time();
         foreach ($items as $event) {
-            $this->assertTrue(strtotime($event['end_at']) > $now, "event {$event['id']} has ended");
+            $this->assertTrue(strtotime($event['endAt']) > $now, "event {$event['id']} has ended");
         }
         $this->assertFalse(in_array(6, array_column($items, 'id'), true), 'event 6 ended on 2026-10-30');
     }
@@ -99,40 +146,40 @@ final class EventControllerTest extends HttpTestCase
     public function testFromKeepsOngoingEventsAndDropsEndedOnes(): void
     {
         // Event 1 : 2026-11-07 20:00 -> 2026-11-08 02:00 UTC ; event 6 : termine le 2026-10-30 23:00 UTC.
-        $ids = array_column($this->get('/events?from=2026-11-07T23:00:00Z')->json()['data']['items'], 'id');
+        $ids = array_column($this->get('/v1/events?from=2026-11-07T23:00:00Z')->json()['data']['items'], 'id');
         $this->assertTrue(in_array(1, $ids, true), 'ongoing event listed');
         $this->assertFalse(in_array(6, $ids, true), 'ended event hidden');
 
         // %2B = "+" : 03:00+01:00 = 02:00 UTC, pile la fin de l'event 1, qui n'est plus liste (fin exclue).
-        $ids = array_column($this->get('/events?from=2026-11-08T03:00:00%2B01:00')->json()['data']['items'], 'id');
+        $ids = array_column($this->get('/v1/events?from=2026-11-08T03:00:00%2B01:00')->json()['data']['items'], 'id');
         $this->assertFalse(in_array(1, $ids, true), 'event 1 ended at 02:00 UTC');
         $this->assertTrue(in_array(3, $ids, true), 'later events still listed');
     }
 
     public function testShowReturnsEventWithCastTypes(): void
     {
-        $response = $this->get('/events/1');
+        $response = $this->get('/v1/events/1');
 
         $this->assertStatus(200, $response);
         $event = $response->json()['data'];
         $this->assertSame(1, $event['id']);
         $this->assertSame('soiree-rentree-isep-2026', $event['slug']);
         $this->assertSame(250, $event['capacity']);
-        $this->assertSame(false, $event['is_paid']);
-        $this->assertSame(true, $event['school_restricted']);
-        $this->assertSame('2026-11-07T20:00:00+00:00', $event['start_at']);
+        $this->assertSame(false, $event['isPaid']);
+        $this->assertSame(true, $event['schoolRestricted']);
+        $this->assertSame('2026-11-07T20:00:00+00:00', $event['startAt']);
         $this->assertArrayHasKey('creator', $event);
-        $this->assertSame(['id', 'display_name', 'description', 'avatar_url', 'school_name'], array_keys($event['creator']));
-        $this->assertTrue(is_int($event['creator']['id']));
-        $this->assertTrue(is_string($event['creator']['display_name']));
+        $this->assertSame(['id', 'displayName', 'description', 'avatarUrl', 'schoolName'], array_keys($event['creator']));
+        $this->assertSame(SeedIds::BDE_ISEP, $event['creator']['id'], 'public UUID v7, never the internal user id');
+        $this->assertTrue(is_string($event['creator']['displayName']));
     }
 
     public function testInternalColumnsAreNotExposed(): void
     {
-        $events = [$this->get('/events/1')->json()['data'], ...$this->list()['items']];
+        $events = [$this->get('/v1/events/1')->json()['data'], ...$this->list()['items']];
 
         foreach ($events as $event) {
-            foreach (['creator_id', 'restricted_school_id', 'published_at', 'created_at', 'updated_at'] as $key) {
+            foreach (['creatorId', 'creator_id', 'restrictedSchoolId', 'publishedAt', 'createdAt', 'updatedAt', 'priceCents'] as $key) {
                 $this->assertFalse(array_key_exists($key, $event), "event {$event['id']} exposes $key");
             }
         }
@@ -141,28 +188,28 @@ final class EventControllerTest extends HttpTestCase
     public function testListItemsCarryTheSameCreatorAsTheDetail(): void
     {
         foreach ($this->list()['items'] as $event) {
-            $this->assertSame($this->get('/events/' . $event['id'])->json()['data']['creator'], $event['creator'], "event {$event['id']}");
+            $this->assertSame($this->get('/v1/events/' . $event['id'])->json()['data']['creator'], $event['creator'], "event {$event['id']}");
         }
     }
 
     public function testShowUnknownEventReturns404(): void
     {
-        $error = $this->assertError(404, 'EVENT_NOT_FOUND', $this->get('/events/99999'));
-        $this->assertSame('Event not found', $error['message']);
-        $this->assertSame(['id' => 99999], $error['details']);
+        $error = $this->assertError(404, 'EVENT_NOT_FOUND', $this->get('/v1/events/99999'));
+        $this->assertSame(['Event not found', 'Not Found', '/v1/events/99999', 99999], [$error['detail'], $error['title'], $error['instance'], $error['id']]);
+        $this->assertArrayNotHasKey('errors', $error);
     }
 
     public function testInvalidIdentifiersReturn404(): void
     {
         foreach (['abc', '0', '-1', '1.5', '1e2', '01', '9223372036854775808'] as $id) {
-            $this->assertError(404, 'NOT_FOUND', $this->get('/events/' . $id));
+            $this->assertError(404, 'NOT_FOUND', $this->get('/v1/events/' . $id));
         }
     }
 
     public function testDraftAndArchivedEventsAreNotExposed(): void
     {
         foreach ([8, 9, 10] as $id) {
-            $this->assertError(404, 'EVENT_NOT_FOUND', $this->get("/events/$id"));
+            $this->assertError(404, 'EVENT_NOT_FOUND', $this->get("/v1/events/$id"));
         }
     }
 
@@ -186,7 +233,7 @@ final class EventControllerTest extends HttpTestCase
 
     public function testShowExposesCoordinatesAndCategories(): void
     {
-        $event = $this->get('/events/7')->json()['data'];
+        $event = $this->get('/v1/events/7')->json()['data'];
 
         $this->assertMapFields($event);
         $this->assertSame(48.8315, $event['latitude']);
@@ -196,7 +243,7 @@ final class EventControllerTest extends HttpTestCase
 
     public function testEventWithoutCoordinatesNorActiveCategory(): void
     {
-        $fromShow = $this->get('/events/6')->json()['data'];
+        $fromShow = $this->get('/v1/events/6')->json()['data'];
         $fromList = array_column($this->list()['items'], null, 'id')[6];
 
         foreach ([$fromShow, $fromList] as $event) {
@@ -213,7 +260,7 @@ final class EventControllerTest extends HttpTestCase
 
         $this->assertCount(2, $page);
         foreach ($page as $event) {
-            $this->assertSame($event['categories'], $this->get('/events/' . $event['id'])->json()['data']['categories']);
+            $this->assertSame($event['categories'], $this->get('/v1/events/' . $event['id'])->json()['data']['categories']);
         }
     }
 
@@ -261,18 +308,18 @@ final class EventControllerTest extends HttpTestCase
             'lat=48&lng=2&radius=abc'              => 'radius',
         ];
         foreach ($cases as $query => $field) {
-            $error = $this->assertError(422, 'VALIDATION_ERROR', $this->get("/events?from=" . self::SEED_NOW . "&$query"));
-            $this->assertSame([$field], array_keys($error['details']), $query);
+            $error = $this->assertError(422, 'VALIDATION_ERROR', $this->get("/v1/events?from=" . self::SEED_NOW . "&$query"));
+            $this->assertSame([$field], array_keys(self::fieldErrors($error)), $query);
         }
     }
 
     public function testWritesAreRejectedWithoutAuthentication(): void
     {
-        foreach ([['POST', '/events'], ['PATCH', '/events/1'], ['DELETE', '/events/1']] as [$method, $path]) {
+        foreach ([['POST', '/v1/events'], ['PATCH', '/v1/events/1'], ['DELETE', '/v1/events/1']] as [$method, $path]) {
             $response = $this->request($method, $path, ['title' => 'x']);
             $this->assertError(401, 'UNAUTHORIZED', $response);
         }
-        $this->assertSame('Soiree de rentree ISEP 2026', $this->get('/events/1')->json()['data']['title'], 'nothing changed');
+        $this->assertSame('Soiree de rentree ISEP 2026', $this->get('/v1/events/1')->json()['data']['title'], 'nothing changed');
     }
 
     /** Origine a $distanceKm de l'event 1 (48.8689, 2.341), cap nord-est : hors des axes de la boite englobante. */
@@ -311,12 +358,14 @@ final class EventControllerTest extends HttpTestCase
                 $insert->execute([$key]);
             }
             $limited = ['X-Forwarded-For' => '203.0.113.50'];
-            $error = $this->get('/events?from=' . self::SEED_NOW, $limited);
-            $this->assertError(429, 'TOO_MANY_REQUESTS', $error);
+            $error = $this->get('/v1/events?from=' . self::SEED_NOW, $limited);
+            $problem = $this->assertError(429, 'TOO_MANY_REQUESTS', $error);
             $this->assertTrue((int) $error->header('Retry-After') > 0, 'Retry-After');
-            $this->assertError(429, 'TOO_MANY_REQUESTS', $this->get('/creators', $limited));
-            $this->assertStatus(200, $this->get('/events/1', $limited)); // le detail n'est pas une recherche
-            $this->assertStatus(200, $this->get('/events?from=' . self::SEED_NOW, ['X-Forwarded-For' => '198.51.100.9']));
+            $this->assertSame((int) $error->header('Retry-After'), $problem['retryAfter'], 'retryAfter member = Retry-After header');
+            $this->assertSame('Too Many Requests', $problem['title']);
+            $this->assertError(429, 'TOO_MANY_REQUESTS', $this->get('/v1/creators', $limited));
+            $this->assertStatus(200, $this->get('/v1/events/1', $limited)); // le detail n'est pas une recherche
+            $this->assertStatus(200, $this->get('/v1/events?from=' . self::SEED_NOW, ['X-Forwarded-For' => '198.51.100.9']));
         } finally {
             $pdo->prepare("DELETE FROM rate_limit_hits WHERE bucket = 'public_search' AND key_hash = ?")->execute([$key]);
         }

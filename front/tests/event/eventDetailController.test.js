@@ -22,7 +22,7 @@ function viewStub() {
 }
 
 const detail = () => toEvent({ ...eventDto(), creator: {
-  id: 2, display_name: "Garage ISEP", description: null, avatar_url: null, school_name: null,
+  id: "0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0a1b", displayName: "Garage ISEP", description: null, avatarUrl: null, schoolName: null,
 } });
 
 describe("identifiant d'evenement", () => {

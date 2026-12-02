@@ -2,39 +2,44 @@
 /** @typedef {import("./creatorDto.js").CreatorDto} CreatorDto */
 
 /**
+ * @typedef {object} PriceDto
+ * @property {string} amount     "15.00"
+ * @property {string} currency   "EUR"
+ */
+
+/**
  * @typedef {object} EventDto
  * @property {number} id
  * @property {string} title
  * @property {string} slug
  * @property {string} description
- * @property {string|null} cover_image_url
- * @property {string} start_at            ISO 8601 UTC
- * @property {string} end_at              ISO 8601 UTC
- * @property {string|null} venue_name
- * @property {string|null} address_line
+ * @property {string|null} coverImageUrl
+ * @property {string} startAt             ISO 8601 UTC
+ * @property {string} endAt               ISO 8601 UTC
+ * @property {string|null} venueName
+ * @property {string|null} addressLine
  * @property {string|null} city
- * @property {string|null} postal_code
+ * @property {string|null} postalCode
  * @property {number|null} latitude
  * @property {number|null} longitude
  * @property {number|null} capacity       null = illimitee
- * @property {number} registered_count
- * @property {number} price_cents
- * @property {string} currency
- * @property {boolean} is_paid
- * @property {string|null} external_ticket_url
- * @property {boolean} school_restricted
+ * @property {number} registeredCount
+ * @property {boolean} isPaid
+ * @property {PriceDto} price            montant en chaine decimale, jamais un flottant (ADR 0002)
+ * @property {string|null} externalTicketUrl
+ * @property {boolean} schoolRestricted
  * @property {"draft"|"published"|"cancelled"|"archived"} status
  * @property {CategoryDto[]} categories
  * @property {CreatorDto} creator
  */
 
 /**
- * Reponse de GET /events (EventController::index).
+ * Reponse de GET /v1/events (EventController::index).
  * @typedef {object} EventPageDto
  * @property {EventDto[]} items
  * @property {number} limit
  * @property {number} offset
- * @property {boolean} has_more
+ * @property {boolean} hasMore
  * @property {number|null} total
  */
 

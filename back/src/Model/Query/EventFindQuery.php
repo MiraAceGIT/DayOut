@@ -17,19 +17,21 @@ final readonly class EventFindQuery
     public const MIN_RADIUS_KM = 1;
     public const MAX_RADIUS_KM = 20;
 
-    /** Filtres propres aux events ; tri et pagination viennent de pageRules(). */
+    /**
+     * Filtres propres aux events (camelCase) ; tri et pagination viennent de pageRules(). `ids`, `categories` et
+     * `creatorId` (UUID) ont leur propre lecture.
+     */
     private const FILTERS = [
-        'from'       => 'datetime',
-        'start_from' => 'datetime',
-        'start_to'   => 'datetime',
-        'q'          => 'string|max:100',
-        'city'       => 'string|max:80',
-        'creator_id' => 'int|min:1',
-        'is_free'    => 'bool',
-        'available'  => 'bool',
-        'lat'        => 'number|min:-90|max:90',
-        'lng'        => 'number|min:-180|max:180',
-        'radius'     => 'number|min:' . self::MIN_RADIUS_KM . '|max:' . self::MAX_RADIUS_KM,
+        'from'      => 'datetime',
+        'startFrom' => 'datetime',
+        'startTo'   => 'datetime',
+        'q'         => 'string|max:100',
+        'city'      => 'string|max:80',
+        'isFree'    => 'bool',
+        'available' => 'bool',
+        'lat'       => 'number|min:-90|max:90',
+        'lng'       => 'number|min:-180|max:180',
+        'radius'    => 'number|min:' . self::MIN_RADIUS_KM . '|max:' . self::MAX_RADIUS_KM,
     ];
 
     /**
@@ -44,7 +46,7 @@ final readonly class EventFindQuery
         public ?string $city = null,
         public ?array $ids = null,
         public ?array $categories = null,
-        public ?int $creatorId = null,
+        public ?string $creatorId = null,
         public ?bool $isFree = null,
         public bool $available = false,
         public ?float $lat = null,
@@ -63,11 +65,12 @@ final readonly class EventFindQuery
     /** @param array<string, mixed> $query */
     public static function fromQuery(array $query): self
     {
-        $clean = Validator::check(array_diff_key($query, ['ids' => 1, 'categories' => 1]), self::rules());
+        $clean = Validator::check(array_diff_key($query, ['ids' => 1, 'categories' => 1, 'creatorId' => 1]), self::rules());
+        $creatorId = self::uuid('creatorId', $query['creatorId'] ?? null);
 
-        if (isset($clean['start_from'], $clean['start_to'])
-            && new DateTimeImmutable($clean['start_to']) <= new DateTimeImmutable($clean['start_from'])) {
-            throw ValidationException::field('start_to', 'Must be after start_from');
+        if (isset($clean['startFrom'], $clean['startTo'])
+            && new DateTimeImmutable($clean['startTo']) <= new DateTimeImmutable($clean['startFrom'])) {
+            throw ValidationException::field('startTo', 'Must be after startFrom');
         }
 
         // Recherche geographique : les trois parametres vont ensemble, sinon la requete est ambigue.
@@ -80,14 +83,14 @@ final readonly class EventFindQuery
 
         return new self(
             from:       self::date($clean['from'] ?? null),
-            startFrom:  self::date($clean['start_from'] ?? null),
-            startTo:    self::date($clean['start_to'] ?? null),
+            startFrom:  self::date($clean['startFrom'] ?? null),
+            startTo:    self::date($clean['startTo'] ?? null),
             q:          self::text($clean['q'] ?? null),
             city:       self::text($clean['city'] ?? null),
             ids:        self::parseIds('ids', $query['ids'] ?? null),
             categories: self::parseSlugs('categories', $query['categories'] ?? null),
-            creatorId:  $clean['creator_id'] ?? null,
-            isFree:     $clean['is_free'] ?? null,
+            creatorId:  $creatorId,
+            isFree:     $clean['isFree'] ?? null,
             available:  $clean['available'] ?? false,
             lat:        $clean['lat'] ?? null,
             lng:        $clean['lng'] ?? null,

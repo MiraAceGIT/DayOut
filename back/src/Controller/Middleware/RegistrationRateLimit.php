@@ -6,7 +6,7 @@ namespace App\Controller\Middleware;
 use App\Core\Http\RateLimit;
 
 /**
- * POST /users : inscriptions reussies par client et par heure (RATE_LIMIT_REGISTRATIONS_PER_HOUR, 5 par defaut).
+ * POST /v1/users : inscriptions reussies par client et par heure (RATE_LIMIT_REGISTRATIONS_PER_HOUR, 5 par defaut).
  * Chaque inscription envoie un mail : sans limite, un robot pourrait inonder des boites mail d'ecole. Un formulaire
  * refuse ne compte pas ici (voir RegistrationAttemptRateLimit). Une adresse qui a deja un compte repond aussi 201
  * (anti-enumeration) et compte donc ; son mail « compte existant » est en plus limite a un par adresse et par heure.

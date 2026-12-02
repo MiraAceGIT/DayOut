@@ -6,12 +6,37 @@ namespace App\Model\Mappers;
 use App\Model\Dto\Event\EventCreateDto;
 use App\Model\Dto\Event\EventDto;
 use App\Model\Dto\Event\EventUpdateDto;
+use App\Model\Dto\MoneyDto;
 use DateTimeImmutable;
 use DateTimeZone;
 
+/** Ligne `events` (snake_case, prix en centimes) <-> DTO (camelCase, prix MoneyDto) : seule traduction du contrat. */
 final class EventMapper
 {
     private const DB_DATETIME = 'Y-m-d H:i:s';
+
+    /**
+     * Champ JSON (camelCase) => colonnes de `events` ecrites quand il est envoye. `price` ecrit aussi `is_paid`
+     * (derive du montant) ; `restrictedSchoolId` aussi `school_restricted` (trg_events_bi/bu refuse l'un sans l'autre).
+     */
+    private const FIELD_COLUMNS = [
+        'title'              => ['title'],
+        'slug'               => ['slug'],
+        'description'        => ['description'],
+        'coverImageUrl'      => ['cover_image_url'],
+        'startAt'            => ['start_at'],
+        'endAt'              => ['end_at'],
+        'venueName'          => ['venue_name'],
+        'addressLine'        => ['address_line'],
+        'city'               => ['city'],
+        'postalCode'         => ['postal_code'],
+        'latitude'           => ['latitude'],
+        'longitude'          => ['longitude'],
+        'capacity'           => ['capacity'],
+        'price'              => ['price_cents', 'currency', 'is_paid'],
+        'externalTicketUrl'  => ['external_ticket_url'],
+        'restrictedSchoolId' => ['restricted_school_id', 'school_restricted'],
+    ];
 
     public static function toDto(array $row): EventDto
     {
@@ -31,9 +56,8 @@ final class EventMapper
             longitude: $row['longitude'],
             capacity: $row['capacity'],
             registeredCount: $row['registered_count'],
-            priceCents: $row['price_cents'],
-            currency: $row['currency'],
-            isPaid: $row['is_paid'],
+            // is_paid reste en base (index, triggers) mais la reponse le derive du montant : une seule verite.
+            price: MoneyDto::fromCents($row['price_cents'], $row['currency']),
             externalTicketUrl: $row['external_ticket_url'],
             schoolRestricted: $row['school_restricted'],
             status: $row['status'],
@@ -59,18 +83,17 @@ final class EventMapper
     }
 
     /**
-     * Seulement les champs envoyes (`provided`).
+     * Seulement les colonnes des champs envoyes (`provided`).
      *
      * @return array<string, mixed>
      */
     public static function toUpdateRow(EventUpdateDto $dto): array
     {
-        $columns = self::columns($dto);
-        $row = array_intersect_key($columns, array_flip($dto->provided));
-        if ($dto->has('restricted_school_id')) {
-            $row['school_restricted'] = $columns['school_restricted'];
+        $names = [];
+        foreach ($dto->provided as $field) {
+            $names = [...$names, ...(self::FIELD_COLUMNS[$field] ?? [])];
         }
-        return $row;
+        return array_intersect_key(self::columns($dto), array_flip($names));
     }
 
     /**
@@ -94,15 +117,16 @@ final class EventMapper
             'latitude'             => $dto->latitude,
             'longitude'            => $dto->longitude,
             'capacity'             => $dto->capacity,
-            'price_cents'          => $dto->priceCents,
-            'currency'             => $dto->currency,
-            'is_paid'              => $dto->isPaid,
+            'price_cents'          => $dto->price?->cents,
+            'currency'             => $dto->price?->currency,
+            'is_paid'              => $dto->isPaid(),
             'external_ticket_url'  => $dto->externalTicketUrl,
             'restricted_school_id' => $dto->restrictedSchoolId,
             // Toujours avec restricted_school_id : trg_events_bi/bu refuse l'un sans l'autre.
             'school_restricted'    => $dto->restrictedSchoolId !== null,
         ];
     }
+
     private static function toDbDatetime(?string $iso): ?string
     {
         return $iso === null ? null : (new DateTimeImmutable($iso))->setTimezone(new DateTimeZone('UTC'))->format(self::DB_DATETIME);

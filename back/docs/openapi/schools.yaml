@@ -3,7 +3,7 @@ tags:
     description: Ecoles dont l'adresse e-mail ouvre l'inscription
 
 paths:
-  /schools:
+  /v1/schools:
     get:
       tags: [schools]
       summary: Lister les ecoles actives
@@ -15,7 +15,7 @@ paths:
           description: Ecoles actives
           headers:
             Cache-Control:
-              schema: { type: string, example: "public, max-age=3600" }
+              schema: { type: string, examples: ["public, max-age=3600"] }
           content:
             application/json:
               schema:
@@ -31,10 +31,10 @@ components:
   schemas:
     School:
       type: object
-      required: [id, name, short_name, email_domain, city]
+      required: [id, name, shortName, emailDomain, city]
       properties:
         id: { type: integer, minimum: 1 }
-        name: { type: string, example: EFREI Paris }
-        short_name: { type: string, nullable: true, example: EFREI }
-        email_domain: { type: string, example: efrei.net }
-        city: { type: string, nullable: true, example: Villejuif }
+        name: { type: string, examples: [EFREI Paris] }
+        shortName: { type: [string, "null"], examples: [EFREI] }
+        emailDomain: { type: string, examples: [efrei.net] }
+        city: { type: [string, "null"], examples: [Villejuif] }

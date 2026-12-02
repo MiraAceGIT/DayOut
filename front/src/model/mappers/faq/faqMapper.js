@@ -15,7 +15,7 @@ export function toFaqEntry(dto) {
     id: dto.id,
     question: String(dto.question ?? ""),
     answer: String(dto.answer ?? ""),
-    sortOrder: dto.sort_order ?? 0,
+    sortOrder: dto.sortOrder ?? 0,
     active: dto.active ?? true,
   };
 }
@@ -31,7 +31,7 @@ export function toFaqDto(entry) {
     id: entry.id,
     question: entry.question,
     answer: entry.answer,
-    sort_order: entry.sortOrder,
+    sortOrder: entry.sortOrder,
     active: entry.active,
   };
 }

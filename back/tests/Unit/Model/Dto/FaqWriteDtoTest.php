@@ -15,7 +15,7 @@ final class FaqWriteDtoTest extends TestCase
         foreach ([
             ['question' => ' '], ['question' => null], ['question' => str_repeat('q', 256)], ['question' => []],
             ['answer' => ''], ['answer' => null], ['answer' => str_repeat('r', 16001)],
-            ['sort_order' => -1], ['sort_order' => '4294967296'], ['sort_order' => null],
+            ['sortOrder' => -1], ['sortOrder' => '4294967296'], ['sortOrder' => null],
             ['active' => 'yes'], ['active' => null],
         ] as $input) {
             foreach ([FaqCreateDto::class, FaqUpdateDto::class] as $class) {
@@ -29,7 +29,7 @@ final class FaqWriteDtoTest extends TestCase
     public function testRequiresContentAndAtLeastOneWritableField(): void
     {
         $this->assertThrows(ValidationException::class, fn () => FaqCreateDto::fromArray([]));
-        foreach ([[], ['id' => 1], ['created_at' => '2030-01-01']] as $input) {
+        foreach ([[], ['id' => 1], ['createdAt' => '2030-01-01']] as $input) {
             $error = $this->assertThrows(ValidationException::class, fn () => FaqUpdateDto::fromArray($input));
             $this->assertSame(['body'], array_keys($error->errors));
         }

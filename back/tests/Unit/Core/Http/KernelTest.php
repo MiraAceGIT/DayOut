@@ -32,12 +32,16 @@ final class KernelTest extends TestCase
         return new Kernel($router, new Config(corsOrigins: [self::ORIGIN]));
     }
 
-    public function testErrorsAreRenderedAsJsonEnvelope(): void
+    public function testErrorsAreRenderedAsProblemDetails(): void
     {
-        $response = $this->kernel()->handle(new Request('GET', '/nope'));
+        $response = $this->kernel()->handle(new Request('GET', '/nope', query: ['token' => 'secret']));
+        $payload = self::payload($response);
 
         $this->assertSame(404, $response->status);
-        $this->assertSame('NOT_FOUND', self::payload($response)['error']['code']);
+        $this->assertSame('application/problem+json; charset=utf-8', $response->header('Content-Type'));
+        $this->assertSame(['NOT_FOUND', 'Not Found', 'Route not found', '/nope'],
+            [$payload['code'], $payload['title'], $payload['detail'], $payload['instance']], 'instance = path, without the query string');
+        $this->assertSame($response->header('X-Request-Id'), $payload['requestId'], 'requestId = X-Request-Id');
     }
 
     public function testUnexpectedExceptionIsHiddenBehindGeneric500(): void
@@ -45,7 +49,11 @@ final class KernelTest extends TestCase
         $response = $this->kernel()->handle(new Request('GET', '/fail'));
 
         $this->assertSame(500, $response->status);
-        $this->assertSame(['error' => ['code' => 'INTERNAL_ERROR', 'message' => 'Something went wrong']], $response->payload());
+        $this->assertSame([
+            'type' => 'about:blank', 'title' => 'Internal Server Error', 'status' => 500, 'detail' => 'Something went wrong',
+            'instance' => '/fail', 'code' => 'INTERNAL_ERROR', 'requestId' => $response->header('X-Request-Id'),
+        ], $response->payload());
+        $this->assertStringNotContains('secret internal detail', (string) $response->jsonBody());
     }
 
     public function testSecurityHeadersAndRequestIdOnEveryResponseIncludingErrors(): void

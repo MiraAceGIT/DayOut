@@ -16,11 +16,11 @@ export async function fetchFaq({ signal } = {}) {
     const query = toFaqQuery({ limit: MAX_PAGE_LIMIT, offset });
     /** @type {FaqPageDto} */
     const page = await api.get(`/faq?${query}`, { signal });
-    // Une page vide annoncee "has_more" bouclerait sans fin.
-    if (!Array.isArray(page?.items) || (page.has_more && page.items.length === 0)) {
+    // Une page vide annoncee "hasMore" bouclerait sans fin.
+    if (!Array.isArray(page?.items) || (page.hasMore && page.items.length === 0)) {
       throw new TypeError("Invalid FAQ response");
     }
     entries.push(...toFaqEntries(page.items));
-    if (!page.has_more) return entries;
+    if (!page.hasMore) return entries;
   }
 }

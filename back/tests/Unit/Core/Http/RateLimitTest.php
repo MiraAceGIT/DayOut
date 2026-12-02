@@ -58,7 +58,7 @@ final class RateLimitTest extends TestCase
     public function testRegistrationsCountOnlyWhenTheyAreAcceptedAndPerIp(): void
     {
         $limit = $this->limit(RegistrationRateLimit::class);
-        $refused = static fn (Request $r): Response => Response::error('VALIDATION_ERROR', 'Invalid', 422);
+        $refused = static fn (Request $r): Response => Response::problem(422, 'VALIDATION_ERROR', 'Invalid');
         $thrown = static fn (Request $r): Response => throw ValidationException::field('email', 'Invalid');
 
         for ($i = 0; $i < 10; $i++) {
@@ -91,7 +91,7 @@ final class RateLimitTest extends TestCase
         $this->clock->advance('PT5M');
 
         $error = $this->assertThrows(HttpException::class, fn () => $limit->process(self::request('1.1.1.1'), self::created()));
-        $this->assertSame(['900', ['retry_after_seconds' => 900]], [$error->headers['Retry-After'] ?? null, $error->details],
+        $this->assertSame(['900', ['retryAfter' => 900]], [$error->headers['Retry-After'] ?? null, $error->details],
             'the first hit leaves the window in 15 min');
     }
 
@@ -128,7 +128,7 @@ final class RateLimitTest extends TestCase
     public function testEveryRegistrationAttemptCounts(): void
     {
         $limit = $this->limit(RegistrationAttemptRateLimit::class);
-        $taken = static fn (Request $r): Response => Response::error('EMAIL_TAKEN', 'Taken', 409);
+        $taken = static fn (Request $r): Response => Response::problem(409, 'EMAIL_TAKEN', 'Taken');
         for ($i = 0; $i < 30; $i++) {
             $this->assertSame(409, $limit->process(self::request('1.1.1.1'), $taken)->status);
         }
@@ -139,7 +139,7 @@ final class RateLimitTest extends TestCase
     public function testConfirmationsCountEveryAttempt(): void
     {
         $limit = $this->limit(EmailVerificationRateLimit::class);
-        $invalid = static fn (Request $r): Response => Response::error('VERIFICATION_TOKEN_INVALID', 'Invalid', 422);
+        $invalid = static fn (Request $r): Response => Response::problem(422, 'VERIFICATION_TOKEN_INVALID', 'Invalid');
         for ($i = 0; $i < 30; $i++) {
             $limit->process(self::request('3.3.3.3'), $invalid);
         }

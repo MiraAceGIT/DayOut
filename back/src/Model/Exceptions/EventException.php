@@ -26,10 +26,11 @@ final class EventException extends BusinessException
     public static function invalidStatus(int $id, string $status, string $action): self
     {
         return new self(ErrorKind::Conflict, 'EVENT_INVALID_STATUS', "Cannot $action an event that is $status",
-            ['id' => $id, 'status' => $status, 'action' => $action]);
+            // `currentStatus` et non `status` : membre reserve du problem+json (statut HTTP).
+            ['id' => $id, 'currentStatus' => $status, 'action' => $action]);
     }
 
-    /** @param list<string> $fields */
+    /** @param list<string> $fields noms des champs JSON (camelCase) */
     public static function fieldsLocked(int $id, array $fields, string $reason): self
     {
         return new self(ErrorKind::Conflict, 'EVENT_FIELDS_LOCKED', "These fields can no longer be changed: $reason",

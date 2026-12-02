@@ -1,6 +1,7 @@
 import { availabilityOf, remainingPlaces } from "../../domain/event/event.js";
 import { toCategory, toCategoryDto } from "../categoryMapper.js";
 import { toCreator, toCreatorDto } from "../creatorMapper.js";
+import { toPrice, toPriceDto } from "../priceMapper.js";
 
 /** @typedef {import("../../dto/eventDto.js").EventDto} EventDto */
 /** @typedef {import("../../domain/event/event.js").Event} Event */
@@ -16,31 +17,32 @@ function toCoordinate(value) {
 export function toEvent(dto) {
   const latitude = toCoordinate(dto.latitude);
   const longitude = toCoordinate(dto.longitude);
-  const registeredCount = dto.registered_count ?? 0;
+  const registeredCount = dto.registeredCount ?? 0;
   const remaining = remainingPlaces(dto.capacity, registeredCount);
+  const { priceCents, currency } = toPrice(dto.price);
 
   return {
     id: dto.id,
     title: dto.title ?? "",
     slug: dto.slug,
     description: dto.description,
-    coverImageUrl: dto.cover_image_url ?? null,
-    startAt: dto.start_at,
-    endAt: dto.end_at,
-    venueName: dto.venue_name,
-    addressLine: dto.address_line ?? null,
+    coverImageUrl: dto.coverImageUrl ?? null,
+    startAt: dto.startAt,
+    endAt: dto.endAt,
+    venueName: dto.venueName,
+    addressLine: dto.addressLine ?? null,
     city: dto.city,
-    postalCode: dto.postal_code ?? null,
-    priceCents: dto.price_cents,
-    isPaid: dto.is_paid,
-    currency: dto.currency,
+    postalCode: dto.postalCode ?? null,
+    priceCents,
+    isPaid: dto.isPaid,
+    currency,
     registeredCount,
     capacity: dto.capacity,
     remainingPlaces: remaining,
     availability: availabilityOf(remaining),
     position: latitude !== null && longitude !== null ? { lat: latitude, lng: longitude } : null,
-    externalTicketUrl: dto.external_ticket_url ?? null,
-    schoolRestricted: Boolean(dto.school_restricted),
+    externalTicketUrl: dto.externalTicketUrl ?? null,
+    schoolRestricted: Boolean(dto.schoolRestricted),
     status: dto.status ?? "published",
     categories: Array.isArray(dto.categories) ? dto.categories.map(toCategory) : [],
     creator: dto.creator ? toCreator(dto.creator) : null,
@@ -59,22 +61,21 @@ export function toEventDto(event) {
     title: event.title,
     slug: event.slug,
     description: event.description,
-    cover_image_url: event.coverImageUrl,
-    start_at: event.startAt,
-    end_at: event.endAt,
-    venue_name: event.venueName,
-    address_line: event.addressLine,
+    coverImageUrl: event.coverImageUrl,
+    startAt: event.startAt,
+    endAt: event.endAt,
+    venueName: event.venueName,
+    addressLine: event.addressLine,
     city: event.city,
-    postal_code: event.postalCode,
+    postalCode: event.postalCode,
     latitude: event.position?.lat ?? null,
     longitude: event.position?.lng ?? null,
     capacity: event.capacity,
-    registered_count: event.registeredCount,
-    price_cents: event.priceCents,
-    currency: event.currency,
-    is_paid: event.isPaid,
-    external_ticket_url: event.externalTicketUrl,
-    school_restricted: event.schoolRestricted,
+    registeredCount: event.registeredCount,
+    isPaid: event.isPaid,
+    price: toPriceDto(event.priceCents, event.currency),
+    externalTicketUrl: event.externalTicketUrl,
+    schoolRestricted: event.schoolRestricted,
     status: event.status,
     categories: event.categories.map(toCategoryDto),
     creator: event.creator ? toCreatorDto(event.creator) : null,

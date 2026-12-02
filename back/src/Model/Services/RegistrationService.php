@@ -20,6 +20,7 @@ use App\Model\Mails\AccountExistsMail;
 use App\Model\Mappers\UserMapper;
 use App\Model\Policies\RegistrationPolicy;
 use App\Shared\Password;
+use App\Shared\Uuid7;
 use PDOException;
 
 /**
@@ -126,6 +127,8 @@ final class RegistrationService
                 $this->users->deleteById($replacedId);
             }
             $id = $this->users->create(UserMapper::toRow($dto), [
+                // Identifiant public (ADR 0002) : le seul expose par l'API, l'id reste interne.
+                'public_id'      => Uuid7::generate(),
                 'email_domain'   => RegistrationPolicy::domainOf($dto->email),
                 'password_hash'  => Password::hash($dto->password),
                 'role'           => Role::Participant->value,

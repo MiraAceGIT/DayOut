@@ -8,7 +8,7 @@ use JsonSerializable;
 final readonly class CreatorDto implements JsonSerializable
 {
     public function __construct(
-        public int $id,
+        public string $id, // UUID v7 public (users.public_id), jamais l'id auto-incremente
         public string $displayName,
         public ?string $description,
         public ?string $avatarUrl,
@@ -16,15 +16,15 @@ final readonly class CreatorDto implements JsonSerializable
     ) {
     }
 
-    /** @return array{id: int, display_name: string, description: ?string, avatar_url: ?string, school_name: ?string} */
+    /** @return array{id: string, displayName: string, description: ?string, avatarUrl: ?string, schoolName: ?string} */
     public function jsonSerialize(): array
     {
         return [
             'id' => $this->id,
-            'display_name' => $this->displayName,
+            'displayName' => $this->displayName,
             'description' => $this->description,
-            'avatar_url' => $this->avatarUrl,
-            'school_name' => $this->schoolName,
+            'avatarUrl' => $this->avatarUrl,
+            'schoolName' => $this->schoolName,
         ];
     }
 }

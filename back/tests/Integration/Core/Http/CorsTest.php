@@ -9,7 +9,7 @@ final class CorsTest extends HttpTestCase
 {
     public function testPreflightFromAllowedOriginGetsCorsHeaders(): void
     {
-        $response = $this->request('OPTIONS', '/events', null, ['Origin' => self::ALLOWED_ORIGIN]);
+        $response = $this->request('OPTIONS', '/v1/events', null, ['Origin' => self::ALLOWED_ORIGIN]);
 
         $this->assertStatus(204, $response);
         $this->assertSame(self::ALLOWED_ORIGIN, $response->header('Access-Control-Allow-Origin'));
@@ -19,7 +19,7 @@ final class CorsTest extends HttpTestCase
 
     public function testOtherOriginsGetNoCorsHeaders(): void
     {
-        $response = $this->get('/events', ['Origin' => 'http://evil.test']);
+        $response = $this->get('/v1/events', ['Origin' => 'http://evil.test']);
 
         $this->assertStatus(200, $response);
         $this->assertSame(null, $response->header('Access-Control-Allow-Origin'));

@@ -11,7 +11,6 @@ final class ErrorHandler
     /** Types que set_error_handler() ne recoit jamais : visibles seulement au shutdown. */
     private const FATAL = E_ERROR | E_PARSE | E_CORE_ERROR | E_COMPILE_ERROR;
 
-    private const INTERNAL_ERROR = '{"error":{"code":"INTERNAL_ERROR","message":"Something went wrong"}}';
 
     public static function register(): void
     {
@@ -59,8 +58,21 @@ final class ErrorHandler
         }
         http_response_code(500);
         header_remove('X-Powered-By'); // comme Response::send()
-        header('Content-Type: application/json; charset=utf-8');
-        echo self::INTERNAL_ERROR;
+        header('Content-Type: application/problem+json; charset=utf-8');
+        header('X-Request-Id: ' . Log::requestId());
+        echo self::internalError();
+    }
+
+    /** Problem Details du 500 generique (meme forme que Response::problem, sans dependre de la couche HTTP). */
+    private static function internalError(): string
+    {
+        $problem = ['type' => 'about:blank', 'title' => 'Internal Server Error', 'status' => 500, 'detail' => 'Something went wrong'];
+        $path = Log::requestPath();
+        if ($path !== null) {
+            $problem['instance'] = $path;
+        }
+        $problem += ['code' => 'INTERNAL_ERROR', 'requestId' => Log::requestId()];
+        return (string) json_encode($problem, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
     }
 
     private static function levelFor(int $type): Level

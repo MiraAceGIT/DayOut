@@ -35,14 +35,14 @@ final class FaqWriteServiceTest extends TestCase
     public function testAdminLifecycleAgainstMariaDb(): void
     {
         $entry = $this->service->create(FaqCreateDto::fromArray([
-            'question' => 'FAQ integration 100%_!', 'answer' => str_repeat('😀', 16000), 'sort_order' => '4294967295',
+            'question' => 'FAQ integration 100%_!', 'answer' => str_repeat('😀', 16000), 'sortOrder' => '4294967295',
         ]), 1);
         $this->assertSame(16000, mb_strlen($entry->answer));
         $this->assertSame(4294967295, $entry->sortOrder);
         $this->assertSame($entry->id, $this->service->findOne($entry->id)->id);
         $this->assertSame([$entry->id], array_column($this->service->findMany(new FaqSearchParams(text: '100%_!'))->items, 'id'));
 
-        $hidden = $this->service->update($entry->id, FaqUpdateDto::fromArray(['active' => false, 'sort_order' => 0]), 1);
+        $hidden = $this->service->update($entry->id, FaqUpdateDto::fromArray(['active' => false, 'sortOrder' => 0]), 1);
         $this->assertFalse($hidden->active);
         $this->assertSame(0, $hidden->sortOrder);
         $this->assertThrows(FaqException::class, fn () => $this->service->findOne($entry->id));

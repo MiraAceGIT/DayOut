@@ -150,7 +150,7 @@ Ouvrir `index.html` directement par `file://` **ne marchera pas**.
 
 - **`/`** (`index.html`) : carte "Que faire autour de toi ?" (accueil plein ecran)
 - **`/events`** (`pages/event/events.html`) : liste des evenements a venir (cartes + footer)
-- **`/event?id=1`** (`pages/event/event.html`) : detail dynamique via `GET /events/1`, d'apres l'ecran 02 des maquettes. Le header et le footer utilisent le gabarit partage ; les blocs meteo/transports/mini-carte/discussion restent reserves et les actions desactivees.
+- **`/event?id=1`** (`pages/event/event.html`) : detail dynamique via `GET /v1/events/1`, d'apres l'ecran 02 des maquettes. Le header et le footer utilisent le gabarit partage ; les blocs meteo/transports/mini-carte/discussion restent reserves et les actions desactivees.
 - **`/register`** (`pages/user/register.html`) : inscription (voir *Inscription* en section 7)
 - **`/confirm-email?token=...`** (`pages/user/confirm-email.html`) : page ouverte par le lien du mail de confirmation
 
@@ -184,11 +184,11 @@ front/
 │   ├── shared/                   ← utilitaires purs sans dependance : dom (h), format, geo, highlight, text (normalize), LatestTask (derniere tache),
 │   │                               forms (erreurs sous les champs d'un formulaire)
 │   ├── model/                    ← M : sans DOM
-│   │   ├── dto/                  ← typedefs JSDoc du JSON API (snake_case), un fichier par ressource
+│   │   ├── dto/                  ← typedefs JSDoc du JSON API (camelCase, contrat /v1), un fichier par ressource
 │   │   ├── mappers/              ← DTO <-> modele (camelCase), seuls a lire les noms JSON ;
-│   │   │   ├── event/            ← eventMapper, eventRequestMapper (requetes GET /events)
-│   │   │   ├── faq/              ← faqMapper, faqRequestMapper (requetes GET /faq)
-│   │   │   ├── user/             ← userMapper (compte cree, confirmation), userRequestMapper (corps de POST /users)
+│   │   │   ├── event/            ← eventMapper, eventRequestMapper (requetes GET /v1/events)
+│   │   │   ├── faq/              ← faqMapper, faqRequestMapper (requetes GET /v1/faq)
+│   │   │   ├── user/             ← userMapper (compte cree, confirmation), userRequestMapper (corps de POST /v1/users)
 │   │   │   └── categoryMapper, creatorMapper, schoolMapper, pageQueryMapper (limit/offset)
 │   │   ├── services/             ← appels API REST via core/api.js, retournent des modeles ; ne construisent aucune URL
 │   │   ├── domain/               ← regles metier pures (ni reseau, ni DOM, ni etat)
@@ -226,7 +226,7 @@ Un dossier par couche : `model/`, `view/`, `controller/`. `pages/`, `app/`, `cor
 transverses (points d'entree, demarrage, infrastructure, utilitaires).
 
 - **model/** : tout ce qui est sans DOM.
-  - **dto/** : forme exacte du JSON echange avec l'API, convention du back (snake_case), miroir de `back/src/Model/Dto`. Typedefs JSDoc uniquement, aucun code.
+  - **dto/** : forme exacte du JSON echange avec l'API v1 (camelCase, ADR 0002), miroir de `back/src/Model/Dto`. Typedefs JSDoc uniquement, aucun code.
   - **mappers/** : seuls a connaitre les noms du JSON. `toEvent(dto)` construit l'objet du front (type `Event` de `model/domain/event/event.js` : camelCase, `position: {lat, lng}`, places restantes calculees). `toEventDto(event)` fait l'inverse : il sert au test de contrat (le front connait tous les champs) et servira aux formulaires.
   - **services/** : acces a l'API REST (via `core/api.js`). Equivalent client de `back/src/Model/Dao`. Un service par **ressource appelee** (`/events` -> `eventService.js`), pas par modele.
   - **domain/** : regles metier pures (a venir, places restantes, filtres, zone couverte). Aucun DOM, aucun texte affiche, aucune couleur, aucun nom du JSON, aucun appel reseau, aucun etat.
@@ -291,7 +291,7 @@ shared/          -> shared/ uniquement (utilitaires purs)
 ### Page liste (`pages/event/events.html`)
 
 - Cartes complete par evenement (image, titre, date formatee, lieu, prix, places, categories)
-- Chargement dynamique par pages de 20 via `GET /events?limit=20&offset=...&from=...` ; bouton "Voir plus" masque quand `has_more` vaut `false`.
+- Chargement dynamique par pages de 20 via `GET /v1/events?limit=20&offset=...&from=...` ; bouton "Voir plus" masque quand `hasMore` vaut `false`.
 - L'instant `from` reste fixe pendant la consultation ; une erreur conserve les cartes deja affichees et propose "Reessayer" au meme offset. Les requetes simultanees sont bloquees ; le plafond d'offset de l'API est respecte.
 - Pas de filtres ni de carte
 - Footer visible
@@ -300,9 +300,9 @@ shared/          -> shared/ uniquement (utilitaires purs)
 
 - Profil **participant** ou **createur** (cartes radio) ; createur : message « compte soumis a validation », nom de
   l'association / du club / du BDE ou case « a titre individuel », ecole de rattachement = l'ecole choisie.
-- Champs : nom, prenom, e-mail de l'ecole, ecole (liste de `GET /schools`, choisie automatiquement des que le domaine de
+- Champs : nom, prenom, e-mail de l'ecole, ecole (liste de `GET /v1/schools`, choisie automatiquement des que le domaine de
   l'e-mail est celui d'une ecole, annonce dans la zone de statut), mot de passe + confirmation (jamais envoyee),
-  centres d'interet (cases de `GET /categories`, au moins une), rayon de recherche (1-20 km, 3 par defaut), CGU.
+  centres d'interet (cases de `GET /v1/categories`, au moins une), rayon de recherche (1-20 km, 3 par defaut), CGU.
 - **Validation en direct** (`model/domain/registration.js`, fonctions pures) : un champ est verifie des qu'on l'a quitte,
   puis a chaque frappe ; tous apres un premier envoi. Format de l'e-mail, domaine d'une ecole partenaire, coherence
   domaine <-> ecole choisie, mot de passe (8 caracteres, une majuscule, un chiffre), confirmation identique, CGU, au
@@ -310,22 +310,22 @@ shared/          -> shared/ uniquement (utilitaires purs)
 - Les regles renvoient des **codes** (`domain_not_allowed`, `too_short`...) ; les textes sont dans `view/user/registerMessages.js`.
 - Erreurs sous chaque champ (`aria-invalid` + `aria-describedby`, `shared/forms.js`), focus sur la premiere a l'envoi.
   Le formulaire a `novalidate` : ce sont ces messages, pas ceux du navigateur, qui s'affichent.
-- Le serveur reverifie tout : une `422` met les champs refuses en erreur, `409 EMAIL_TAKEN` s'affiche sous l'e-mail,
+- Le serveur reverifie tout : une `422` met les champs refuses (`errors[]`) en erreur,
   une panne sous le bouton ; la saisie reste en place.
 - Succes : « Verifie ta boite mail » (lien valable 24 h ; demande createur examinee par un admin). Avec `MAIL_DEMO=true`
   cote back, le lien de confirmation s'affiche aussi (demo sans serveur de mail).
-- **Confirmation** (`/confirm-email?token=`) : la page envoie le jeton en `POST /email-verifications` (jamais un `GET`
+- **Confirmation** (`/confirm-email#token=`, jeton dans le fragment : jamais envoye a l'hebergeur du front ; `?token=` reste lu pour les anciens liens) : la page envoie le jeton en `POST /v1/email-verifications` (jamais un `GET`
   qui modifie) et affiche compte active, demande createur en attente, lien expire ou deja utilise (`410`)
   ou invalide ; une panne ou un `429` (trop d'essais, attente annoncee en minutes) propose « Reessayer » (le lien
   n'a pas ete consomme). Le jeton quitte l'adresse des l'arrivee
   sur la page (`setParam`) : il n'est ni dans l'historique ni dans l'en-tete Referer d'un lien suivi ; il reste en
   memoire pour « Reessayer ». Lien expire : bouton « Refaire mon inscription » (le back remplace le compte non
   confirme dont le lien a expire et envoie un nouveau lien).
-- Refus du serveur affiches sous l'e-mail : `409 EMAIL_TAKEN` (adresse deja utilisee, compte confirme ou en attente :
-  un seul code et un seul message, l'etat du compte ne se devine pas, y compris pour deux inscriptions simultanees)
-  et `422 EMAIL_DOMAIN_NOT_ALLOWED` (ecole desactivee pendant la saisie, refusee par le trigger). `429` (limite
+- Adresse deja utilisee : l'API repond le **meme 201** qu'une inscription (pas d'enumeration des comptes) et le
+  titulaire recoit un mail ; le texte de succes le dit sans reveler l'etat du compte.
+- Refus du serveur affiche sous l'e-mail : `422 EMAIL_DOMAIN_NOT_ALLOWED` (ecole desactivee pendant la saisie, refusee par le trigger). `429` (limite
   d'inscriptions par client atteinte) : sous le bouton, « Reessaie dans N minutes » d'apres
-  `details.retry_after_seconds` (`retryAfterSeconds`, `rateLimitedText`).
+  le membre `retryAfter` du problem+json (`retryAfterSeconds`, `rateLimitedText`).
 - Piege a robots : champ `website` hors ecran et hors tabulation (`register-form__trap`) ; un humain le laisse vide.
   Un robot qui le remplit recoit la meme reponse qu'une inscription, mais rien n'est cree cote serveur.
 - Page sans lien dans le header pour l'instant : on y arrive par `/register` (lien a ajouter avec la connexion, SCRUM-42).
@@ -376,7 +376,7 @@ L'image absente, invalide ou inaccessible est remplacee par un visuel local neut
 Les titres pointent vers `/event?id=...`, qui charge l'evenement correspondant depuis l'API.
 
 Le service `fetchEvent(id)` et le mapper `toEventDetail()` assurent ce branchement :
-ils lisent `GET /events/{id}` et ajoutent le profil public `creator` normalise
+ils lisent `GET /v1/events/{id}` et ajoutent le profil public `creator` normalise
 (`id`, `displayName`, `description`, `avatarUrl`, `schoolName`). Le contrat du feed
 reste distinct et conserve uniquement les champs d'`EventDto`.
 
@@ -421,7 +421,7 @@ Un fichier de `domain/` ne contient :
 - Aucun DOM (`document`, `h()`, `textContent`)
 - Aucun **texte affiche** (les messages vivent dans les views)
 - Aucune **couleur** (les couleurs vivent dans `view/components/category/`)
-- Aucun **nom du JSON** (snake_case) : seuls les mappers y touchent
+- Aucun **nom du JSON** : seuls les mappers y touchent (prix `{ amount, currency }` -> centimes, coordonnees -> `position`...)
 - Aucun **appel reseau**
 - Aucun **etat** (les classes sont dans `state/`)
 
@@ -471,7 +471,7 @@ Exemples : "Dim. 15 nov. 2026 · 9 h – 21 h" sur le detail,
 
 ### DTO : typedefs JSDoc
 
-Miroir de `back/src/Model/Dto` cote back, dans la convention du back (snake_case).
+Miroir de `back/src/Model/Dto` cote back, contrat `/v1` en camelCase (`docs/adr/0002-contrat-api-v1.md`). Le test `tests/contract.test.js` verifie champ par champ que typedefs et mappers suivent la spec OpenAPI du back.
 **Typedefs JSDoc uniquement**, aucun code execute.
 
 ```js
@@ -481,16 +481,16 @@ Miroir de `back/src/Model/Dto` cote back, dans la convention du back (snake_case
  * @property {number} id
  * @property {string} title
  * @property {string} slug
- * @property {?string} cover_image_url
- * @property {string} start_at              - ISO 8601 UTC
- * @property {string} end_at                - ISO 8601 UTC
+ * @property {?string} coverImageUrl
+ * @property {string} startAt               - ISO 8601 UTC
+ * @property {string} endAt                 - ISO 8601 UTC
  * @property {?number} latitude
  * @property {?number} longitude
  * @property {number} capacity
- * @property {number} registered_count
- * @property {number} price_cents
- * @property {boolean} is_paid
- * @property {boolean} school_restricted
+ * @property {number} registeredCount
+ * @property {boolean} isPaid
+ * @property {PriceDto} price               - { amount: "15.00", currency: "EUR" }, jamais un flottant
+ * @property {boolean} schoolRestricted
  * @property {CategoryDto[]} categories
  */
 
@@ -543,9 +543,9 @@ front/tools/typecheck.sh
 - [`src/model/mappers/event/eventMapper.js`](src/model/mappers/event/eventMapper.js) : `toEvent(dto)`, `toEvents(dtos)`, `toEventDto(event)`
 - [`src/model/mappers/categoryMapper.js`](src/model/mappers/categoryMapper.js) : `toCategory(dto)`, `toCategoryDto(category)`
 - [`src/model/mappers/pageQueryMapper.js`](src/model/mappers/pageQueryMapper.js) : `toPageQuery({ limit, offset })` (pagination commune a toutes les listes, bornes de `core/apiLimits.js`)
-- [`src/model/mappers/event/eventRequestMapper.js`](src/model/mappers/event/eventRequestMapper.js) : `toEventQuery({ limit, offset, from, keyword })` (query string de `GET /events`), `toEventPath(id)` (`/events/{id}`, identifiant encode)
-- [`src/model/mappers/faq/faqRequestMapper.js`](src/model/mappers/faq/faqRequestMapper.js) : `toFaqQuery({ limit, offset })` (query string de `GET /faq`)
-- [`src/model/mappers/user/userRequestMapper.js`](src/model/mappers/user/userRequestMapper.js) : `toUserCreateDto(values)` (corps de `POST /users`, sans la confirmation du mot de passe), `toEmailVerificationCreateDto(token)`, `toFormFields(details)` (champs d'une 422 -> champs du formulaire)
+- [`src/model/mappers/event/eventRequestMapper.js`](src/model/mappers/event/eventRequestMapper.js) : `toEventQuery({ limit, offset, from, keyword })` (query string de `GET /v1/events`), `toEventPath(id)` (`/events/{id}`, identifiant encode)
+- [`src/model/mappers/faq/faqRequestMapper.js`](src/model/mappers/faq/faqRequestMapper.js) : `toFaqQuery({ limit, offset })` (query string de `GET /v1/faq`)
+- [`src/model/mappers/user/userRequestMapper.js`](src/model/mappers/user/userRequestMapper.js) : `toUserCreateDto(values)` (corps de `POST /v1/users`, sans la confirmation du mot de passe), `toEmailVerificationCreateDto(token)`, `toFormFields(details)` (champs d'une 422 -> champs du formulaire)
 - [`src/model/mappers/user/userMapper.js`](src/model/mappers/user/userMapper.js) : `toRegisteredUser(dto)`, `toEmailVerification(dto)` ; [`schoolMapper.js`](src/model/mappers/schoolMapper.js) : `toSchool(dto)`
 
 ### Operations
@@ -553,9 +553,9 @@ front/tools/typecheck.sh
 ```js
 import { toEvent, toEvents, toEventDto } from "./eventMapper.js";
 
-const event = toEvent(dto);          // snake_case -> camelCase + calculs domain
+const event = toEvent(dto);          // JSON de l'API -> domaine (prix en centimes, position, disponibilite)
 const events = toEvents(page.items); // liste
-const dto = toEventDto(event);       // camelCase -> snake_case pour un envoi (les champs calcules ne repartent pas)
+const dto = toEventDto(event);       // domaine -> JSON de l'API (les champs calcules ne repartent pas)
 ```
 
 ### Regles
@@ -579,16 +579,16 @@ Le test de contrat `tests/contract.test.js` echoue si un champ du JSON back n'es
 
 Fichiers dans [`src/model/services/`](src/model/services/) :
 
-- [`eventService.js`](src/model/services/eventService.js) : `fetchUpcomingEventPage` (une page de `GET /events`), `fetchUpcomingEvents` (ses elements), `fetchEvent(id)` (`GET /events/{id}` ; l'API repond 404, donc une `ApiError` 404, pour un identifiant invalide)
+- [`eventService.js`](src/model/services/eventService.js) : `fetchUpcomingEventPage` (une page de `GET /v1/events`), `fetchUpcomingEvents` (ses elements), `fetchEvent(id)` (`GET /v1/events/{id}` ; l'API repond 404, donc une `ApiError` 404, pour un identifiant invalide)
 - [`faqService.js`](src/model/services/faqService.js) : `fetchFaq()` (toutes les questions actives, page par page)
-- [`userService.js`](src/model/services/userService.js) : `registerUser(values)` (`POST /users`), `confirmEmail(token)` (`POST /email-verifications`), `rejectedRegistrationFields(error)`
-- [`schoolService.js`](src/model/services/schoolService.js) : `fetchSchools()` (`GET /schools`) ; [`categoryService.js`](src/model/services/categoryService.js) : `fetchCategories()` (`GET /categories`)
+- [`userService.js`](src/model/services/userService.js) : `registerUser(values)` (`POST /v1/users`), `confirmEmail(token)` (`POST /v1/email-verifications`), `rejectedRegistrationFields(error)`
+- [`schoolService.js`](src/model/services/schoolService.js) : `fetchSchools()` (`GET /v1/schools`) ; [`categoryService.js`](src/model/services/categoryService.js) : `fetchCategories()` (`GET /v1/categories`)
 - Plafonds de l'API (`MAX_PAGE_LIMIT`, `MAX_PAGE_OFFSET`, `MAX_KEYWORD_LENGTH`) : [`core/apiLimits.js`](src/core/apiLimits.js)
 
 ### Regle
 
 **Un service par ressource appelee** (`/events` -> `eventService.js`), **pas par modele** :
-les categories d'un evenement arrivent avec lui ; `categoryService` ne sert qu'a `GET /categories` (inscription).
+les categories d'un evenement arrivent avec lui ; `categoryService` ne sert qu'a `GET /v1/categories` (inscription).
 
 ### Exemple
 
@@ -600,7 +600,7 @@ import { toEventQuery } from "../mappers/event/eventRequestMapper.js";
 
 export async function fetchUpcomingEventPage({ limit, offset = 0, from, query: keyword = "", signal } = {}) {
     const page = await api.get(`/events?${toEventQuery({ limit, offset, from, keyword })}`, { signal });
-    return { items: toEvents(page.items), limit: page.limit, offset: page.offset, hasMore: page.has_more, total: page.total ?? null };
+    return { items: toEvents(page.items), limit: page.limit, offset: page.offset, hasMore: page.hasMore, total: page.total ?? null };
 }
 ```
 
@@ -614,8 +614,9 @@ api.patch(path, body, { signal, timeout })
 api.del(path, { signal, timeout })
 ```
 
+- **Contrat** : chemins relatifs a `/v1` (`api.get("/events")` appelle `<API>/v1/events`, `API_VERSION_PREFIX`).
 - **Succes** : renvoie directement `data` de l'enveloppe `{ data }` ; `null` sur 204.
-- **Echec** : leve une `ApiError` avec `type` (`network`, `timeout`, `abort`, `parse`, `http`), `status`, `code`, `details`, `requestId` (en-tete `X-Request-Id`), `cause`, et le getter `isValidation` (422 + `VALIDATION_ERROR`).
+- **Echec** : l'API repond en **Problem Details** (RFC 9457, `application/problem+json`). `ApiError` porte `type` (`network`, `timeout`, `abort`, `parse`, `http`), `status`, `code` (code stable du problem), `message` (`detail`), `details` (`errors[]` converti en `{ champ: message }`, sinon les membres d'extension comme `retryAfter`, objet sans prototype), `requestId` (en-tete `X-Request-Id`, sinon membre `requestId`), `cause`, et le getter `isValidation` (422 + `VALIDATION_ERROR`).
 - `credentials: "include"` par defaut (front et API sont deux origines ; session cookie a venir).
 - `X-CSRF-Token` envoye sur POST/PUT/PATCH/DELETE si `setCsrfTokenProvider(fn)` fournit un jeton.
 - `setUnauthorizedHandler(fn)` : appele sur tout 401 avant de lever l'erreur. `app/boot.js` l'installe pour rediriger vers `pages/login.html?next=...` (`loginUrl()` dans `core/routes.js`).
@@ -726,7 +727,7 @@ C'est le **controleur** qui calcule le message et le passe a la view (la view ga
 
 ### Erreurs de formulaire
 
-Une erreur 422 arrive en `ApiError` avec `isValidation === true` et `details` = champ -> message.
+Une erreur 422 arrive en `ApiError` avec `isValidation === true` et `details` = champ -> message (depuis `errors[]`, noms de champs en camelCase, identiques a ceux du formulaire).
 `shared/forms.js` (repris de l'historique git avec le premier formulaire, l'inscription) affiche les erreurs :
 `showFieldErrors(form, { champ: message }, { focus })` pose `aria-invalid="true"` et un `<p class="field-error">`
 relie par `aria-describedby` sous chaque champ (sous le dernier d'un groupe de cases), et renvoie les erreurs sans
@@ -757,13 +758,13 @@ Voir [`../back/README.md`](../back/README.md) pour la liste complete.
 
 | Methode | Chemin         | Utilise par                   |
 | ------- | -------------- | ----------------------------- |
-| GET     | `/events`      | `fetchUpcomingEventPage` (liste), `fetchUpcomingEvents` (carte) |
-| GET     | `/events/{id}` | `fetchEvent` (detail)         |
-| GET     | `/faq`         | `fetchFaq` (FAQ)              |
-| GET     | `/schools`     | `fetchSchools` (inscription)  |
-| GET     | `/categories`  | `fetchCategories` (inscription) |
-| POST    | `/users`       | `registerUser` (inscription)  |
-| POST    | `/email-verifications` | `confirmEmail` (lien du mail) |
+| GET     | `/v1/events`      | `fetchUpcomingEventPage` (liste), `fetchUpcomingEvents` (carte) |
+| GET     | `/v1/events/{id}` | `fetchEvent` (detail)         |
+| GET     | `/v1/faq`         | `fetchFaq` (FAQ)              |
+| GET     | `/v1/schools`     | `fetchSchools` (inscription)  |
+| GET     | `/v1/categories`  | `fetchCategories` (inscription) |
+| POST    | `/v1/users`       | `registerUser` (inscription)  |
+| POST    | `/v1/email-verifications` | `confirmEmail` (lien du mail) |
 | GET     | `/health`      | (non utilise)                 |
 
 ### Conventions
@@ -795,7 +796,7 @@ tests/
 │   ├── eventSearch.test.js          ← filtres, recherche, distance, tri
 │   ├── eventAvailability.test.js    ← places restantes, disponibilite
 │   ├── eventSuggestions.test.js     ← suggestions de l'onglet "Pour toi"
-│   ├── eventService.test.js         ← requetes GET /events (eventRequestMapper) et service
+│   ├── eventService.test.js         ← requetes GET /v1/events (eventRequestMapper) et service
 │   ├── eventDetail.test.js          ← mapper du detail (organisateur)
 │   ├── eventDetailController.test.js, eventsPagination.test.js ← controleurs avec doubles de view
 │   └── eventNavigation.test.js      ← routeur complet : changement de page, Precedent/Suivant, setParam, erreur de mount

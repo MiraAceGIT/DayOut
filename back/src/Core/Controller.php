@@ -35,7 +35,7 @@ abstract class Controller
 
     /**
      * Identifiant entier strictement positif, sans zero en tete ni debordement ; sinon 404
-     * (`/events/01` n'est pas une autre adresse de `/events/1`).
+     * (`/v1/events/01` n'est pas une autre adresse de `/v1/events/1`).
      */
     protected function idParam(Request $request, string $notFoundMessage, string $name = 'id'): int
     {

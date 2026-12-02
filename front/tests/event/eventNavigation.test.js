@@ -66,7 +66,7 @@ it("un changement d'id recharge le bon evenement, par lien et par Precedent/Suiv
   const displayedIds = [];
   const loads = [];
   const browser = installBrowser(t, "https://dayout.example/event?id=1", (url) => {
-    if (!url.pathname.startsWith("/events/")) return undefined;
+    if (!url.pathname.startsWith("/v1/events/")) return undefined;
     apiPaths.push(url.pathname);
     return new Response(JSON.stringify({ data: eventDto({ id: Number(url.pathname.split("/").at(-1)) }) }),
       { headers: { "content-type": "application/json" } });
@@ -98,7 +98,7 @@ it("un changement d'id recharge le bon evenement, par lien et par Precedent/Suiv
     await finishNavigation();
   }
   assert.deepEqual(displayedIds, [1, 2, 3, 2, 3]);
-  assert.deepEqual(apiPaths, ["/events/1", "/events/2", "/events/3", "/events/2", "/events/3"]);
+  assert.deepEqual(apiPaths, ["/v1/events/1", "/v1/events/2", "/v1/events/3", "/v1/events/2", "/v1/events/3"]);
 
   assert.equal(browser.click("https://dayout.example/event?id=3#event-map").defaultPrevented, false);
   browser.back("https://dayout.example/event?id=3#event-map");

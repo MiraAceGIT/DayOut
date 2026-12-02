@@ -131,6 +131,13 @@ jobs:
         with:
           python-version: "3.13"
 
+      # Le parseur maison du back est tolerant : un parseur YAML standard garantit que la spec reste lisible
+      # par les outils OpenAPI (Swagger, Postman, generateurs) - ADR 0002.
+      - name: Spec OpenAPI en YAML strictement valide
+        run: |
+          pip install --quiet "pyyaml==6.0.3"
+          python -c "import glob, sys, yaml; [yaml.safe_load(open(f, encoding='utf-8')) for f in sorted(glob.glob('back/docs/openapi/*.yaml'))]; print('OpenAPI YAML OK')"
+
       - name: Analyse statique de securite (Semgrep, regles PHP, JS et OWASP Top 10)
         env:
           SEMGREP_SEND_METRICS: "off"

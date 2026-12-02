@@ -6,6 +6,7 @@ namespace App\Model\Dto\Event;
 use App\Core\ValidationException;
 use App\Core\Validator;
 use App\Model\DomainServices\EventDomainService;
+use App\Model\Dto\MoneyDto;
 
 final readonly class EventUpdateDto
 {
@@ -15,7 +16,7 @@ final readonly class EventUpdateDto
         return Validator::forUpdate(EventCreateDto::RULES) + ['status' => 'in:published,cancelled'];
     }
 
-    /** @param list<string> $provided */
+    /** @param list<string> $provided champs JSON envoyes (camelCase) */
     public function __construct(
         public array $provided = [],
         public ?string $title = null,
@@ -31,9 +32,7 @@ final readonly class EventUpdateDto
         public ?float $latitude = null,
         public ?float $longitude = null,
         public ?int $capacity = null,
-        public ?int $priceCents = null,
-        public ?string $currency = null,
-        public ?bool $isPaid = null,
+        public ?MoneyDto $price = null,
         public ?string $externalTicketUrl = null,
         public ?int $restrictedSchoolId = null,
         public ?string $status = null,
@@ -42,6 +41,7 @@ final readonly class EventUpdateDto
 
     public static function fromArray(array $json): self
     {
+        EventCreateDto::rejectDerivedFields($json);
         $rules = self::rules();
         $v = Validator::check($json, $rules);
         if ($v === []) {
@@ -50,14 +50,12 @@ final readonly class EventUpdateDto
         if (isset($v['status']) && count($v) > 1) {
             throw ValidationException::field('status', 'Must be sent alone');
         }
-        if (isset($v['start_at'], $v['end_at'])) {
-            EventDomainService::checkDates($v['start_at'], $v['end_at']);
+        $price = array_key_exists('price', $v) ? MoneyDto::fromInput($v['price']) : null;
+        if (isset($v['startAt'], $v['endAt'])) {
+            EventDomainService::checkDates($v['startAt'], $v['endAt']);
         }
-        if (isset($v['is_paid'], $v['price_cents'])) {
-            EventDomainService::checkPrice($v['is_paid'], $v['price_cents']);
-        }
-        if (isset($v['is_paid']) && array_key_exists('external_ticket_url', $v)) {
-            EventDomainService::checkTicketUrl($v['is_paid'], $v['external_ticket_url'], false);
+        if ($price !== null && array_key_exists('externalTicketUrl', $v)) {
+            EventDomainService::checkTicketUrl($price->isPositive(), $v['externalTicketUrl'], false);
         }
 
         return new self(
@@ -65,21 +63,19 @@ final readonly class EventUpdateDto
             title: $v['title'] ?? null,
             slug: $v['slug'] ?? null,
             description: $v['description'] ?? null,
-            startAt: $v['start_at'] ?? null,
-            endAt: $v['end_at'] ?? null,
-            coverImageUrl: $v['cover_image_url'] ?? null,
-            venueName: $v['venue_name'] ?? null,
-            addressLine: $v['address_line'] ?? null,
+            startAt: $v['startAt'] ?? null,
+            endAt: $v['endAt'] ?? null,
+            coverImageUrl: $v['coverImageUrl'] ?? null,
+            venueName: $v['venueName'] ?? null,
+            addressLine: $v['addressLine'] ?? null,
             city: $v['city'] ?? null,
-            postalCode: $v['postal_code'] ?? null,
+            postalCode: $v['postalCode'] ?? null,
             latitude: $v['latitude'] ?? null,
             longitude: $v['longitude'] ?? null,
             capacity: $v['capacity'] ?? null,
-            priceCents: $v['price_cents'] ?? null,
-            currency: $v['currency'] ?? null,
-            isPaid: $v['is_paid'] ?? null,
-            externalTicketUrl: $v['external_ticket_url'] ?? null,
-            restrictedSchoolId: $v['restricted_school_id'] ?? null,
+            price: $price,
+            externalTicketUrl: $v['externalTicketUrl'] ?? null,
+            restrictedSchoolId: $v['restrictedSchoolId'] ?? null,
             status: $v['status'] ?? null,
         );
     }
@@ -87,5 +83,11 @@ final readonly class EventUpdateDto
     public function has(string $field): bool
     {
         return in_array($field, $this->provided, true);
+    }
+
+    /** Caractere payant envoye (derive de price.amount), null si `price` n'est pas envoye. */
+    public function isPaid(): ?bool
+    {
+        return $this->price?->isPositive();
     }
 }

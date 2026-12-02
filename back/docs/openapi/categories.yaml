@@ -3,7 +3,7 @@ tags:
     description: Categories d'evenements (centres d'interet)
 
 paths:
-  /categories:
+  /v1/categories:
     get:
       tags: [categories]
       summary: Lister les categories actives
@@ -15,7 +15,7 @@ paths:
           description: Categories actives
           headers:
             Cache-Control:
-              schema: { type: string, example: "public, max-age=3600" }
+              schema: { type: string, examples: ["public, max-age=3600"] }
           content:
             application/json:
               schema:

@@ -108,7 +108,7 @@ describe("inscription : controleur", () => {
   });
 
   it("affiche les refus du serveur sous les champs, saisie conservee", async () => {
-    let error = new ApiError("Invalid input", { status: 422, code: "VALIDATION_ERROR", details: { school_id: "Unknown", interests: "Unknown" } });
+    let error = new ApiError("Invalid input", { status: 422, code: "VALIDATION_ERROR", details: { schoolId: "Unknown", interests: "Unknown" } });
     const { view } = await started({ register: async () => { throw error; } });
     await view.handlers.onSubmit();
     assert.deepEqual(view.errors, { schoolId: "rejected", interests: "rejected" });
@@ -127,7 +127,7 @@ describe("inscription : controleur", () => {
   });
 
   it("annonce l'attente d'une limite atteinte, saisie conservee", async () => {
-    let error = new ApiError("Too many", { status: 429, code: "TOO_MANY_REQUESTS", details: { retry_after_seconds: 900 } });
+    let error = new ApiError("Too many", { status: 429, code: "TOO_MANY_REQUESTS", details: { retryAfter: 900 } });
     const { view } = await started({ register: async () => { throw error; } });
     await view.handlers.onSubmit();
     assert.equal(view.rateLimited, 900);
@@ -187,7 +187,7 @@ describe("confirmation de l'adresse : controleur", () => {
   it("annonce l'attente si trop d'essais, lien garde pour reessayer", async () => {
     const view = confirmView();
     await new ConfirmEmailController({ view, confirm: async () => {
-      throw new ApiError("Too many", { status: 429, code: "TOO_MANY_REQUESTS", details: { retry_after_seconds: 120 } });
+      throw new ApiError("Too many", { status: 429, code: "TOO_MANY_REQUESTS", details: { retryAfter: 120 } });
     } }).start({ token: "d".repeat(64) });
     assert.equal(view.rateLimited, 120);
     assert.equal(view.outcome, null);

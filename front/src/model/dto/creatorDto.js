@@ -1,9 +1,9 @@
 /**
  * @typedef {object} CreatorDto
- * @property {number} id
- * @property {string} display_name
+ * @property {string} id              UUID v7 (jamais l'id interne d'un utilisateur, ADR 0002)
+ * @property {string} displayName
  * @property {string|null} description
- * @property {string|null} avatar_url
- * @property {string|null} school_name
+ * @property {string|null} avatarUrl
+ * @property {string|null} schoolName
  */
 export {};

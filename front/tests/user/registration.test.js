@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { problem } from "../fixtures.js";
 
 globalThis.window = /** @type {Window & typeof globalThis} */ ({});
 const {
@@ -84,28 +85,28 @@ describe("inscription : regles du formulaire", () => {
 describe("inscription : mappers", () => {
   it("construit le corps de POST /users sans la confirmation du mot de passe", () => {
     assert.deepEqual(toUserCreateDto(values({ email: " Lina.Martin@ISEP.fr ", interests: ["soiree", "soiree", "sport"] })), {
-      profile: "participant", first_name: "Lina", last_name: "Martin", email: "lina.martin@isep.fr", school_id: 1,
-      password: "Soiree2026", terms_accepted: true, interests: ["soiree", "sport"], search_radius_km: 3,
-      organization_name: null, individual: false, website: "",
+      profile: "participant", firstName: "Lina", lastName: "Martin", email: "lina.martin@isep.fr", schoolId: 1,
+      password: "Soiree2026", termsAccepted: true, interests: ["soiree", "sport"], searchRadiusKm: 3,
+      organizationName: null, individual: false, website: "",
     });
-    assert.equal(toUserCreateDto(values({ profile: "creator", organizationName: " BDE " })).organization_name, "BDE");
+    assert.equal(toUserCreateDto(values({ profile: "creator", organizationName: " BDE " })).organizationName, "BDE");
     const solo = toUserCreateDto(values({ profile: "creator", individual: true, organizationName: "Ignore" }));
-    assert.deepEqual([solo.organization_name, solo.individual], [null, true]);
+    assert.deepEqual([solo.organizationName, solo.individual], [null, true]);
     assert.equal(toUserCreateDto(values({ individual: true })).individual, false, "participant : jamais individuel");
     assert.deepEqual(toEmailVerificationCreateDto("abc"), { token: "abc" });
   });
 
   it("lit les reponses de l'API", () => {
-    assert.deepEqual(toRegisteredUser({ email: "a@isep.fr", first_name: "A", role: "participant", creator_status: "pending",
-      email_verified: false, demo_confirmation_url: null }), { email: "a@isep.fr", firstName: "A", role: "participant",
+    assert.deepEqual(toRegisteredUser({ email: "a@isep.fr", firstName: "A", role: "participant", creatorStatus: "pending",
+      emailVerified: false, demoConfirmationUrl: null }), { email: "a@isep.fr", firstName: "A", role: "participant",
       creatorStatus: "pending", emailVerified: false, demoConfirmationUrl: null });
-    assert.deepEqual(toEmailVerification({ email_verified: true, creator_status: "pending" }), { emailVerified: true, creatorPending: true });
-    assert.deepEqual(toSchool({ id: 1, name: "ISEP", short_name: null, email_domain: "ISEP.fr", city: null }),
+    assert.deepEqual(toEmailVerification({ emailVerified: true, creatorStatus: "pending" }), { emailVerified: true, creatorPending: true });
+    assert.deepEqual(toSchool({ id: 1, name: "ISEP", shortName: null, emailDomain: "ISEP.fr", city: null }),
       { id: 1, name: "ISEP", shortName: null, emailDomain: "isep.fr", city: null });
   });
 
   it("renomme les champs refuses par le serveur comme le formulaire", () => {
-    assert.deepEqual(toFormFields({ first_name: "x", school_id: "y", terms_accepted: "z", inconnu: "w" }),
+    assert.deepEqual(toFormFields({ firstName: "x", schoolId: "y", termsAccepted: "z", inconnu: "w" }),
       ["firstName", "schoolId", "termsAccepted", "inconnu"]);
     assert.deepEqual(toFormFields(null), []);
     const error = new ApiError("Invalid input", { status: 422, code: "VALIDATION_ERROR", details: { email: "Bad" } });
@@ -116,32 +117,34 @@ describe("inscription : mappers", () => {
 describe("inscription : API", () => {
   it("envoie l'inscription en JSON et lit le compte cree", async (t) => {
     t.mock.method(globalThis, "fetch", async (url, options) => {
-      assert.equal(new URL(url).pathname, "/users");
+      assert.equal(new URL(url).pathname, "/v1/users");
       assert.equal(options.method, "POST");
       assert.equal(options.headers["Content-Type"], "application/json");
       const body = JSON.parse(options.body);
       assert.equal(body.password, "Soiree2026");
       assert.equal("passwordConfirm" in body || "password_confirm" in body, false);
-      return Response.json({ data: { id: 3, email: body.email, first_name: "Lina", role: "participant", creator_status: "none",
-        email_verified: false, demo_confirmation_url: "http://localhost:5500/confirm-email?token=abc" } }, { status: 201 });
+      return Response.json({ data: { id: 3, email: body.email, firstName: "Lina", role: "participant", creatorStatus: "none",
+        emailVerified: false, demoConfirmationUrl: "http://localhost:5500/confirm-email#token=abc" } }, { status: 201 });
     });
     const user = await registerUser(values());
     assert.equal(user.email, "lina.martin@isep.fr");
-    assert.equal(user.demoConfirmationUrl, "http://localhost:5500/confirm-email?token=abc");
+    assert.equal(user.demoConfirmationUrl, "http://localhost:5500/confirm-email#token=abc");
   });
 
   it("transmet les refus du serveur en ApiError", async (t) => {
-    t.mock.method(globalThis, "fetch", async () => Response.json(
-      { error: { code: "EMAIL_DOMAIN_NOT_ALLOWED", message: "Email domain not allowed" } }, { status: 422 }));
-    await assert.rejects(registerUser(values()), (/** @type {any} */ err) => err.name === "ApiError" && err.status === 422 && err.code === "EMAIL_DOMAIN_NOT_ALLOWED");
+    t.mock.method(globalThis, "fetch", async () => problem(422, {
+      code: "VALIDATION_ERROR", detail: "Validation failed", errors: [{ field: "schoolId", message: "Unknown school" }],
+    }));
+    await assert.rejects(registerUser(values()), (/** @type {any} */ err) => err.name === "ApiError" && err.status === 422
+      && err.code === "VALIDATION_ERROR" && err.details.schoolId === "Unknown school");
   });
 
   it("confirme l'adresse par POST avec le jeton", async (t) => {
     t.mock.method(globalThis, "fetch", async (url, options) => {
-      assert.equal(new URL(url).pathname, "/email-verifications");
+      assert.equal(new URL(url).pathname, "/v1/email-verifications");
       assert.equal(options.method, "POST");
       assert.deepEqual(JSON.parse(options.body), { token: "a".repeat(64) });
-      return Response.json({ data: { email_verified: true, creator_status: "none" } });
+      return Response.json({ data: { emailVerified: true, creatorStatus: "none" } });
     });
     assert.deepEqual(await confirmEmail("a".repeat(64)), { emailVerified: true, creatorPending: false });
   });
@@ -149,8 +152,8 @@ describe("inscription : API", () => {
   it("charge les ecoles et les categories", async (t) => {
     t.mock.method(globalThis, "fetch", async (url) => {
       const path = new URL(url).pathname;
-      if (path === "/schools") return Response.json({ data: [{ id: 1, name: "ISEP", short_name: "ISEP", email_domain: "isep.fr", city: null }] });
-      assert.equal(path, "/categories");
+      if (path === "/v1/schools") return Response.json({ data: [{ id: 1, name: "ISEP", shortName: "ISEP", emailDomain: "isep.fr", city: null }] });
+      assert.equal(path, "/v1/categories");
       return Response.json({ data: [{ slug: "soiree", label: "Soirée" }] });
     });
     assert.deepEqual((await fetchSchools()).map((s) => s.emailDomain), ["isep.fr"]);

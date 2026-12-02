@@ -1,14 +1,31 @@
-openapi: "3.0.3"
+openapi: "3.1.0"
 info:
   title: DayOut API
   version: "1.0.0"
   description: >-
-    API REST de DayOut. Toute reponse est en JSON : `{ "data": ... }` en succes,
-    `{ "error": { code, message, details? } }` en erreur. Dates en ISO 8601 UTC.
-    Le contrat des ressources est fixe par les DTO du back (`src/Model/Dto`).
+    API REST de DayOut, contrat v1 (ADR 0002). Toutes les routes metier sont prefixees par `/v1`
+    (`/v1/events`, `/v1/users`...) ; `/health`, `/docs` et `/openapi.json` restent a la racine. Les anciennes
+    routes sans prefixe repondent 404. Une evolution de `/v1` reste compatible (ajouts seulement) ; un changement
+    cassant ouvrirait `/v2`.
+
+
+    JSON en camelCase partout (corps, reponses et parametres de requete : `startAt`, `hasMore`, `sortBy`,
+    `creatorId`...) ; les valeurs d'enumeration restent en minuscules (`published`, `draft`). Succes :
+    `{ "data": ... }` ; liste paginee : `{ "data": { "items", "limit", "offset", "hasMore", "total" } }`.
+    Dates en ISO 8601 UTC. Montants : `{ "amount": "15.00", "currency": "EUR" }` (chaine decimale, jamais un
+    flottant). Utilisateurs et createurs identifies par un UUID v7 ; evenements, FAQ, ecoles et categories par un
+    entier.
+
+
+    Erreurs au format Problem Details (RFC 9457), `Content-Type: application/problem+json`, sans enveloppe
+    `data` : `type` (`about:blank`), `title` (libelle HTTP du statut), `status`, `detail` (message lisible),
+    `instance` (chemin de la requete), `code` (code stable a tester : `VALIDATION_ERROR`, `EVENT_FULL`...),
+    `requestId` (egal a l'en-tete `X-Request-Id`), `errors[]` (`{ field, message }`, seulement pour la
+    validation, `field` en camelCase ou chemin pointe comme `price.amount`) et des membres d'extension selon le
+    cas (`retryAfter` sur un 429, `id`, `fields`...). Un 500 ne porte jamais de detail technique.
 servers:
   - url: "."
-    description: Cette API (relatif a la page de doc)
+    description: Cette API (relatif a la page de doc ; les chemins portent deja /v1)
 
 security:
   - {}
@@ -24,42 +41,89 @@ components:
         "Authorize" : il est ajoute a chaque "Try it out" et garde au rechargement de la page.
 
   schemas:
-    Error:
+    Problem:
       type: object
-      required: [error]
+      description: >-
+        Problem Details (RFC 9457). Membres d'extension possibles au premier niveau selon le `code`
+        (`retryAfter`, `id`, `fields`, `currentStatus`, `action`, `path`) ; ils ne remplacent jamais un membre
+        ci-dessous.
+      required: [type, title, status, detail, code, requestId]
       properties:
-        error:
-          type: object
-          required: [code, message]
-          properties:
-            code:
-              type: string
-              description: >-
-                BAD_REQUEST, NOT_FOUND, METHOD_NOT_ALLOWED, VALIDATION_ERROR, CONFLICT, codes metier des
-                services (EVENT_NOT_FOUND...) et des triggers (EVENT_FULL, USER_BANNED...), INTERNAL_ERROR,
-                ENCODING_ERROR.
-              example: NOT_FOUND
-            message:
-              type: string
-              example: Event not found
-            details:
-              type: object
-              additionalProperties: true
-              example: { id: 42 }
+        type:
+          type: string
+          const: about:blank
+          description: Pas de page de documentation par probleme
+        title:
+          type: string
+          description: Libelle HTTP standard du statut
+          examples: [Unprocessable Content]
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+          examples: [422]
+        detail:
+          type: string
+          description: Message lisible (anglais), sans donnee interne
+          examples: [Invalid input]
+        instance:
+          type: string
+          description: Chemin de la requete, sans query string
+          examples: [/v1/users]
+        code:
+          type: string
+          description: >-
+            Code stable que le client teste : BAD_REQUEST, UNAUTHORIZED, NOT_FOUND, METHOD_NOT_ALLOWED,
+            UNSUPPORTED_MEDIA_TYPE, VALIDATION_ERROR, CONFLICT, TOO_MANY_REQUESTS, codes metier des services
+            (EVENT_NOT_FOUND...) et des triggers (EVENT_FULL, USER_BANNED...), INTERNAL_ERROR, ENCODING_ERROR.
+          examples: [VALIDATION_ERROR]
+        requestId:
+          type: string
+          description: Identifiant de la requete, egal a l'en-tete X-Request-Id (a citer au support)
+          examples: [53a02c344276db71]
+        errors:
+          type: array
+          description: Erreurs par champ, seulement pour VALIDATION_ERROR, dans l'ordre des regles
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field:
+                type: string
+                description: Nom du champ en camelCase, chemin pointe pour un objet
+                examples: [price.amount]
+              message:
+                type: string
+                examples: [This field is required]
+        retryAfter:
+          type: integer
+          description: Secondes avant qu'une place se libere (429 TOO_MANY_REQUESTS, comme l'en-tete Retry-After)
+          examples: [3600]
+      additionalProperties: true
 
   responses:
     ValidationError:
-      description: Parametre ou body invalide (`VALIDATION_ERROR`, `details` = champ -> message)
+      description: Parametre ou corps invalide (`VALIDATION_ERROR`, `errors[]` = un objet `{ field, message }` par champ)
       content:
-        application/json:
-          schema: { $ref: "#/components/schemas/Error" }
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+          example:
+            type: about:blank
+            title: Unprocessable Content
+            status: 422
+            detail: Invalid input
+            instance: /v1/events
+            code: VALIDATION_ERROR
+            requestId: 53a02c344276db71
+            errors:
+              - { field: limit, message: Must be an integer }
     NotFound:
       description: Ressource ou route introuvable
       content:
-        application/json:
-          schema: { $ref: "#/components/schemas/Error" }
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
     InternalError:
       description: Erreur serveur (cause journalisee, jamais renvoyee)
       content:
-        application/json:
-          schema: { $ref: "#/components/schemas/Error" }
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }

@@ -14,8 +14,8 @@ export function toSchool(dto) {
   return {
     id: dto.id,
     name: String(dto.name ?? ""),
-    shortName: dto.short_name ?? null,
-    emailDomain: String(dto.email_domain ?? "").toLowerCase(),
+    shortName: dto.shortName ?? null,
+    emailDomain: String(dto.emailDomain ?? "").toLowerCase(),
     city: dto.city ?? null,
   };
 }

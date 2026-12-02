@@ -45,7 +45,7 @@ final class FaqServiceTest extends TestCase
         $page = $this->service->findMany(new FaqSearchParams());
         $entries = $page->items;
         $this->assertSame([3, 4, 1], array_column($entries, 'id'));
-        $this->assertSame(['id', 'question', 'answer', 'sort_order', 'active'], array_keys($entries[0]->jsonSerialize()));
+        $this->assertSame(['id', 'question', 'answer', 'sortOrder', 'active'], array_keys($entries[0]->jsonSerialize()));
         $this->assertSame(3, $page->total);
         $this->assertFalse($page->hasMore);
     }
@@ -64,7 +64,7 @@ final class FaqServiceTest extends TestCase
         $response = (new FaqController($this->service))->findMany(new Request('GET', '/faq'));
         $json = json_decode(json_encode(self::payload($response), JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
 
-        $this->assertSame([['id' => 1, 'question' => $text, 'answer' => $text, 'sort_order' => 1, 'active' => true]], $json['data']['items']);
+        $this->assertSame([['id' => 1, 'question' => $text, 'answer' => $text, 'sortOrder' => 1, 'active' => true]], $json['data']['items']);
     }
 
     public function testSearchCombinesTextIdsAndVisibilityBeforePagination(): void
@@ -108,14 +108,14 @@ final class FaqServiceTest extends TestCase
         $this->assertTrue($entry->active);
         $this->assertSame($entry->jsonSerialize(), $this->service->findOne($entry->id)->jsonSerialize());
 
-        $hidden = $this->service->update($entry->id, FaqUpdateDto::fromArray(['active' => false, 'sort_order' => 5]), 1);
+        $hidden = $this->service->update($entry->id, FaqUpdateDto::fromArray(['active' => false, 'sortOrder' => 5]), 1);
         $this->assertFalse($hidden->active);
         $this->assertSame('Reponse', $hidden->answer);
         $this->assertSame(5, $hidden->sortOrder);
         $this->assertThrows(FaqException::class, fn () => $this->service->findOne($entry->id));
         $this->assertSame(0, $this->service->findMany(new FaqSearchParams())->total);
 
-        $updated = $this->service->update($entry->id, FaqUpdateDto::fromArray(['active' => true, 'sort_order' => 0, 'answer' => 'Nouvelle reponse']), 1);
+        $updated = $this->service->update($entry->id, FaqUpdateDto::fromArray(['active' => true, 'sortOrder' => 0, 'answer' => 'Nouvelle reponse']), 1);
         $this->assertSame('Question', $updated->question);
         $this->assertSame('Nouvelle reponse', $updated->answer);
         $this->assertSame(0, $updated->sortOrder);

@@ -11,6 +11,7 @@ use App\Model\Exceptions\EventException;
 use App\Model\Services\EventService;
 use PDO;
 use PDOStatement;
+use Tests\Support\PublicIds;
 use Tests\Support\TestContainer;
 use Tests\TestCase;
 
@@ -51,6 +52,7 @@ final class EventDetailServiceTest extends TestCase
         $this->pdo->exec("INSERT INTO users VALUES
             (2, 'Camille', 'Martin', 1, 'https://example.test/avatar.jpg', 'Bio publique', 'private@example.test', 'secret-hash', 'secret-phone', 80, 0),
             (3, 'Alex', 'Durand', NULL, NULL, 'Un autre organisateur', 'private2@example.test', 'secret-hash', 'secret-phone', 50, 0)");
+        PublicIds::addTo($this->pdo);
         $this->pdo->exec("INSERT INTO creator_profiles VALUES (2, 'Garage ISEP', 'Des projets tech entre etudiants.', 'secret-review')");
         $this->pdo->exec("INSERT INTO events (id, creator_id, title, slug, description, start_at, end_at, status, capacity, registered_count) VALUES
             (1, 2, 'Hackathon', 'hackathon', 'Description', '2026-11-15 09:00:00', '2026-11-15 21:00:00', 'published', 100, 3),
@@ -108,9 +110,10 @@ final class EventDetailServiceTest extends TestCase
         $json = (string) json_encode($response->payload());
         $data = json_decode($json, true)['data'];
         $this->assertSame(1, $data['id']);
-        $this->assertSame(3, $data['registered_count']);
-        $this->assertSame(['id', 'display_name', 'description', 'avatar_url', 'school_name'], array_keys($data['creator']));
-        foreach (['creator_id', 'detail_creator_id', 'detail_category_id'] as $internal) {
+        $this->assertSame(3, $data['registeredCount']);
+        $this->assertSame(['id', 'displayName', 'description', 'avatarUrl', 'schoolName'], array_keys($data['creator']));
+        $this->assertSame(PublicIds::of(2), $data['creator']['id'], 'never the internal user id');
+        foreach (['creatorId', 'creator_id', 'detail_creator_id', 'detail_creator_public_id', 'detail_category_id', 'price_cents'] as $internal) {
             $this->assertArrayNotHasKey($internal, $data);
         }
         foreach (['email', 'password_hash', 'phone', 'reliability_score', 'review_notes', 'secret-'] as $private) {

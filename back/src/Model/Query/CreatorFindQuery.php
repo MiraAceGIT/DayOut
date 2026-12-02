@@ -13,15 +13,15 @@ final readonly class CreatorFindQuery
 {
     use ParsesQueryString;
 
-    /** Filtres propres aux createurs ; tri et pagination viennent de pageRules(). */
+    /** Filtres propres aux createurs (camelCase) ; tri et pagination viennent de pageRules(). `ids` : parseUuids(). */
     private const FILTERS = [
-        'q'                   => 'string|max:100',
-        'school_id'           => 'int|min:1',
-        'has_upcoming_events' => 'bool',
-        'from'                => 'datetime',
+        'q'                 => 'string|max:100',
+        'schoolId'          => 'int|min:1',
+        'hasUpcomingEvents' => 'bool',
+        'from'              => 'datetime',
     ];
 
-    /** @param list<int>|null $ids */
+    /** @param list<string>|null $ids identifiants publics (UUID v7) */
     public function __construct(
         public ?string $q = null,
         public ?int $schoolId = null,
@@ -45,9 +45,9 @@ final readonly class CreatorFindQuery
 
         return new self(
             q:                 self::text($clean['q'] ?? null),
-            schoolId:          $clean['school_id'] ?? null,
-            ids:               self::parseIds('ids', $query['ids'] ?? null),
-            hasUpcomingEvents: $clean['has_upcoming_events'] ?? false,
+            schoolId:          $clean['schoolId'] ?? null,
+            ids:               self::parseUuids('ids', $query['ids'] ?? null),
+            hasUpcomingEvents: $clean['hasUpcomingEvents'] ?? false,
             from:              self::date($clean['from'] ?? null),
             page:              self::page($clean, Creator::SORT_MAP),
         );

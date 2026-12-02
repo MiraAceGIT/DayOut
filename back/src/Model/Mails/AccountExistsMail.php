@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace App\Model\Mails;
 
 /**
- * Mail envoye quand on tente de s'inscrire avec une adresse qui a deja un compte : POST /users repond comme pour une
+ * Mail envoye quand on tente de s'inscrire avec une adresse qui a deja un compte : POST /v1/users repond comme pour une
  * inscription, seul le proprietaire de la boite apprend que le compte existe. Aucun texte saisi dans le formulaire
  * (prenom...) n'y figure : un inconnu ne doit pas pouvoir ecrire dans la boite d'un autre.
  */

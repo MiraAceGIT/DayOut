@@ -98,7 +98,9 @@ describe("client API", () => {
   }
 
   function response(status, body, { contentType = "application/json", requestId = "req-1" } = {}) {
-    const headers = new Map([["content-type", contentType], ["x-request-id", requestId]]);
+    /** @type {Map<string, string>} */
+    const headers = new Map([["content-type", contentType]]);
+    if (requestId) headers.set("x-request-id", requestId);
     return {
       status,
       ok: status >= 200 && status < 300,
@@ -144,7 +146,8 @@ describe("client API", () => {
   it("appelle le gestionnaire 401 une seule fois et relaie l'erreur", async () => {
     let handled = 0;
     setUnauthorizedHandler(() => { handled += 1; });
-    mockFetch(async () => response(401, { error: { code: "UNAUTHENTICATED", message: "Login required" } }));
+    mockFetch(async () => response(401, { type: "about:blank", title: "Unauthorized", status: 401, code: "UNAUTHENTICATED",
+      detail: "Login required" }, { contentType: "application/problem+json" }));
     await assert.rejects(api.get("/me"), { status: 401, code: "UNAUTHENTICATED", requestId: "req-1" });
     assert.equal(handled, 1);
   });
@@ -157,6 +160,27 @@ describe("client API", () => {
     assert.equal(calls[0].init.headers["X-CSRF-Token"], undefined);
     assert.equal(calls[1].init.headers["X-CSRF-Token"], "csrf-123");
     assert.equal(calls[1].init.credentials, "include");
+  });
+
+  it("prefixe /v1 et lit un Problem Details : detail, code, errors[] par champ, extensions", async () => {
+    mockFetch(async () => response(422, {
+      type: "about:blank", title: "Unprocessable Content", status: 422, detail: "Validation failed", instance: "/v1/users",
+      code: "VALIDATION_ERROR", requestId: "req-9", errors: [{ field: "email", message: "Invalid" }, { field: "__proto__", message: "x" }],
+    }, { contentType: "application/problem+json", requestId: null }));
+    const error = await api.post("/users", {}).catch((e) => e);
+    assert.equal(new URL(calls[0].url).pathname, "/v1/users");
+    assert.equal(error.message, "Validation failed");
+    assert.equal(error.code, "VALIDATION_ERROR");
+    assert.equal(error.requestId, "req-9", "requestId du corps si l'en-tete manque");
+    assert.equal(error.isValidation, true);
+    assert.equal(error.details.email, "Invalid");
+    assert.equal(Object.getPrototypeOf(error.details), null, "pas de pollution de prototype");
+
+    mockFetch(async () => response(429, { type: "about:blank", title: "Too Many Requests", status: 429, code: "RATE_LIMITED",
+      detail: "Too many requests", retryAfter: 900 }, { contentType: "application/problem+json" }));
+    const limited = await api.get("/events").catch((e) => e);
+    assert.equal(limited.details.retryAfter, 900);
+    assert.equal(limited.details.title, undefined, "les membres reserves ne sont pas des extensions");
   });
 
   it("renvoie null sur 204 et refuse un JSON invalide", async () => {

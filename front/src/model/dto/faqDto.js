@@ -5,17 +5,17 @@
  * @property {number} id
  * @property {string} question
  * @property {string} answer
- * @property {number} sort_order
+ * @property {number} sortOrder
  * @property {boolean} active
  */
 
 /**
- * Reponse de GET /faq (FaqController::findMany).
+ * Reponse de GET /v1/faq (FaqController::findMany).
  * @typedef {object} FaqPageDto
  * @property {FaqDto[]} items
  * @property {number} limit
  * @property {number} offset
- * @property {boolean} has_more
+ * @property {boolean} hasMore
  * @property {number} total
  */
 

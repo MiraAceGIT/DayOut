@@ -3,43 +3,44 @@ tags:
     description: Createurs publics (approuves, non bannis)
 
 paths:
-  /creators:
+  /v1/creators:
     get:
       tags: [creators]
       summary: Liste filtree des createurs publics
       description: >-
         Createurs approuves et non bannis, filtres par les parametres ci-dessous (combines en ET),
-        tries par `sort_by` (defaut `display_name`) puis `id`. `total` compte les createurs correspondant
-        aux filtres ; `has_more` indique si d'autres existent apres cette page.
+        tries par `sortBy` (defaut `displayName`) puis par identifiant interne. `total` compte les createurs
+        correspondant aux filtres ; `hasMore` indique si d'autres existent apres cette page.
+        Un createur est identifie par un UUID v7 (`id`), jamais par un entier.
         Un parametre invalide ou hors bornes donne 422 `VALIDATION_ERROR`.
-        Limite par client et par heure, partagee avec `GET /events` (300 par defaut : 429 au-dela, en-tete Retry-After).
+        Limite par client et par heure, partagee avec `GET /v1/events` (300 par defaut ; 429 au-dela, en-tete Retry-After).
       operationId: listCreators
       parameters:
         - name: q
           in: query
           description: Texte recherche dans le nom affiche, le prenom ou le nom (insensible a la casse ; `%` et `_` litteraux).
-          schema: { type: string, maxLength: 100, example: isep }
-        - name: school_id
+          schema: { type: string, maxLength: 100, examples: [isep] }
+        - name: schoolId
           in: query
           description: Createurs d'une ecole.
           schema: { type: integer, minimum: 1 }
         - name: ids
           in: query
-          description: Identifiants separes par des virgules, 50 au plus.
-          schema: { type: string, example: "2,3" }
-        - name: has_upcoming_events
+          description: Identifiants publics (UUID v7) separes par des virgules, 50 au plus.
+          schema: { type: string, examples: ["01a19467-efd0-7cb8-b5c0-682a6cd52880,01a19467-f3b8-7e71-aadf-ab3aa738e912"] }
+        - name: hasUpcomingEvents
           in: query
           description: "`true` : uniquement les createurs ayant un evenement publie pas encore termine a `from`."
           schema: { type: boolean, default: false }
         - name: from
           in: query
-          description: Instant de reference de `has_upcoming_events`, ISO 8601 avec fuseau (defaut : maintenant).
-          schema: { type: string, format: date-time, example: "2026-11-01T00:00:00Z" }
-        - name: sort_by
+          description: "Instant de reference de `hasUpcomingEvents`, ISO 8601 avec fuseau (defaut : maintenant)."
+          schema: { type: string, format: date-time, examples: ["2026-11-01T00:00:00Z"] }
+        - name: sortBy
           in: query
-          description: Tri principal, toujours departage par `id` dans le meme sens.
-          schema: { type: string, enum: [display_name, created_at], default: display_name }
-        - name: sort_dir
+          description: Tri principal, toujours departage par l'identifiant interne dans le meme sens.
+          schema: { type: string, enum: [displayName, createdAt], default: displayName }
+        - name: sortDir
           in: query
           schema: { type: string, enum: [asc, desc], default: asc }
         - name: limit
@@ -68,12 +69,12 @@ components:
   schemas:
     CreatorPage:
       type: object
-      required: [items, limit, offset, has_more, total]
+      required: [items, limit, offset, hasMore, total]
       properties:
         items:
           type: array
           items: { $ref: "#/components/schemas/Creator" }
-        limit: { type: integer, example: 20 }
-        offset: { type: integer, example: 0 }
-        has_more: { type: boolean, description: D'autres createurs existent apres cette page. }
-        total: { type: integer, example: 3, description: Nombre total de createurs correspondant aux filtres. }
+        limit: { type: integer, examples: [20] }
+        offset: { type: integer, examples: [0] }
+        hasMore: { type: boolean, description: D'autres createurs existent apres cette page. }
+        total: { type: integer, examples: [3], description: Nombre total de createurs correspondant aux filtres. }

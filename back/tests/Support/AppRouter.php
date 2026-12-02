@@ -8,15 +8,12 @@ use App\Core\Router;
 
 final class AppRouter
 {
-    /** Routes de l'application ; pas via routes/api.php, dont le require_once ne recharge rien au 2e Router. */
+    /** Routes de l'application, comme public/index.php avec DOCS_ENABLED : routes/api.php (/health, /v1/...) puis docs. */
     public static function load(?Container $container = null): Router
     {
         $router = new Router($container ?? TestContainer::create());
-        foreach (glob(APP_ROOT . '/routes/*.php') ?: [] as $file) {
-            if (basename($file) !== 'api.php') {
-                require $file;
-            }
-        }
+        require APP_ROOT . '/routes/api.php';
+        require APP_ROOT . '/routes/docs.php';
         return $router;
     }
 }

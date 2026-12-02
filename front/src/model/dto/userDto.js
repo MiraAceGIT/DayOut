@@ -1,44 +1,44 @@
 // Miroir de back/src/Model/Dto/User (UserCreateDto, RegisteredUserDto, EmailVerificationDto).
 
 /**
- * Corps de POST /users (UserCreateDto::RULES).
+ * Corps de POST /v1/users (UserCreateDto::RULES).
  * @typedef {object} UserCreateDto
  * @property {"participant" | "creator"} profile
- * @property {string} first_name
- * @property {string} last_name
+ * @property {string} firstName
+ * @property {string} lastName
  * @property {string} email
- * @property {number} school_id
+ * @property {number} schoolId
  * @property {string} password
- * @property {boolean} terms_accepted
+ * @property {boolean} termsAccepted
  * @property {string[]} interests              - slugs de categories
- * @property {number} search_radius_km
- * @property {string|null} organization_name   - createur, sauf a titre individuel
+ * @property {number} searchRadiusKm
+ * @property {string|null} organizationName    - createur, sauf a titre individuel
  * @property {boolean} individual
  * @property {string} website                 - piege a robots, toujours vide
  */
 
 /**
- * Reponse de POST /users.
+ * Reponse de POST /v1/users.
  * @typedef {object} RegisteredUserDto
  * @property {string} email
- * @property {string} first_name
+ * @property {string} firstName
  * @property {string} role
- * @property {string} creator_status
- * @property {boolean} email_verified
- * @property {string|null} demo_confirmation_url  - mode demo du back seulement
+ * @property {string} creatorStatus
+ * @property {boolean} emailVerified
+ * @property {string|null} demoConfirmationUrl  - mode demo du back seulement
  */
 
 /**
- * Corps de POST /email-verifications.
+ * Corps de POST /v1/email-verifications.
  * @typedef {object} EmailVerificationCreateDto
  * @property {string} token
  */
 
 /**
- * Reponse de POST /email-verifications.
+ * Reponse de POST /v1/email-verifications.
  * @typedef {object} EmailVerificationDto
- * @property {boolean} email_verified
- * @property {string} creator_status
+ * @property {boolean} emailVerified
+ * @property {string} creatorStatus
  */
 
 export {};
