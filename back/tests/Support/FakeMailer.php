@@ -15,7 +15,7 @@ final class FakeMailer implements Mailer
     public bool $fail = false;
 
     /** Lien de confirmation dans le corps d'un mail (partage avec ReadsConfirmationMail). */
-    public const TOKEN_PATTERN = '/[?&]token=([0-9a-f]{64})/';
+    public const TOKEN_PATTERN = '/[#?&]token=([0-9a-f]{64})/';
 
     public function send(string $to, string $subject, string $body): void
     {

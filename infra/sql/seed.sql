@@ -246,12 +246,8 @@ VALUES
   (6,  2,  10, 'registered', 'b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2', '2026-10-06 09:15:00', NULL, NULL),
   (7,  2,  11, 'registered', 'b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3', '2026-10-06 09:30:00', NULL, NULL),
 
-  -- Event 3 : hackathon
-  (8,  3,  9,  'registered', 'c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1', '2026-10-09 10:00:00', NULL, NULL),
-  (9,  3,  10, 'registered', 'c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2', '2026-10-09 10:30:00', NULL, NULL),
-
-  -- Event 4 : concert jazz
-  (10, 4, 11,  'registered', 'd1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1', '2026-10-11 20:00:00', NULL, NULL),
+  -- Events 3 et 4 (payants) : aucune inscription interne, la billetterie externe fait foi (paid_event_clicks).
+  -- Ids 8 a 10 laisses libres (anciennes inscriptions a ces events).
 
   -- Event 5 : tournoi LoL
   (11, 5,  9,  'registered', 'e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1', '2026-10-12 09:00:00', NULL, NULL),

@@ -13,6 +13,7 @@ paths:
         `total` compte les evenements correspondant aux filtres ; `has_more` indique si d'autres existent apres cette page.
         Conserver le meme `from` entre les pages pour fixer le filtre temporel.
         Un parametre invalide ou hors bornes donne 422 `VALIDATION_ERROR`.
+        Limite par client et par heure, partagee avec `GET /creators` (300 par defaut : 429 au-dela, en-tete Retry-After).
       operationId: listEvents
       parameters:
         - name: limit
@@ -98,6 +99,7 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/EventPage" }
         "422": { $ref: "#/components/responses/ValidationError" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
         "500": { $ref: "#/components/responses/InternalError" }
     post:
       tags: [events]
@@ -178,7 +180,10 @@ paths:
         deja termine) et `{"status": "cancelled"}` annule un event publie ; `status` doit etre envoye seul. Les regles croisees (fin apres debut, prix et `is_paid`) sont
         verifiees avec les valeurs actuelles pour les champs non envoyes. Une fois publie, `restricted_school_id`
         est fige ; avec des inscriptions, `start_at`, `end_at`, `is_paid`, `price_cents` et `currency` aussi.
-        `capacity` ne peut pas descendre sous le nombre d'inscrits.
+        `capacity` ne peut pas descendre sous le nombre d'inscrits, meme si une inscription arrive pendant la
+        modification (la base refuse aussi : `CAPACITY_BELOW_REGISTRATIONS`). Un event payant doit avoir
+        `external_ticket_url` pour etre publie (et le garder une fois publie) ; un event gratuit n'en a jamais
+        (422 sur `external_ticket_url`).
       operationId: updateEvent
       security:
         - bearerAuth: []
@@ -300,7 +305,7 @@ components:
         price_cents: { type: integer, minimum: 0, maximum: 4294967295, description: "> 0 si et seulement si is_paid" }
         currency: { type: string, enum: [EUR] }
         is_paid: { type: boolean }
-        external_ticket_url: { type: string, format: uri, pattern: "^https://", maxLength: 255, nullable: true, description: URL https publique }
+        external_ticket_url: { type: string, format: uri, pattern: "^https://", maxLength: 255, nullable: true, description: "URL https publique de la billetterie : interdite si gratuit, obligatoire a la publication si payant" }
         restricted_school_id: { type: integer, minimum: 1, nullable: true, description: Reserve aux etudiants de cette ecole }
 
     EventUpdate:
@@ -324,7 +329,7 @@ components:
         price_cents: { type: integer, minimum: 0, maximum: 4294967295, description: "> 0 si et seulement si is_paid" }
         currency: { type: string, enum: [EUR] }
         is_paid: { type: boolean }
-        external_ticket_url: { type: string, format: uri, pattern: "^https://", maxLength: 255, nullable: true, description: URL https publique }
+        external_ticket_url: { type: string, format: uri, pattern: "^https://", maxLength: 255, nullable: true, description: "URL https publique de la billetterie : interdite si gratuit, obligatoire a la publication si payant" }
         restricted_school_id: { type: integer, minimum: 1, nullable: true, description: Reserve aux etudiants de cette ecole }
         status:
           type: string

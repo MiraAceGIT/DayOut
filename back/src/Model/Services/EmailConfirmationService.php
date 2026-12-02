@@ -43,7 +43,9 @@ final class EmailConfirmationService
     {
         $token = $this->tokens->issue();
         $this->verifications->createFor($userId, $token->hash, $token->expiresAt);
-        $link = $this->config->frontUrl . '/confirm-email?token=' . $token->value;
+        // Fragment (#) et non query string : le navigateur ne l'envoie jamais au serveur, donc absent des logs d'acces,
+        // de l'en-tete Referer et des proxies ; la page /confirm-email le lit en JS et l'envoie a POST /email-verifications.
+        $link = $this->config->frontUrl . '/confirm-email#token=' . $token->value;
         $this->mailer->send($email, ConfirmationMail::SUBJECT, ConfirmationMail::body($firstName, $creator, $link));
         return $link;
     }

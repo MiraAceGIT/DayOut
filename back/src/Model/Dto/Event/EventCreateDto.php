@@ -56,6 +56,8 @@ final readonly class EventCreateDto
         $v = Validator::check($json, self::RULES);
         EventDomainService::checkDates($v['start_at'], $v['end_at']);
         EventDomainService::checkPrice($v['is_paid'] ?? false, $v['price_cents'] ?? 0);
+        // Cree en brouillon : la billetterie d'un event payant n'est exigee qu'a la publication.
+        EventDomainService::checkTicketUrl($v['is_paid'] ?? false, $v['external_ticket_url'] ?? null, false);
 
         return new self(
             title: $v['title'],

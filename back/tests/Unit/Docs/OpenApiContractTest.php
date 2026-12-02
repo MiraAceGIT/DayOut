@@ -155,8 +155,10 @@ final class OpenApiContractTest extends TestCase
         $required = array_keys(array_filter(UserCreateDto::RULES, static fn (string $r): bool => str_starts_with($r, 'required')));
         $this->assertSame($required, $schemas['UserCreate']['required']);
 
-        $registered = array_keys((new RegisteredUserDto(1, 'a@isep.fr', 'A', Role::Participant, CreatorStatus::None, false))->jsonSerialize());
+        $registered = array_keys((new RegisteredUserDto('a@isep.fr', 'A', Role::Participant, CreatorStatus::None, false))->jsonSerialize());
         $this->assertSame($registered, array_keys($schemas['RegisteredUser']['properties']));
+        $this->assertArrayNotHasKey('id', $schemas['RegisteredUser']['properties'], 'no id: same answer for a new account, a taken email and a bot');
+        $this->assertArrayNotHasKey('409', $this->spec()['paths']['/users']['post']['responses'], 'a taken email is not revealed');
         $this->assertSame($registered, $schemas['RegisteredUser']['required'], 'demo_confirmation_url always present (null allowed)');
 
         $verification = array_keys((new EmailVerificationDto(true, CreatorStatus::None))->jsonSerialize());

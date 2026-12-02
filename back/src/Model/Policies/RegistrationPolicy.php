@@ -10,9 +10,8 @@ use App\Model\Dao\EmailVerification\EmailVerification;
 use App\Model\Dao\School\School;
 use App\Model\Dao\User\User;
 use App\Model\Dto\User\UserCreateDto;
-use App\Model\Exceptions\RegistrationException;
 
-/** Qui peut s'inscrire avec quoi : ecole et domaine de l'adresse, adresse deja prise, centres d'interet. */
+/** Qui peut s'inscrire avec quoi : ecole et domaine de l'adresse, compte existant, centres d'interet. */
 final class RegistrationPolicy
 {
     public function __construct(
@@ -39,21 +38,21 @@ final class RegistrationPolicy
     }
 
     /**
-     * Adresse deja utilisee : compte confirme, ou non confirme avec un lien encore valable -> EMAIL_TAKEN, un seul
-     * code pour les deux (l'existence du compte est revelee, comme le demande le ticket, mais pas son etat).
-     * Compte non confirme dont le lien a expire -> son id : il sera remplace, sinon une adresse prise par erreur
-     * (faute de frappe, inscription au nom d'un autre) le resterait pour toujours.
+     * Compte qui porte deja cette adresse, null s'il n'y en a pas. `keeps_email` : compte confirme, ou non confirme
+     * avec un lien encore valable (24 h) ; l'adresse reste a lui. Sinon (lien expire), le compte sera remplace, sans
+     * quoi une adresse prise par erreur (faute de frappe, inscription au nom d'un autre) le resterait pour toujours.
+     * Le service repond pareil dans tous les cas : ni l'existence du compte ni son etat ne fuient.
+     *
+     * @return array{id: int, keeps_email: bool}|null
      */
-    public function replaceableAccount(string $email): ?int
+    public function existingAccount(string $email): ?array
     {
         $existing = $this->users->findByEmail($email);
         if ($existing === null) {
             return null;
         }
-        if ($existing['email_verified'] || $this->verifications->hasUsableFor($existing['id'], $this->clock->now())) {
-            throw RegistrationException::emailTaken();
-        }
-        return $existing['id'];
+        $keepsEmail = $existing['email_verified'] || $this->verifications->hasUsableFor($existing['id'], $this->clock->now());
+        return ['id' => $existing['id'], 'keeps_email' => $keepsEmail];
     }
 
     /**

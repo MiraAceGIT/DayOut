@@ -8,7 +8,7 @@ paths:
       tags: [email-verifications]
       summary: Confirmer une adresse e-mail
       description: >-
-        Le jeton vient du lien du mail (page front /confirm-email?token=...). Usage unique, valable 24 h.
+        Le jeton vient du lien du mail (page front /confirm-email#token=... : fragment, jamais envoye au serveur). Usage unique, valable 24 h.
         Un participant est actif des la confirmation ; un createur aussi, avec sa demande toujours en attente.
         Action de consommation du jeton, pas creation d une ressource : 200 et non 201. Jeton dans le corps (jamais
         dans l URL ni les logs d acces). 30 essais par adresse IP et par heure (429 au-dela).

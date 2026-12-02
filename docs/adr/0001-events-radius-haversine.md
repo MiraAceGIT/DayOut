@@ -26,6 +26,14 @@ Filtre géographique **au serveur**, en SQL Haversine, isolé dans `Event::findM
 
 Formule Haversine inline aujourd'hui (constante nommée après extraction de lisibilité) ; **pas d'index spatial**, **pas de bounding-box prefilter** à ce stade — le seed est de 10 événements, invisible.
 
+> **Mise à jour 2026-12-02 (audit de sécurité)** : le pré-filtre par boîte englobante et la limite de débit, prévus
+> ci-dessous comme dette, sont faits. `BoundingBox::around()` (`back/src/Model/Dao/Event/BoundingBox.php`) calcule la
+> boîte qui contient tout le cercle (écart de longitude `asin(sin(d) / cos(lat))`, plus large que `d / cos(lat)` ; marge
+> de 1e-6° ; seule la latitude est filtrée près d'un pôle ou de l'antiméridien), ajoutée en `latitude BETWEEN ? AND ?
+> AND longitude BETWEEN ? AND ?` avant Haversine, qui reste seul juge. Index `idx_events_lat_lng (latitude, longitude)`
+> (migration `events_geo_index`). Testé : aucun point au bord du rayon n'est exclu (`BoundingBoxTest`, et un event à
+> 1,99 km pour un rayon de 2 km dans `EventControllerTest`). Toujours pas d'index spatial (R-Tree).
+
 ## Conséquences
 
 ### Positives
@@ -35,13 +43,13 @@ Formule Haversine inline aujourd'hui (constante nommée après extraction de lis
 - Événements sans coordonnées proprement exclus (impossibles à placer sur la carte).
 
 ### Négatives / dette acceptée
-- **Pas d'index spatial** : la clause Haversine impose un table scan, invisible à 10 seeds, inacceptable à > 1000 events ou trafic public. Mitigation prévue : bounding-box prefilter `latitude BETWEEN ? AND ? AND longitude BETWEEN ? AND ?` + index `(latitude, longitude)`, à faire avant ouverture publique.
-- **Pas de rate limiting** sur `/events` public. Vecteur DoS applicatif à régler en parallèle (ticket séparé).
+- **Pas d'index spatial** : la clause Haversine imposait un table scan. **Fait (2026-12-02)** : bounding-box prefilter `latitude BETWEEN ? AND ? AND longitude BETWEEN ? AND ?` + index `(latitude, longitude)` ; Haversine ne tourne plus que sur la bande de latitude retenue. Reste : pas d'index spatial R-Tree (à envisager si la bande de latitude devient elle-même trop peuplée).
+- **Pas de rate limiting** sur `/events` public. **Fait (2026-12-02)** : `PublicSearchRateLimit` sur `GET /events` et `GET /creators` (compteur commun par client, `RATE_LIMIT_PUBLIC_SEARCH_PER_HOUR`, 300 par heure par défaut, `429` + `Retry-After`). Un campus derrière une seule IP publique partage la limite : la relever si besoin.
 - **Duplication de la formule rayon** : serveur en SQL, client en JS. Les deux utilisent exactement la même constante `6371 km`. Divergence possible si quelqu'un modifie un côté. Atténué par le commentaire du filtre JS et par le présent ADR.
 - **Événement non géocodé = invisible dans une recherche géo**, sans alerte UI côté organisateur. À remonter dans la future UI de création d'event.
 
 ### Ce qui nous ferait revenir dessus
-- Charge réelle > 100 req/s sur `/events` → bounding-box devient urgent.
+- Charge réelle > 100 req/s sur `/events` → la bounding-box ne suffit plus : index spatial ou cache.
 - Passage à une BDD spatiale (PostGIS / MySQL spatial) → l'ADR tombe au profit de `ST_Distance_Sphere`.
 - Besoin de rayons < 1 km (bars, campus) → remonter `MIN_RADIUS_KM`.
 - Divergence observée entre résultats SQL et affichage client → signe que la duplication a dérivé, retirer le filtre JS.

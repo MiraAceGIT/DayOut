@@ -6,9 +6,19 @@ paths:
   /health:
     get:
       tags: [health]
-      summary: Etat de l'API et de la base
-      description: "Repond toujours 200, meme base indisponible (`db: down`)."
+      summary: Etat de l'API (et de la base pour la supervision)
+      description: >-
+        Repond toujours 200. En public, seulement l'etat de l'API : rien sur la base. Avec l'en-tete
+        `X-Health-Token` egal a HEALTH_TOKEN (configure cote serveur, optionnel), ajoute `db` (`up` / `down`) ;
+        sans HEALTH_TOKEN configure, `db` n'est jamais renvoye.
       operationId: getHealth
+      security: []
+      parameters:
+        - name: X-Health-Token
+          in: header
+          required: false
+          description: Jeton de supervision (HEALTH_TOKEN). Absent ou faux : reponse publique, sans erreur.
+          schema: { type: string }
       responses:
         "200":
           description: Etat du service
@@ -24,8 +34,11 @@ components:
   schemas:
     Health:
       type: object
-      required: [api, db, time]
+      required: [api, time]
       properties:
         api: { type: string, enum: [up] }
-        db: { type: string, enum: [up, down] }
+        db:
+          type: string
+          enum: [up, down]
+          description: Seulement avec un X-Health-Token valide
         time: { type: string, format: date-time }

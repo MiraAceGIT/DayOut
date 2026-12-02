@@ -10,7 +10,8 @@ use Tests\TestCase;
 /** fromEnv() lit getenv() : chaque test pose ses variables, tearDown() remet l'environnement d'origine. */
 final class ConfigTest extends TestCase
 {
-    private const KEYS = ['DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'APP_DEBUG', 'APP_TIMEZONE', 'DOCS_ENABLED', 'APP_ENV', 'MAIL_DEMO', 'FRONT_URL', 'TRUSTED_PROXIES', 'RATE_LIMIT_REGISTRATIONS_PER_HOUR', 'RATE_LIMIT_SECRET'];
+    private const KEYS = ['DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'APP_DEBUG', 'APP_TIMEZONE', 'DOCS_ENABLED', 'APP_ENV', 'MAIL_DEMO', 'FRONT_URL', 'TRUSTED_PROXIES', 'RATE_LIMIT_REGISTRATIONS_PER_HOUR', 'RATE_LIMIT_SECRET',
+        'DB_PASSWORD', 'CORS_ORIGIN', 'HEALTH_TOKEN', 'AUDIT_RETENTION_DAYS', 'RATE_LIMIT_PUBLIC_SEARCH_PER_HOUR'];
 
     private const PROD_SECRET = '0123456789abcdef0123456789abcdef';
 
@@ -26,6 +27,8 @@ final class ConfigTest extends TestCase
             'DB_HOST' => '127.0.0.1', 'DB_PORT' => '3306', 'DB_NAME' => 'dayout', 'DB_USER' => 'root',
             'APP_DEBUG' => null, 'APP_TIMEZONE' => null, 'DOCS_ENABLED' => null, 'APP_ENV' => null, 'MAIL_DEMO' => null, 'FRONT_URL' => null,
             'TRUSTED_PROXIES' => null, 'RATE_LIMIT_REGISTRATIONS_PER_HOUR' => null, 'RATE_LIMIT_SECRET' => null,
+            'DB_PASSWORD' => null, 'CORS_ORIGIN' => null, 'HEALTH_TOKEN' => null, 'AUDIT_RETENTION_DAYS' => null,
+            'RATE_LIMIT_PUBLIC_SEARCH_PER_HOUR' => null,
         ]);
     }
 
@@ -34,6 +37,16 @@ final class ConfigTest extends TestCase
         foreach ($this->saved as $key => $value) {
             putenv($value === false ? $key : "$key=$value");
         }
+    }
+
+    /** Configuration de prod valide ; chaque test en casse une partie. */
+    private static function prodEnv(): void
+    {
+        self::env([
+            'APP_ENV' => 'prod', 'DB_USER' => 'dayout_app', 'DB_PASSWORD' => 'mot-de-passe-fort', 'DOCS_ENABLED' => 'false',
+            'FRONT_URL' => 'https://app.dayout.example', 'CORS_ORIGIN' => 'https://app.dayout.example',
+            'RATE_LIMIT_SECRET' => self::PROD_SECRET,
+        ]);
     }
 
     /** @param array<string, ?string> $vars null = variable retiree */
@@ -80,7 +93,8 @@ final class ConfigTest extends TestCase
         $dev = Config::fromEnv('/app');
         $this->assertSame([Config::ENV_DEV, false, 'http://localhost:5500'], [$dev->appEnv, $dev->isProduction(), $dev->frontUrl]);
 
-        self::env(['APP_ENV' => 'prod', 'FRONT_URL' => 'https://app.dayout.example/', 'RATE_LIMIT_SECRET' => self::PROD_SECRET]);
+        self::prodEnv();
+        self::env(['FRONT_URL' => 'https://app.dayout.example/']);
         $prod = Config::fromEnv('/app');
         $this->assertTrue($prod->isProduction());
         $this->assertSame('https://app.dayout.example', $prod->frontUrl, 'no trailing slash');
@@ -116,12 +130,51 @@ final class ConfigTest extends TestCase
     {
         $this->assertSame(Config::DEV_RATE_LIMIT_SECRET, Config::fromEnv('/app')->rateLimitSecret, 'dev works out of the box');
 
+        self::prodEnv();
         foreach ([null, 'trop-court', Config::DEV_RATE_LIMIT_SECRET] as $secret) {
-            self::env(['APP_ENV' => 'prod', 'RATE_LIMIT_SECRET' => $secret]);
+            self::env(['RATE_LIMIT_SECRET' => $secret]);
             $message = $this->assertThrows(RuntimeException::class, fn () => Config::fromEnv('/app'), (string) $secret)->getMessage();
             $this->assertStringContains('RATE_LIMIT_SECRET', $message);
         }
         self::env(['RATE_LIMIT_SECRET' => self::PROD_SECRET]);
         $this->assertSame(self::PROD_SECRET, Config::fromEnv('/app')->rateLimitSecret);
+    }
+
+    public function testProductionRefusesDevelopmentSettingsAtStartup(): void
+    {
+        self::prodEnv();
+        $this->assertTrue(Config::fromEnv('/app')->isProduction(), 'valid production config');
+
+        $cases = [
+            'DB_USER'      => ['DB_USER' => 'root'],
+            'DB_PASSWORD'  => ['DB_PASSWORD' => null],
+            'DOCS_ENABLED' => ['DOCS_ENABLED' => 'true'],
+            'FRONT_URL'    => ['FRONT_URL' => 'http://app.dayout.example'],
+            'CORS_ORIGIN'  => ['CORS_ORIGIN' => 'https://app.dayout.example, http://localhost:5500'],
+            'HEALTH_TOKEN' => ['HEALTH_TOKEN' => 'court'],
+        ];
+        foreach ($cases as $key => $vars) {
+            self::prodEnv();
+            self::env($vars);
+            $message = $this->assertThrows(RuntimeException::class, fn () => Config::fromEnv('/app'), $key)->getMessage();
+            $this->assertStringContains($key, $message);
+        }
+        self::prodEnv();
+        self::env(['FRONT_URL' => null]);
+        $this->assertThrows(RuntimeException::class, fn () => Config::fromEnv('/app'), 'default FRONT_URL is http');
+
+        self::env(['APP_ENV' => 'dev', 'DB_USER' => 'root', 'DB_PASSWORD' => null, 'DOCS_ENABLED' => 'true',
+            'FRONT_URL' => 'http://localhost:5500', 'CORS_ORIGIN' => 'http://localhost:5500']);
+        $this->assertSame(false, Config::fromEnv('/app')->isProduction(), 'XAMPP defaults still work in dev');
+    }
+
+    public function testPublicSearchLimitHealthTokenAndAuditRetention(): void
+    {
+        $default = Config::fromEnv('/app');
+        $this->assertSame([300, null, 90], [$default->rateLimitPublicSearch, $default->healthToken, $default->auditRetentionDays]);
+
+        self::env(['RATE_LIMIT_PUBLIC_SEARCH_PER_HOUR' => '1000', 'HEALTH_TOKEN' => 'jeton', 'AUDIT_RETENTION_DAYS' => '30']);
+        $config = Config::fromEnv('/app');
+        $this->assertSame([1000, 'jeton', 30], [$config->rateLimitPublicSearch, $config->healthToken, $config->auditRetentionDays]);
     }
 }

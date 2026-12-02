@@ -18,4 +18,13 @@ final class KernelTest extends HttpTestCase
             $this->assertStringContains('application/json', (string) $response->header('Content-Type'));
         }
     }
+
+    /** expose_php=On (defaut de PHP, et de XAMPP) ajoute X-Powered-By : Response::send() le retire. */
+    public function testPhpVersionIsNotDisclosed(): void
+    {
+        foreach (['/health', '/does-not-exist', '/events/1'] as $path) {
+            $this->assertSame(null, $this->get($path)->header('X-Powered-By'), $path);
+        }
+        $this->assertSame(null, $this->get('/health')->header('Strict-Transport-Security'), 'no HSTS outside production');
+    }
 }

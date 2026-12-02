@@ -107,14 +107,9 @@ describe("inscription : controleur", () => {
     assert.equal(view.submitting, false);
   });
 
-  it("affiche un e-mail deja pris et les refus du serveur sous les champs, saisie conservee", async () => {
-    let error = new ApiError("Taken", { status: 409, code: "EMAIL_TAKEN", details: { field: "email" } });
+  it("affiche les refus du serveur sous les champs, saisie conservee", async () => {
+    let error = new ApiError("Invalid input", { status: 422, code: "VALIDATION_ERROR", details: { school_id: "Unknown", interests: "Unknown" } });
     const { view } = await started({ register: async () => { throw error; } });
-    await view.handlers.onSubmit();
-    assert.deepEqual(view.errors, { email: "taken" });
-    assert.equal(view.success, null);
-
-    error = new ApiError("Invalid input", { status: 422, code: "VALIDATION_ERROR", details: { school_id: "Unknown", interests: "Unknown" } });
     await view.handlers.onSubmit();
     assert.deepEqual(view.errors, { schoolId: "rejected", interests: "rejected" });
     assert.equal(view.submitError, "");
@@ -124,15 +119,11 @@ describe("inscription : controleur", () => {
     assert.match(view.submitError, /joindre le serveur/);
   });
 
-  it("met aussi sous l'e-mail les refus rares : ecole desactivee, compte en attente", async () => {
-    let error = new ApiError("Email domain not allowed", { status: 422, code: "EMAIL_DOMAIN_NOT_ALLOWED" });
+  it("met sous l'e-mail le refus rare d'une ecole desactivee pendant la saisie", async () => {
+    const error = new ApiError("Email domain not allowed", { status: 422, code: "EMAIL_DOMAIN_NOT_ALLOWED" });
     const { view } = await started({ register: async () => { throw error; } });
     await view.handlers.onSubmit();
     assert.deepEqual(view.errors, { email: "domain_not_allowed" });
-
-    error = new ApiError("Taken", { status: 409, code: "EMAIL_TAKEN", details: { field: "email" } });
-    await view.handlers.onSubmit();
-    assert.deepEqual(view.errors, { email: "taken" }, "compte en attente : meme code, meme message");
   });
 
   it("annonce l'attente d'une limite atteinte, saisie conservee", async () => {

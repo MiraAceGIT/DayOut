@@ -3,7 +3,9 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Controller;
 
+use App\Model\Dao\Event\BoundingBox;
 use Tests\HttpTestCase;
+use Tests\Support\TestDatabase;
 
 /**
  * Seed : events 1 a 7 published, 8 et 9 archived, 10 draft.
@@ -271,5 +273,52 @@ final class EventControllerTest extends HttpTestCase
             $this->assertError(401, 'UNAUTHORIZED', $response);
         }
         $this->assertSame('Soiree de rentree ISEP 2026', $this->get('/events/1')->json()['data']['title'], 'nothing changed');
+    }
+
+    /** Origine a $distanceKm de l'event 1 (48.8689, 2.341), cap nord-est : hors des axes de la boite englobante. */
+    private static function originAt(float $distanceKm, float $bearing): string
+    {
+        $d = $distanceKm / BoundingBox::EARTH_RADIUS_KM;
+        [$phi, $lambda, $theta] = [deg2rad(48.8689), deg2rad(2.341), deg2rad($bearing)];
+        $phi2 = asin(sin($phi) * cos($d) + cos($phi) * sin($d) * cos($theta));
+        $lambda2 = $lambda + atan2(sin($theta) * sin($d) * cos($phi), cos($d) - sin($phi) * sin($phi2));
+        return sprintf('lat=%.6F&lng=%.6F', rad2deg($phi2), rad2deg($lambda2));
+    }
+
+    /** Pre-filtre par boite englobante (docs/adr/0001) : un event juste dans le rayon reste, juste dehors sort. */
+    public function testBoundingBoxKeepsAnEventOnTheEdgeOfTheRadius(): void
+    {
+        foreach ([45.0, 90.0, 180.0, 300.0] as $bearing) {
+            $inside = array_column($this->list(self::originAt(1.99, $bearing) . '&radius=2')['items'], 'id');
+            $this->assertTrue(in_array(1, $inside, true), "1.99 km at $bearing deg, radius 2");
+            $outside = array_column($this->list(self::originAt(2.01, $bearing) . '&radius=2')['items'], 'id');
+            $this->assertFalse(in_array(1, $outside, true), "2.01 km at $bearing deg, radius 2");
+        }
+    }
+
+    /**
+     * GET /events et GET /creators partagent la limite de la recherche publique (300 par heure par defaut). On remplit
+     * le compteur d'un client directement en base plutot que d'envoyer 300 requetes.
+     */
+    public function testPublicSearchIsRateLimitedPerClient(): void
+    {
+        $pdo = TestDatabase::pdo();
+        $config = TestDatabase::config();
+        $key = hash_hmac('sha256', '203.0.113.50', $config->rateLimitSecret);
+        $insert = $pdo->prepare("INSERT INTO rate_limit_hits (bucket, key_hash, hit_at) VALUES ('public_search', ?, UTC_TIMESTAMP())");
+        try {
+            for ($i = 0; $i < $config->rateLimitPublicSearch; $i++) {
+                $insert->execute([$key]);
+            }
+            $limited = ['X-Forwarded-For' => '203.0.113.50'];
+            $error = $this->get('/events?from=' . self::SEED_NOW, $limited);
+            $this->assertError(429, 'TOO_MANY_REQUESTS', $error);
+            $this->assertTrue((int) $error->header('Retry-After') > 0, 'Retry-After');
+            $this->assertError(429, 'TOO_MANY_REQUESTS', $this->get('/creators', $limited));
+            $this->assertStatus(200, $this->get('/events/1', $limited)); // le detail n'est pas une recherche
+            $this->assertStatus(200, $this->get('/events?from=' . self::SEED_NOW, ['X-Forwarded-For' => '198.51.100.9']));
+        } finally {
+            $pdo->prepare("DELETE FROM rate_limit_hits WHERE bucket = 'public_search' AND key_hash = ?")->execute([$key]);
+        }
     }
 }

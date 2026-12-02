@@ -43,7 +43,7 @@ Résultat attendu : 21 tables + 1 vue créées, 13 fonctions/procédures (`09_ro
 
 Même procédure, avec `infra/sql/seed.sql`.
 
-Résultat attendu : 15 écoles, 14 utilisateurs, 10 événements, 16 inscriptions, etc.
+Résultat attendu : 15 écoles, 14 utilisateurs, 10 événements, 13 inscriptions (aucune sur les événements payants), etc.
 
 ### 4. Vérifier
 
@@ -56,7 +56,7 @@ UNION SELECT 'schools', COUNT(*) FROM schools
 UNION SELECT 'registrations', COUNT(*) FROM registrations;
 ```
 
-Attendu : `users=14`, `events=10`, `schools=15`, `registrations=16`.
+Attendu : `users=14`, `events=10`, `schools=15`, `registrations=13`.
 
 Cohérence des compteurs d'inscrits (doit renvoyer 0 ligne) :
 
@@ -95,6 +95,10 @@ Le script supprime et recrée la base, la monte à jour avec `migrate.sh` (`sche
 affiche les comptages attendus. Connexion lue dans `back/.env` (`DB_HOST`, `DB_PORT`,
 `DB_USER`, `DB_PASSWORD`). Client : `mysql` du PATH, sinon `C:\xampp\mysql\bin\mysql.exe`
 (ou `MYSQL=/chemin/mysql`). MySQL doit être démarré dans XAMPP.
+
+**Jamais en production** : si `APP_ENV=prod` (dans `back/.env`, ou dans l'environnement), `reset_db.sh` refuse de
+s'exécuter (code de sortie 3), même avec `--no-seed`. Il efface la base, et `seed.sql` crée des comptes dont le mot
+de passe est public (dont `admin@dayout.local`). En production, seul `migrate.sh` s'utilise.
 
 Un fichier `.env` absent, ou une clé manquante, n'est pas une erreur : la valeur par défaut
 s'applique (`127.0.0.1`, `3306`, `root` sans mot de passe, `dayout`). Pour lire un autre
@@ -210,10 +214,14 @@ modération). Côté PHP, `PDOException::getCode()` vaut `'45000'` pour toutes :
 | 50101 | `Email domain not in schools whitelist` | `trg_users_bi_whitelist`, `trg_users_bu_whitelist` | 422 |
 | 50201 | `school_restricted=1 requires restricted_school_id` | `trg_events_bi`, `trg_events_bu` | 422 |
 | 50202 | `school_restricted=0 forbids restricted_school_id` | `trg_events_bi`, `trg_events_bu` | 422 |
+| 50203 | `capacity cannot be below registered_count` | `trg_events_bu` (migration `events_capacity_guard`) | 422 |
 | 50301 | `User is banned` | `trg_registrations_bi`, `trg_registrations_bu` | 403 |
 | 50302 | `Reliability score too low (<40) to register` | `trg_registrations_bi`, `trg_registrations_bu` | 403 |
 | 50303 | `Event is not open for registration` | `trg_registrations_bi`, `trg_registrations_bu` | 409 |
 | 50304 | `Event is full` | `trg_registrations_bi`, `trg_registrations_bu` | 409 |
+| 50305 | `Email address is not verified` | `trg_registrations_bi`, `trg_registrations_bu` (migration `registration_rules`) | 403 |
+| 50306 | `Event is restricted to another school` | `trg_registrations_bi`, `trg_registrations_bu` | 403 |
+| 50307 | `Paid event: book through its external ticketing` | `trg_registrations_bi`, `trg_registrations_bu` | 409 |
 | 50401 | `report_actions.admin_id must reference a user with role=admin` | `trg_report_actions_bi`, `trg_report_actions_bu` | 403 |
 | 50402 | `absence_corrections.reviewed_by must reference a user with role=admin` | `trg_absence_corr_bi`, `trg_absence_corr_bu` | 403 |
 | 50403 | `creator_profiles.reviewed_by must reference a user with role=admin` | `trg_creator_profiles_bi`, `trg_creator_profiles_bu` | 403 |

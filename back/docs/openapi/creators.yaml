@@ -12,6 +12,7 @@ paths:
         tries par `sort_by` (defaut `display_name`) puis `id`. `total` compte les createurs correspondant
         aux filtres ; `has_more` indique si d'autres existent apres cette page.
         Un parametre invalide ou hors bornes donne 422 `VALIDATION_ERROR`.
+        Limite par client et par heure, partagee avec `GET /events` (300 par defaut : 429 au-dela, en-tete Retry-After).
       operationId: listCreators
       parameters:
         - name: q
@@ -60,6 +61,7 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/CreatorPage" }
         "422": { $ref: "#/components/responses/ValidationError" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
         "500": { $ref: "#/components/responses/InternalError" }
 
 components:

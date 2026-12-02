@@ -97,6 +97,8 @@ final class Response
         }
 
         http_response_code($status);
+        // Version de PHP ajoutee par expose_php=On : rien a apprendre a un attaquant (a couper aussi dans php.ini).
+        header_remove('X-Powered-By');
         foreach ($this->headers as $name => $value) {
             header("$name: $value");
         }

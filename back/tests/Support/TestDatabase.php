@@ -15,6 +15,12 @@ final class TestDatabase
 
     public static function pdo(): PDO
     {
+        return Database::open(self::config());
+    }
+
+    /** Meme Config que le serveur de test (.env + base de test) : secrets, limites. */
+    public static function config(): Config
+    {
         $testDb = (string) getenv('TEST_DB_NAME');
         if ($testDb === '') {
             throw new LogicException('TEST_DB_NAME is not set (run tests/run.sh --integration)');
@@ -23,6 +29,6 @@ final class TestDatabase
             putenv("DB_NAME=$testDb");
             self::$config = require APP_ROOT . '/config/config.php';
         }
-        return Database::open(self::$config ?? throw new LogicException('config.php did not return a Config'));
+        return self::$config ?? throw new LogicException('config.php did not return a Config');
     }
 }

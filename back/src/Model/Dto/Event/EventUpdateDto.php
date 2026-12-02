@@ -56,6 +56,9 @@ final readonly class EventUpdateDto
         if (isset($v['is_paid'], $v['price_cents'])) {
             EventDomainService::checkPrice($v['is_paid'], $v['price_cents']);
         }
+        if (isset($v['is_paid']) && array_key_exists('external_ticket_url', $v)) {
+            EventDomainService::checkTicketUrl($v['is_paid'], $v['external_ticket_url'], false);
+        }
 
         return new self(
             provided: array_keys($v),

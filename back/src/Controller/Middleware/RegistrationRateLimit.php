@@ -8,8 +8,8 @@ use App\Core\Http\RateLimit;
 /**
  * POST /users : inscriptions reussies par client et par heure (RATE_LIMIT_REGISTRATIONS_PER_HOUR, 5 par defaut).
  * Chaque inscription envoie un mail : sans limite, un robot pourrait inonder des boites mail d'ecole. Un formulaire
- * refuse ne compte pas ici (voir RegistrationAttemptRateLimit). Par adresse e-mail, la limite est deja de fait :
- * 409 tant que le compte existe (24 h s'il n'est pas confirme).
+ * refuse ne compte pas ici (voir RegistrationAttemptRateLimit). Une adresse qui a deja un compte repond aussi 201
+ * (anti-enumeration) et compte donc ; son mail « compte existant » est en plus limite a un par adresse et par heure.
  */
 final class RegistrationRateLimit extends RateLimit
 {

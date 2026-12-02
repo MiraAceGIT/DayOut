@@ -27,7 +27,7 @@ final class Config
         public readonly Level $logLevel = Level::Info,
         public readonly string $logPath = '',
         public readonly int $logRetentionDays = 30,
-        public readonly int $auditRetentionDays = 365,
+        public readonly int $auditRetentionDays = self::AUDIT_RETENTION_DEFAULT,
         public readonly bool $docsEnabled = false,
         public readonly string $frontUrl = 'http://localhost:5500',
         public readonly bool $mailDemo = false,
@@ -37,6 +37,8 @@ final class Config
         public readonly int $rateLimitRegistrationAttempts = 30,
         public readonly int $rateLimitEmailVerifications = 30,
         public readonly string $rateLimitSecret = self::DEV_RATE_LIMIT_SECRET,
+        public readonly int $rateLimitPublicSearch = 300,
+        public readonly ?string $healthToken = null,
     ) {
     }
 
@@ -47,7 +49,10 @@ final class Config
     /** Secret de dev, ecrit dans le code donc connu de tous : refuse en prod. */
     public const DEV_RATE_LIMIT_SECRET = 'dev-only-rate-limit-secret-not-for-production';
 
-    /** Longueur minimale de RATE_LIMIT_SECRET en prod (`openssl rand -hex 32` en donne 64). */
+    /** Journal d'audit (IP tronquee) : 90 jours suffisent a enqueter sur un abus, au-dela c'est de la collecte. */
+    public const AUDIT_RETENTION_DEFAULT = 90;
+
+    /** Longueur minimale de RATE_LIMIT_SECRET (et HEALTH_TOKEN) en prod (`openssl rand -hex 32` en donne 64). */
     public const SECRET_MIN_LENGTH = 32;
 
     /** Production : liens a usage unique jamais renvoyes ni journalises (voir fromEnv et LogMailer). */
@@ -84,6 +89,10 @@ final class Config
             && (strlen($rateLimitSecret) < self::SECRET_MIN_LENGTH || $rateLimitSecret === self::DEV_RATE_LIMIT_SECRET)) {
             throw new RuntimeException('RATE_LIMIT_SECRET must be set (at least ' . self::SECRET_MIN_LENGTH . ' characters) when APP_ENV=prod');
         }
+        $healthToken = self::env('HEALTH_TOKEN');
+        if ($appEnv === self::ENV_PROD) {
+            self::assertProductionSafe($healthToken);
+        }
         if (!in_array($timezone, DateTimeZone::listIdentifiers(), true)) {
             throw new RuntimeException("Invalid APP_TIMEZONE: $timezone");
         }
@@ -101,7 +110,7 @@ final class Config
                 ?? throw new RuntimeException("Invalid LOG_LEVEL: $logLevel"),
             logPath: self::path($appRoot, self::env('LOG_PATH') ?? 'storage/logs'),
             logRetentionDays: self::positiveInt('LOG_RETENTION_DAYS', 30),
-            auditRetentionDays: self::positiveInt('AUDIT_RETENTION_DAYS', 365),
+            auditRetentionDays: self::positiveInt('AUDIT_RETENTION_DAYS', self::AUDIT_RETENTION_DEFAULT),
             // /docs et /openapi.json : coupes par defaut, a activer en dev (la spec decrit toute l'API).
             docsEnabled: self::bool('DOCS_ENABLED', false),
             // Base des liens envoyes par mail (confirmation d'inscription) : l'adresse du front.
@@ -117,7 +126,38 @@ final class Config
             rateLimitRegistrationAttempts: self::positiveInt('RATE_LIMIT_REGISTRATION_ATTEMPTS_PER_HOUR', 30),
             rateLimitEmailVerifications: self::positiveInt('RATE_LIMIT_EMAIL_VERIFICATIONS_PER_HOUR', 30),
             rateLimitSecret: $rateLimitSecret,
+            rateLimitPublicSearch: self::positiveInt('RATE_LIMIT_PUBLIC_SEARCH_PER_HOUR', 300),
+            // Optionnel : sans jeton, /health ne dit jamais rien de la base.
+            healthToken: $healthToken,
         );
+    }
+
+    /**
+     * Reglages de dev refuses au demarrage en prod (comme MAIL_DEMO) : compte root ou sans mot de passe, spec de toute
+     * l'API publiee, liens de mail ou origines CORS en clair (http).
+     */
+    private static function assertProductionSafe(?string $healthToken): void
+    {
+        if (strtolower((string) self::env('DB_USER')) === 'root') {
+            throw new RuntimeException('DB_USER=root is forbidden when APP_ENV=prod (use a dedicated account)');
+        }
+        if ((string) getenv('DB_PASSWORD') === '') {
+            throw new RuntimeException('DB_PASSWORD must be set when APP_ENV=prod');
+        }
+        if (self::bool('DOCS_ENABLED', false)) {
+            throw new RuntimeException('DOCS_ENABLED=true is forbidden when APP_ENV=prod');
+        }
+        if (strtolower((string) parse_url(self::env('FRONT_URL') ?? '', PHP_URL_SCHEME)) !== 'https') {
+            throw new RuntimeException('FRONT_URL must be an https URL when APP_ENV=prod');
+        }
+        foreach (array_filter(array_map('trim', explode(',', self::env('CORS_ORIGIN') ?? ''))) as $origin) {
+            if (strtolower((string) parse_url($origin, PHP_URL_SCHEME)) !== 'https') {
+                throw new RuntimeException("CORS_ORIGIN must only list https origins when APP_ENV=prod, got '$origin'");
+            }
+        }
+        if ($healthToken !== null && strlen($healthToken) < self::SECRET_MIN_LENGTH) {
+            throw new RuntimeException('HEALTH_TOKEN must be at least ' . self::SECRET_MIN_LENGTH . ' characters when APP_ENV=prod');
+        }
     }
 
     /** URL http(s) sans `/` final ; autre valeur = erreur plutot qu'un lien casse dans les mails. */

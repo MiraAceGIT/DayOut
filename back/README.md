@@ -118,25 +118,27 @@ manquante, un entier invalide, un booleen malforme (`true`/`false`, `1`/`0`,
 | Variable               | Defaut            | Description                                                         |
 | ---------------------- | ----------------- | ------------------------------------------------------------------- |
 | `APP_DEBUG`            | `false`           | Journalise aussi notices et deprecations (jamais affiche au client) |
-| `APP_ENV`              | `dev`             | `dev` ou `prod`. `prod` : `MAIL_DEMO` refuse au demarrage, mails journalises sans leur contenu |
+| `APP_ENV`              | `dev`             | `dev` ou `prod`. `prod` : refus au demarrage de `MAIL_DEMO=true`, `DOCS_ENABLED=true`, `DB_USER=root`, `DB_PASSWORD` vide, `FRONT_URL` ou origine `CORS_ORIGIN` en `http`, `RATE_LIMIT_SECRET` absent ; en-tete HSTS ; mails journalises sans leur contenu |
 | `APP_TIMEZONE`         | `UTC`             | Fuseau PHP (whitelist)                                              |
-| `DOCS_ENABLED`         | `true` (dev)      | Active `/docs` et `/openapi.json`. **Mettre `false` en prod.**      |
+| `DOCS_ENABLED`         | `false`           | Active `/docs` et `/openapi.json` (`true` dans `.env.example`). **Refuse en prod.** |
 | `DB_HOST`              | **obligatoire**   | Hote MariaDB (XAMPP : `127.0.0.1`)                                  |
 | `DB_PORT`              | **obligatoire**   | Port MariaDB (defaut `3306`)                                        |
 | `DB_NAME`              | **obligatoire**   | Nom de la base (dev : `dayout`, tests : `dayout_test`)              |
-| `DB_USER`              | **obligatoire**   | Utilisateur MariaDB (XAMPP : `root`)                                |
-| `DB_PASSWORD`          | `""`              | Mot de passe (XAMPP : vide par defaut)                              |
-| `CORS_ORIGIN`          | vide              | Origines autorisees (CSV). Vide = aucune origine cross-origin.      |
+| `DB_USER`              | **obligatoire**   | Utilisateur MariaDB (XAMPP : `root`, refuse en prod)                |
+| `DB_PASSWORD`          | `""`              | Mot de passe (XAMPP : vide par defaut ; obligatoire en prod)        |
+| `CORS_ORIGIN`          | vide              | Origines autorisees (CSV). Vide = aucune origine cross-origin. `https` seulement en prod. |
 | `LOG_LEVEL`            | `info`            | `debug`/`info`/`notice`/`warning`/`error`/`critical`/`alert`/`emergency` |
 | `LOG_PATH`             | `storage/logs`    | Relatif a `back/` ou absolu                                         |
 | `LOG_RETENTION_DAYS`   | `30`              | Purge des `error-*.log` et `info-*.log`                             |
-| `AUDIT_RETENTION_DAYS` | `365`             | Purge des `audit-*.log`                                             |
-| `FRONT_URL`            | `http://localhost:5500` | Adresse du front (URL http(s)) : base des liens envoyes par mail |
+| `AUDIT_RETENTION_DAYS` | `90`              | Purge des `audit-*.log` (IP tronquee /24 ou /48, jamais l'adresse brute) |
+| `FRONT_URL`            | `http://localhost:5500` | Adresse du front (URL http(s), `https` obligatoire en prod) : base des liens envoyes par mail |
 | `MAIL_DEMO`            | `false`           | `true` : `POST /users` renvoie aussi le lien de confirmation (demo sans serveur de mail). **`false` en prod.** |
 | `TRUSTED_PROXIES`      | _(vide)_          | Reverse proxies devant l'API (IP ou CIDR, separees par des virgules) : `X-Forwarded-For` n'est lu que derriere eux. **A renseigner en prod derriere un proxy.** |
 | `RATE_LIMIT_REGISTRATIONS_PER_HOUR` | `5` | Inscriptions reussies par client et par heure |
 | `RATE_LIMIT_REGISTRATION_ATTEMPTS_PER_HOUR` | `30` | Tentatives d'inscription (refusees ou non) par client et par heure |
 | `RATE_LIMIT_EMAIL_VERIFICATIONS_PER_HOUR` | `30` | Essais de confirmation par client et par heure |
+| `RATE_LIMIT_PUBLIC_SEARCH_PER_HOUR` | `300` | Recherches publiques (`GET /events` et `GET /creators`, compteur commun) par client et par heure |
+| `HEALTH_TOKEN`         | _(vide)_          | Optionnel. `GET /health` avec `X-Health-Token: <jeton>` renvoie aussi l'etat de la base ; vide = jamais. 32 caracteres au moins en prod |
 | `RATE_LIMIT_SECRET`    | _(secret de dev)_ | Cle HMAC des compteurs par IP (aucune adresse retrouvable depuis la base). **Obligatoire en prod**, 32 caracteres au moins (`openssl rand -hex 32`) |
 
 ### Commentaires dans le `.env`
@@ -192,6 +194,8 @@ Le prefixe `/dayout/back/public` est **retire automatiquement** du chemin
 
 ```bash
 curl http://localhost:8000/health
+# -> {"data":{"api":"up","time":"2026-11-06T..."}}
+curl -H "X-Health-Token: $HEALTH_TOKEN" http://localhost:8000/health   # supervision (HEALTH_TOKEN dans .env)
 # -> {"data":{"api":"up","db":"up","time":"2026-11-06T..."}}
 ```
 
@@ -379,27 +383,35 @@ Regles de `POST /users` (toutes reverifiees par le serveur, meme si le front les
   en minuscules), `school_id`, `password` (8 caracteres au moins, une majuscule et un chiffre, 72 octets au plus pour bcrypt),
   `terms_accepted` (doit valoir `true`), `interests` (au moins un slug de categorie active), `search_radius_km` (1 a 20, defaut 3).
 - Createur : `organization_name` (association, club ou BDE, 120 caracteres), sauf `individual: true`.
-- `website` : piege a robots, champ cache du formulaire. Rempli : `201` comme une vraie inscription (`id` 0), sans
+- `website` : piege a robots, champ cache du formulaire. Rempli : `201` identique a une vraie inscription, sans
   compte ni mail, audit `user.register` `blocked` : le robot n'apprend ni quel champ l'a trahi ni si l'adresse a un compte.
+- **Reponse identique dans tous les cas** (anti-enumeration) : `201` et un corps construit depuis la saisie seule
+  (`email`, `first_name`, `role`, `creator_status`, `email_verified: false`, `demo_confirmation_url`), **sans `id`**
+  (l'auto-increment distinguerait un vrai compte et revelerait le nombre d'inscrits).
 - Le domaine de l'e-mail doit etre celui d'une ecole **active** (sinon `422`, erreur sur `email`) et celui de
   l'ecole choisie (`422` sur `email`) ; ecole inconnue ou inactive : `422` sur `school_id`. Le trigger
   `trg_users_bi_whitelist` (`50101`, `422 EMAIL_DOMAIN_NOT_ALLOWED`) reste le dernier filet.
-- Adresse deja utilisee, par un compte confirme ou par un compte non confirme dont le lien est encore valable :
-  `409 EMAIL_TAKEN` (`details.field = email`). Un seul code pour les deux : l'existence du compte est revelee
-  (le ticket demande de refuser un e-mail deja utilise), mais pas son etat. Compte non confirme dont le lien a expire :
-  il est **remplace** dans la meme transaction (`ON DELETE CASCADE` : interets, demande createur, jetons), sinon une
-  adresse prise par erreur ou au nom d'un autre etudiant le resterait pour toujours (audit : `replaced_unverified_user_id`).
-  Deux inscriptions simultanees avec la meme adresse : la cle unique refuse la seconde, qui recoit aussi `409 EMAIL_TAKEN`.
+- Adresse deja utilisee, par un compte confirme ou par un compte non confirme dont le lien est encore valable (24 h) :
+  **meme `201`**, mais aucun compte n'est cree ni remplace ; le proprietaire de l'adresse recoit le mail
+  `Model/Mails/AccountExistsMail` (« tu as deja un compte », sans rien de ce qui a ete saisi), au plus un par adresse et
+  par heure (`RateLimiter`, bucket `account_exists_mail`, adresse en HMAC). Le mot de passe est quand meme hache (bcrypt) :
+  le temps de reponse ne trahit pas l'adresse. Toute la saisie est validee **avant** de regarder si l'adresse a un compte
+  (une `422` n'en depend jamais). Audit : `user.register` `denied` (`reason: email_taken`). Compte non confirme dont le
+  lien a expire : il est **remplace** dans la meme transaction (`ON DELETE CASCADE` : interets, demande createur, jetons),
+  sinon une adresse prise par erreur ou au nom d'un autre etudiant le resterait pour toujours (audit :
+  `replaced_unverified_user_id`). Deux inscriptions simultanees avec la meme adresse : la cle unique refuse la seconde,
+  qui recoit la meme reponse (et declenche le mail « compte existant »). En demo (`MAIL_DEMO=true`, jamais en prod),
+  `demo_confirmation_url` n'est rempli que si un compte a ete cree.
 - **Limites** par client et par heure, `429 TOO_MANY_REQUESTS` + `Retry-After` au-dela : 5 inscriptions reussies
   (`RegistrationRateLimit`, un formulaire refuse ne compte pas) et 30 tentatives, refusees ou non
-  (`RegistrationAttemptRateLimit` : pas de sondage sans fin des adresses qui ont un compte). Par adresse e-mail, la
-  limite existe de fait : `409` tant que le compte existe, donc au plus un mail par adresse et par 24 h. `Retry-After`
-  donne l'attente reelle avant qu'une place se libere (pas toute la fenetre).
+  (`RegistrationAttemptRateLimit`). Une adresse deja prise repond `201` et compte donc parmi les inscriptions
+  reussies. `Retry-After` donne l'attente reelle avant qu'une place se libere (pas toute la fenetre).
 - Mot de passe hache par `Shared\Password` (bcrypt, cost 12), jamais stocke ni journalise en clair.
 - Compte cree `role = participant`, `email_verified = 0`. Un createur a `creator_status = pending` et une ligne
   `creator_profiles` : il ne peut pas publier tant qu'un admin n'a pas valide sa demande (`User::canPublish`).
   **La liste des demandes a valider (SCRUM-45) doit ne garder que les comptes `email_verified = 1`.**
-- Lien `FRONT_URL/confirm-email?token=...` ; seul le SHA-256 du jeton est stocke (`email_verifications`), valable 24 h,
+- Lien `FRONT_URL/confirm-email#token=...` : jeton dans le **fragment**, que le navigateur n'envoie jamais au serveur
+  (absent des logs d'acces, du `Referer` et des proxies ; la page front le lit en JS). Seul le SHA-256 du jeton est stocke (`email_verifications`), valable 24 h,
   usage unique. Les jetons expires depuis plus de 7 jours sont purges apres chaque inscription, hors de sa transaction
   (pas de cron). Texte du mail : `Model/Mails/ConfirmationMail`.
 - 201 sans en-tete `Location` : aucune route `GET /users/{id}` n'existe (le profil est SCRUM-43).
@@ -432,6 +444,9 @@ avec SMTP, passer par une table d'envoi (outbox) pour ne pas garder la transacti
 route. La requete est comptee **avant** d'etre traitee, puis retiree du compte si elle depasse la limite (ou, avec
 `COUNT_ONLY_SUCCESS`, si elle echoue) : une rafale de requetes paralleles ne passe pas. Seuils dans `.env`
 (`RATE_LIMIT_*_PER_HOUR`) : un campus derriere une seule IP publique (NAT) partage les limites, a relever si besoin.
+Recherche publique : `PublicSearchRateLimit` sur `GET /events` et `GET /creators` (un compteur commun, 300 par heure
+par defaut, genereux car la carte recharge a chaque deplacement). `GET /health` n'en a pas : le compteur est en base,
+et `/health` doit repondre meme base indisponible.
 
 Client (`Core\Http\ClientIp`) : `REMOTE_ADDR` (`Request::REMOTE_ADDR`), sauf si elle appartient a `TRUSTED_PROXIES`
 (adresses ou plages CIDR) : `X-Forwarded-For` est alors lu de droite a gauche jusqu'a la premiere adresse qui n'est
@@ -486,8 +501,10 @@ Voir *Gestion des erreurs* (section 13) et [`infra/README.md`](../infra/README.m
 
 - Domaine email verifie contre `schools.email_domain` (`50101`)
 - Compatibilite entre `school_restricted` et `restricted_school_id` (`50201`, `50202`)
-- Utilisateur banni (`50301`), score de fiabilite trop bas (`50302`)
-- Event non ouvert (`50303`), event complet (`50304`)
+- `capacity` jamais sous `registered_count` (`50203`, filet de `PATCH /events/{id}`)
+- Utilisateur banni (`50301`), score de fiabilite trop bas (`50302`), adresse non confirmee (`50305`)
+- Event non ouvert (`50303`), event complet (`50304`), reserve a une autre ecole (`50306`),
+  payant : billetterie externe seulement, pas d'inscription interne (`50307`)
 - Role admin requis (`50401`-`50404`)
 
 ---
@@ -725,14 +742,14 @@ $items   = array_map(fn ($e) => $e + ['categories' => $byEvent[$e['id']] ?? []],
 
 | Methode | Chemin               | Query params                                   | 200 — shape (sous `data`)             | Erreurs                                               |
 | ------- | -------------------- | ---------------------------------------------- | ------------------------------------- | ----------------------------------------------------- |
-| GET     | `/health`            | —                                              | `{ api, db, time }`                   | —                                                     |
-| GET     | `/events`            | `limit` (1-100, def. 20), `offset` (0-10000, def. 0), `from` (ISO 8601, def. maintenant) + filtres (`EventFindQuery`, voir ci-dessous) | `{ items: Event[], limit, offset, has_more, total }` | `422 VALIDATION_ERROR` (param invalide ou hors bornes) |
+| GET     | `/health`            | — ; en-tete optionnel `X-Health-Token`         | `{ api, time }` ; `{ api, db, time }` avec le bon jeton (`HEALTH_TOKEN`) | —                       |
+| GET     | `/events`            | `limit` (1-100, def. 20), `offset` (0-10000, def. 0), `from` (ISO 8601, def. maintenant) + filtres (`EventFindQuery`, voir ci-dessous) | `{ items: Event[], limit, offset, has_more, total }` | `422 VALIDATION_ERROR` (param invalide ou hors bornes), `429` (recherche publique) |
 | GET     | `/events/{id}`       | — (`id` entier via regex `\d+`)                | `Event` (avec `creator`)                | `404 EVENT_NOT_FOUND`, `404 NOT_FOUND` si `{id}` non num. |
 | POST    | `/events`            | — ; body `EventCreate` ; **auth**              | `201` `Event` (cree en `draft`)       | `401`, `403 CREATOR_REQUIRED`, `409 CONFLICT` (slug), `415`, `422` |
 | PATCH   | `/events/{id}`       | — ; body `EventUpdate` (partiel, ou `{"status": ...}` seul) ; **auth** | `Event`                               | `401`, `403`, `404`, `409 EVENT_INVALID_STATUS` / `EVENT_FIELDS_LOCKED`, `415`, `422` |
 | DELETE  | `/events/{id}`       | — ; **auth** ; brouillons uniquement           | `204`                                 | `401`, `403`, `404`, `409 EVENT_INVALID_STATUS` |
-| GET     | `/creators`          | `q`, `school_id`, `ids` (CSV), `has_upcoming_events`, `from`, `sort_by` (`display_name`, `created_at`), `sort_dir`, `limit`, `offset` (`CreatorFindQuery`) | `{ items: Creator[], limit, offset, has_more, total }` (approuves, non bannis) | `422 VALIDATION_ERROR` |
-| POST    | `/users`             | — ; body `UserCreate` ; public                 | `201` `RegisteredUser` (non confirme) | `409 EMAIL_TAKEN` / `EMAIL_CONFIRMATION_PENDING` / `CONFLICT`, `415`, `422` (dont domaine refuse sur `email`, `EMAIL_DOMAIN_NOT_ALLOWED`) |
+| GET     | `/creators`          | `q`, `school_id`, `ids` (CSV), `has_upcoming_events`, `from`, `sort_by` (`display_name`, `created_at`), `sort_dir`, `limit`, `offset` (`CreatorFindQuery`) | `{ items: Creator[], limit, offset, has_more, total }` (approuves, non bannis) | `422 VALIDATION_ERROR`, `429` (recherche publique) |
+| POST    | `/users`             | — ; body `UserCreate` ; public                 | `201` `RegisteredUser` (sans `id`, meme reponse si l'adresse a deja un compte) | `415`, `422` (dont domaine refuse sur `email`, `EMAIL_DOMAIN_NOT_ALLOWED`), `429` |
 | POST    | `/email-verifications` | — ; body `{ token }` ; public                | `{ email_verified, creator_status }`  | `410 VERIFICATION_TOKEN_USED` / `_EXPIRED`, `415`, `422 VERIFICATION_TOKEN_INVALID`, `429` |
 | GET     | `/schools`           | —                                              | `School[]` (actives, par nom), cache 1 h | —                                                  |
 | GET     | `/categories`        | —                                              | `Category[]` (actives, par libelle), cache 1 h | —                                            |
@@ -773,7 +790,7 @@ instantane des donnees : une creation ou une modification concurrente peut encor
 seul le futur middleware d'authentification le posera apres verification du token. **Tant qu'il
 n'existe pas, toutes les ecritures repondent 401.**
 
-Toute ecriture exige un createur approuve (ou admin) non banni (`User::canPublish`), sinon
+Toute ecriture exige un createur approuve (ou admin) non banni et dont l'adresse est confirmee (`User::canPublish`), sinon
 `403 CREATOR_REQUIRED` : un createur banni perd aussi la main sur ses events existants. Sur l'event
 d'un autre : `403 EVENT_FORBIDDEN` s'il est publie, `404` sinon (un brouillon ne doit pas se reveler).
 Le corps doit etre en `Content-Type: application/json` (`415` sinon : pas de requete CSRF « simple »).
@@ -785,6 +802,15 @@ Chaque ecriture est tracee par `Log::audit` (`event.create`, `event.update`...).
   Publie, `restricted_school_id` est fige ; avec des inscriptions, `start_at`, `end_at`, `is_paid`,
   `price_cents` et `currency` aussi (`409 EVENT_FIELDS_LOCKED`, `details.fields`). `capacity` ne peut
   pas descendre sous `registered_count` (`422` sur `capacity`).
+  **Concurrence** : verifications sur la ligne lue, puis ecriture conditionnelle (`Event::updateIfUnchanged` :
+  `UPDATE ... WHERE id = ? AND status = <statut lu> [AND registered_count = 0] [AND registered_count <= <capacite>]`),
+  evaluee sous le verrou de ligne que prend aussi une inscription (`sp_lock_event_seat`). Si l'event a change entre-temps
+  (annule, nouvelle inscription), il est relu et reverifie : erreur precise (`409 EVENT_INVALID_STATUS`,
+  `409 EVENT_FIELDS_LOCKED`, `422` sur `capacity`). Dernier filet en base : `trg_events_bu` refuse
+  `capacity < registered_count` (`50203`, `422 CAPACITY_BELOW_REGISTRATIONS`).
+- Billetterie : un event **payant** n'a pas d'inscription interne (`50307` en base), il lui faut `external_ticket_url`
+  (URL `https` publique) pour etre publie, et il la garde une fois publie ; un event **gratuit** n'en a jamais
+  (`422` sur `external_ticket_url`). Un brouillon payant peut encore en etre depourvu.
 - Changement de statut par `PATCH`, avec `status` seul dans le corps :
   - `{"status": "published"}` : `draft` -> `published` et `published_at`, refuse si l'event est deja termine ;
   - `{"status": "cancelled"}` : `published` -> `cancelled` ; inscriptions et historique conserves.
@@ -925,10 +951,14 @@ Les triggers SQL utilisent `SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50xxx` ; `
 | ------------- | ---- | ---------------------------- |
 | 50101         | 422  | `EMAIL_DOMAIN_NOT_ALLOWED`   |
 | 50201, 50202  | 422  | `INVALID_SCHOOL_RESTRICTION` |
+| 50203         | 422  | `CAPACITY_BELOW_REGISTRATIONS` |
 | 50301         | 403  | `USER_BANNED`                |
 | 50302         | 403  | `RELIABILITY_TOO_LOW`        |
 | 50303         | 409  | `EVENT_NOT_OPEN`             |
 | 50304         | 409  | `EVENT_FULL`                 |
+| 50305         | 403  | `EMAIL_NOT_VERIFIED`         |
+| 50306         | 403  | `EVENT_SCHOOL_RESTRICTED`    |
+| 50307         | 409  | `EVENT_EXTERNAL_TICKETING`   |
 | 50401 - 50404 | 403  | `ADMIN_REQUIRED`             |
 | 50501         | 422  | `INVALID_PLANNING_ITEM`      |
 | 50502         | 422  | `INVALID_REPORT_TARGET`      |
@@ -951,7 +981,7 @@ Chaque erreur SQL traduite est journalisee en `info` (`Database rule violated`, 
 ### Codes emis globalement
 
 `BAD_REQUEST`, `NOT_FOUND`, `METHOD_NOT_ALLOWED`, `VALIDATION_ERROR`, `CONFLICT`,
-codes metier (`EVENT_NOT_FOUND`, `EMAIL_TAKEN`, `VERIFICATION_TOKEN_*`...), `TOO_MANY_REQUESTS`, codes triggers (`EVENT_FULL`...),
+codes metier (`EVENT_NOT_FOUND`, `VERIFICATION_TOKEN_*`...), `TOO_MANY_REQUESTS`, codes triggers (`EVENT_FULL`...),
 `INTERNAL_ERROR`, `ENCODING_ERROR`.
 
 ---
@@ -985,7 +1015,7 @@ Contient :
 - 15 ecoles (domaines d'inscription whitelist)
 - 14 utilisateurs
 - 10 evenements
-- 16 inscriptions
+- 13 inscriptions (aucune sur les events payants 3 et 4 : billetterie externe)
 
 Les donnees sont **datees par rapport au 2026-10-19** : les tests d'integration qui listent
 des events passent `from=2026-10-19T00:00:00Z` pour ne pas dependre du jour du test.
@@ -1030,7 +1060,7 @@ tests/
 │   │   └── Orm/                ← CasterTest, ConnectionTest (transactions), Query/QueryBuilderTest
 │   ├── Docs/                   ← OpenApiSpecTest, OpenApiContractTest
 │   └── Model/
-│       ├── Dao/                ← DaoTest, CategoryTest (SQLite en memoire)
+│       ├── Dao/                ← DaoTest, CategoryTest (SQLite en memoire), BoundingBoxTest (pre-filtre du rayon)
 │       ├── Enums/              ← EventStatusTest
 │       ├── Mappers/            ← EventMapperTest, CategoryMapperTest
 │       ├── DomainServices/     ← EventDomainServiceTest (regles pures, sans base)
@@ -1040,7 +1070,8 @@ tests/
 ├── Integration/                ← vraies requetes HTTP
 │   ├── Controller/             ← EventControllerTest, HealthControllerTest, DocsControllerTest, UserControllerTest,
 │   │                             EmailVerificationControllerTest (jeton lu dans mail-*.log), School/CategoryControllerTest
-│   └── Core/                   ← RouterTest, Http/{Kernel,Cors,ExceptionRenderer}Test, Log/AccessLogTest
+│   ├── Core/                   ← RouterTest, Http/{Kernel,Cors,ExceptionRenderer}Test, Log/AccessLogTest
+│   └── Model/                  ← EventWriteServiceTest (triggers, CHECK), RegistrationRulesTest (regles d'inscription en base)
 ├── Support/                    ← doublures partagees (EchoController, AppRouter, TestContainer, FakeMailer, FixedClock, ReadsConfirmationMail)
 ├── fixtures/                   ← scripts lances dans un processus a part
 └── TestCase.php, HttpTestCase.php, run.php, run.sh
@@ -1126,7 +1157,11 @@ php -l src/Controller/EventController.php    # verifie la syntaxe
 - **CORS** whitelist via `CORS_ORIGIN` (plus `*` avec credentials jamais)
 - **Headers** : `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`,
   `Permissions-Policy`, `CSP`, envoyes par PHP sur toutes les reponses, erreurs comprises
-  (`App\Core\Http\SecurityHeaders`, identiques sous Apache et `php -S`)
+  (`App\Core\Http\SecurityHeaders`, identiques sous Apache et `php -S`) ; `Strict-Transport-Security:
+  max-age=31536000; includeSubDomains` en production (`APP_ENV=prod`) seulement
+- **`X-Powered-By`** retire par `Response::send()` (et `ErrorHandler`) : la version de PHP n'est pas annoncee
+- **`/health`** public ne dit rien de la base ; detail seulement avec `X-Health-Token` = `HEALTH_TOKEN` (`hash_equals`)
+- **Config de prod verifiee au demarrage** : `root`, mot de passe vide, `/docs`, `http` (front, CORS) refuses
 - **`.htaccess`** bloque les dotfiles et extensions sensibles (`.env`, `.sql`...)
 - **Variables d'env** validees au demarrage par `App\Core\Config`
 - **`/docs` et `/openapi.json`** coupes par defaut (`DOCS_ENABLED=false` en prod)
@@ -1134,7 +1169,8 @@ php -l src/Controller/EventController.php    # verifie la syntaxe
 - **`Vary: Origin`** sur toutes les reponses (cache partage sans fuite de CORS entre origines)
 - **Jamais de `$e->getMessage()` ou de trace** dans la reponse HTTP (log serveur uniquement)
 - **`App\Shared\Password`** : bcrypt cost 12, pret pour l'auth future
-- **Logs sanitizes** : les cles sensibles (`password`, `token`, `secret`, `authorization`, `cookie`, `csrf`, `session`, `api_key`...) sont remplacees par `[REDACTED]` ; `DB_PASSWORD` masque partout ; IP uniquement dans l'audit
+- **Logs sanitizes** : les cles sensibles (`password`, `token`, `secret`, `authorization`, `cookie`, `csrf`, `session`, `api_key`...) sont remplacees par `[REDACTED]` ; `DB_PASSWORD` masque partout ; IP uniquement dans l'audit, **tronquee** (/24 en IPv4, /48 en IPv6 :
+  `IpRange::anonymize`), gardee 90 jours par defaut
 - **Swagger UI** charge depuis jsDelivr en version epinglee avec SRI (DocsController), sa propre CSP (scripts du CDN + script d'init autorise par son hash)
 
 ### Donnees sensibles a ne jamais committer
@@ -1220,13 +1256,18 @@ CORS_ORIGIN=https://app.dayout.example
 LOG_LEVEL=info
 LOG_PATH=/var/log/dayout
 LOG_RETENTION_DAYS=30
-AUDIT_RETENTION_DAYS=365
+AUDIT_RETENTION_DAYS=90
 APP_ENV=prod
 FRONT_URL=https://app.dayout.example
 MAIL_DEMO=false
 TRUSTED_PROXIES=127.0.0.1
 RATE_LIMIT_SECRET=<openssl-rand-hex-32>
+HEALTH_TOKEN=<openssl-rand-hex-32>   # optionnel : supervision de la base via /health
 ```
+
+L'API **refuse de demarrer** en `APP_ENV=prod` si `DB_USER=root`, `DB_PASSWORD` vide, `DOCS_ENABLED=true`,
+`FRONT_URL` ou une origine de `CORS_ORIGIN` en `http`, `MAIL_DEMO=true`, `RATE_LIMIT_SECRET` absent ou trop court,
+`HEALTH_TOKEN` renseigne mais trop court (500 journalise avec la cause).
 
 ### Checklist avant mise en prod
 
@@ -1240,7 +1281,10 @@ RATE_LIMIT_SECRET=<openssl-rand-hex-32>
 - [ ] Permissions sur `storage/logs/` : ecriture par l'utilisateur Apache/PHP
 - [ ] `public/` est le **DocumentRoot** (jamais `back/` directement : `.env` est au niveau `back/`)
 - [ ] MariaDB : utilisateur dedie, droits limites a la base `dayout`
-- [ ] Headers HTTPS (HSTS, Strict-Transport-Security) ajoutes par le reverse proxy
+- [ ] HTTPS de bout en bout : HSTS est envoye par l'API en prod (ne pas le dupliquer dans le proxy avec une autre valeur)
+- [ ] `expose_php = Off` dans le `php.ini` de prod (l'API retire deja `X-Powered-By`, mais Apache ou PHP-FPM peuvent
+      l'ajouter sur d'autres reponses, ex. une page d'erreur hors API)
+- [ ] Ne jamais lancer `infra/sql/reset_db.sh` (refuse si `APP_ENV=prod`) : `migrate.sh` seulement
 
 ---
 

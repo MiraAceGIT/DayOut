@@ -69,6 +69,12 @@ abstract class Dao
             ->update($this->row($input, $server));
     }
 
+    /** Comme updateById, sur une requete de table() qui porte deja ses conditions (ecriture conditionnelle). */
+    protected function updateWhere(QueryBuilder $query, array $input, array $server = []): int
+    {
+        return $query->update($this->row($input, $server));
+    }
+
     public function deleteById(int|string $id): int
     {
         return $this->table()->where(static::PRIMARY_KEY, $id)->delete();

@@ -7,7 +7,7 @@ use App\Model\Enums\EventStatus;
 
 /**
  * Ligne de `events` typee, pour les regles metier (la reponse API passe par EventDto).
- * Seulement les colonnes dont dependent les regles : statut, proprietaire, dates, prix, inscrits.
+ * Seulement les colonnes dont dependent les regles : statut, proprietaire, dates, prix, billetterie, inscrits.
  */
 final readonly class EventRecord
 {
@@ -20,6 +20,7 @@ final readonly class EventRecord
         public bool $isPaid,
         public int $priceCents,
         public int $registeredCount,
+        public ?string $externalTicketUrl = null,
     ) {
     }
 
@@ -35,6 +36,7 @@ final readonly class EventRecord
             isPaid:          $row['is_paid'],
             priceCents:      $row['price_cents'],
             registeredCount: $row['registered_count'],
+            externalTicketUrl: $row['external_ticket_url'],
         );
     }
 }

@@ -13,7 +13,9 @@ paths:
         par mail (ecrit dans LOG_PATH/mail-AAAA-MM-JJ.log). Un createur reste participant avec une demande
         creator_status pending, a valider par un administrateur. Les champs inconnus sont ignores.
         Adresse deja utilisee par un compte non confirme dont le lien a expire : ce compte est remplace
-        (nouvelle inscription, nouveau lien).
+        (nouvelle inscription, nouveau lien). Adresse qui a deja un compte (confirme, ou en attente avec un lien
+        encore valable) : meme reponse 201, mais aucun compte n'est cree ; un mail previent le proprietaire de
+        l'adresse (au plus un par heure). La reponse ne dit donc jamais si l'adresse a un compte.
         Par client et par heure : 5 inscriptions reussies et 30 tentatives (429 au-dela, en-tete Retry-After).
       operationId: createUser
       security: []
@@ -33,7 +35,6 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/RegisteredUser" }
         "400": { $ref: "#/components/responses/UserBadRequest" }
-        "409": { $ref: "#/components/responses/EmailTaken" }
         "415": { $ref: "#/components/responses/UnsupportedMediaType" }
         "422": { $ref: "#/components/responses/UserRejected" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
@@ -67,12 +68,14 @@ components:
           maxLength: 120
           description: Association, club ou BDE ; obligatoire pour un createur, sauf a titre individuel
         individual: { type: boolean, default: false, description: "Createur a titre individuel" }
-        website: { type: string, nullable: true, maxLength: 500, description: "Piege a robots : champ cache du formulaire, toujours vide. Rempli : 201 sans rien creer (id 0)" }
+        website: { type: string, nullable: true, maxLength: 500, description: "Piege a robots : champ cache du formulaire, toujours vide. Rempli : 201 identique, sans rien creer" }
     RegisteredUser:
       type: object
-      required: [id, email, first_name, role, creator_status, email_verified, demo_confirmation_url]
+      description: >-
+        Construit depuis la saisie : identique que le compte soit cree, que l'adresse ait deja un compte ou que la
+        requete vienne d'un robot (d'ou l'absence d'identifiant).
+      required: [email, first_name, role, creator_status, email_verified, demo_confirmation_url]
       properties:
-        id: { type: integer, minimum: 1 }
         email: { type: string, format: email }
         first_name: { type: string }
         role: { type: string, enum: [participant] }
@@ -82,18 +85,12 @@ components:
           type: string
           format: uri
           nullable: true
-          description: Lien de confirmation, seulement si MAIL_DEMO=true (demo sans serveur de mail) ; sinon null
+          description: >-
+            Lien de confirmation (`FRONT_URL/confirm-email#token=...`, jeton dans le fragment), seulement si
+            MAIL_DEMO=true (demo sans serveur de mail) et si un compte a ete cree ; sinon null
   responses:
     UserBadRequest:
       description: JSON invalide (`BAD_REQUEST`)
-      content:
-        application/json:
-          schema: { $ref: "#/components/schemas/Error" }
-    EmailTaken:
-      description: >-
-        Adresse deja utilisee (`EMAIL_TAKEN`, `details.field` = email) par un compte confirme ou par un compte non
-        confirme dont le lien est encore valable : un seul code, l etat du compte ne se devine pas ;
-        deux inscriptions simultanees de la meme adresse (`CONFLICT`)
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }

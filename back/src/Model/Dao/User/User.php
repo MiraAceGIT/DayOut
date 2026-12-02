@@ -40,10 +40,11 @@ final class User extends Dao
         return $this->active($id)->where('role', Role::Admin->value)->exists();
     }
 
-    /** Admin, ou createur dont la demande est approuvee ; jamais un compte banni. */
+    /** Admin, ou createur dont la demande est approuvee ; jamais un compte banni ni dont l'adresse n'est pas confirmee. */
     public function canPublish(int $id): bool
     {
         return $this->active($id)
+            ->where('email_verified', true)
             ->where(static function (QueryBuilder $q): void {
                 $q->where('role', Role::Admin->value)
                     ->orWhere(static function (QueryBuilder $creator): void {

@@ -96,8 +96,8 @@ describe("inscription : mappers", () => {
   });
 
   it("lit les reponses de l'API", () => {
-    assert.deepEqual(toRegisteredUser({ id: 7, email: "a@isep.fr", first_name: "A", role: "participant", creator_status: "pending",
-      email_verified: false, demo_confirmation_url: null }), { id: 7, email: "a@isep.fr", firstName: "A", role: "participant",
+    assert.deepEqual(toRegisteredUser({ email: "a@isep.fr", first_name: "A", role: "participant", creator_status: "pending",
+      email_verified: false, demo_confirmation_url: null }), { email: "a@isep.fr", firstName: "A", role: "participant",
       creatorStatus: "pending", emailVerified: false, demoConfirmationUrl: null });
     assert.deepEqual(toEmailVerification({ email_verified: true, creator_status: "pending" }), { emailVerified: true, creatorPending: true });
     assert.deepEqual(toSchool({ id: 1, name: "ISEP", short_name: null, email_domain: "ISEP.fr", city: null }),
@@ -132,8 +132,8 @@ describe("inscription : API", () => {
 
   it("transmet les refus du serveur en ApiError", async (t) => {
     t.mock.method(globalThis, "fetch", async () => Response.json(
-      { error: { code: "EMAIL_TAKEN", message: "Taken", details: { field: "email" } } }, { status: 409 }));
-    await assert.rejects(registerUser(values()), (/** @type {any} */ err) => err.name === "ApiError" && err.status === 409 && err.code === "EMAIL_TAKEN");
+      { error: { code: "EMAIL_DOMAIN_NOT_ALLOWED", message: "Email domain not allowed" } }, { status: 422 }));
+    await assert.rejects(registerUser(values()), (/** @type {any} */ err) => err.name === "ApiError" && err.status === 422 && err.code === "EMAIL_DOMAIN_NOT_ALLOWED");
   });
 
   it("confirme l'adresse par POST avec le jeton", async (t) => {

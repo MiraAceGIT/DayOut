@@ -13,7 +13,6 @@ const FIELD_MESSAGES = {
     too_long: "Cette adresse e-mail est trop longue.",
     domain_not_allowed: "Cette adresse n'appartient à aucune école partenaire : utilise l'e-mail fourni par ton école.",
     school_mismatch: "Cette adresse ne correspond pas à l'école choisie.",
-    taken: "Un compte existe déjà avec cette adresse e-mail. S'il n'est pas encore confirmé, ouvre le lien reçu par mail ; passé 24 h, tu pourras t'inscrire de nouveau.",
     rejected: "Cette adresse n'est pas acceptée : vérifie qu'elle correspond bien à ton école.",
   },
   schoolId: {
@@ -75,7 +74,8 @@ export const REGISTER_INVALID = "Certains champs sont à corriger : ils sont sig
 
 /** @param {string} email */
 export function successText(email) {
-  return `Nous avons envoyé un lien de confirmation à ${email}. Ouvre-le pour activer ton compte : il est valable 24 h et ne sert qu'une fois.`;
+  // Meme texte que l'adresse ait deja un compte ou non : l'API ne le revele pas (le titulaire recoit un mail dedie).
+  return `C'est noté. Un e-mail a été envoyé à ${email} : ouvre le lien de confirmation pour activer ton compte (valable 24 h, il ne sert qu'une fois). Si tu as déjà un compte avec cette adresse, le mail te l'indique.`;
 }
 
 export const SUCCESS_CREATOR =

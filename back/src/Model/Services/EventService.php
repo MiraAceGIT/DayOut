@@ -25,6 +25,9 @@ use DateTimeImmutable;
  */
 final class EventService
 {
+    /** Ecriture de champs : un nouvel essai si l'event a change entre la lecture et l'ecriture. */
+    private const UPDATE_ATTEMPTS = 2;
+
     public function __construct(
         private readonly Event $events,
         private readonly EventPolicy $policy,
@@ -62,8 +65,19 @@ final class EventService
             return $this->changeStatus($event, EventStatus::from($dto->status), $userId);
         }
 
-        EventDomainService::checkUpdate($event, $dto);
-        $this->events->updateById($id, EventMapper::toUpdateRow($dto));
+        // Lecture puis ecriture conditionnelle : si l'event change entre les deux (annule, nouvelle inscription), on
+        // relit et on reverifie, ce qui donne l'erreur precise (409 statut / champs figes, 422 capacite).
+        for ($attempt = 1; ; $attempt++) {
+            EventDomainService::checkUpdate($event, $dto);
+            $noRegistration = EventDomainService::needsNoRegistration($dto);
+            if ($this->events->updateIfUnchanged($event, EventMapper::toUpdateRow($dto), $noRegistration, $dto->capacity)) {
+                break;
+            }
+            if ($attempt === self::UPDATE_ATTEMPTS) {
+                throw EventException::invalidStatus($id, $event->status->value, 'update');
+            }
+            $event = $this->ownedEvent($id, $userId);
+        }
         Log::audit('event.update', 'event', $id, 'success', ['user_id' => $userId, 'fields' => $dto->provided]);
 
         return $this->findForWrite($id);

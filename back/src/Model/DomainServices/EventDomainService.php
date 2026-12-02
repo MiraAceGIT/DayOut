@@ -30,6 +30,26 @@ final class EventDomainService
         }
     }
 
+    /**
+     * Payant : pas d'inscription interne, la billetterie externe est le seul moyen de reserver ; gratuit : pas de
+     * billetterie (QR code sur place). $requireForPaid : faux pour un brouillon, qui peut encore etre incomplet.
+     */
+    public static function checkTicketUrl(bool $isPaid, ?string $url, bool $requireForPaid): void
+    {
+        if (!$isPaid && $url !== null) {
+            throw ValidationException::field('external_ticket_url', 'Must be empty for a free event');
+        }
+        if ($isPaid && $url === null && $requireForPaid) {
+            throw ValidationException::field('external_ticket_url', 'Required for a paid event');
+        }
+    }
+
+    /** Champs figes par des inscriptions : l'ecriture doit alors exiger qu'il n'y en ait toujours aucune. */
+    public static function needsNoRegistration(EventUpdateDto $dto): bool
+    {
+        return array_intersect(self::LOCKED_WITH_REGISTRATIONS, $dto->provided) !== [];
+    }
+
     /** Modification de champs (hors statut) : statut, champs verrouilles, puis coherence avec l'existant. */
     public static function checkUpdate(EventRecord $event, EventUpdateDto $dto): void
     {
@@ -44,6 +64,13 @@ final class EventDomainService
         if ($dto->has('is_paid') || $dto->has('price_cents')) {
             self::checkPrice($dto->isPaid ?? $event->isPaid, $dto->priceCents ?? $event->priceCents);
         }
+        if ($dto->has('is_paid') || $dto->has('external_ticket_url')) {
+            self::checkTicketUrl(
+                $dto->isPaid ?? $event->isPaid,
+                $dto->has('external_ticket_url') ? $dto->externalTicketUrl : $event->externalTicketUrl,
+                $event->status === EventStatus::Published,
+            );
+        }
         if ($dto->capacity !== null && $dto->capacity < $event->registeredCount) {
             throw ValidationException::field('capacity', "Must be at least {$event->registeredCount} (current registrations)");
         }
@@ -54,6 +81,7 @@ final class EventDomainService
         if (new DateTimeImmutable($event->endAt) <= $now) {
             throw ValidationException::field('end_at', 'Must be in the future to publish');
         }
+        self::checkTicketUrl($event->isPaid, $event->externalTicketUrl, true);
     }
 
     private static function checkUnlockedFields(EventRecord $event, EventUpdateDto $dto): void

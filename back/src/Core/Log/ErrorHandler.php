@@ -58,6 +58,7 @@ final class ErrorHandler
             ob_end_clean();
         }
         http_response_code(500);
+        header_remove('X-Powered-By'); // comme Response::send()
         header('Content-Type: application/json; charset=utf-8');
         echo self::INTERNAL_ERROR;
     }

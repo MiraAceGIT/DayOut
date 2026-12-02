@@ -107,6 +107,12 @@ final class Event extends Dao
             $query->whereRaw('capacity IS NULL OR registered_count < capacity');
         }
         if ($param->latitude !== null && $param->longitude !== null && $param->radiusKm !== null) {
+            // Boite englobante d'abord (index idx_events_lat_lng), Haversine ensuite sur les seules lignes restantes.
+            $box = BoundingBox::around($param->latitude, $param->longitude, $param->radiusKm);
+            $query->whereBetween('latitude', $box->minLat, $box->maxLat);
+            if (!$box->allLongitudes) {
+                $query->whereBetween('longitude', $box->minLng, $box->maxLng);
+            }
             $query->whereRaw(self::HAVERSINE_KM_SQL, [
                 $param->latitude, $param->latitude, $param->longitude, $param->radiusKm,
             ]);
@@ -125,6 +131,23 @@ final class Event extends Dao
         return $this->query()->where('id', $id)->first();
     }
 
+    /**
+     * Ecriture conditionnelle : faux si l'event a change depuis sa lecture ($event) d'une facon qui invaliderait les
+     * regles deja verifiees (statut, nouvelles inscriptions). Les conditions sont evaluees par l'UPDATE sous le verrou
+     * de la ligne, celui que prend aussi une inscription (sp_lock_event_seat) : pas de course entre les deux.
+     *
+     * @param bool $noRegistration champs figes par des inscriptions envoyes : il ne doit toujours y en avoir aucune
+     * @param int|null $capacity nouvelle capacite : elle doit rester >= registered_count
+     */
+    public function updateIfUnchanged(EventRecord $event, array $input, bool $noRegistration, ?int $capacity): bool
+    {
+        if ($this->updateWhere($this->unchanged($event, $noRegistration, $capacity), $input) > 0) {
+            return true;
+        }
+        // MariaDB compte les lignes modifiees, pas trouvees : valeurs identiques = 0 ligne, mais rien n'a change.
+        return $this->unchanged($event, $noRegistration, $capacity)->exists();
+    }
+
     /** Changement de statut atomique : 0 si l'event n'est plus dans le statut `$from`. */
     public function changeStatus(int $id, EventStatus $from, EventStatus $to, array $server = []): int
     {
@@ -134,6 +157,18 @@ final class Event extends Dao
     public function deleteDraft(int $id): int
     {
         return $this->table()->where('id', $id)->where('status', EventStatus::Draft->value)->delete();
+    }
+
+    private function unchanged(EventRecord $event, bool $noRegistration, ?int $capacity): QueryBuilder
+    {
+        $query = $this->table()->where('id', $event->id)->where('status', $event->status->value);
+        if ($noRegistration) {
+            $query->where('registered_count', 0);
+        }
+        if ($capacity !== null) {
+            $query->where('registered_count', '<=', $capacity);
+        }
+        return $query;
     }
 
     private function published(): QueryBuilder

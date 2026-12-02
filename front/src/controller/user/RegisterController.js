@@ -99,11 +99,8 @@ export class RegisterController {
       }),
       onError: (error) => {
         if (!isApiError(error)) return false;
-        // Compte confirme, en attente, ou inscription simultanee : meme code, l'etat du compte ne se devine pas.
-        if (error.code === "EMAIL_TAKEN") {
-          this.view.showFieldErrors({ email: "taken" }, { focus: true });
-          return true;
-        }
+        // Plus d'EMAIL_TAKEN : l'API repond 201 que l'adresse ait deja un compte ou non (pas d'enumeration),
+        // et previent le titulaire par mail.
         // Trigger de la base : l'ecole a ete desactivee pendant la saisie.
         if (error.code === "EMAIL_DOMAIN_NOT_ALLOWED") {
           this.view.showFieldErrors({ email: "domain_not_allowed" }, { focus: true });

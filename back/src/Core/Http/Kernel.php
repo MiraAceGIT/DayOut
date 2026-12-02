@@ -15,9 +15,12 @@ final class Kernel
 {
     private readonly Cors $cors;
 
+    private readonly bool $production;
+
     public function __construct(private readonly Router $router, Config $config)
     {
         $this->cors = new Cors($config->corsOrigins);
+        $this->production = $config->isProduction();
     }
 
     public function handle(Request $request): Response
@@ -33,7 +36,7 @@ final class Kernel
 
         // Apres le rendu des erreurs : sans CORS, le navigateur masquerait le body d'erreur au front.
         return $this->cors
-            ->apply($request, SecurityHeaders::apply($response))
+            ->apply($request, SecurityHeaders::apply($response, $this->production))
             ->withHeader('X-Request-Id', Log::requestId());
     }
 }

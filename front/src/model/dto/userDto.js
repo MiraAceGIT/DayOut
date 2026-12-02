@@ -20,7 +20,6 @@
 /**
  * Reponse de POST /users.
  * @typedef {object} RegisteredUserDto
- * @property {number} id
  * @property {string} email
  * @property {string} first_name
  * @property {string} role

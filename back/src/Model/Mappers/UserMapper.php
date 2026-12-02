@@ -22,10 +22,10 @@ final class UserMapper
         ];
     }
 
-    public static function toRegisteredDto(int $id, UserCreateDto $dto, CreatorStatus $creatorStatus, ?string $demoUrl): RegisteredUserDto
+    /** Construit depuis la saisie seule : identique que le compte soit cree, existe deja ou que ce soit un robot. */
+    public static function toRegisteredDto(UserCreateDto $dto, CreatorStatus $creatorStatus, ?string $demoUrl): RegisteredUserDto
     {
         return new RegisteredUserDto(
-            id: $id,
             email: $dto->email,
             firstName: $dto->firstName,
             role: Role::Participant,

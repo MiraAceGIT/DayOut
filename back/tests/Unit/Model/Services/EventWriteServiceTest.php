@@ -15,6 +15,7 @@ use App\Model\Exceptions\EventException;
 use App\Model\Services\EventService;
 use LogicException;
 use PDO;
+use Tests\Support\RacingPdo;
 use Tests\Support\TestContainer;
 use Tests\TestCase;
 
@@ -25,13 +26,14 @@ final class EventWriteServiceTest extends TestCase
     private const PARTICIPANT = 7;
     private const BANNED_CREATOR = 8;
     private const ADMIN = 1;
+    private const UNVERIFIED_CREATOR = 4;
 
-    private PDO $pdo;
+    private RacingPdo $pdo;
     private EventService $service;
 
     public function setUp(): void
     {
-        $pdo = $this->pdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+        $pdo = $this->pdo = new RacingPdo('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
         $pdo->exec('CREATE TABLE events (
             id INTEGER PRIMARY KEY, creator_id INTEGER, title TEXT, slug TEXT UNIQUE, description TEXT, cover_image_url TEXT,
             start_at TEXT, end_at TEXT, venue_name TEXT, address_line TEXT, city TEXT, postal_code TEXT,
@@ -40,7 +42,7 @@ final class EventWriteServiceTest extends TestCase
             external_ticket_url TEXT, school_restricted INTEGER DEFAULT 0, restricted_school_id INTEGER,
             status TEXT DEFAULT "draft", published_at TEXT, created_at TEXT)');
         $pdo->exec('CREATE TABLE users (id INTEGER PRIMARY KEY, first_name TEXT, last_name TEXT, school_id INTEGER,
-            avatar_url TEXT, bio TEXT, role TEXT, creator_status TEXT, banned INTEGER DEFAULT 0)');
+            avatar_url TEXT, bio TEXT, role TEXT, creator_status TEXT, banned INTEGER DEFAULT 0, email_verified INTEGER DEFAULT 1)');
         $pdo->exec('CREATE TABLE creator_profiles (user_id INTEGER PRIMARY KEY, display_name TEXT, description TEXT)');
         $pdo->exec('CREATE TABLE schools (id INTEGER PRIMARY KEY, name TEXT, short_name TEXT)');
         $pdo->exec('CREATE TABLE categories (id INTEGER PRIMARY KEY, slug TEXT, label TEXT, icon TEXT, active INTEGER DEFAULT 1)');
@@ -49,9 +51,11 @@ final class EventWriteServiceTest extends TestCase
             (1, 'Alice', 'Admin', 'admin', 'none', 0),
             (2, 'BDE', 'ISEP', 'creator', 'approved', 0),
             (3, 'Orga', 'Epita', 'creator', 'approved', 0),
+            (4, 'Nora', 'Unverified', 'creator', 'approved', 0),
             (7, 'Yo', 'User', 'participant', 'none', 0),
             (8, 'Bob', 'Banni', 'creator', 'approved', 1),
             (9, 'Enzo', 'Pending', 'participant', 'pending', 0)");
+        $pdo->exec('UPDATE users SET email_verified = 0 WHERE id = ' . self::UNVERIFIED_CREATOR);
         $pdo->exec("INSERT INTO creator_profiles VALUES (2, 'BDE ISEP', NULL)");
         $pdo->exec("INSERT INTO events (id, creator_id, title, slug, description, start_at, end_at, status, is_paid, price_cents, registered_count) VALUES
             (10, 2, 'Soiree', 'soiree', 'd', '2026-11-07 20:00:00', '2026-11-08 02:00:00', 'published', 1, 1500, 0),
@@ -101,7 +105,7 @@ final class EventWriteServiceTest extends TestCase
 
     public function testOnlyActiveApprovedCreatorsCanCreate(): void
     {
-        foreach ([self::PARTICIPANT, self::BANNED_CREATOR, 9, 404] as $userId) {
+        foreach ([self::PARTICIPANT, self::BANNED_CREATOR, self::UNVERIFIED_CREATOR, 9, 404] as $userId) {
             $e = $this->assertThrows(EventException::class,
                 fn () => $this->service->create(EventCreateDto::fromArray(self::body()), $userId), "user $userId");
             $this->assertSame('CREATOR_REQUIRED', $e->errorCode);
@@ -280,5 +284,68 @@ final class EventWriteServiceTest extends TestCase
             'start_at' => '2026-11-20T20:00:00.100Z', 'end_at' => '2026-11-20T20:00:00.900Z',
         ])));
         $this->assertSame(['end_at' => 'Must be after start_at'], $e->errors);
+    }
+
+    public function testPaidEventsNeedATicketUrlAndFreeOnesMustNotHaveOne(): void
+    {
+        $free = $this->assertThrows(ValidationException::class,
+            fn () => EventCreateDto::fromArray(self::body(['external_ticket_url' => 'https://billetterie.example/x'])));
+        $this->assertSame(['external_ticket_url' => 'Must be empty for a free event'], $free->errors);
+        $insecure = $this->assertThrows(ValidationException::class, fn () => EventCreateDto::fromArray(self::body([
+            'is_paid' => true, 'price_cents' => 1000, 'external_ticket_url' => 'http://billetterie.example/x',
+        ])));
+        $this->assertSame(['external_ticket_url'], array_keys($insecure->errors), 'https only');
+
+        // Brouillon payant sans billetterie : accepte, mais pas publiable.
+        $draft = $this->service->create(EventCreateDto::fromArray(self::body([
+            'is_paid' => true, 'price_cents' => 1000, 'start_at' => '2030-05-01T18:00:00Z', 'end_at' => '2030-05-01T23:00:00Z',
+        ])), self::OWNER);
+        $publish = fn () => $this->service->update($draft->id, EventUpdateDto::fromArray(['status' => 'published']), self::OWNER);
+        $this->assertSame(['external_ticket_url' => 'Required for a paid event'], $this->assertThrows(ValidationException::class, $publish)->errors);
+
+        $this->service->update($draft->id, EventUpdateDto::fromArray(['external_ticket_url' => 'https://billetterie.example/x']), self::OWNER);
+        $this->assertSame('published', $publish()->status);
+
+        // Publie : la billetterie ne peut plus etre retiree, et un passage en gratuit doit la retirer.
+        $removed = $this->assertThrows(ValidationException::class,
+            fn () => $this->service->update($draft->id, EventUpdateDto::fromArray(['external_ticket_url' => null]), self::OWNER));
+        $this->assertSame(['external_ticket_url' => 'Required for a paid event'], $removed->errors);
+        $stillLinked = $this->assertThrows(ValidationException::class,
+            fn () => $this->service->update($draft->id, EventUpdateDto::fromArray(['is_paid' => false, 'price_cents' => 0]), self::OWNER));
+        $this->assertSame(['external_ticket_url' => 'Must be empty for a free event'], $stillLinked->errors);
+        $nowFree = $this->service->update($draft->id, EventUpdateDto::fromArray(['is_paid' => false, 'price_cents' => 0, 'external_ticket_url' => null]), self::OWNER);
+        $this->assertSame([false, null], [$nowFree->isPaid, $nowFree->externalTicketUrl]);
+    }
+
+    /** Annule par une autre requete entre la lecture et l'ecriture : l'ecriture conditionnelle le voit. */
+    public function testAnEventCancelledDuringTheUpdateIsNotModified(): void
+    {
+        $this->pdo->beforeNextUpdate = "UPDATE events SET status = 'cancelled' WHERE id = 10";
+        $e = $this->assertThrows(EventException::class,
+            fn () => $this->service->update(10, EventUpdateDto::fromArray(['title' => 'Trop tard']), self::OWNER));
+        $this->assertSame(['EVENT_INVALID_STATUS', ['id' => 10, 'status' => 'cancelled', 'action' => 'update']], [$e->errorCode, $e->details]);
+        $this->assertSame(['Soiree'], $this->column('SELECT title FROM events WHERE id = 10'));
+    }
+
+    /** Inscription concurrente : la capacite verifiee avant (4 inscrits) ne suffit plus apres (5). */
+    public function testARegistrationDuringTheUpdateKeepsTheCapacityAboveTheCount(): void
+    {
+        $this->pdo->beforeNextUpdate = 'UPDATE events SET registered_count = 5 WHERE id = 11';
+        $e = $this->assertThrows(ValidationException::class,
+            fn () => $this->service->update(11, EventUpdateDto::fromArray(['capacity' => 4]), self::OWNER));
+        $this->assertSame(['capacity' => 'Must be at least 5 (current registrations)'], $e->errors);
+        $this->assertSame([null], $this->column('SELECT capacity FROM events WHERE id = 11'));
+
+        // Premiere inscription pendant un changement de date : la date est figee entre-temps.
+        $this->pdo->beforeNextUpdate = 'UPDATE events SET registered_count = 1 WHERE id = 10';
+        $locked = $this->assertThrows(EventException::class,
+            fn () => $this->service->update(10, EventUpdateDto::fromArray(['start_at' => '2026-11-07T21:00:00Z']), self::OWNER));
+        $this->assertSame(['EVENT_FIELDS_LOCKED', ['start_at']], [$locked->errorCode, $locked->details['fields']]);
+        $this->assertSame(['2026-11-07 20:00:00'], $this->column('SELECT start_at FROM events WHERE id = 10'));
+    }
+
+    public function testAnUpdateThatChangesNothingStillSucceeds(): void
+    {
+        $this->assertSame('Soiree', $this->service->update(10, EventUpdateDto::fromArray(['title' => 'Soiree']), self::OWNER)->title);
     }
 }

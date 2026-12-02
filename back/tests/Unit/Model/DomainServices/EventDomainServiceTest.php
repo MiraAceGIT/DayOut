@@ -72,4 +72,43 @@ final class EventDomainServiceTest extends TestCase
         $this->assertThrows(ValidationException::class,
             fn () => EventDomainService::checkPublishable(self::event(), new DateTimeImmutable('2030-01-02T02:00:00Z')));
     }
+
+    public function testTicketUrlFollowsThePrice(): void
+    {
+        EventDomainService::checkTicketUrl(true, 'https://billetterie.example/x', true);
+        EventDomainService::checkTicketUrl(true, null, false); // brouillon : encore incomplet
+        EventDomainService::checkTicketUrl(false, null, true);
+
+        $free = $this->assertThrows(ValidationException::class, fn () => EventDomainService::checkTicketUrl(false, 'https://b.example', false));
+        $this->assertSame(['external_ticket_url' => 'Must be empty for a free event'], $free->errors);
+        $paid = $this->assertThrows(ValidationException::class, fn () => EventDomainService::checkTicketUrl(true, null, true));
+        $this->assertSame(['external_ticket_url' => 'Required for a paid event'], $paid->errors);
+    }
+
+    public function testAPaidEventNeedsItsTicketUrlToBePublished(): void
+    {
+        $paid = new EventRecord(
+            id: 5, creatorId: 2, status: EventStatus::Draft,
+            startAt: '2030-01-01T20:00:00+00:00', endAt: '2030-01-02T02:00:00+00:00',
+            isPaid: true, priceCents: 1000, registeredCount: 0,
+        );
+        $now = new DateTimeImmutable('2029-12-31T00:00:00Z');
+        $e = $this->assertThrows(ValidationException::class, fn () => EventDomainService::checkPublishable($paid, $now));
+        $this->assertSame(['external_ticket_url'], array_keys($e->errors));
+
+        $withUrl = new EventRecord(5, 2, EventStatus::Draft, $paid->startAt, $paid->endAt, true, 1000, 0, 'https://b.example/x');
+        EventDomainService::checkPublishable($withUrl, $now);
+
+        $published = new EventRecord(5, 2, EventStatus::Published, $paid->startAt, $paid->endAt, true, 1000, 0, 'https://b.example/x');
+        $removed = $this->assertThrows(ValidationException::class,
+            fn () => EventDomainService::checkUpdate($published, self::update(['external_ticket_url' => null])));
+        $this->assertSame(['external_ticket_url'], array_keys($removed->errors), 'a published paid event keeps its ticket url');
+        EventDomainService::checkUpdate($published, self::update(['title' => 'x'])); // champs sans rapport : pas de verification
+    }
+
+    public function testFieldsLockedByRegistrationsRequireAnEmptyEventAtWriteTime(): void
+    {
+        $this->assertTrue(EventDomainService::needsNoRegistration(self::update(['end_at' => '2030-01-03T00:00:00Z'])));
+        $this->assertFalse(EventDomainService::needsNoRegistration(self::update(['title' => 'x', 'capacity' => 10])));
+    }
 }

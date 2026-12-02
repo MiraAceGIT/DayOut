@@ -107,4 +107,35 @@ final class EventWriteServiceTest extends TestCase
         $this->assertThrows(EventException::class, fn () => $this->service->delete($event, self::CREATOR));
         $this->assertSame($registrations, (int) $this->scalar("SELECT COUNT(*) FROM registrations WHERE event_id = $event"));
     }
+
+    /** Dernier filet en base (migration events_capacity_guard) : meme une ecriture qui contourne le service. */
+    public function testDatabaseRefusesACapacityBelowTheRegistrations(): void
+    {
+        $event = (int) $this->scalar("SELECT id FROM events WHERE status = 'published' AND registered_count > 1 ORDER BY id LIMIT 1");
+        $e = $this->assertThrows(PDOException::class, fn () => $this->pdo->exec("UPDATE events SET capacity = registered_count - 1 WHERE id = $event"));
+        $this->assertSame(50203, (int) ($e->errorInfo[1] ?? 0));
+        $http = DbErrorMapper::toHttpException($e) ?? throw $e;
+        $this->assertSame([422, 'CAPACITY_BELOW_REGISTRATIONS'], [$http->status, $http->errorCode]);
+
+        $this->pdo->exec("UPDATE events SET capacity = registered_count WHERE id = $event"); // pile le nombre d'inscrits : accepte
+        $this->pdo->exec("UPDATE events SET title = 'Autre titre' WHERE id = $event"); // le reste n'est pas concerne
+    }
+
+    /** MariaDB compte 0 ligne modifiee si rien ne change : ce n'est pas un conflit. */
+    public function testAnUpdateWithIdenticalValuesSucceeds(): void
+    {
+        $event = (int) $this->scalar('SELECT id FROM events WHERE creator_id = ' . self::CREATOR . " AND status = 'published' ORDER BY id LIMIT 1");
+        $title = (string) $this->scalar("SELECT title FROM events WHERE id = $event");
+        $this->assertSame($title, $this->service->update($event, EventUpdateDto::fromArray(['title' => $title]), self::CREATOR)->title);
+
+        $count = (int) $this->scalar("SELECT registered_count FROM events WHERE id = $event");
+        $this->assertSame($count, $this->service->update($event, EventUpdateDto::fromArray(['capacity' => $count]), self::CREATOR)->capacity);
+    }
+
+    public function testCreatorWithAnUnverifiedEmailCannotPublish(): void
+    {
+        $this->pdo->exec('UPDATE users SET email_verified = 0 WHERE id = ' . self::CREATOR);
+        $e = $this->assertThrows(EventException::class, fn () => $this->service->create(self::body(), self::CREATOR));
+        $this->assertSame('CREATOR_REQUIRED', $e->errorCode);
+    }
 }

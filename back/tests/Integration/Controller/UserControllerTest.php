@@ -22,6 +22,11 @@ final class UserControllerTest extends HttpTestCase
         ];
     }
 
+    private static function scalar(string $sql): int
+    {
+        return (int) (TestDatabase::pdo()->query($sql) ?: throw new \LogicException($sql))->fetchColumn();
+    }
+
     private function register(array $override = []): TestResponse
     {
         return $this->post('/users', self::body($override));
@@ -33,14 +38,17 @@ final class UserControllerTest extends HttpTestCase
         $response = $this->post('/users', $body);
         $this->assertStatus(201, $response);
         $user = $response->json()['data'];
-        $this->assertSame(['id', 'email', 'first_name', 'role', 'creator_status', 'email_verified', 'demo_confirmation_url'], array_keys($user));
+        $this->assertSame(['email', 'first_name', 'role', 'creator_status', 'email_verified', 'demo_confirmation_url'], array_keys($user), 'no sequential id');
         $this->assertSame('lina.test@isep.fr', $user['email']);
         $this->assertSame(['participant', 'none', false, null], [$user['role'], $user['creator_status'], $user['email_verified'], $user['demo_confirmation_url']]);
         $this->assertSame(64, strlen($this->confirmationTokenFor('lina.test@isep.fr')));
 
         $audit = array_values(array_filter($this->readLog('audit'), static fn (array $e): bool => $e['message'] === 'user.register'));
         $this->assertTrue($audit !== [], 'user.register audited');
-        $this->assertSame($user['id'], $audit[count($audit) - 1]['context']['resource']['id']);
+        $last = $audit[count($audit) - 1]['context'];
+        $id = self::scalar("SELECT id FROM users WHERE email = 'lina.test@isep.fr'");
+        $this->assertSame($id, $last['resource']['id']);
+        $this->assertSame('127.0.0.0/24', $last['ip'], 'audit keeps a truncated address (/24), never the raw IP');
         $raw = implode("\n", array_map('json_encode', array_merge($this->readLog('audit'), $this->readLog('info'))));
         $this->assertStringNotContains('Soiree2026', $raw, 'password never logged');
         $this->assertStringNotContains($this->confirmationTokenFor('lina.test@isep.fr'), $raw, 'token only in the mail log');
@@ -63,24 +71,35 @@ final class UserControllerTest extends HttpTestCase
         $this->assertSame(['interests'], array_keys($error['details']), 'inactive category');
     }
 
-    public function testRefusesAnEmailAlreadyUsed(): void
+    /** Anti-enumeration : meme statut et meme corps qu'une vraie inscription ; seul le proprietaire recoit un mail. */
+    public function testAnEmailAlreadyUsedGetsTheSameAnswerAsANewAccount(): void
     {
-        $error = $this->assertError(409, 'EMAIL_TAKEN', $this->register(['email' => 'PENDING@efrei.net', 'school_id' => 13]));
-        $this->assertSame(['field' => 'email'], $error['details']);
+        $users = self::scalar('SELECT COUNT(*) FROM users');
+        $taken = $this->register(['email' => 'PENDING@efrei.net', 'school_id' => 13]);
+        $new = $this->register(['email' => 'nouveau.' . bin2hex(random_bytes(4)) . '@efrei.net', 'school_id' => 13]);
+
+        $this->assertStatus(201, $taken);
+        $this->assertSame(array_keys($new->json()['data']), array_keys($taken->json()['data']));
+        $this->assertSame(['pending@efrei.net', 'participant', 'none', false, null], array_values(array_intersect_key(
+            $taken->json()['data'], array_flip(['email', 'role', 'creator_status', 'email_verified', 'demo_confirmation_url']))));
+        $this->assertSame($users + 1, self::scalar('SELECT COUNT(*) FROM users'), 'only the new account');
+
+        $mails = array_values(array_filter($this->readLog('mail'), static fn (array $m): bool => $m['to'] === 'pending@efrei.net'));
+        $this->assertSame('Tu as déjà un compte DayOut', $mails[count($mails) - 1]['subject'] ?? null);
     }
 
     public function testAnUnconfirmedEmailIsFreedOnceItsLinkHasExpired(): void
     {
         $body = self::body();
-        $first = $this->post('/users', $body)->json()['data'];
-        $this->assertError(409, 'EMAIL_TAKEN', $this->post('/users', $body)); // meme code qu'un compte confirme
+        $this->assertStatus(201, $this->post('/users', $body));
+        $first = self::scalar("SELECT id FROM users WHERE email = '{$body['email']}'");
+        $this->assertStatus(201, $this->post('/users', $body)); // lien encore valable : meme reponse, compte garde
+        $this->assertSame($first, self::scalar("SELECT id FROM users WHERE email = '{$body['email']}'"));
 
         TestDatabase::pdo()->prepare('UPDATE email_verifications SET expires_at = UTC_TIMESTAMP() - INTERVAL 1 MINUTE WHERE user_id = ?')
-            ->execute([$first['id']]);
-        $second = $this->post('/users', $body);
-        $this->assertStatus(201, $second);
-        $this->assertNotSame($first['id'], $second->json()['data']['id']);
-        $this->assertError(409, 'EMAIL_TAKEN', $this->register(['email' => 'pending@efrei.net', 'school_id' => 13])); // compte confirme : adresse gardee
+            ->execute([$first]);
+        $this->assertStatus(201, $this->post('/users', $body));
+        $this->assertNotSame($first, self::scalar("SELECT id FROM users WHERE email = '{$body['email']}'"), 'replaced');
     }
 
     /** Le serveur de test fait confiance a 127.0.0.1 (TRUSTED_PROXIES) : X-Forwarded-For joue des clients differents. */
@@ -103,7 +122,8 @@ final class UserControllerTest extends HttpTestCase
         $body = self::body(['website' => 'https://spam.example']);
         $response = $this->post('/users', $body);
         $this->assertStatus(201, $response);
-        $this->assertSame([0, $body['email']], [$response->json()['data']['id'], $response->json()['data']['email']]);
+        $this->assertSame(['email', 'first_name', 'role', 'creator_status', 'email_verified', 'demo_confirmation_url'], array_keys($response->json()['data']));
+        $this->assertSame($body['email'], $response->json()['data']['email']);
         $this->assertSame([], array_filter($this->readLog('mail'), static fn (array $m): bool => $m['to'] === $body['email']), 'no mail');
     }
 

@@ -32,6 +32,24 @@ final class IpRange
         return $binary === false ? null : $binary;
     }
 
+    /**
+     * Adresse tronquee pour les journaux (minimisation RGPD) : reseau /24 en IPv4, /48 en IPv6, sous forme CIDR
+     * (`203.0.113.0/24`). Assez pour reperer un abus venant d'un meme reseau, plus assez pour designer un abonne.
+     * Une IPv4 vue en IPv6 (`::ffff:1.2.3.4`) est traitee en IPv4 ; null si ce n'est pas une adresse IP.
+     */
+    public static function anonymize(string $ip): ?string
+    {
+        $binary = self::binary($ip);
+        if ($binary === null) {
+            return null;
+        }
+        if (strlen($binary) === 16 && str_starts_with($binary, str_repeat("\0", 10) . "\xFF\xFF")) {
+            $binary = substr($binary, 12);
+        }
+        $bits = strlen($binary) === 4 ? 24 : 48;
+        return inet_ntop(self::prefix($binary, $bits)) . "/$bits";
+    }
+
     /** Garde les $bits premiers bits, met les autres a zero (longueur inchangee). */
     public static function prefix(string $binary, int $bits): string
     {

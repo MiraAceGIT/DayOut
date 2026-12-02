@@ -8,12 +8,6 @@ use App\Core\ErrorKind;
 
 final class RegistrationException extends BusinessException
 {
-    /** Compte confirme, ou en attente avec un lien encore valable : meme reponse, l'etat du compte ne fuit pas. */
-    public static function emailTaken(): self
-    {
-        return new self(ErrorKind::Conflict, 'EMAIL_TAKEN', 'An account already exists with this email', ['field' => 'email']);
-    }
-
     public static function tokenInvalid(): self
     {
         return new self(ErrorKind::Invalid, 'VERIFICATION_TOKEN_INVALID', 'Invalid confirmation link');

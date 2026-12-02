@@ -3,7 +3,6 @@
 
 /**
  * @typedef {object} RegisteredUser
- * @property {number} id
  * @property {string} email
  * @property {string} firstName
  * @property {string} role
@@ -21,7 +20,6 @@
 /** @param {RegisteredUserDto} dto @returns {RegisteredUser} */
 export function toRegisteredUser(dto) {
   return {
-    id: dto.id,
     email: String(dto.email ?? ""),
     firstName: String(dto.first_name ?? ""),
     role: String(dto.role ?? ""),

@@ -76,4 +76,17 @@ final class KernelTest extends TestCase
         $this->assertSame(null, $response->payload());
         $this->assertSame(self::ORIGIN, $response->header('Access-Control-Allow-Origin'));
     }
+
+    public function testHstsOnlyInProduction(): void
+    {
+        $dev = $this->kernel()->handle(new Request('GET', '/items/1'));
+        $this->assertSame(null, $dev->header('Strict-Transport-Security'), 'http://localhost in dev');
+
+        $router = new Router();
+        $router->get('/items/{id}', [EchoController::class, 'show']);
+        $prod = new Kernel($router, new Config(appEnv: Config::ENV_PROD));
+        foreach (['/items/1', '/nope'] as $path) {
+            $this->assertSame('max-age=31536000; includeSubDomains', $prod->handle(new Request('GET', $path))->header('Strict-Transport-Security'), $path);
+        }
+    }
 }

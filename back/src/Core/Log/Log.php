@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Core\Log;
 
+use App\Core\Http\IpRange;
 use DateTimeImmutable;
 use DateTimeZone;
 use Throwable;
@@ -30,7 +31,7 @@ final class Log
         Level $threshold,
         string $directory,
         int $retentionDays = 30,
-        int $auditRetentionDays = 365,
+        int $auditRetentionDays = 90,
         array $secrets = [],
     ): void {
         self::$threshold = $threshold;
@@ -80,7 +81,8 @@ final class Log
 
     /**
      * Rattache les entrees suivantes a la requete en cours ; appele par public/index.php avec $_SERVER,
-     * seul endroit ou Log touche aux superglobales. Sans query string : elle peut porter des tokens.
+     * seul endroit ou Log touche aux superglobales. Sans query string : elle peut porter des tokens. IP tronquee
+     * (/24, /48 : IpRange::anonymize) : le journal d'audit, garde des semaines, ne designe pas un abonne.
      *
      * @param array<string, mixed> $server
      */
@@ -90,7 +92,7 @@ final class Log
         self::$request = [
             'method' => isset($server['REQUEST_METHOD']) ? (string) $server['REQUEST_METHOD'] : null,
             'path'   => is_string($uri) ? (parse_url($uri, PHP_URL_PATH) ?: null) : null,
-            'ip'     => isset($server['REMOTE_ADDR']) ? (string) $server['REMOTE_ADDR'] : null,
+            'ip'     => isset($server['REMOTE_ADDR']) ? IpRange::anonymize((string) $server['REMOTE_ADDR']) : null,
         ];
     }
 
@@ -135,7 +137,7 @@ final class Log
         return self::$writer ??= new LogWriter(dirname(__DIR__, 3) . '/storage/logs', [
             'error'             => 30,
             'info'              => 30,
-            self::AUDIT_CHANNEL => 365,
+            self::AUDIT_CHANNEL => 90,
         ]);
     }
 }

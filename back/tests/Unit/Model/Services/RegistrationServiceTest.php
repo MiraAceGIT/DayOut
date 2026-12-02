@@ -17,6 +17,7 @@ use App\Model\Dto\User\RegisteredUserDto;
 use App\Model\Dto\User\UserCreateDto;
 use App\Model\Enums\CreatorStatus;
 use App\Model\Exceptions\RegistrationException;
+use App\Model\Mails\AccountExistsMail;
 use App\Model\Services\CategoryService;
 use App\Model\Services\EmailConfirmationService;
 use App\Model\Services\RegistrationService;
@@ -55,6 +56,7 @@ final class RegistrationServiceTest extends TestCase
         $this->pdo->exec('CREATE TABLE creator_profiles (user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, display_name TEXT NOT NULL)');
         $this->pdo->exec('CREATE TABLE email_verifications (id INTEGER PRIMARY KEY, user_id INTEGER REFERENCES users(id) ON DELETE CASCADE, token_hash TEXT UNIQUE,
             expires_at TEXT, used_at TEXT)');
+        $this->pdo->exec('CREATE TABLE rate_limit_hits (id INTEGER PRIMARY KEY, bucket TEXT, key_hash TEXT, hit_at TEXT)');
         $this->pdo->exec("INSERT INTO schools VALUES (1, 'ISEP', 'ISEP', 'isep.fr', 'Issy', 1), (2, 'EPITA', 'EPITA', 'epita.fr', NULL, 1),
             (3, 'Fermee', NULL, 'fermee.fr', NULL, 0)");
         $this->pdo->exec("INSERT INTO categories VALUES (1, 'soiree', 'Soiree', NULL, 1), (2, 'sport', 'Sport', NULL, 1),
@@ -93,31 +95,38 @@ final class RegistrationServiceTest extends TestCase
         return (int) $this->sql("SELECT COUNT(*) FROM $table")->fetchColumn();
     }
 
+    /** La reponse ne porte plus d'id : on retrouve le compte par son adresse. */
+    private function idOf(string $email): int
+    {
+        return (int) $this->sql("SELECT id FROM users WHERE email = '$email'")->fetchColumn();
+    }
+
     public function testRegistersAnUnverifiedParticipantWithInterestsAndAHashedToken(): void
     {
         $user = $this->register(['email' => 'Lina.Martin@ISEP.fr', 'search_radius_km' => 7]);
+        $id = $this->idOf('lina.martin@isep.fr');
 
-        $this->assertSame(['id' => $user->id, 'email' => 'lina.martin@isep.fr', 'first_name' => 'Lina', 'role' => 'participant',
+        $this->assertSame(['email' => 'lina.martin@isep.fr', 'first_name' => 'Lina', 'role' => 'participant',
             'creator_status' => 'none', 'email_verified' => false, 'demo_confirmation_url' => null], $user->jsonSerialize());
 
-        $row = $this->sql("SELECT * FROM users WHERE id = $user->id")->fetch();
+        $row = $this->sql("SELECT * FROM users WHERE id = $id")->fetch();
         $this->assertSame('lina.martin@isep.fr', $row['email']);
         $this->assertSame('isep.fr', $row['email_domain']);
         $this->assertSame(7, (int) $row['search_radius_km']);
         $this->assertSame(0, (int) $row['email_verified']);
         $this->assertNotSame('Soiree2026', $row['password_hash']);
         $this->assertTrue(Password::verify('Soiree2026', $row['password_hash']), 'bcrypt hash of the password');
-        $this->assertSame([1, 2], array_map('intval', $this->sql("SELECT category_id FROM user_interests WHERE user_id = $user->id ORDER BY category_id")->fetchAll(PDO::FETCH_COLUMN)));
+        $this->assertSame([1, 2], array_map('intval', $this->sql("SELECT category_id FROM user_interests WHERE user_id = $id ORDER BY category_id")->fetchAll(PDO::FETCH_COLUMN)));
         $this->assertSame(0, $this->count('creator_profiles'));
 
         $this->assertCount(1, $this->mailer->sent);
         $mail = $this->mailer->sent[0];
         $this->assertSame('lina.martin@isep.fr', $mail['to']);
         $token = $this->mailer->lastToken();
-        $this->assertStringContains("https://front.dayout.test/confirm-email?token=$token", $mail['body']);
+        $this->assertStringContains("https://front.dayout.test/confirm-email#token=$token", $mail['body'], 'token in the fragment, never sent to a server');
         $verification = $this->sql('SELECT * FROM email_verifications')->fetch();
         $this->assertSame(hash('sha256', $token), $verification['token_hash'], 'only the hash is stored');
-        $this->assertSame((int) $user->id, (int) $verification['user_id']);
+        $this->assertSame($id, (int) $verification['user_id']);
         $this->assertSame('2026-11-24 10:00:00', $verification['expires_at'], 'expires 24 h after the registration');
     }
 
@@ -131,8 +140,8 @@ final class RegistrationServiceTest extends TestCase
         $solo = $this->register(['profile' => 'creator', 'individual' => true, 'email' => 'eve.durand@epita.fr', 'school_id' => 2,
             'first_name' => 'Eve', 'last_name' => 'durand']);
         $profiles = $this->sql('SELECT user_id, display_name FROM creator_profiles ORDER BY user_id')->fetchAll(PDO::FETCH_KEY_PAIR);
-        $this->assertSame([$club->id => 'BDE ISEP', $solo->id => 'Eve D.'], array_map('strval', $profiles));
-        $this->assertSame(['pending', 'participant'], array_values($this->sql("SELECT creator_status, role FROM users WHERE id = $solo->id")->fetch()));
+        $this->assertSame([$this->idOf($club->email) => 'BDE ISEP', $this->idOf($solo->email) => 'Eve D.'], array_map('strval', $profiles));
+        $this->assertSame(['pending', 'participant'], array_values($this->sql("SELECT creator_status, role FROM users WHERE email = '$solo->email'")->fetch()));
     }
 
     public function testRejectsDomainsOutsideTheSchoolsOrNotMatchingTheChosenSchool(): void
@@ -153,22 +162,48 @@ final class RegistrationServiceTest extends TestCase
         $this->assertSame([], $this->mailer->sent);
     }
 
-    public function testRejectsAnEmailAlreadyUsed(): void
+    /** Adresse deja prise : meme reponse qu'une inscription, rien de cree, seul le proprietaire est prevenu. */
+    public function testAnEmailAlreadyUsedLooksRegisteredButOnlyWarnsItsOwner(): void
     {
-        $error = $this->assertThrows(RegistrationException::class, fn () => $this->register(['email' => ' DEJA@isep.fr']));
-        $this->assertSame('EMAIL_TAKEN', $error->errorCode);
-        $this->assertSame(['field' => 'email'], $error->details);
-        $this->assertSame(1, $this->count('users'));
+        $taken = $this->register(['email' => ' DEJA@isep.fr', 'profile' => 'creator', 'organization_name' => 'BDE']);
+        $bot = $this->register(['email' => 'deja@isep.fr', 'profile' => 'creator', 'organization_name' => 'BDE', 'website' => 'x']);
+        $this->assertSame($bot->jsonSerialize(), $taken->jsonSerialize(), 'same answer as a bot, built from the form only');
+        $this->assertSame(['email' => 'deja@isep.fr', 'first_name' => 'Lina', 'role' => 'participant', 'creator_status' => 'pending',
+            'email_verified' => false, 'demo_confirmation_url' => null], $taken->jsonSerialize());
+
+        $this->assertSame([1, 0, 0], [$this->count('users'), $this->count('email_verifications'), $this->count('creator_profiles')]);
+        $this->assertSame([['deja@isep.fr', AccountExistsMail::SUBJECT]],
+            array_map(static fn (array $m): array => [$m['to'], $m['subject']], $this->mailer->sent));
+        $body = $this->mailer->sent[0]['body'];
+        $this->assertStringContains('https://front.dayout.test', $body);
+        $this->assertStringNotContains('Lina', $body, 'nothing typed in the form reaches the mailbox');
+        $this->assertStringNotContains('token=', $body);
     }
 
+    public function testTheAccountExistsMailIsSentAtMostOncePerHour(): void
+    {
+        $this->register(['email' => 'deja@isep.fr']);
+        $this->register(['email' => 'deja@isep.fr']);
+        $this->assertCount(1, $this->mailer->sent, 'second attempt within the hour: same answer, no new mail');
+
+        $this->clock->advance('PT1H');
+        $this->register(['email' => 'deja@isep.fr']);
+        $this->assertCount(2, $this->mailer->sent);
+        $this->assertStringNotContains('deja@isep.fr', implode(',', $this->sql('SELECT key_hash FROM rate_limit_hits')->fetchAll(PDO::FETCH_COLUMN)), 'address hashed');
+    }
+
+    /** Compte en attente avec un lien valable : l'adresse reste a lui (24 h), sans que la reponse le dise. */
     public function testUnconfirmedAccountWithAValidLinkKeepsItsEmail(): void
     {
-        $this->register();
-        $error = $this->assertThrows(RegistrationException::class, fn () => $this->register(['first_name' => 'Autre']));
-        $this->assertSame('EMAIL_TAKEN', $error->errorCode, 'same code as a confirmed account: the state does not leak');
-        $this->assertSame(['field' => 'email'], $error->details);
-        $this->assertSame(2, $this->count('users'));
-        $this->assertCount(1, $this->mailer->sent);
+        $first = $this->register();
+        $token = $this->mailer->lastToken();
+        $second = $this->register(['first_name' => 'Autre']);
+        $this->assertSame(array_keys($first->jsonSerialize()), array_keys($second->jsonSerialize()));
+        $this->assertSame(['lina.martin@isep.fr', 'Autre'], [$second->email, $second->firstName], 'echoes the form, like a new account');
+        $this->assertSame([2, 1], [$this->count('users'), $this->count('email_verifications')], 'nothing replaced');
+        $this->assertSame(['Lina'], $this->sql("SELECT first_name FROM users WHERE email = 'lina.martin@isep.fr'")->fetchAll(PDO::FETCH_COLUMN));
+        $this->assertSame(AccountExistsMail::SUBJECT, $this->mailer->sent[1]['subject']);
+        $this->assertSame('none', $this->confirmations->confirm($token)->creatorStatus->value, 'the first link still works');
     }
 
     public function testUnconfirmedAccountWhoseLinkExpiredIsReplaced(): void
@@ -204,19 +239,19 @@ final class RegistrationServiceTest extends TestCase
     }
 
     /** Deux onglets ou deux clics : l'autre inscription arrive entre nos verifications et notre ecriture. */
-    public function testASimultaneousRegistrationWithTheSameEmailGetsEmailTaken(): void
+    public function testASimultaneousRegistrationWithTheSameEmailGetsTheSameAnswer(): void
     {
         $this->pdo->beforeNextTransaction = "INSERT INTO users (email, email_domain, password_hash, first_name, last_name, school_id)
             VALUES ('lina.martin@isep.fr', 'isep.fr', 'x', 'Lina', 'Martin', 1)";
-        $error = $this->assertThrows(RegistrationException::class, fn () => $this->register());
-        $this->assertSame('EMAIL_TAKEN', $error->errorCode);
-        $this->assertSame([2, []], [$this->count('users'), $this->mailer->sent], 'only the other registration is kept');
+        $this->assertSame('lina.martin@isep.fr', $this->register()->email);
+        $this->assertSame(2, $this->count('users'), 'only the other registration is kept');
+        $this->assertSame([AccountExistsMail::SUBJECT], array_column($this->mailer->sent, 'subject'));
     }
 
     public function testAFilledBotTrapLooksAcceptedButCreatesNothing(): void
     {
         $user = $this->register(['website' => 'https://spam.example', 'email' => 'deja@isep.fr']);
-        $this->assertSame([RegistrationService::BOT_TRAP_ID, 'deja@isep.fr', false], [$user->id, $user->email, $user->emailVerified],
+        $this->assertSame(['deja@isep.fr', false], [$user->email, $user->emailVerified],
             'same answer as a real registration, even for an address already taken');
         $this->assertSame([1, 0, []], [$this->count('users'), $this->count('email_verifications'), $this->mailer->sent]);
     }
@@ -236,7 +271,7 @@ final class RegistrationServiceTest extends TestCase
     {
         $user = $this->containerWith(mailDemo: true)->get(RegistrationService::class)
             ->register(UserCreateDto::fromArray(UserCreateDtoTest::body()));
-        $this->assertSame('https://front.dayout.test/confirm-email?token=' . $this->mailer->lastToken(), $user->demoConfirmationUrl);
+        $this->assertSame('https://front.dayout.test/confirm-email#token=' . $this->mailer->lastToken(), $user->demoConfirmationUrl);
     }
 
     public function testConfirmationActivatesTheAccountOnce(): void
@@ -245,7 +280,7 @@ final class RegistrationServiceTest extends TestCase
         $token = $this->mailer->lastToken();
 
         $this->assertSame(['email_verified' => true, 'creator_status' => 'pending'], $this->confirmations->confirm($token)->jsonSerialize());
-        $row = $this->sql("SELECT email_verified, email_verified_at, creator_status FROM users WHERE id = $user->id")->fetch();
+        $row = $this->sql("SELECT email_verified, email_verified_at, creator_status FROM users WHERE email = '$user->email'")->fetch();
         $this->assertSame(1, (int) $row['email_verified']);
         $this->assertTrue($row['email_verified_at'] !== null);
         $this->assertSame('pending', $row['creator_status'], 'the creator request still waits for an admin');
@@ -268,7 +303,7 @@ final class RegistrationServiceTest extends TestCase
         $this->clock->advance('PT24H');
         $error = $this->assertThrows(RegistrationException::class, fn () => $this->confirmations->confirm($token));
         $this->assertSame(['VERIFICATION_TOKEN_EXPIRED', ErrorKind::Gone], [$error->errorCode, $error->kind], 'gone for good, like a used link');
-        $this->assertSame(0, (int) $this->sql("SELECT email_verified FROM users WHERE id = $user->id")->fetchColumn());
+        $this->assertSame(0, (int) $this->sql("SELECT email_verified FROM users WHERE email = '$user->email'")->fetchColumn());
 
         foreach ([str_repeat('a', 64), strtoupper($token), substr($token, 1), $token . 'a', '', "$token\n"] as $bad) {
             $error = $this->assertThrows(RegistrationException::class, fn () => $this->confirmations->confirm($bad));
