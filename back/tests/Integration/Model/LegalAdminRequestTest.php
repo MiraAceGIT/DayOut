@@ -95,6 +95,19 @@ final class LegalAdminRequestTest extends TestCase
         $this->assertSame($before, $this->read('mentions'));
     }
 
+    public function testAMissingPageIsNotFoundAndIsNeverCreatedByAnEdit(): void
+    {
+        $this->pdo->exec("DELETE FROM legal_pages WHERE slug = 'mentions-legales'");
+        $read = $this->kernel->handle(new Request('GET', '/legal/mentions'));
+        $edit = $this->patch('mentions', '{"body_md":"Nouveau"}');
+
+        foreach ([$read, $edit] as $response) {
+            $this->assertSame(404, $response->status);
+            $this->assertSame('LEGAL_PAGE_NOT_FOUND', self::payload($response)['error']['code']);
+        }
+        $this->assertSame(0, (int) ($this->pdo->query("SELECT COUNT(*) FROM legal_pages WHERE slug = 'mentions-legales'") ?: throw new \LogicException())->fetchColumn());
+    }
+
     public function testScriptsAreStoredAndReturnedAsPlainText(): void
     {
         $text = '<script>alert(1)</script> [x](javascript:alert(1))';

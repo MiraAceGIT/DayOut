@@ -8,6 +8,7 @@ const { toLegalPage, toLegalPageUpdateDto } = await import("../../src/model/mapp
 const { toLegalType, validateLegalPage } = await import("../../src/model/domain/legalPage.js");
 const { parseMarkdown, parseInline } = await import("../../src/shared/markdown.js");
 const { ApiError } = await import("../../src/core/api.js");
+const { legalAccessMessage, legalFieldMessage, legalSavedMessage, legalUpdatedLabel } = await import("../../src/view/legal/legalMessages.js");
 delete globalThis.window;
 
 /** @type {import("../../src/model/dto/legalDto.js").LegalPageDto} */
@@ -200,5 +201,123 @@ describe("Pages légales : back-office", () => {
     await controller.submit();
     assert.ok(view.submitError);
     assert.equal(view.denied, null);
+  });
+
+  it("affiche un message général pour une 422 sans champ du formulaire ou une erreur hors API", async (t) => {
+    t.mock.method(console, "error", () => {});
+    const failures = [
+      new ApiError("x", { status: 422, code: "VALIDATION_ERROR", details: { slug: "Unknown field" } }),
+      new TypeError("Failed to fetch"),
+    ];
+    for (const failure of failures) {
+      const view = editViewStub();
+      const controller = new LegalEditController({ view, loadPage: async () => page, savePage: async () => { throw failure; } });
+      await controller.start({ type: "cgu" });
+      await controller.submit();
+      assert.ok(view.submitError, failure.message);
+      assert.deepEqual(view.fieldErrors, {}, failure.message);
+      assert.equal(view.saved, null, failure.message);
+    }
+  });
+
+  it("vérifie les champs en direct après un premier envoi", async () => {
+    const view = editViewStub({ title: "", bodyMd: "Texte" });
+    const controller = new LegalEditController({ view, loadPage: async () => page, savePage: async () => page });
+    await controller.start({ type: "cgu" });
+    await controller.submit();
+    assert.deepEqual(view.fieldErrors, { title: "required" });
+    view.values = { title: "Titre", bodyMd: "Texte" };
+    view.input();
+    assert.deepEqual(view.fieldErrors, {});
+    assert.equal(view.focus, false, "la saisie ne vole pas le focus");
+  });
+
+  it("branche le bouton Réessayer et l'envoi du formulaire sur le contrôleur", async () => {
+    const view = editViewStub();
+    let loads = 0;
+    let saves = 0;
+    await new LegalEditController({ view, loadPage: async () => { loads++; return page; }, savePage: async () => { saves++; return page; } })
+      .start({ type: "mentions" });
+    await view.retry();
+    await view.submit();
+    assert.equal(loads, 2);
+    assert.equal(saves, 1);
+    assert.deepEqual(view.saved, page);
+  });
+
+  it("ignore un second clic pendant l'enregistrement", async () => {
+    const view = editViewStub();
+    /** @type {(value: typeof page) => void} */
+    let release = () => {};
+    let saves = 0;
+    const controller = new LegalEditController({ view, loadPage: async () => page,
+      savePage: () => { saves++; return new Promise((resolve) => { release = resolve; }); } });
+    await controller.start({ type: "cgu" });
+    const first = controller.submit();
+    await controller.submit();
+    release(page);
+    await first;
+    assert.equal(saves, 1);
+  });
+
+  it("ne démarre pas sans le HTML de la page, une seconde fois, ni après abandon de la navigation", async () => {
+    let loads = 0;
+    const loadPage = async () => { loads++; return page; };
+
+    await new LegalEditController({ view: { ...editViewStub(), isReady: false }, loadPage }).start({ type: "cgu" });
+    assert.equal(loads, 0, "HTML incomplet");
+
+    const aborted = new AbortController();
+    aborted.abort();
+    await new LegalEditController({ view: editViewStub(), loadPage }).start({ type: "cgu", signal: aborted.signal });
+    assert.equal(loads, 0, "navigation abandonnée");
+
+    const controller = new LegalEditController({ view: editViewStub(), loadPage });
+    await controller.start({ type: "cgu" });
+    await controller.start({ type: "mentions" });
+    assert.equal(loads, 1, "second démarrage");
+    assert.equal(controller.type, "cgu");
+  });
+});
+
+describe("Pages légales : cas limites du modèle et du Markdown", () => {
+  it("remplace un champ absent de la réponse par une chaîne vide", () => {
+    assert.deepEqual(toLegalPage(/** @type {any} */ ({ type: "cgu" })), { type: "cgu", title: "", bodyMd: "", updatedAt: "" });
+  });
+
+  it("ne garde aucun champ d'une 422 sans détails", () => {
+    assert.deepEqual(rejectedLegalFields(new ApiError("x", { status: 422, code: "VALIDATION_ERROR" })), []);
+  });
+
+  it("lit un texte absent comme vide et sépare deux listes de types différents", () => {
+    assert.deepEqual(parseMarkdown(/** @type {any} */ (null)), []);
+    assert.deepEqual(parseMarkdown(/** @type {any} */ (undefined)), []);
+    assert.deepEqual(parseMarkdown("- a\n1. b\n- c").map((b) => b.type === "list" && b.ordered), [false, true, false]);
+  });
+});
+
+describe("Pages légales : messages du back-office", () => {
+  it("affiche la date de mise à jour en heure de Paris, et rien pour une date illisible", () => {
+    assert.equal(legalUpdatedLabel("2026-12-01T14:30:00+00:00"), "Dernière mise à jour : 1 décembre 2026 à 15:30");
+    assert.equal(legalUpdatedLabel(""), "");
+    assert.equal(legalUpdatedLabel("pas une date"), "");
+  });
+
+  it("confirme l'enregistrement, avec la nouvelle date quand elle est lisible", () => {
+    assert.equal(legalSavedMessage("2026-12-01T14:30:00+00:00"), "Modifications enregistrées. Dernière mise à jour : 1 décembre 2026 à 15:30.");
+    assert.equal(legalSavedMessage(""), "Modifications enregistrées.");
+  });
+
+  it("explique chaque erreur de champ avec les limites du back", () => {
+    assert.equal(legalFieldMessage("title", "required"), "Le titre ne peut pas être vide.");
+    assert.equal(legalFieldMessage("body_md", "required"), "Le contenu ne peut pas être vide.");
+    assert.equal(legalFieldMessage("title", "too_long"), "Le titre dépasse 160 caractères.");
+    assert.equal(legalFieldMessage("body_md", "too_long"), `Le contenu dépasse ${(100000).toLocaleString("fr-FR")} caractères.`);
+    assert.equal(legalFieldMessage("title", "rejected"), "Le titre a été refusé par le serveur. Vérifie-le puis réessaie.");
+  });
+
+  it("distingue connexion manquante et compte non administrateur", () => {
+    assert.match(legalAccessMessage("login"), /^Connecte-toi avec un compte administrateur/);
+    assert.equal(legalAccessMessage("forbidden"), "Seuls les administrateurs peuvent modifier les pages légales.");
   });
 });

@@ -5,7 +5,9 @@ namespace Tests\Unit\Model\Services;
 
 use App\Controller\LegalController;
 use App\Core\Clock;
+use App\Core\ErrorKind;
 use App\Core\Http\RequireAuth;
+use App\Core\HttpException;
 use App\Core\Orm\Connection;
 use App\Core\Request;
 use App\Core\ValidationException;
@@ -46,6 +48,17 @@ final class LegalServiceTest extends TestCase
         return ($this->pdo->query($sql) ?: throw new LogicException($sql))->fetchColumn();
     }
 
+    /** @return list<array<string, mixed>> entrees `legal.update` du journal d'audit (dossier de logs du runner) */
+    private function legalAudits(): array
+    {
+        $lines = [];
+        foreach (glob(getenv('TEST_TMP_DIR') . '/logs/audit-*.log') ?: [] as $file) {
+            $lines = [...$lines, ...(file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [])];
+        }
+        $entries = array_map(static fn (string $line): array => json_decode($line, true), $lines);
+        return array_values(array_filter($entries, static fn (array $e): bool => $e['message'] === 'legal.update'));
+    }
+
     public function testReadsEachTypeFromItsOwnRowWithItsDate(): void
     {
         $mentions = $this->service->findOne(LegalPageType::Mentions)->jsonSerialize();
@@ -84,12 +97,31 @@ final class LegalServiceTest extends TestCase
 
     public function testOnlyAnActiveAdminCanEdit(): void
     {
+        $audits = count($this->legalAudits());
         foreach ([2, 3, 4, 999] as $userId) {
             $error = $this->assertThrows(LegalException::class,
                 fn () => $this->service->update(LegalPageType::Mentions, LegalPageUpdateDto::fromArray(['body_md' => 'Pirate']), $userId));
             $this->assertSame('LEGAL_ADMIN_REQUIRED', $error->errorCode, "user $userId");
+            $this->assertSame(ErrorKind::Forbidden, $error->kind, "user $userId");
         }
         $this->assertSame('# Editeur', $this->service->findOne(LegalPageType::Mentions)->bodyMd);
+        $this->assertSame($audits, count($this->legalAudits()), 'a refused edit is never audited as a success');
+    }
+
+    public function testEachEditIsAuditedWithItsAuthorAndTheFieldsSent(): void
+    {
+        $before = count($this->legalAudits());
+        $this->service->update(LegalPageType::Mentions, LegalPageUpdateDto::fromArray(['body_md' => 'Texte']), 1);
+        $this->service->update(LegalPageType::Cgu, LegalPageUpdateDto::fromArray(['title' => 'CGU', 'body_md' => 'Texte']), 1);
+
+        $audits = array_slice($this->legalAudits(), $before);
+        $this->assertSame(2, count($audits));
+        $this->assertSame(['type' => 'legal_page', 'id' => 'mentions-legales'], $audits[0]['context']['resource']);
+        $this->assertSame('success', $audits[0]['context']['outcome']);
+        $this->assertSame(1, $audits[0]['context']['user_id']);
+        $this->assertSame(['body_md'], $audits[0]['context']['fields']);
+        $this->assertSame(['type' => 'legal_page', 'id' => 'cgu'], $audits[1]['context']['resource']);
+        $this->assertSame(['title', 'body_md'], $audits[1]['context']['fields']);
     }
 
     public function testRejectsEmptyNullTooLongOrMissingFieldsAndIgnoresTheRest(): void
@@ -117,15 +149,37 @@ final class LegalServiceTest extends TestCase
     public function testMissingRowIsNotFoundForReadAndEdit(): void
     {
         $this->pdo->exec("DELETE FROM legal_pages WHERE slug = 'mentions-legales'");
+        $audits = count($this->legalAudits());
         foreach ([
             fn () => $this->service->findOne(LegalPageType::Mentions),
             fn () => $this->service->update(LegalPageType::Mentions, LegalPageUpdateDto::fromArray(['body_md' => 'x']), 1),
         ] as $action) {
             $error = $this->assertThrows(LegalException::class, $action);
             $this->assertSame('LEGAL_PAGE_NOT_FOUND', $error->errorCode);
+            $this->assertSame(ErrorKind::NotFound, $error->kind);
             $this->assertSame(['type' => 'mentions'], $error->details);
         }
         $this->assertSame(0, (int) $this->scalar("SELECT COUNT(*) FROM legal_pages WHERE slug = 'mentions-legales'"));
+        $this->assertSame($audits, count($this->legalAudits()), 'nothing is audited for a page that does not exist');
+    }
+
+    public function testControllerRejectsATypeOutsideTheEnumEvenIfRouted(): void
+    {
+        $controller = new LegalController($this->service);
+        foreach (['privacy', 'mentions-legales', 'CGU'] as $type) {
+            $read = $this->assertThrows(HttpException::class, fn () => $controller->findOne(new Request('GET', '/legal/' . $type, params: ['type' => $type])));
+            $this->assertSame(404, $read->status, $type);
+            $edit = $this->assertThrows(HttpException::class, fn () => $controller->update(new Request('PATCH', '/legal/' . $type,
+                headers: ['content-type' => 'application/json'], rawBody: '{"body_md":"x"}', params: ['type' => $type], attributes: [RequireAuth::USER_ID => 1])));
+            $this->assertSame(404, $edit->status, $type);
+        }
+        $this->assertSame('# Vie privee', $this->scalar("SELECT body_md FROM legal_pages WHERE slug = 'privacy'"));
+        $this->assertSame('# CGU', $this->service->findOne(LegalPageType::Cgu)->bodyMd);
+    }
+
+    public function testTheRouteAcceptsExactlyTheEnumTypes(): void
+    {
+        $this->assertSame(implode('|', array_map(static fn (LegalPageType $t): string => $t->value, LegalPageType::cases())), LegalPageType::ROUTE_PATTERN);
     }
 
     public function testControllerReadsAndEditsByRouteType(): void
