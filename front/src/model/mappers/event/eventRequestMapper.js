@@ -3,6 +3,9 @@ import { toPageQuery } from "../pageQueryMapper.js";
 
 export const MIN_RADIUS_KM = 1;
 export const MAX_RADIUS_KM = 20;
+// Minimisation : la position part dans l'URL (logs serveur, proxys). 3 decimales = ~100 m,
+// negligeable devant un rayon de 1 a 20 km.
+const ORIGIN_DECIMALS = 3;
 
 /**
  * @typedef {object} EventQuery
@@ -22,8 +25,8 @@ export function toEventQuery({ limit, offset = 0, from, keyword = "", origin, ra
   if (q) query.set("q", q);
   if (origin && Number.isFinite(origin.lat) && Number.isFinite(origin.lng) && Number.isFinite(radiusKm)) {
     const clamped = Math.min(MAX_RADIUS_KM, Math.max(MIN_RADIUS_KM, /** @type {number} */ (radiusKm)));
-    query.set("lat", String(origin.lat));
-    query.set("lng", String(origin.lng));
+    query.set("lat", String(Number(origin.lat.toFixed(ORIGIN_DECIMALS))));
+    query.set("lng", String(Number(origin.lng.toFixed(ORIGIN_DECIMALS))));
     query.set("radius", String(clamped));
   }
   return query;

@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { beforeEach, describe, it } from "node:test";
 import { event } from "./fixtures.js";
 
 globalThis.window = /** @type {Window & typeof globalThis} */ ({});
-const { HomeController } = await import("../src/controller/HomeController.js");
+const { HomeController, homeSession } = await import("../src/controller/HomeController.js");
 const { ApiError } = await import("../src/core/api.js");
 delete globalThis.window;
+
+// Le point de la session est partage entre controleurs : chaque test repart de zero.
+beforeEach(() => { homeSession.origin = null; });
 
 /** @returns {{ view: any, map: any, searchBox: any }} */
 function stubs() {
@@ -108,23 +111,50 @@ describe("HomeController : changer le point par adresse", () => {
 describe("HomeController : adresse d'un point sans libelle", () => {
   /** @param {(point: any, options: any) => Promise<string|null>} reverseGeocode */
   async function started(reverseGeocode) {
-    const { view, map, searchBox } = stubs();
+    const { view, searchBox } = stubs();
+    /** @type {any} */
+    const map = stubs().map;
     view.bind = function bind(handlers) { this.handlers = handlers; };
     view.origins = [];
     view.setOrigin = function setOrigin(point) { this.origins.push(point); };
-    Object.assign(map, { setOrigin() {}, clearMessage() {} });
+    map.setOrigin = () => {};
+    map.clearMessage = () => {};
+    map.init = (options) => { map.handlers = options.handlers; };
     const controller = new HomeController({ view, map, searchBox, reverseGeocode, loadEvents: async () => [] });
     await controller.start();
-    return { view, controller };
+    return { view, map, controller };
   }
 
-  it("remplace les coordonnees par l'adresse la plus proche", async () => {
+  it("remplace les coordonnees d'un point glisse par l'adresse la plus proche", async () => {
     const { view, controller } = await started(async () => "77 Rue de Provence 75009 Paris");
-    controller.applyOrigin({ lat: 48.8738, lng: 2.332, source: "device" });
+    controller.applyOrigin({ lat: 48.8738, lng: 2.332, source: "map" });
     await new Promise((resolve) => setTimeout(resolve, 0));
     assert.equal(view.origins.at(-2).label, "");
     assert.equal(view.origins.at(-1).label, "77 Rue de Provence 75009 Paris");
     assert.equal(controller.state.criteria.origin.label, "77 Rue de Provence 75009 Paris");
+  });
+
+  it("n'envoie la position de l'appareil a l'IGN qu'apres un clic sur Me localiser", async () => {
+    const asked = [];
+    const { view, map, controller } = await started(async (point) => { asked.push(point); return "77 Rue de Provence 75009 Paris"; });
+    controller.applyOrigin({ lat: 48.8738, lng: 2.332, source: "device" }); // geolocalisation automatique
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.equal(asked.length, 0);
+    assert.equal(view.origins.at(-1).label, "");
+
+    controller.origin.locate = async () => {}; // pas de vraie geolocalisation dans le test
+    map.handlers.onLocate();
+    controller.applyOrigin({ lat: 48.8738, lng: 2.332, source: "device" });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.equal(asked.length, 1);
+    assert.equal(view.origins.at(-1).label, "77 Rue de Provence 75009 Paris");
+  });
+
+  it("reprend le point de la session au retour sur la carte, sans relancer la geolocalisation", async () => {
+    homeSession.origin = { lat: 48.87, lng: 2.33, label: "Gare Saint-Lazare, 75008 Paris", source: "address" };
+    const { view, controller } = await started(async () => assert.fail("pas de geocodage attendu"));
+    assert.equal(controller.state.criteria.origin.label, "Gare Saint-Lazare, 75008 Paris");
+    assert.equal(view.origins.at(-1).label, "Gare Saint-Lazare, 75008 Paris");
   });
 
   it("ignore une adresse arrivee apres un autre choix de point", async () => {

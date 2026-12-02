@@ -96,16 +96,19 @@
   padding: var(--space-2) var(--space-3);
   cursor: pointer;
 }
-.address-search__option:hover,
+.address-search__option:hover { background: var(--color-surface-2); }
+/* Option active : filet en couleur de texte (contraste > 3:1, WCAG 1.4.11), pas seulement un fond. */
 .address-search__option[aria-selected="true"] {
   background: var(--color-surface-2);
-  box-shadow: inset 3px 0 0 var(--color-action);
+  box-shadow: inset 4px 0 0 var(--color-text);
+  font-weight: 600;
 }
+/* Region live permanente : jamais display:none (cf. feedback.css), sinon l'annonce peut etre perdue. */
 .address-search__hint,
-.address-search__status {
+.address-search__status:not(:empty) {
   margin: 0;
   color: var(--color-muted);
   font-size: var(--font-size-detail);
   line-height: var(--line-height-detail);
 }
-.address-search__status:empty { display: none; }
+.address-search__status { margin: 0; }

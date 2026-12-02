@@ -1,4 +1,7 @@
 import { API_BASE_URL } from "./config.js";
+import { buildSignal } from "../shared/signal.js";
+
+export { buildSignal };
 
 export const DEFAULT_TIMEOUT_MS = 10000;
 
@@ -41,32 +44,6 @@ export class ApiError extends Error {
   get isValidation() {
     return this.status === 422 && this.code === "VALIDATION_ERROR";
   }
-}
-
-function buildSignal(callerSignal, timeoutMs) {
-  const signals = [];
-  if (callerSignal) signals.push(callerSignal);
-  if (timeoutMs > 0) {
-    if (typeof AbortSignal.timeout === "function") {
-      signals.push(AbortSignal.timeout(timeoutMs));
-    } else {
-      const ctrl = new AbortController();
-      setTimeout(() => ctrl.abort(new DOMException("Timeout", "TimeoutError")), timeoutMs);
-      signals.push(ctrl.signal);
-    }
-  }
-  if (signals.length <= 1) return signals[0];
-  if (typeof AbortSignal.any === "function") return AbortSignal.any(signals);
-
-  const ctrl = new AbortController();
-  for (const s of signals) {
-    if (s.aborted) {
-      ctrl.abort(s.reason);
-      break;
-    }
-    s.addEventListener("abort", () => ctrl.abort(s.reason), { once: true });
-  }
-  return ctrl.signal;
 }
 
 /** @param {unknown} cause @param {AbortSignal|undefined} signal @param {string|null} [requestId] */

@@ -1,3 +1,4 @@
+import { buildSignal } from "../../shared/signal.js";
 import { isInCoverageArea } from "../domain/coverageArea/coverageArea.js";
 import { toAddressSuggestions } from "../mappers/addressMapper.js";
 
@@ -9,6 +10,11 @@ const MAX_ADDRESS_LENGTH = 200;
 const MAX_SUGGESTIONS = 5;
 // On demande plus que ce qu'on affiche : les resultats hors Ile-de-France sont retires ensuite.
 const FETCH_LIMIT = 10;
+// Sans delai maximal, un IGN qui ne repond pas laisserait la recherche en attente pour toujours.
+export const GEOCODER_TIMEOUT_MS = 5000;
+// Minimisation : ~1 km suffit pour favoriser les resultats proches, ~10 m pour nommer un point.
+const NEAR_DECIMALS = 2;
+const REVERSE_DECIMALS = 4;
 
 /** @typedef {import("../mappers/addressMapper.js").AddressSuggestion} AddressSuggestion */
 
@@ -21,8 +27,8 @@ export function toGeocoderUrl(text, near) {
   });
   // Favorise les resultats proches du point actuel (sans exclure les autres).
   if (near && Number.isFinite(near.lat) && Number.isFinite(near.lng)) {
-    params.set("lat", near.lat.toFixed(4));
-    params.set("lon", near.lng.toFixed(4));
+    params.set("lat", near.lat.toFixed(NEAR_DECIMALS));
+    params.set("lon", near.lng.toFixed(NEAR_DECIMALS));
   }
   return `${GEOCODER_URL}?${params}`;
 }
@@ -35,7 +41,7 @@ export function toGeocoderUrl(text, near) {
 export async function searchAddresses(text, { near, signal, fetchImpl = globalThis.fetch } = {}) {
   if (typeof text !== "string" || text.trim().length < MIN_ADDRESS_LENGTH) return [];
   const response = await fetchImpl(toGeocoderUrl(text, near), {
-    signal,
+    signal: buildSignal(signal, GEOCODER_TIMEOUT_MS),
     headers: { Accept: "application/json" },
     credentials: "omit",
     referrerPolicy: "no-referrer",
@@ -57,13 +63,13 @@ export const REVERSE_GEOCODER_URL = "https://data.geopf.fr/geocodage/reverse";
 export async function reverseGeocode(point, { signal, fetchImpl = globalThis.fetch } = {}) {
   if (!point || !Number.isFinite(point.lat) || !Number.isFinite(point.lng)) return null;
   const params = new URLSearchParams({
-    lat: point.lat.toFixed(6),
-    lon: point.lng.toFixed(6),
+    lat: point.lat.toFixed(REVERSE_DECIMALS),
+    lon: point.lng.toFixed(REVERSE_DECIMALS),
     index: "address",
     limit: "1",
   });
   const response = await fetchImpl(`${REVERSE_GEOCODER_URL}?${params}`, {
-    signal,
+    signal: buildSignal(signal, GEOCODER_TIMEOUT_MS),
     headers: { Accept: "application/json" },
     credentials: "omit",
     referrerPolicy: "no-referrer",

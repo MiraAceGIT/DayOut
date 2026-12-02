@@ -32,6 +32,8 @@ export class AddressSearch {
     // Tout selectionner : la premiere frappe remplace le point actuel au lieu de s'y ajouter.
     this.inputEl.addEventListener("focus", () => this.inputEl.select(), { signal });
     this.inputEl.addEventListener("input", () => {
+      // Les suggestions affichees correspondent a l'ancien texte : Entree ne doit plus pouvoir en choisir une.
+      this.showSuggestions([], "");
       this.setStatus("");
       onInput(this.inputEl.value);
     }, { signal });
@@ -52,7 +54,13 @@ export class AddressSearch {
   /** Le point a change (adresse, glisse sur la carte, Me localiser) : le champ l'affiche. */
   setValue(label) {
     this.current = label;
-    if (this.inputEl) this.inputEl.value = label;
+    // Pendant la frappe, on n'ecrase pas la saisie (geolocalisation ou adresse arrivee entre-temps) :
+    // le champ reprendra le point a la sortie (blur -> reset).
+    if (this.inputEl && !this.isEditing()) this.inputEl.value = label;
+  }
+
+  isEditing() {
+    return typeof document !== "undefined" && document.activeElement === this.inputEl;
   }
 
   /** Abandon sans choix : on retire les suggestions et le champ reprend le point actuel. */
@@ -120,7 +128,8 @@ export class AddressSearch {
     const item = this.items[index];
     if (!item) return;
     this.showSuggestions([], "");
-    this.setValue(item.label);
+    this.current = item.label;
+    this.inputEl.value = item.label;
     this.onChoose?.(item);
   }
 }

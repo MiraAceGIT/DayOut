@@ -16,6 +16,10 @@ import { OriginPicker } from "./OriginPicker.js";
 
 const RADIUS_RELOAD_DELAY_MS = 220;
 
+// Point choisi pendant la session (memoire seulement, rien dans le stockage du navigateur) :
+// revenir sur la carte le reprend au lieu de relancer la geolocalisation et le geocodage.
+export const homeSession = { origin: /** @type {null | { lat: number, lng: number, label?: string, source?: string }} */ (null) };
+
 export class HomeController {
   constructor({
     view = new HomeView(),
@@ -27,6 +31,7 @@ export class HomeController {
     searchAddresses = searchAddressesInArea,
     reverseGeocode = reverseGeocodeIgn,
     limit = MAX_PAGE_LIMIT,
+    session = homeSession,
     radiusReloadDelayMs = RADIUS_RELOAD_DELAY_MS,
   } = {}) {
     this.view = view;
@@ -38,6 +43,9 @@ export class HomeController {
     this.radiusReloadDelayMs = radiusReloadDelayMs;
     this.searches = new LatestTask();
     this.reverseGeocode = reverseGeocode;
+    this.session = session;
+    // La position de l'appareil n'est envoyee a l'IGN qu'apres un clic sur "Me localiser" (pas en automatique).
+    this.locateRequested = false;
     this.namings = new LatestTask();
     this.origin = new OriginPicker({ map, getPosition, onOrigin: (point) => this.applyOrigin(point) });
     this.addresses = new AddressLookup({
@@ -59,6 +67,8 @@ export class HomeController {
     this.started = true;
     this.setParam = setParam;
     this.keyword = cleanKeyword(query);
+    const remembered = this.session.origin;
+    if (remembered) this.state.setOrigin(remembered);
     const { origin, radiusKm } = this.state.criteria;
 
     this.view.bind({
@@ -71,7 +81,8 @@ export class HomeController {
       onAddressCancel: () => this.addresses.cancel(),
     }, signal);
     this.searchBox.bindSubmit((q) => this.search(q), { signal });
-    this.map.init({
+    // La carte (Leaflet charge a la demande) arrive en parallele de la liste : une fois prete, elle reprend l'etat courant.
+    const mapReady = this.map.init({
       origin,
       radiusKm,
       area: COVERAGE_AREA,
@@ -79,8 +90,14 @@ export class HomeController {
       handlers: {
         onPick: (point) => this.origin.pick(point),
         onSelect: (id) => this.select(id, { from: "map" }),
-        onLocate: () => this.origin.locate(),
+        onLocate: () => {
+          this.locateRequested = true;
+          this.origin.locate();
+        },
       },
+    });
+    void Promise.resolve(mapReady).then(() => {
+      if (!signal?.aborted) this.syncMap();
     });
     signal?.addEventListener("abort", () => {
       this.origin.cancel();
@@ -97,7 +114,8 @@ export class HomeController {
     await this.load();
     // CdC D1 : tenter la geoloc au demarrage. Le browser gere le consentement ; on evite d'appeler locate()
     // si l'utilisateur a deja refuse, pour ne pas reafficher le message d'erreur a chaque navigation.
-    void this.maybeAutoLocate();
+    // Une seule fois par session : ensuite on reprend le point deja choisi.
+    if (!remembered) void this.maybeAutoLocate();
   }
 
   async maybeAutoLocate() {
@@ -139,6 +157,12 @@ export class HomeController {
     } finally {
       if (search.isCurrent()) this.view.endLoading();
     }
+  }
+
+  syncMap() {
+    if (!this.map.isAvailable) return;
+    this.map.setOrigin(this.state.criteria.origin, this.state.criteria.radiusKm);
+    if (this.state.isReady) this.map.showEvents(this.state.results().items, this.state.selectedId);
   }
 
   render() {
@@ -204,11 +228,13 @@ export class HomeController {
 
   applyOrigin(point) {
     const origin = this.state.setOrigin(point);
+    this.session.origin = origin;
     this.view.setOrigin(origin);
     this.map.setOrigin(origin, this.state.criteria.radiusKm);
     this.render();
     void this.load();
-    if (origin.label) this.namings.cancel();
+    // Position de l'appareil obtenue sans clic : on garde "Ta position", rien ne part a l'IGN.
+    if (origin.label || (origin.source === "device" && !this.locateRequested)) this.namings.cancel();
     else void this.nameOrigin(origin);
   }
 
@@ -219,7 +245,9 @@ export class HomeController {
     try {
       const label = await this.reverseGeocode(origin, { signal: task.signal });
       if (!label || !task.isCurrent() || this.state.criteria.origin !== origin) return;
-      this.view.setOrigin(this.state.setOrigin({ ...origin, label }));
+      const named = this.state.setOrigin({ ...origin, label });
+      this.session.origin = named;
+      this.view.setOrigin(named);
     } catch {
       // Requete annulee ou service indisponible : le libelle provisoire reste.
     }

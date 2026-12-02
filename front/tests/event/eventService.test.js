@@ -31,9 +31,9 @@ describe("requete GET /events", () => {
     assert.equal(toEventQuery({ keyword: "a".repeat(150) }).get("q")?.length, 100);
   });
 
-  it("transmet le centre et le rayon pour la recherche geographique, ou rien si l'un manque", () => {
-    const geo = Object.fromEntries(toEventQuery({ origin: { lat: 48.8689, lng: 2.341 }, radiusKm: 3 }));
-    assert.equal(geo.lat, "48.8689");
+  it("transmet le centre (arrondi a ~100 m) et le rayon, ou rien si l'un manque", () => {
+    const geo = Object.fromEntries(toEventQuery({ origin: { lat: 48.868912345, lng: 2.341 }, radiusKm: 3 }));
+    assert.equal(geo.lat, "48.869");
     assert.equal(geo.lng, "2.341");
     assert.equal(geo.radius, "3");
 

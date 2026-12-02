@@ -51,8 +51,9 @@ describe("searchAddresses", () => {
     const url = new URL(calls[0].url);
     assert.equal(url.origin + url.pathname, "https://data.geopf.fr/geocodage/search");
     assert.equal(url.searchParams.get("q"), "saint lazare");
-    assert.equal(url.searchParams.get("lat"), "48.8748");
-    assert.equal(url.searchParams.get("lon"), "2.3347");
+    // Minimisation : ~1 km suffit pour orienter la recherche.
+    assert.equal(url.searchParams.get("lat"), "48.87");
+    assert.equal(url.searchParams.get("lon"), "2.33");
     assert.equal(calls[0].init.credentials, "omit");
     assert.equal(calls[0].init.referrerPolicy, "no-referrer");
   });
@@ -128,7 +129,8 @@ describe("reverseGeocode", () => {
     assert.equal(await reverseGeocode({ lat: 48.8738, lng: 2.332 }, { fetchImpl }), "40 Boulevard Haussmann 75009 Paris");
     const url = new URL(calls[0].url);
     assert.equal(url.origin + url.pathname, "https://data.geopf.fr/geocodage/reverse");
-    assert.equal(url.searchParams.get("lon"), "2.332000");
+    assert.equal(url.searchParams.get("lon"), "2.3320"); // ~10 m, pas plus
+    assert.ok(calls[0].init.signal instanceof AbortSignal, "delai maximal pose");
     assert.equal(calls[0].init.credentials, "omit");
     assert.equal(await reverseGeocode({ lat: 48.8, lng: 2.3 }, { fetchImpl: fetchReturning({ features: [] }).fetchImpl }), null);
   });
