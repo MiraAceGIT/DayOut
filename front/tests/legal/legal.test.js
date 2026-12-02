@@ -66,6 +66,14 @@ describe("Pages légales : Markdown sans HTML", () => {
     assert.deepEqual(parseInline("[ok](HTTP://isep.fr/x?y=1)"), [{ type: "link", href: "HTTP://isep.fr/x?y=1", children: [{ type: "text", text: "ok" }] }]);
   });
 
+  it("garde un texte entre crochets avant un lien, sans les fusionner", () => {
+    assert.deepEqual(parseInline("Éditeur : [à compléter], voir [site](https://dayout.fr)"), [
+      { type: "text", text: "Éditeur : [à compléter], voir " },
+      { type: "link", href: "https://dayout.fr", children: [{ type: "text", text: "site" }] },
+    ]);
+    assert.deepEqual(parseInline("[a] (b)"), [{ type: "text", text: "[a] (b)" }], "un espace entre ] et ( : pas un lien");
+  });
+
   it("laisse en texte une marque non fermée ou vide", () => {
     for (const text of ["**pas fermé", "*seul", "[lien sans cible]", "[](https://a.fr", "****"]) {
       const inlines = parseInline(text);

@@ -102,8 +102,9 @@ export function parseInline(text) {
         continue;
       }
     } else if (text[i] === "[") {
-      const close = text.indexOf("](", i + 1);
-      const end = close === -1 ? -1 : closingParen(text, close + 2);
+      // Le `]` de ce crochet, pas un `](` plus loin : `[a compléter], voir [site](...)` garde son premier crochet.
+      const close = text.indexOf("]", i + 1);
+      const end = close === -1 || text[close + 1] !== "(" ? -1 : closingParen(text, close + 2);
       if (close > i + 1 && end !== -1) {
         flush();
         const href = text.slice(close + 2, end).trim();

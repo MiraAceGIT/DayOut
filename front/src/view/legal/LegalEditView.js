@@ -8,6 +8,8 @@ import { renderMarkdown } from "./legalMarkdown.js";
 /** @typedef {import("../../model/mappers/legal/legalMapper.js").LegalPage} LegalPage */
 /** @typedef {import("../../model/domain/legalPage.js").LegalType} LegalType */
 
+const SAVING = "Enregistrement…";
+
 /** Back-office : un seul formulaire pour les CGU et les mentions legales. */
 export class LegalEditView {
   /** @param {ParentNode} [root] */
@@ -107,13 +109,15 @@ export class LegalEditView {
   showSubmitting() {
     this.form.setAttribute("aria-busy", "true");
     this.submitButton.disabled = true;
-    this.saved.textContent = "Enregistrement…";
+    this.saved.textContent = SAVING;
     this.submitError.textContent = "";
   }
 
+  /** Une 422 placee sous les champs ne passe ni par showSaved ni par showSubmitError : le message d'attente part ici. */
   endSubmitting() {
     this.form.setAttribute("aria-busy", "false");
     this.submitButton.disabled = false;
+    if (this.saved.textContent === SAVING) this.saved.textContent = "";
   }
 
   /** @param {string} message */
