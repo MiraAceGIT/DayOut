@@ -22,7 +22,7 @@
 export const NAME_MAX_LENGTH = 80;
 export const EMAIL_MAX_LENGTH = 190;
 export const ORGANIZATION_MAX_LENGTH = 120;
-export const PASSWORD_MIN_LENGTH = 8;
+export const PASSWORD_MIN_LENGTH = 12;
 // bcrypt ignore ce qui depasse 72 octets : le back refuse, le front aussi.
 export const PASSWORD_MAX_BYTES = 72;
 export const RADIUS_MIN_KM = 1;
@@ -30,7 +30,7 @@ export const RADIUS_MAX_KM = 20;
 export const DEFAULT_RADIUS_KM = 3;
 export const PASSWORD_STRENGTH_MAX = 4;
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** @param {string} email @returns {string} */
 export function emailDomain(email) {
@@ -67,7 +67,7 @@ export function passwordStrength(password) {
   if (password === "") return 0;
   if (passwordIssue(password) !== null) return 1;
   let score = 1;
-  if ([...password].length >= 12) score++;
+  if ([...password].length >= 16) score++;
   if (/\p{Ll}/u.test(password)) score++;
   if (/[^\p{L}\d]/u.test(password)) score++;
   return Math.min(score, PASSWORD_STRENGTH_MAX);

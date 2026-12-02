@@ -15,7 +15,7 @@ const categories = [{ slug: "soiree", label: "Soirée" }];
 function formValues(override = {}) {
   return {
     profile: "participant", firstName: "Lina", lastName: "Martin", email: "lina.martin@isep.fr", schoolId: "1",
-    password: "Soiree2026", passwordConfirm: "Soiree2026", termsAccepted: true, interests: ["soiree"],
+    password: "SoireeDayOut2026", passwordConfirm: "SoireeDayOut2026", termsAccepted: true, interests: ["soiree"],
     searchRadiusKm: 3, organizationName: "", individual: false, website: "", ...override,
   };
 }

@@ -24,7 +24,7 @@ const schools = [
 function values(override = {}) {
   return {
     profile: "participant", firstName: "Lina", lastName: "Martin", email: "lina.martin@isep.fr", schoolId: "1",
-    password: "Soiree2026", passwordConfirm: "Soiree2026", termsAccepted: true, interests: ["soiree"],
+    password: "SoireeDayOut2026", passwordConfirm: "SoireeDayOut2026", termsAccepted: true, interests: ["soiree"],
     searchRadiusKm: DEFAULT_RADIUS_KM, organizationName: "", individual: false, website: "", ...override,
   };
 }
@@ -49,13 +49,14 @@ describe("inscription : regles du formulaire", () => {
     assert.equal(validateRegistration(values({ schoolId: "99" }), schools).schoolId, "required");
   });
 
-  it("exige 8 caracteres, une majuscule et un chiffre, et une confirmation identique", () => {
+  it("exige 12 caracteres, une majuscule et un chiffre, et une confirmation identique", () => {
     assert.equal(passwordIssue(""), "required");
     assert.equal(passwordIssue("Court1"), "too_short");
+    assert.equal(passwordIssue("Presque12ok"), "too_short", "11 caracteres");
     assert.equal(passwordIssue("sansmajuscule1"), "missing_uppercase");
-    assert.equal(passwordIssue("SansChiffre"), "missing_digit");
+    assert.equal(passwordIssue("SansChiffreIci"), "missing_digit");
     assert.equal(passwordIssue("é".repeat(37) + "A1"), "too_long", "72 octets, comme bcrypt cote serveur");
-    assert.equal(passwordIssue("Été2026xx"), null, "majuscule accentuee");
+    assert.equal(passwordIssue("Été2026xxxxx"), null, "majuscule accentuee, 12 caracteres");
     assert.equal(validateRegistration(values({ passwordConfirm: "Soiree2027" }), schools).passwordConfirm, "mismatch");
     assert.equal(validateRegistration(values({ passwordConfirm: "" }), schools).passwordConfirm, "required");
   });
@@ -63,11 +64,11 @@ describe("inscription : regles du formulaire", () => {
   it("donne une force de 0 a 4, faible des le premier caractere tant que les regles ne sont pas remplies", () => {
     assert.equal(passwordStrength(""), 0);
     assert.equal(passwordStrength("abc"), 1);
-    assert.equal(passwordStrength("ABCDEFG1"), 1, "valide mais sans minuscule");
-    assert.equal(passwordStrength("abcdefgh"), 1);
-    assert.equal(passwordStrength("Abcdefg1"), 2);
-    assert.equal(passwordStrength("Abcdefghijk1"), 3);
-    assert.equal(passwordStrength("Abcdefghijk1!"), 4);
+    assert.equal(passwordStrength("ABCDEFGHIJK1"), 1, "valide mais sans minuscule");
+    assert.equal(passwordStrength("Abcdefg1"), 1, "trop court");
+    assert.equal(passwordStrength("Abcdefghijk1"), 2);
+    assert.equal(passwordStrength("Abcdefghijklmno1"), 3, "16 caracteres");
+    assert.equal(passwordStrength("Abcdefghijklmno1!"), 4);
   });
 
   it("exige CGU, un centre d'interet, un rayon de 1 a 20 km et l'association d'un createur", () => {
@@ -86,7 +87,7 @@ describe("inscription : mappers", () => {
   it("construit le corps de POST /users sans la confirmation du mot de passe", () => {
     assert.deepEqual(toUserCreateDto(values({ email: " Lina.Martin@ISEP.fr ", interests: ["soiree", "soiree", "sport"] })), {
       profile: "participant", firstName: "Lina", lastName: "Martin", email: "lina.martin@isep.fr", schoolId: 1,
-      password: "Soiree2026", termsAccepted: true, interests: ["soiree", "sport"], searchRadiusKm: 3,
+      password: "SoireeDayOut2026", termsAccepted: true, interests: ["soiree", "sport"], searchRadiusKm: 3,
       organizationName: null, individual: false, website: "",
     });
     assert.equal(toUserCreateDto(values({ profile: "creator", organizationName: " BDE " })).organizationName, "BDE");
@@ -121,7 +122,7 @@ describe("inscription : API", () => {
       assert.equal(options.method, "POST");
       assert.equal(options.headers["Content-Type"], "application/json");
       const body = JSON.parse(options.body);
-      assert.equal(body.password, "Soiree2026");
+      assert.equal(body.password, "SoireeDayOut2026");
       assert.equal("passwordConfirm" in body || "password_confirm" in body, false);
       return Response.json({ data: { id: 3, email: body.email, firstName: "Lina", role: "participant", creatorStatus: "none",
         emailVerified: false, demoConfirmationUrl: "http://localhost:5500/confirm-email#token=abc" } }, { status: 201 });
