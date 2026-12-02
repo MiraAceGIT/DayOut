@@ -3,15 +3,15 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { toCategory } from "../src/model/mappers/categoryMapper.js";
-import { toEvent, toEventDto } from "../src/model/mappers/event/eventMapper.js";
-import { toCreator } from "../src/model/mappers/creatorMapper.js";
-import { toSchool } from "../src/model/mappers/schoolMapper.js";
-import { toEmailVerification, toRegisteredUser } from "../src/model/mappers/user/userMapper.js";
-import { toUserCreateDto } from "../src/model/mappers/user/userRequestMapper.js";
+import { toCategory } from "../src/model/category/categoryMapper.js";
+import { toEvent, toEventDto } from "../src/model/event/eventMapper.js";
+import { toCreator } from "../src/model/creator/creatorMapper.js";
+import { toSchool } from "../src/model/school/schoolMapper.js";
+import { toEmailVerification, toRegisteredUser } from "../src/model/user/userMapper.js";
+import { toUserCreateDto } from "../src/model/user/userRequestMapper.js";
 
 const BACK = fileURLToPath(new URL("../../back/", import.meta.url));
-const DTO_FILE = new URL("../src/model/dto/", import.meta.url);
+const MODEL_DIR = new URL("../src/model/", import.meta.url);
 
 function loadSpec() {
   const php = [process.env.PHP, "php", "C:/xampp/php/php.exe"].filter(Boolean)
@@ -26,7 +26,7 @@ function loadSpec() {
 }
 
 function typedefProperties(file, name) {
-  const source = readFileSync(new URL(file, DTO_FILE), "utf8");
+  const source = readFileSync(new URL(file, MODEL_DIR), "utf8");
   const block = source.match(new RegExp(`@typedef \\{object\\} ${name}\\b([\\s\\S]*?)\\*/`))?.[1] ?? "";
   return [...block.matchAll(/@property \{[^}]+\} (\w+)/g)].map((m) => m[1]);
 }
@@ -48,19 +48,19 @@ const skip = spec ? false : "PHP introuvable : spec OpenAPI non chargee (definir
 
 describe("contrat avec la spec OpenAPI du back", { skip }, () => {
   it("le typedef EventDto liste exactement les champs du schema Event", () => {
-    assert.deepEqual(typedefProperties("eventDto.js", "EventDto"), Object.keys(schemas.Event.properties));
+    assert.deepEqual(typedefProperties("event/eventDto.js", "EventDto"), Object.keys(schemas.Event.properties));
   });
 
   it("le typedef EventPageDto suit le schema EventPage", () => {
-    assert.deepEqual(typedefProperties("eventDto.js", "EventPageDto"), Object.keys(schemas.EventPage.properties));
+    assert.deepEqual(typedefProperties("event/eventDto.js", "EventPageDto"), Object.keys(schemas.EventPage.properties));
   });
 
   it("le typedef CategoryDto suit le schema Category", () => {
-    assert.deepEqual(typedefProperties("categoryDto.js", "CategoryDto"), Object.keys(schemas.Category.properties));
+    assert.deepEqual(typedefProperties("category/categoryDto.js", "CategoryDto"), Object.keys(schemas.Category.properties));
   });
 
   it("le createur de chaque event suit le schema Creator", () => {
-    assert.deepEqual(typedefProperties("creatorDto.js", "CreatorDto"), Object.keys(schemas.Creator.properties));
+    assert.deepEqual(typedefProperties("creator/creatorDto.js", "CreatorDto"), Object.keys(schemas.Creator.properties));
     assert.equal(schemas.Event.properties.creator.$ref, "#/components/schemas/Creator");
     const fields = Object.keys(schemas.Creator.properties);
     const read = keysReadBy(toCreator, Object.fromEntries(fields.map(field => [field, sample(schemas.Creator.properties[field])])));
@@ -83,7 +83,7 @@ describe("contrat avec la spec OpenAPI du back", { skip }, () => {
 
   it("le corps de l'inscription suit le schema UserCreate", () => {
     const fields = Object.keys(schemas.UserCreate.properties);
-    assert.deepEqual(typedefProperties("userDto.js", "UserCreateDto"), fields);
+    assert.deepEqual(typedefProperties("user/userDto.js", "UserCreateDto"), fields);
     const body = toUserCreateDto({
       profile: "creator", firstName: "A", lastName: "B", email: "a@isep.fr", schoolId: "1", password: "Soiree2026",
       passwordConfirm: "Soiree2026", termsAccepted: true, interests: ["soiree"], searchRadiusKm: 3, organizationName: "BDE", individual: false, website: "",
@@ -94,9 +94,9 @@ describe("contrat avec la spec OpenAPI du back", { skip }, () => {
   it("les reponses de l'inscription et de la confirmation suivent leurs schemas", () => {
     /** @type {Array<[string, string, string, (dto: any) => unknown]>} */
     const cases = [
-      ["userDto.js", "RegisteredUserDto", "RegisteredUser", toRegisteredUser],
-      ["userDto.js", "EmailVerificationDto", "EmailVerification", toEmailVerification],
-      ["schoolDto.js", "SchoolDto", "School", toSchool],
+      ["user/userDto.js", "RegisteredUserDto", "RegisteredUser", toRegisteredUser],
+      ["user/userDto.js", "EmailVerificationDto", "EmailVerification", toEmailVerification],
+      ["school/schoolDto.js", "SchoolDto", "School", toSchool],
     ];
     for (const [file, name, schema, mapper] of cases) {
       const fields = Object.keys(schemas[schema].properties);
@@ -104,7 +104,7 @@ describe("contrat avec la spec OpenAPI du back", { skip }, () => {
       const read = keysReadBy(mapper, Object.fromEntries(fields.map((f) => [f, sample(schemas[schema].properties[f])])));
       assert.deepEqual(fields.filter((f) => !read.has(f)), [], `${name} : champs ignores par le mapper`);
     }
-    assert.deepEqual(typedefProperties("userDto.js", "EmailVerificationCreateDto"), Object.keys(schemas.EmailVerificationCreate.properties));
+    assert.deepEqual(typedefProperties("user/userDto.js", "EmailVerificationCreateDto"), Object.keys(schemas.EmailVerificationCreate.properties));
   });
 
   it("toEventDto renvoie exactement les champs du schema Event", () => {

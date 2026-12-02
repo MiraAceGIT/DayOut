@@ -4,8 +4,8 @@ import { eventDto, problem } from "../fixtures.js";
 
 globalThis.window = /** @type {Window & typeof globalThis} */ ({});
 const { ApiError } = await import("../../src/core/api.js");
-const { fetchEvent, fetchUpcomingEventPage } = await import("../../src/model/services/eventService.js");
-const { toEventQuery } = await import("../../src/model/mappers/event/eventRequestMapper.js");
+const { fetchEvent, fetchUpcomingEventPage } = await import("../../src/model/event/eventService.js");
+const { toEventQuery } = await import("../../src/model/event/eventRequestMapper.js");
 delete globalThis.window;
 
 const pageDto = (overrides = {}) => ({ items: [eventDto()], limit: 20, offset: 0, hasMore: false, total: 1, ...overrides });

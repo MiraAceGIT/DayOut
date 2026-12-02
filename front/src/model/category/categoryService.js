@@ -1,5 +1,5 @@
 import { api } from "../../core/api.js";
-import { toCategory } from "../mappers/categoryMapper.js";
+import { toCategory } from "./categoryMapper.js";
 
 /** @typedef {ReturnType<typeof toCategory>} Category */
 

@@ -1,4 +1,4 @@
-/** @typedef {import("../dto/creatorDto.js").CreatorDto} CreatorDto */
+/** @typedef {import("./creatorDto.js").CreatorDto} CreatorDto */
 
 /** @param {CreatorDto} dto */
 export function toCreator(dto) {

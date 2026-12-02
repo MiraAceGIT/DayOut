@@ -10,8 +10,8 @@ delete globalThis.window;
 const schools = [{ id: 1, name: "ISEP", shortName: "ISEP", emailDomain: "isep.fr", city: null }];
 const categories = [{ slug: "soiree", label: "Soirée" }];
 
-/** @param {Partial<import("../../src/model/domain/registration.js").RegistrationValues>} [override]
- * @returns {import("../../src/model/domain/registration.js").RegistrationValues} */
+/** @param {Partial<import("../../src/model/user/registration.js").RegistrationValues>} [override]
+ * @returns {import("../../src/model/user/registration.js").RegistrationValues} */
 function formValues(override = {}) {
   return {
     profile: "participant", firstName: "Lina", lastName: "Martin", email: "lina.martin@isep.fr", schoolId: "1",

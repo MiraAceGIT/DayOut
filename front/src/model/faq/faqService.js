@@ -1,10 +1,10 @@
 import { api } from "../../core/api.js";
 import { MAX_PAGE_LIMIT } from "../../core/apiLimits.js";
-import { toFaqEntries } from "../mappers/faq/faqMapper.js";
-import { toFaqQuery } from "../mappers/faq/faqRequestMapper.js";
+import { toFaqEntries } from "./faqMapper.js";
+import { toFaqQuery } from "./faqRequestMapper.js";
 
-/** @typedef {import("../dto/faqDto.js").FaqPageDto} FaqPageDto */
-/** @typedef {import("../mappers/faq/faqMapper.js").FaqEntry} FaqEntry */
+/** @typedef {import("./faqDto.js").FaqPageDto} FaqPageDto */
+/** @typedef {import("./faqMapper.js").FaqEntry} FaqEntry */
 
 /** @param {{ signal?: AbortSignal }} [options]
  * @returns {Promise<FaqEntry[]>}

@@ -1,6 +1,6 @@
 // Conversion par la chaine, jamais par un flottant (0.1 + 0.2 !== 0.3).
 
-/** @typedef {import("../dto/eventDto.js").PriceDto} PriceDto */
+/** @typedef {import("../event/eventDto.js").PriceDto} PriceDto */
 
 const AMOUNT = /^(\d{1,9})(?:\.(\d{1,2}))?$/;
 

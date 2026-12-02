@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { remainingPlaces, availabilityOf, LAST_PLACES_THRESHOLD } from "../../src/model/domain/event/event.js";
-import { toEvent } from "../../src/model/mappers/event/eventMapper.js";
+import { remainingPlaces, availabilityOf, LAST_PLACES_THRESHOLD } from "../../src/model/event/event.js";
+import { toEvent } from "../../src/model/event/eventMapper.js";
 import { eventDto } from "../fixtures.js";
 
 describe("places restantes", () => {

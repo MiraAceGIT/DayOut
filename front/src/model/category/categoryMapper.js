@@ -1,4 +1,4 @@
-/** @typedef {import("../dto/categoryDto.js").CategoryDto} CategoryDto */
+/** @typedef {import("./categoryDto.js").CategoryDto} CategoryDto */
 
 export function toCategory(dto) {
   const slug = String(dto?.slug ?? "");

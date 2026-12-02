@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { toEvent } from "../../src/model/mappers/event/eventMapper.js";
+import { toEvent } from "../../src/model/event/eventMapper.js";
 import { eventDto } from "../fixtures.js";
 
 globalThis.window = /** @type {Window & typeof globalThis} */ ({});

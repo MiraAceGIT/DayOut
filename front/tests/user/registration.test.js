@@ -5,13 +5,13 @@ import { problem } from "../fixtures.js";
 globalThis.window = /** @type {Window & typeof globalThis} */ ({});
 const {
   emailDomain, passwordIssue, passwordStrength, schoolForEmail, validateRegistration, DEFAULT_RADIUS_KM,
-} = await import("../../src/model/domain/registration.js");
-const { toFormFields, toUserCreateDto, toEmailVerificationCreateDto } = await import("../../src/model/mappers/user/userRequestMapper.js");
-const { toRegisteredUser, toEmailVerification } = await import("../../src/model/mappers/user/userMapper.js");
-const { toSchool } = await import("../../src/model/mappers/schoolMapper.js");
-const { registerUser, confirmEmail, rejectedRegistrationFields } = await import("../../src/model/services/userService.js");
-const { fetchSchools } = await import("../../src/model/services/schoolService.js");
-const { fetchCategories } = await import("../../src/model/services/categoryService.js");
+} = await import("../../src/model/user/registration.js");
+const { toFormFields, toUserCreateDto, toEmailVerificationCreateDto } = await import("../../src/model/user/userRequestMapper.js");
+const { toRegisteredUser, toEmailVerification } = await import("../../src/model/user/userMapper.js");
+const { toSchool } = await import("../../src/model/school/schoolMapper.js");
+const { registerUser, confirmEmail, rejectedRegistrationFields } = await import("../../src/model/user/userService.js");
+const { fetchSchools } = await import("../../src/model/school/schoolService.js");
+const { fetchCategories } = await import("../../src/model/category/categoryService.js");
 const { ApiError } = await import("../../src/core/api.js");
 delete globalThis.window;
 
@@ -20,7 +20,7 @@ const schools = [
   { id: 2, name: "EPITA", shortName: "EPITA", emailDomain: "epita.fr", city: null },
 ];
 
-/** @returns {import("../../src/model/domain/registration.js").RegistrationValues} */
+/** @returns {import("../../src/model/user/registration.js").RegistrationValues} */
 function values(override = {}) {
   return {
     profile: "participant", firstName: "Lina", lastName: "Martin", email: "lina.martin@isep.fr", schoolId: "1",

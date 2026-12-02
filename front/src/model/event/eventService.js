@@ -1,9 +1,9 @@
 import { api } from "../../core/api.js";
-import { toEvent, toEvents } from "../mappers/event/eventMapper.js";
-import { toEventPath, toEventQuery } from "../mappers/event/eventRequestMapper.js";
-import { DEFAULT_PAGE_LIMIT } from "../mappers/pageQueryMapper.js";
+import { toEvent, toEvents } from "./eventMapper.js";
+import { toEventPath, toEventQuery } from "./eventRequestMapper.js";
+import { DEFAULT_PAGE_LIMIT } from "../common/pageQueryMapper.js";
 
-/** @typedef {import("../dto/eventDto.js").EventPageDto} EventPageDto */
+/** @typedef {import("./eventDto.js").EventPageDto} EventPageDto */
 
 /** @param {{ limit?: number, offset?: number, from?: string, query?: string,
  *             origin?: { lat: number, lng: number }, radiusKm?: number, signal?: AbortSignal }} [options] */
@@ -29,7 +29,7 @@ export async function fetchUpcomingEvents(options = {}) {
  * @param {{ signal?: AbortSignal }} [options]
  */
 export async function fetchEvent(id, { signal } = {}) {
-  /** @type {import("../dto/eventDto.js").EventDto} */
+  /** @type {import("./eventDto.js").EventDto} */
   const dto = await api.get(toEventPath(id), { signal });
   return toEvent(dto);
 }

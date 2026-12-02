@@ -1,4 +1,4 @@
-/** @typedef {import("../../dto/faqDto.js").FaqDto} FaqDto */
+/** @typedef {import("./faqDto.js").FaqDto} FaqDto */
 
 /**
  * @typedef {object} FaqEntry

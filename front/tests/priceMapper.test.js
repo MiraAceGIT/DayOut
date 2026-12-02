@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { amountFromCents, centsFromAmount, toPrice, toPriceDto } from "../src/model/mappers/priceMapper.js";
+import { amountFromCents, centsFromAmount, toPrice, toPriceDto } from "../src/model/common/priceMapper.js";
 
 describe("prix de l'API (ADR 0002)", () => {
   it("convertit la chaine decimale en centimes sans flottant", () => {

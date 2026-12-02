@@ -1,6 +1,6 @@
 import { buildSignal } from "../../shared/signal.js";
-import { isInCoverageArea } from "../domain/coverageArea/coverageArea.js";
-import { toAddressSuggestions } from "../mappers/addressMapper.js";
+import { isInCoverageArea } from "./coverageArea.js";
+import { toAddressSuggestions } from "./addressMapper.js";
 
 export const GEOCODER_URL = "https://data.geopf.fr/geocodage/search";
 export const MIN_ADDRESS_LENGTH = 3; // en dessous, l'API refuse la requete
@@ -12,7 +12,7 @@ export const GEOCODER_TIMEOUT_MS = 5000;
 const NEAR_DECIMALS = 2;
 const REVERSE_DECIMALS = 4;
 
-/** @typedef {import("../mappers/addressMapper.js").AddressSuggestion} AddressSuggestion */
+/** @typedef {import("./addressMapper.js").AddressSuggestion} AddressSuggestion */
 
 export function toGeocoderUrl(text, near) {
   const params = new URLSearchParams({

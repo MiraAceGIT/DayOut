@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { isUpcoming } from "../../src/model/domain/event/event.js";
-import { matchesCriteria, weekendRange } from "../../src/model/domain/event/eventFilters.js";
+import { isUpcoming } from "../../src/model/event/event.js";
+import { matchesCriteria, weekendRange } from "../../src/model/event/eventFilters.js";
 import { normalize } from "../../src/shared/text.js";
-import { searchEvents } from "../../src/model/domain/event/eventSearch.js";
+import { searchEvents } from "../../src/model/event/eventSearch.js";
 import { event } from "../fixtures.js";
 
 const NOW = new Date("2026-11-04T12:00:00Z");

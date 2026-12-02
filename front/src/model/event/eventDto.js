@@ -1,5 +1,5 @@
-/** @typedef {import("./categoryDto.js").CategoryDto} CategoryDto */
-/** @typedef {import("./creatorDto.js").CreatorDto} CreatorDto */
+/** @typedef {import("../category/categoryDto.js").CategoryDto} CategoryDto */
+/** @typedef {import("../creator/creatorDto.js").CreatorDto} CreatorDto */
 
 /**
  * @typedef {object} PriceDto

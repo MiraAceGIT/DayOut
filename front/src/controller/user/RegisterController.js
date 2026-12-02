@@ -1,13 +1,13 @@
 import { isApiError } from "../../core/errors.js";
-import { passwordStrength, schoolForEmail, validateRegistration } from "../../model/domain/registration.js";
-import { fetchCategories } from "../../model/services/categoryService.js";
-import { fetchSchools } from "../../model/services/schoolService.js";
-import { registerUser, rejectedRegistrationFields, retryAfterSeconds } from "../../model/services/userService.js";
+import { passwordStrength, schoolForEmail, validateRegistration } from "../../model/user/registration.js";
+import { fetchCategories } from "../../model/category/categoryService.js";
+import { fetchSchools } from "../../model/school/schoolService.js";
+import { registerUser, rejectedRegistrationFields, retryAfterSeconds } from "../../model/user/userService.js";
 import { RegisterView } from "../../view/user/RegisterView.js";
 import { PageLoader } from "../PageLoader.js";
 
-/** @typedef {import("../../model/mappers/schoolMapper.js").School} School */
-/** @typedef {import("../../model/domain/registration.js").RegistrationValues} RegistrationValues */
+/** @typedef {import("../../model/school/schoolMapper.js").School} School */
+/** @typedef {import("../../model/user/registration.js").RegistrationValues} RegistrationValues */
 
 export class RegisterController {
   /** @param {{ view?: Pick<RegisterView, "isReady" | "bind" | "readValues" | "showLoading" | "endLoading" | "showError"

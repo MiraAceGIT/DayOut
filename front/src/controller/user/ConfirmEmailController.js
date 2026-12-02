@@ -1,5 +1,5 @@
 import { isApiError } from "../../core/errors.js";
-import { confirmEmail, retryAfterSeconds } from "../../model/services/userService.js";
+import { confirmEmail, retryAfterSeconds } from "../../model/user/userService.js";
 import { ConfirmEmailView } from "../../view/user/ConfirmEmailView.js";
 import { PageLoader } from "../PageLoader.js";
 import { ownValue } from "../../shared/lookup.js";

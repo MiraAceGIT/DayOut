@@ -1,4 +1,4 @@
-/** @typedef {import("../dto/schoolDto.js").SchoolDto} SchoolDto */
+/** @typedef {import("./schoolDto.js").SchoolDto} SchoolDto */
 
 /**
  * @typedef {object} School

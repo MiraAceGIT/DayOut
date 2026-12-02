@@ -2,7 +2,7 @@ import { h } from "../../../../shared/dom.js";
 import { renderEventCard } from "../eventCard/eventCard.js";
 
 /**
- * @param {import("../../../../model/domain/event/eventSearch.js").SearchItem} item
+ * @param {import("../../../../model/event/eventSearch.js").SearchItem} item
  * @param {{ selected?: boolean, keyword?: string, onSelect?: (id: number) => void }} [options]
  */
 export function renderEventRow({ event, distanceKm }, { selected = false, keyword = "", onSelect } = {}) {

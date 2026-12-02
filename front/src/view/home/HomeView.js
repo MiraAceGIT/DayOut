@@ -8,7 +8,7 @@ import { ResultsList } from "./resultsList/ResultsList.js";
 import { SuggestionsList } from "./suggestions/SuggestionsList.js";
 import { resultsMessage } from "./homeMessages.js";
 
-/** @typedef {import("../../model/mappers/addressMapper.js").AddressSuggestion} AddressSuggestion */
+/** @typedef {import("../../model/address/addressMapper.js").AddressSuggestion} AddressSuggestion */
 
 const STATUS_DELAY_MS = 400;
 

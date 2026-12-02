@@ -1,9 +1,9 @@
-import { MIN_ADDRESS_LENGTH, searchAddresses } from "../model/services/addressService.js";
+import { MIN_ADDRESS_LENGTH, searchAddresses } from "../model/address/addressService.js";
 import { LatestTask } from "../shared/LatestTask.js";
 
 const ADDRESS_DELAY_MS = 300;
 
-/** @typedef {import("../model/mappers/addressMapper.js").AddressSuggestion} AddressSuggestion */
+/** @typedef {import("../model/address/addressMapper.js").AddressSuggestion} AddressSuggestion */
 
 export class AddressLookup {
   /**

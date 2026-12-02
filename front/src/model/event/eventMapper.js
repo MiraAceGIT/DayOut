@@ -1,10 +1,10 @@
-import { availabilityOf, remainingPlaces } from "../../domain/event/event.js";
-import { toCategory, toCategoryDto } from "../categoryMapper.js";
-import { toCreator, toCreatorDto } from "../creatorMapper.js";
-import { toPrice, toPriceDto } from "../priceMapper.js";
+import { availabilityOf, remainingPlaces } from "./event.js";
+import { toCategory, toCategoryDto } from "../category/categoryMapper.js";
+import { toCreator, toCreatorDto } from "../creator/creatorMapper.js";
+import { toPrice, toPriceDto } from "../common/priceMapper.js";
 
-/** @typedef {import("../../dto/eventDto.js").EventDto} EventDto */
-/** @typedef {import("../../domain/event/event.js").Event} Event */
+/** @typedef {import("./eventDto.js").EventDto} EventDto */
+/** @typedef {import("./event.js").Event} Event */
 
 // null et non 0 : 0 est une vraie coordonnee.
 function toCoordinate(value) {

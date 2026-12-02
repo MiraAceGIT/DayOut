@@ -1,10 +1,10 @@
 import { api } from "../../core/api.js";
-import { toEmailVerification, toRegisteredUser } from "../mappers/user/userMapper.js";
-import { toEmailVerificationCreateDto, toFormFields, toUserCreateDto } from "../mappers/user/userRequestMapper.js";
+import { toEmailVerification, toRegisteredUser } from "./userMapper.js";
+import { toEmailVerificationCreateDto, toFormFields, toUserCreateDto } from "./userRequestMapper.js";
 
-/** @typedef {import("../domain/registration.js").RegistrationValues} RegistrationValues */
-/** @typedef {import("../mappers/user/userMapper.js").RegisteredUser} RegisteredUser */
-/** @typedef {import("../mappers/user/userMapper.js").EmailVerification} EmailVerification */
+/** @typedef {import("./registration.js").RegistrationValues} RegistrationValues */
+/** @typedef {import("./userMapper.js").RegisteredUser} RegisteredUser */
+/** @typedef {import("./userMapper.js").EmailVerification} EmailVerification */
 
 /**
  * @param {RegistrationValues} values

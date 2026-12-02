@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { AddressLookup } from "../src/controller/AddressLookup.js";
-import { toAddressSuggestions } from "../src/model/mappers/addressMapper.js";
-import { reverseGeocode, searchAddresses, toGeocoderUrl } from "../src/model/services/addressService.js";
+import { toAddressSuggestions } from "../src/model/address/addressMapper.js";
+import { reverseGeocode, searchAddresses, toGeocoderUrl } from "../src/model/address/addressService.js";
 
 const HAUSSMANN = {
   type: "Feature",

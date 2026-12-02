@@ -1,6 +1,6 @@
 import { h } from "../../../shared/dom.js";
 
-/** @typedef {import("../../../model/mappers/addressMapper.js").AddressSuggestion} AddressSuggestion */
+/** @typedef {import("../../../model/address/addressMapper.js").AddressSuggestion} AddressSuggestion */
 
 export class AddressSearch {
   constructor({ formEl, inputEl, listEl, statusEl }) {

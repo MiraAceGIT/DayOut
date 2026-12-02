@@ -4,7 +4,7 @@ import { creatorDto, event, eventDto, problem } from "../fixtures.js";
 
 globalThis.window = /** @type {Window & typeof globalThis} */ ({});
 const { EventsController } = await import("../../src/controller/event/EventsController.js");
-const { fetchUpcomingEventPage, fetchUpcomingEvents, fetchEvent } = await import("../../src/model/services/eventService.js");
+const { fetchUpcomingEventPage, fetchUpcomingEvents, fetchEvent } = await import("../../src/model/event/eventService.js");
 const { ApiError } = await import("../../src/core/api.js");
 delete globalThis.window;
 

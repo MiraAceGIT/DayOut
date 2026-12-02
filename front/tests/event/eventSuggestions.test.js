@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { suggestEvents } from "../../src/model/domain/event/eventSuggestions.js";
-import { MapSearch } from "../../src/model/state/MapSearch.js";
+import { suggestEvents } from "../../src/model/event/eventSuggestions.js";
+import { MapSearch } from "../../src/model/mapSearch/MapSearch.js";
 import { event } from "../fixtures.js";
 
 const NOW = new Date("2026-11-08T12:00:00Z");

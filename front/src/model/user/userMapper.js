@@ -1,5 +1,5 @@
-/** @typedef {import("../../dto/userDto.js").RegisteredUserDto} RegisteredUserDto */
-/** @typedef {import("../../dto/userDto.js").EmailVerificationDto} EmailVerificationDto */
+/** @typedef {import("./userDto.js").RegisteredUserDto} RegisteredUserDto */
+/** @typedef {import("./userDto.js").EmailVerificationDto} EmailVerificationDto */
 
 /**
  * @typedef {object} RegisteredUser

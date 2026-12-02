@@ -5,7 +5,7 @@ import {
   REGISTER_INVALID, REGISTER_LOADING, REGISTER_SUBMITTING, SUCCESS_CREATOR, successText,
 } from "./registerMessages.js";
 
-/** @typedef {import("../../model/domain/registration.js").RegistrationValues} RegistrationValues */
+/** @typedef {import("../../model/user/registration.js").RegistrationValues} RegistrationValues */
 /** @typedef {{ id: number, name: string }} SchoolOption */
 /** @typedef {{ slug: string, label: string }} CategoryOption */
 

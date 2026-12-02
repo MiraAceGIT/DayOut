@@ -1,5 +1,5 @@
-import { cleanKeyword } from "../../domain/keyword.js";
-import { toPageQuery } from "../pageQueryMapper.js";
+import { cleanKeyword } from "../common/keyword.js";
+import { toPageQuery } from "../common/pageQueryMapper.js";
 
 export const MIN_RADIUS_KM = 1;
 export const MAX_RADIUS_KM = 20;

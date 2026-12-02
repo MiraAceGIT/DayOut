@@ -1,6 +1,6 @@
 import { MAX_PAGE_OFFSET } from "../../core/apiLimits.js";
-import { normalizePageLimit } from "../../model/mappers/pageQueryMapper.js";
-import { fetchUpcomingEventPage } from "../../model/services/eventService.js";
+import { normalizePageLimit } from "../../model/common/pageQueryMapper.js";
+import { fetchUpcomingEventPage } from "../../model/event/eventService.js";
 import { EventsView } from "../../view/event/EventsView.js";
 import { PageLoader } from "../PageLoader.js";
 

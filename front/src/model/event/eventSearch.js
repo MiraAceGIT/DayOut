@@ -1,4 +1,4 @@
-import { distanceKm, isLatLng } from "../../../shared/geo.js";
+import { distanceKm, isLatLng } from "../../shared/geo.js";
 import { isUpcoming } from "./event.js";
 import { matchesCriteria } from "./eventFilters.js";
 

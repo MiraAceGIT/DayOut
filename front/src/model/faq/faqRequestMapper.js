@@ -1,4 +1,4 @@
-import { toPageQuery } from "../pageQueryMapper.js";
+import { toPageQuery } from "../common/pageQueryMapper.js";
 
 /** @param {{ limit?: number, offset?: number }} [page] */
 export function toFaqQuery(page = {}) {

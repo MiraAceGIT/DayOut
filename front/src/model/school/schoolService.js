@@ -1,7 +1,7 @@
 import { api } from "../../core/api.js";
-import { toSchools } from "../mappers/schoolMapper.js";
+import { toSchools } from "./schoolMapper.js";
 
-/** @typedef {import("../mappers/schoolMapper.js").School} School */
+/** @typedef {import("./schoolMapper.js").School} School */
 
 /**
  * @param {{ signal?: AbortSignal }} [options]

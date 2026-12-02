@@ -1,4 +1,4 @@
-/** @typedef {import("../mappers/schoolMapper.js").School} School */
+/** @typedef {import("../school/schoolMapper.js").School} School */
 
 /**
  * @typedef {object} RegistrationValues

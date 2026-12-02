@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { MapSearch } from "../src/model/state/MapSearch.js";
+import { MapSearch } from "../src/model/mapSearch/MapSearch.js";
 import { excerptAround, splitMatches } from "../src/shared/highlight.js";
 import { resultsMessage } from "../src/view/home/homeMessages.js";
 import { event } from "./fixtures.js";

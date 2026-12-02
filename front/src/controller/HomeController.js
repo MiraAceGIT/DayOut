@@ -1,12 +1,12 @@
 import { MAX_PAGE_LIMIT } from "../core/apiLimits.js";
 import { isApiError, messageFor } from "../core/errors.js";
 import { currentPosition } from "../core/geolocation.js";
-import { COVERAGE_AREA } from "../model/domain/coverageArea/coverageArea.js";
-import { cleanKeyword } from "../model/domain/keyword.js";
-import { normalizePageLimit } from "../model/mappers/pageQueryMapper.js";
-import { reverseGeocode as reverseGeocodeIgn, searchAddresses as searchAddressesInArea } from "../model/services/addressService.js";
-import { fetchUpcomingEvents } from "../model/services/eventService.js";
-import { MapSearch } from "../model/state/MapSearch.js";
+import { COVERAGE_AREA } from "../model/address/coverageArea.js";
+import { cleanKeyword } from "../model/common/keyword.js";
+import { normalizePageLimit } from "../model/common/pageQueryMapper.js";
+import { reverseGeocode as reverseGeocodeIgn, searchAddresses as searchAddressesInArea } from "../model/address/addressService.js";
+import { fetchUpcomingEvents } from "../model/event/eventService.js";
+import { MapSearch } from "../model/mapSearch/MapSearch.js";
 import { SearchBox } from "../view/components/searchBox/searchBox.js";
 import { HomeView } from "../view/home/HomeView.js";
 import { MapView } from "../view/home/map/MapView.js";

@@ -4,9 +4,9 @@ import { problem } from "./fixtures.js";
 
 globalThis.window = /** @type {Window & typeof globalThis} */ ({});
 const { FaqController } = await import("../src/controller/FaqController.js");
-const { fetchFaq } = await import("../src/model/services/faqService.js");
-const { toFaqEntry, toFaqDto } = await import("../src/model/mappers/faq/faqMapper.js");
-const { searchFaq } = await import("../src/model/domain/faqSearch.js");
+const { fetchFaq } = await import("../src/model/faq/faqService.js");
+const { toFaqEntry, toFaqDto } = await import("../src/model/faq/faqMapper.js");
+const { searchFaq } = await import("../src/model/faq/faqSearch.js");
 delete globalThis.window;
 
 const dto = { id: 3, question: "Qui peut s'inscrire ?", answer: "Les étudiants.", sortOrder: 1, active: true };

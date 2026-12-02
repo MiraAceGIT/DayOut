@@ -1,11 +1,11 @@
-import { toEvent } from "../src/model/mappers/event/eventMapper.js";
+import { toEvent } from "../src/model/event/eventMapper.js";
 
-/** @returns {import("../src/model/dto/creatorDto.js").CreatorDto} */
+/** @returns {import("../src/model/creator/creatorDto.js").CreatorDto} */
 export const creatorDto = (overrides = {}) => ({
   id: "0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0a1b", displayName: "Garage ISEP", description: null, avatarUrl: null, schoolName: "ISEP", ...overrides,
 });
 
-/** @returns {import("../src/model/dto/eventDto.js").EventDto} */
+/** @returns {import("../src/model/event/eventDto.js").EventDto} */
 export function eventDto(overrides = {}) {
   return {
     id: 1,

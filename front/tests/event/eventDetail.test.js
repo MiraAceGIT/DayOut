@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { toEvent } from "../../src/model/mappers/event/eventMapper.js";
+import { toEvent } from "../../src/model/event/eventMapper.js";
 import { eventDto } from "../fixtures.js";
 
 const creator = { id: "0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0a1b", displayName: "Garage ISEP", description: "Club étudiant", avatarUrl: null, schoolName: "ISEP" };

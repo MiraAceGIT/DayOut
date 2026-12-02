@@ -1,9 +1,9 @@
-import { searchFaq } from "../model/domain/faqSearch.js";
-import { fetchFaq } from "../model/services/faqService.js";
+import { searchFaq } from "../model/faq/faqSearch.js";
+import { fetchFaq } from "../model/faq/faqService.js";
 import { FaqView } from "../view/faq/FaqView.js";
 import { PageLoader } from "./PageLoader.js";
 
-/** @typedef {import("../model/mappers/faq/faqMapper.js").FaqEntry} FaqEntry */
+/** @typedef {import("../model/faq/faqMapper.js").FaqEntry} FaqEntry */
 
 export class FaqController {
   /** @param {{ view?: Pick<FaqView, "isReady" | "bind" | "showLoading" | "endLoading" | "showEntries" | "showError">,

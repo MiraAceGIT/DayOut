@@ -5,7 +5,7 @@ import { eventDto } from "../fixtures.js";
 
 globalThis.window = /** @type {Window & typeof globalThis} */ ({});
 const { startRouter } = await import("../../src/app/router.js");
-const { fetchEvent } = await import("../../src/model/services/eventService.js");
+const { fetchEvent } = await import("../../src/model/event/eventService.js");
 delete globalThis.window;
 
 class Link {

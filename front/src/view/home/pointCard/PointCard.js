@@ -24,7 +24,7 @@ export class PointCard {
 
   /**
    * @param {{ onRadius: (km: number) => void, onAddressInput: (text: string) => void,
-   *   onAddressChoose: (item: import("../../../model/mappers/addressMapper.js").AddressSuggestion) => void,
+   *   onAddressChoose: (item: import("../../../model/address/addressMapper.js").AddressSuggestion) => void,
    *   onAddressCancel: () => void }} handlers
    * @param {AbortSignal} [signal]
    */

@@ -2,7 +2,7 @@ import { h } from "../../shared/dom.js";
 import { highlight } from "../../shared/highlight.js";
 import { faqStatus } from "./faqMessages.js";
 
-/** @typedef {import("../../model/mappers/faq/faqMapper.js").FaqEntry} FaqEntry */
+/** @typedef {import("../../model/faq/faqMapper.js").FaqEntry} FaqEntry */
 
 export class FaqView {
   /** @param {ParentNode} [root] */

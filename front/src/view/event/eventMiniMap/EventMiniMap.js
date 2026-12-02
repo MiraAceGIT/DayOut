@@ -27,7 +27,7 @@ export class EventMiniMap {
     return Boolean(this.containerEl && this.L);
   }
 
-  /** @param {import("../../../model/domain/event/event.js").Event} event @returns {Promise<boolean>} */
+  /** @param {import("../../../model/event/event.js").Event} event @returns {Promise<boolean>} */
   async show(event) {
     if (!this.containerEl || !event.position) return false;
     const ticket = ++this.ticket;

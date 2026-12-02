@@ -2,7 +2,7 @@ import { h } from "../../../../shared/dom.js";
 import { routeUrl } from "../../../../core/routes.js";
 import { renderEventCard } from "../eventCard/eventCard.js";
 
-/** @param {import("../../../../model/domain/event/eventSearch.js").SearchItem} item */
+/** @param {import("../../../../model/event/eventSearch.js").SearchItem} item */
 export function renderEventPopup({ event, distanceKm }) {
   const card = renderEventCard(event, { variant: "popup", distanceKm });
   // TODO inscription : bouton "S'inscrire" quand le parcours connecte existera.

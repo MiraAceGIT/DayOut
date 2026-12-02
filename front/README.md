@@ -183,19 +183,18 @@ front/
 │   ├── app/                      ← boot.js (header + footer + handler 401), router.js, navigation.js (decisions du routeur, pures), appRoutes.js (liste des pages)
 │   ├── shared/                   ← utilitaires purs sans dependance : dom (h), format, geo, highlight, text (normalize), LatestTask (derniere tache),
 │   │                               forms (erreurs sous les champs d'un formulaire)
-│   ├── model/                    ← M : sans DOM
-│   │   ├── dto/                  ← typedefs JSDoc du JSON API (camelCase, contrat /v1), un fichier par ressource
-│   │   ├── mappers/              ← DTO <-> modele (camelCase), seuls a lire les noms JSON ;
-│   │   │   ├── event/            ← eventMapper, eventRequestMapper (requetes GET /v1/events)
-│   │   │   ├── faq/              ← faqMapper, faqRequestMapper (requetes GET /v1/faq)
-│   │   │   ├── user/             ← userMapper (compte cree, confirmation), userRequestMapper (corps de POST /v1/users)
-│   │   │   └── categoryMapper, creatorMapper, schoolMapper, pageQueryMapper (limit/offset)
-│   │   ├── services/             ← appels API REST via core/api.js, retournent des modeles ; ne construisent aucune URL
-│   │   ├── domain/               ← regles metier pures (ni reseau, ni DOM, ni etat)
-│   │   │   ├── event/            ← event (type Event, places), eventFilters, eventSearch, eventSuggestions
-│   │   │   ├── coverageArea/     ← coverageArea, ileDeFranceOutline (contour)
-│   │   │   └── category, faqSearch, keyword, registration (regles du formulaire d'inscription)
-│   │   └── state/                ← etat d'une page (ex. MapSearch : criteres, chargement, selection)
+│   ├── model/                    ← M : sans DOM, un dossier par ressource (miroir de back/src/Model)
+│   │   ├── event/                ← eventDto, eventMapper, eventRequestMapper (GET /v1/events), eventService,
+│   │   │                           event (type Event, places), eventFilters, eventSearch, eventSuggestions
+│   │   ├── category/             ← categoryDto, categoryMapper, categoryService, category
+│   │   ├── creator/              ← creatorDto, creatorMapper
+│   │   ├── faq/                  ← faqDto, faqMapper, faqRequestMapper (GET /v1/faq), faqService, faqSearch
+│   │   ├── school/               ← schoolDto, schoolMapper, schoolService
+│   │   ├── user/                 ← userDto, userMapper, userRequestMapper (POST /v1/users), userService,
+│   │   │                           registration (regles du formulaire d'inscription)
+│   │   ├── address/              ← addressMapper, addressService (geocodage IGN), coverageArea, ileDeFranceOutline (contour)
+│   │   ├── mapSearch/            ← MapSearch : etat de la carte (criteres, chargement, selection), compose event/ et category/
+│   │   └── common/               ← partage entre ressources : pageQueryMapper (limit/offset), priceMapper, keyword
 │   ├── view/                     ← V : construisent et mettent a jour le DOM
 │   │   ├── layout/header/        ← renderHeader()
 │   │   ├── layout/footer/        ← renderFooter()
@@ -217,20 +216,22 @@ front/
 ```
 
 **Un dossier par ressource** : dans un dossier, des qu'une ressource a plus d'un fichier, ils vont dans un
-sous-dossier a son nom (`model/mappers/event/`, `controller/event/`, `view/components/event/`, `tests/event/`...).
-Une ressource a un seul fichier reste a plat (`model/services/eventService.js`, `model/domain/keyword.js`).
+sous-dossier a son nom (`controller/event/`, `view/components/event/`, `tests/event/`...).
+Une ressource a un seul fichier reste a plat (`controller/FaqController.js`). Dans `model/`, chaque ressource a
+toujours son dossier (`model/event/`, `model/school/`...), comme `back/src/Model`.
 
 ### Architecture MVC
 
 Un dossier par couche : `model/`, `view/`, `controller/`. `pages/`, `app/`, `core/` et `shared/` sont
 transverses (points d'entree, demarrage, infrastructure, utilitaires).
 
-- **model/** : tout ce qui est sans DOM.
-  - **dto/** : forme exacte du JSON echange avec l'API v1 (camelCase, ADR 0002), miroir de `back/src/Model/Dto`. Typedefs JSDoc uniquement, aucun code.
-  - **mappers/** : seuls a connaitre les noms du JSON. `toEvent(dto)` construit l'objet du front (type `Event` de `model/domain/event/event.js` : camelCase, `position: {lat, lng}`, places restantes calculees). `toEventDto(event)` fait l'inverse : il sert au test de contrat (le front connait tous les champs) et servira aux formulaires.
-  - **services/** : acces a l'API REST (via `core/api.js`). Equivalent client de `back/src/Model/Dao`. Un service par **ressource appelee** (`/events` -> `eventService.js`), pas par modele.
-  - **domain/** : regles metier pures (a venir, places restantes, filtres, zone couverte). Aucun DOM, aucun texte affiche, aucune couleur, aucun nom du JSON, aucun appel reseau, aucun etat.
-  - **state/** : etat d'une page (`MapSearch` : evenements charges, criteres, selection), s'appuie sur `domain/`.
+- **model/** : tout ce qui est sans DOM, range **par ressource** (`model/event/`, `model/user/`...) comme `back/src/Model`. Le role d'un fichier se lit a son suffixe :
+  - **`xxxDto.js`** : forme exacte du JSON echange avec l'API v1 (camelCase, ADR 0002), miroir des DTO du back. Typedefs JSDoc uniquement, aucun code.
+  - **`xxxMapper.js`, `xxxRequestMapper.js`** : seuls a connaitre les noms du JSON. `toEvent(dto)` construit l'objet du front (type `Event` de `model/event/event.js` : camelCase, `position: {lat, lng}`, places restantes calculees). `toEventDto(event)` fait l'inverse : il sert au test de contrat (le front connait tous les champs) et servira aux formulaires.
+  - **`xxxService.js`** : acces a l'API REST (via `core/api.js`). Equivalent client des `XxxDao` du back. Un service par **ressource appelee** (`/events` -> `event/eventService.js`), pas par modele.
+  - **sans suffixe** (`event.js`, `eventFilters.js`, `registration.js`...) : regles metier pures (a venir, places restantes, filtres, zone couverte). Aucun DOM, aucun texte affiche, aucune couleur, aucun nom du JSON, aucun appel reseau, aucun etat.
+  - **`mapSearch/MapSearch.js`** : etat de la carte (evenements charges, criteres, selection), compose les regles de `event/` et `category/`.
+  - **`common/`** : ce qui sert a plusieurs ressources (pagination, prix, mot-cle). N'importe aucune ressource.
 - **view/** : construisent et mettent a jour le DOM (`h()`, `textContent`) et portent **tous** les textes et choix d'affichage. Aucun appel API, aucune regle metier. Une view de page est seule a connaitre ses ids et les passe a des sous-vues sans id, reutilisables. Les textes calcules (statuts, page detail) sont des **fonctions pures a cote de la view** (`xxxMessages.js`, `eventDetailPresenter.js`), testees sans DOM.
 - **controller/** : mediateurs minces (relaient les evenements des views vers le model, redessinent). Ne touchent **jamais** le DOM ni l'adresse, ne contiennent ni texte affiche ni regle metier. Dependances injectables par le constructeur (tests). Tous demarrent **une seule fois** par `start({ signal, ...params })` (garde `started`) ; un chargement passe par `PageLoader` (un a la fois, message d'erreur, rien apres le depart de la page). Les views recoivent ce `signal` dans `bind(handlers, signal)` : leurs ecouteurs et annonces differees s'arretent au depart de la page.
 - **pages/** : points d'entree minces, un par page HTML. Le routeur appelle `mount({ root, signal, params, setParam })` (typedef `PageContext` de `app/router.js`) :
@@ -247,19 +248,17 @@ transverses (points d'entree, demarrage, infrastructure, utilitaires).
 ```
 app/             -> pages/ (appRoutes.js), core/, shared/dom.js, view/layout/
 pages/           -> controller/, view/ (views de la page, construites avec `root`)
-controller/      -> model/services/, model/state/, model/domain/, model/mappers/pageQueryMapper.js (normalizePageLimit),
-                    view/, core/ (sauf api.js), shared/LatestTask.js
-model/services/  -> core/api.js, model/mappers/, model/dto/ (types)
-model/mappers/   -> model/domain/ (regles de calcul), model/dto/ (types), core/apiLimits.js
-model/state/     -> model/domain/
-model/domain/    -> model/domain/, shared/geo.js, shared/text.js (calcul pur)
+controller/      -> model/ (services, etat, regles pures, normalizePageLimit), view/, core/ (sauf api.js), shared/LatestTask.js
+model/<ressource>/ -> model/<ressource>/, autres ressources de model/, model/common/, core/api.js (services),
+                    core/apiLimits.js, shared/geo.js, shared/text.js, shared/signal.js
+model/common/    -> core/apiLimits.js uniquement (aucune ressource)
 view/            -> view/, shared/, core/config.js (frontUrl), core/routes.js (loginUrl, routeUrl), core/apiLimits.js
 core/            -> core/ uniquement
 shared/          -> shared/ uniquement (utilitaires purs)
 ```
 
 - Seul `app/appRoutes.js` importe `pages/` ; pas de dependance circulaire
-- Une view n'importe **ni** `model/` **ni** `core/api.js` (un `import()` de type JSDoc est permis) ; un model n'importe **ni** `view/` **ni** `shared/dom.js`
+- Une view n'importe **ni** `model/` **ni** `core/api.js` (un `import()` de type JSDoc est permis) ; un model n'importe **ni** `view/` **ni** `controller/` **ni** `shared/dom.js` ; `model/common/` n'importe aucune ressource (verifie par `tests/architecture.test.js`)
 - Les plafonds de l'API (`limit`, `offset`, longueur de `q`) ne sont ecrits que dans `core/apiLimits.js`
 - Ce dont une view a besoin cote metier est un **champ de l'objet normalise** (`event.remainingPlaces`, `event.availability`) ou lui est **passe par le controleur**
 - Leaflet n'est lu que dans `view/home/map/LeafletMap.js`
@@ -270,17 +269,17 @@ shared/          -> shared/ uniquement (utilitaires purs)
 
 ### Page carte (`index.html`)
 
-- Les evenements sont charges **une fois** (`limit=100`, plafond du back) puis filtres **cote client** (`model/domain/event/eventSearch.js`) :
+- Les evenements sont charges **une fois** (`limit=100`, plafond du back) puis filtres **cote client** (`model/event/eventSearch.js`) :
   - distance haversine au point choisi
   - rayon 1-20 km
-  - criteres de `model/domain/event/eventFilters.js` : "Ce week-end" (samedi 0 h -> lundi 0 h), "Gratuit", "Places disponibles", categories (OU), recherche du header (titre, lieu, ville ; sans accents ni casse)
+  - criteres de `model/event/eventFilters.js` : "Ce week-end" (samedi 0 h -> lundi 0 h), "Gratuit", "Places disponibles", categories (OU), recherche du header (titre, lieu, ville ; sans accents ni casse)
 - Un evenement **sans coordonnees** reste dans la liste ("position inconnue"), n'est pas dessine et ne compte pas dans "N evenements dans ce cercle" (le statut ajoute "· N sans position sur la carte")
 - La **liste** est le contenu accessible principal ; la carte est un complement : marqueurs **hors tabulation**, carte focusable (fleches, +/−, **Entree** = placer le point au centre). A la souris ou au doigt, le point se **fait glisser** : un clic sur la carte ne le deplace pas, et la vue n'est recadree que si le nouveau point sort de l'ecran. Le statut `role="status"` annonce le compte.
 - Evenements termines exclus cote client (`isUpcoming` : fin ou debut passe). Si la reponse atteint le plafond de 100, le statut precise "au moins 100 evenements charges, liste peut-etre incomplete".
 - Les controles memorisent les criteres **pendant** le chargement mais la liste n'est dessinee qu'une fois les donnees chargees (jamais "Aucun evenement" pendant le chargement ou apres une erreur).
 - Statut `role="status"` mis a jour 400 ms apres la derniere frappe / le dernier cran du curseur (la liste, elle, est immediate) ; la recherche est recopiee dans `?q=` (`history.replaceState`).
 - **Geolocalisation** demandee **uniquement** au clic sur "Me localiser" ; refus ou erreur -> message dans `#home-map-status`.
-- **Changer le point par adresse** : le champ "Point choisi" (carte du point) affiche le point actuel et est directement modifiable : on tape une adresse, une gare ou un lieu, des suggestions s'affichent (combobox ARIA : fleches, Entree, Echap). Sans choix (Echap, clic ailleurs), le champ reprend le point actuel. Geocodage de l'**IGN / Geoplateforme** (`https://data.geopf.fr/geocodage/search`, successeur de `api-adresse.data.gouv.fr`) : `controller/AddressLookup.js` (requete 300 ms apres la derniere frappe, la precedente annulee), `model/services/addressService.js` (3 caracteres minimum, resultats hors Ile-de-France retires, ni cookie ni referer), `view/home/pointCard/AddressSearch.js`. Un point sans adresse ("Me localiser", point glisse) recoit l'adresse la plus proche (`/geocodage/reverse`, `HomeController.nameOrigin`) ; en attendant ou en cas d'echec, "Ta position" / les coordonnees restent affichees. **Vie privee** : le texte tape **et la position du point** (dont celle de l'appareil apres "Me localiser") sont envoyes a l'IGN, c'est ecrit sous le champ.
+- **Changer le point par adresse** : le champ "Point choisi" (carte du point) affiche le point actuel et est directement modifiable : on tape une adresse, une gare ou un lieu, des suggestions s'affichent (combobox ARIA : fleches, Entree, Echap). Sans choix (Echap, clic ailleurs), le champ reprend le point actuel. Geocodage de l'**IGN / Geoplateforme** (`https://data.geopf.fr/geocodage/search`, successeur de `api-adresse.data.gouv.fr`) : `controller/AddressLookup.js` (requete 300 ms apres la derniere frappe, la precedente annulee), `model/address/addressService.js` (3 caracteres minimum, resultats hors Ile-de-France retires, ni cookie ni referer), `view/home/pointCard/AddressSearch.js`. Un point sans adresse ("Me localiser", point glisse) recoit l'adresse la plus proche (`/geocodage/reverse`, `HomeController.nameOrigin`) ; en attendant ou en cas d'echec, "Ta position" / les coordonnees restent affichees. **Vie privee** : le texte tape **et la position du point** (dont celle de l'appareil apres "Me localiser") sont envoyes a l'IGN, c'est ecrit sous le champ.
 - Deux recherches distinctes : la barre du header filtre les **evenements** (titre, salle, ville, categorie) ; l'adresse se tape dans la carte du point.
 - Recherche du header : formulaire GET vers `index.html?q=` ; sur la carte, elle filtre en direct sans rechargement.
 - Onglet "Pour toi" : trois suggestions publiques d'evenements a venir avec des places, triees par date parmi les donnees deja chargees. Le texte distingue cette selection des futures recommandations personnalisees. Le chargement et les erreurs sont affiches dans les deux onglets, sans requete API supplementaire pour les suggestions.
@@ -303,7 +302,7 @@ shared/          -> shared/ uniquement (utilitaires purs)
 - Champs : nom, prenom, e-mail de l'ecole, ecole (liste de `GET /v1/schools`, choisie automatiquement des que le domaine de
   l'e-mail est celui d'une ecole, annonce dans la zone de statut), mot de passe + confirmation (jamais envoyee),
   centres d'interet (cases de `GET /v1/categories`, au moins une), rayon de recherche (1-20 km, 3 par defaut), CGU.
-- **Validation en direct** (`model/domain/registration.js`, fonctions pures) : un champ est verifie des qu'on l'a quitte,
+- **Validation en direct** (`model/user/registration.js`, fonctions pures) : un champ est verifie des qu'on l'a quitte,
   puis a chaque frappe ; tous apres un premier envoi. Format de l'e-mail, domaine d'une ecole partenaire, coherence
   domaine <-> ecole choisie, mot de passe (8 caracteres, une majuscule, un chiffre), confirmation identique, CGU, au
   moins un interet. Jauge de force du mot de passe (texte + barre, jamais la couleur seule).
@@ -399,36 +398,36 @@ HTTP 200 et affiche l'ecran 404 en JavaScript ; l'API renvoie bien le statut HTT
 
 ---
 
-## 8) Modeles & regles metier (`src/model/domain/`)
+## 8) Modeles & regles metier (fichiers sans suffixe de `src/model/<ressource>/`)
 
 ### Fichiers
 
-- **`event.js`** : typedef `Event` (l'evenement du front), `remainingPlaces`, `availabilityOf`, `LAST_PLACES_THRESHOLD`, `isUpcoming`
-- **`keyword.js`** : `cleanKeyword` — mot-cle `q` envoye a l'API (sans espaces autour, coupe a 100 caracteres), seul endroit de cette regle
-- **`category.js`** : `categoriesIn` (aucune notion de couleur, que des slugs)
-- **`coverageArea.js`** : `COVERAGE_AREA` (Ile-de-France), `isInCoverageArea` (contour exact)
-- **`ileDeFranceOutline.js`** : contour de la region (genere, resolution ~300 m)
-- **`eventFilters.js`** : un predicat par critere (gratuit, places, categories, week-end, texte), `USER_FILTERS`, `matchesCriteria`, `weekendRange`
-- **`eventSearch.js`** : `searchEvents` — a venir + criteres + distance/rayon + tri + comptes ; typedef `SearchItem` (`{ event, distanceKm }`)
-- **`eventSuggestions.js`** : `suggestEvents` — selection publique de trois evenements a venir non complets, issue du meme chargement que l'accueil
-- **`registration.js`** : regles du formulaire d'inscription, miroir de `UserCreateDto` (back) : `normalizeEmail` (seule normalisation de l'e-mail, reprise par le mapper), `emailDomain`, `schoolForEmail`,
+- **`event/event.js`** : typedef `Event` (l'evenement du front), `remainingPlaces`, `availabilityOf`, `LAST_PLACES_THRESHOLD`, `isUpcoming`
+- **`common/keyword.js`** : `cleanKeyword` — mot-cle `q` envoye a l'API (sans espaces autour, coupe a 100 caracteres), seul endroit de cette regle
+- **`category/category.js`** : `categoriesIn` (aucune notion de couleur, que des slugs)
+- **`address/coverageArea.js`** : `COVERAGE_AREA` (Ile-de-France), `isInCoverageArea` (contour exact)
+- **`address/ileDeFranceOutline.js`** : contour de la region (genere, resolution ~300 m)
+- **`event/eventFilters.js`** : un predicat par critere (gratuit, places, categories, week-end, texte), `USER_FILTERS`, `matchesCriteria`, `weekendRange`
+- **`event/eventSearch.js`** : `searchEvents` — a venir + criteres + distance/rayon + tri + comptes ; typedef `SearchItem` (`{ event, distanceKm }`)
+- **`event/eventSuggestions.js`** : `suggestEvents` — selection publique de trois evenements a venir non complets, issue du meme chargement que l'accueil
+- **`user/registration.js`** : regles du formulaire d'inscription, miroir de `UserCreateDto` (back) : `normalizeEmail` (seule normalisation de l'e-mail, reprise par le mapper), `emailDomain`, `schoolForEmail`,
   `passwordIssue`, `passwordStrength` (0-4, pour la jauge), `validateRegistration(values, schools)` -> `{ champ: code }`
 
 ### Regle d'or
 
-Un fichier de `domain/` ne contient :
+Une regle metier (fichier sans suffixe) ne contient :
 
 - Aucun DOM (`document`, `h()`, `textContent`)
 - Aucun **texte affiche** (les messages vivent dans les views)
 - Aucune **couleur** (les couleurs vivent dans `view/components/category/`)
 - Aucun **nom du JSON** : seuls les mappers y touchent (prix `{ amount, currency }` -> centimes, coordonnees -> `position`...)
 - Aucun **appel reseau**
-- Aucun **etat** (les classes sont dans `state/`)
+- Aucun **etat** (les classes sont dans `mapSearch/`)
 
 ### Exemple : places restantes
 
 ```js
-// model/domain/event/event.js
+// model/event/event.js
 export const LAST_PLACES_THRESHOLD = 5;
 
 export function remainingPlaces(capacity, registeredCount) {
@@ -475,7 +474,7 @@ Miroir de `back/src/Model/Dto` cote back, contrat `/v1` en camelCase (`docs/adr/
 **Typedefs JSDoc uniquement**, aucun code execute.
 
 ```js
-// src/model/dto/eventDto.js
+// src/model/event/eventDto.js
 /**
  * @typedef {Object} EventDto
  * @property {number} id
@@ -540,13 +539,13 @@ front/tools/typecheck.sh
 
 ### Localisation
 
-- [`src/model/mappers/event/eventMapper.js`](src/model/mappers/event/eventMapper.js) : `toEvent(dto)`, `toEvents(dtos)`, `toEventDto(event)`
-- [`src/model/mappers/categoryMapper.js`](src/model/mappers/categoryMapper.js) : `toCategory(dto)`, `toCategoryDto(category)`
-- [`src/model/mappers/pageQueryMapper.js`](src/model/mappers/pageQueryMapper.js) : `toPageQuery({ limit, offset })` (pagination commune a toutes les listes, bornes de `core/apiLimits.js`)
-- [`src/model/mappers/event/eventRequestMapper.js`](src/model/mappers/event/eventRequestMapper.js) : `toEventQuery({ limit, offset, from, keyword })` (query string de `GET /v1/events`), `toEventPath(id)` (`/events/{id}`, identifiant encode)
-- [`src/model/mappers/faq/faqRequestMapper.js`](src/model/mappers/faq/faqRequestMapper.js) : `toFaqQuery({ limit, offset })` (query string de `GET /v1/faq`)
-- [`src/model/mappers/user/userRequestMapper.js`](src/model/mappers/user/userRequestMapper.js) : `toUserCreateDto(values)` (corps de `POST /v1/users`, sans la confirmation du mot de passe), `toEmailVerificationCreateDto(token)`, `toFormFields(details)` (champs d'une 422 -> champs du formulaire)
-- [`src/model/mappers/user/userMapper.js`](src/model/mappers/user/userMapper.js) : `toRegisteredUser(dto)`, `toEmailVerification(dto)` ; [`schoolMapper.js`](src/model/mappers/schoolMapper.js) : `toSchool(dto)`
+- [`src/model/event/eventMapper.js`](src/model/event/eventMapper.js) : `toEvent(dto)`, `toEvents(dtos)`, `toEventDto(event)`
+- [`src/model/category/categoryMapper.js`](src/model/category/categoryMapper.js) : `toCategory(dto)`, `toCategoryDto(category)`
+- [`src/model/common/pageQueryMapper.js`](src/model/common/pageQueryMapper.js) : `toPageQuery({ limit, offset })` (pagination commune a toutes les listes, bornes de `core/apiLimits.js`)
+- [`src/model/event/eventRequestMapper.js`](src/model/event/eventRequestMapper.js) : `toEventQuery({ limit, offset, from, keyword })` (query string de `GET /v1/events`), `toEventPath(id)` (`/events/{id}`, identifiant encode)
+- [`src/model/faq/faqRequestMapper.js`](src/model/faq/faqRequestMapper.js) : `toFaqQuery({ limit, offset })` (query string de `GET /v1/faq`)
+- [`src/model/user/userRequestMapper.js`](src/model/user/userRequestMapper.js) : `toUserCreateDto(values)` (corps de `POST /v1/users`, sans la confirmation du mot de passe), `toEmailVerificationCreateDto(token)`, `toFormFields(details)` (champs d'une 422 -> champs du formulaire)
+- [`src/model/user/userMapper.js`](src/model/user/userMapper.js) : `toRegisteredUser(dto)`, `toEmailVerification(dto)` ; [`schoolMapper.js`](src/model/school/schoolMapper.js) : `toSchool(dto)`
 
 ### Operations
 
@@ -564,7 +563,7 @@ const dto = toEventDto(event);       // domaine -> JSON de l'API (les champs cal
 - Renommer un champ cote API ne touche qu'ici (+ le typedef DTO + le schema YAML cote back)
 - `toEvent` construit la structure camelCase du front, incluant :
   - `position: { lat, lng } | null` (plutot que `latitude`/`longitude` separes)
-  - `remainingPlaces` et `availability` calcules via `domain/event/event.js`
+  - `remainingPlaces` et `availability` calcules via `event/event.js`
   - Dates `Date` (plutot que strings ISO)
 - `toEventDto` **ne renvoie pas** les champs calcules (pas d'aller-retour)
 - Dans l'autre sens, les criteres de lecture deviennent des parametres d'API dans les mappers de requete (`eventRequestMapper.js`, `faqRequestMapper.js`) : le service ne construit lui-meme ni les noms `limit`, `offset`, `from`, `q` ni le chemin `/events/{id}`
@@ -577,12 +576,12 @@ Le test de contrat `tests/contract.test.js` echoue si un champ du JSON back n'es
 
 ### Localisation
 
-Fichiers dans [`src/model/services/`](src/model/services/) :
+Un `xxxService.js` dans le dossier de chaque ressource de [`src/model/`](src/model/) :
 
-- [`eventService.js`](src/model/services/eventService.js) : `fetchUpcomingEventPage` (une page de `GET /v1/events`), `fetchUpcomingEvents` (ses elements), `fetchEvent(id)` (`GET /v1/events/{id}` ; l'API repond 404, donc une `ApiError` 404, pour un identifiant invalide)
-- [`faqService.js`](src/model/services/faqService.js) : `fetchFaq()` (toutes les questions actives, page par page)
-- [`userService.js`](src/model/services/userService.js) : `registerUser(values)` (`POST /v1/users`), `confirmEmail(token)` (`POST /v1/email-verifications`), `rejectedRegistrationFields(error)`
-- [`schoolService.js`](src/model/services/schoolService.js) : `fetchSchools()` (`GET /v1/schools`) ; [`categoryService.js`](src/model/services/categoryService.js) : `fetchCategories()` (`GET /v1/categories`)
+- [`eventService.js`](src/model/event/eventService.js) : `fetchUpcomingEventPage` (une page de `GET /v1/events`), `fetchUpcomingEvents` (ses elements), `fetchEvent(id)` (`GET /v1/events/{id}` ; l'API repond 404, donc une `ApiError` 404, pour un identifiant invalide)
+- [`faqService.js`](src/model/faq/faqService.js) : `fetchFaq()` (toutes les questions actives, page par page)
+- [`userService.js`](src/model/user/userService.js) : `registerUser(values)` (`POST /v1/users`), `confirmEmail(token)` (`POST /v1/email-verifications`), `rejectedRegistrationFields(error)`
+- [`schoolService.js`](src/model/school/schoolService.js) : `fetchSchools()` (`GET /v1/schools`) ; [`categoryService.js`](src/model/category/categoryService.js) : `fetchCategories()` (`GET /v1/categories`)
 - Plafonds de l'API (`MAX_PAGE_LIMIT`, `MAX_PAGE_OFFSET`, `MAX_KEYWORD_LENGTH`) : [`core/apiLimits.js`](src/core/apiLimits.js)
 
 ### Regle
@@ -593,10 +592,10 @@ les categories d'un evenement arrivent avec lui ; `categoryService` ne sert qu'a
 ### Exemple
 
 ```js
-// src/model/services/eventService.js : le mapper de requete construit la query, le mapper de reponse le modele
+// src/model/event/eventService.js : le mapper de requete construit la query, le mapper de reponse le modele
 import { api } from "../../core/api.js";
-import { toEvents } from "../mappers/event/eventMapper.js";
-import { toEventQuery } from "../mappers/event/eventRequestMapper.js";
+import { toEvents } from "./eventMapper.js";
+import { toEventQuery } from "./eventRequestMapper.js";
 
 export async function fetchUpcomingEventPage({ limit, offset = 0, from, query: keyword = "", signal } = {}) {
     const page = await api.get(`/events?${toEventQuery({ limit, offset, from, keyword })}`, { signal });
@@ -637,7 +636,7 @@ api.del(path, { signal, timeout })
 ### Regles
 
 - **Ne touchent jamais le DOM** (les views s'en chargent)
-- **Ne contiennent ni texte affiche ni regle metier** (les views et `domain/` s'en chargent)
+- **Ne contiennent ni texte affiche ni regle metier** (les views et les regles pures de `model/` s'en chargent)
 - Dependances **injectables par le constructeur** (views, `loadEvents`, `getPosition`...) avec valeurs par defaut
 - Pas de conteneur d'injection : le constructeur suffit
 - Demarrage uniforme : `start({ signal, ...params })` ; `signal` (depart de la page) est transmis a l'API et aux ecouteurs
@@ -812,13 +811,14 @@ tests/
 ├── viewMessages.test.js     ← textes de statut et presenter de la page detail
 ├── homeSearchController.test.js, faq.test.js ← controleurs avec doubles de view
 ├── contract.test.js         ← contrat avec la spec OpenAPI du back
+├── architecture.test.js     ← regles de dependances (core/shared, model, model/common, view)
 └── fixtures.js              ← eventDto(), event() : donnees communes
 ```
 
 ### Perimetre
 
 - **Mappers** : `toEvent`, `toEventDto`, aller-retour bidirectionnel
-- **Domain** : filtres, recherche de la carte, `isUpcoming`, zone couverte, places restantes
+- **Regles metier** : filtres, recherche de la carte, `isUpcoming`, zone couverte, places restantes
 - **Shared** : `h()` (XSS, URLs refusees), formats (dates, prix, distance, pluralize), `distanceKm`, `isLatLng`
 - **Views** : leurs textes calcules (`*Messages.js`, `eventDetailPresenter.js`) sont testes ; le DOM l'est indirectement
 - **Controleurs** : avec des doubles de view ; `PageLoader`, `LatestTask`, `OriginPicker` testes directement
@@ -827,7 +827,7 @@ tests/
 ### Test de contrat (`contract.test.js`)
 
 - La spec OpenAPI du back (assemblee par PHP) est la **reference**
-- Echoue si un champ de `Event` / `Category` **manque** au typedef de `src/model/dto/`, **n'est pas lu** par `toEvent` ou **pas renvoye** par `toEventDto`
+- Echoue si un champ de `Event` / `Category` **manque** au typedef `xxxDto.js` de `src/model/<ressource>/`, **n'est pas lu** par `toEvent` ou **pas renvoye** par `toEventDto`
 - Inscription : le corps de `toUserCreateDto` a exactement les champs de `UserCreate` ; `RegisteredUser`, `EmailVerification` et `School` suivent leurs typedefs et sont lus par leurs mappers
 - **Ignore sans PHP**, sauf avec `REQUIRE_CONTRACT=1` (force l'echec si PHP manque — utilise en CI)
 
@@ -838,7 +838,7 @@ tests/
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { event } from "../fixtures.js";
-import { matchesCriteria } from "../../src/model/domain/event/eventFilters.js";
+import { matchesCriteria } from "../../src/model/event/eventFilters.js";
 
 test("week-end filter includes Saturday 23h59", () => {
     const e = event({ startAt: new Date("2026-11-07T23:59:00Z") });
@@ -1064,13 +1064,13 @@ Les icones sont des SVG inline (pas de CDN). Verifier :
 **Solution** :
 
 1. Verifier que le back tourne (`curl http://localhost:8000/openapi.json`)
-2. Comparer les champs de `openapi.json` avec `src/model/dto/eventDto.js`
+2. Comparer les champs de `openapi.json` avec `src/model/event/eventDto.js`
 3. Mettre a jour le typedef, `toEvent`, `toEventDto` en consequence
 4. Relancer `node --test tests/contract.test.js`
 
 ### Les filtres ne correspondent pas aux resultats attendus
 
-Les filtres de la carte sont **cote client** (`model/domain/event/eventFilters.js`). Verifier :
+Les filtres de la carte sont **cote client** (`model/event/eventFilters.js`). Verifier :
 
 1. `isUpcoming(event)` : les events termines sont **exclus** (`end_at < now`, ou `start_at < now` a defaut)
 2. "Ce week-end" : samedi 0 h -> **lundi 0 h** (fuseau local du navigateur)
@@ -1168,12 +1168,12 @@ Seul le `<main id="app-root">` est copie par le routeur dans `index.html` (heade
 ### 2. Service et mapper de requete (si besoin)
 
 ```js
-// src/model/mappers/xxxRequestMapper.js : la query string (pagination via toPageQuery)
+// src/model/xxx/xxxRequestMapper.js : la query string (pagination via toPageQuery)
 export function toXxxQuery(page = {}) {
     return toPageQuery(page);
 }
 
-// src/model/services/xxxService.js : appel + mapper de reponse, aucune URL construite a la main
+// src/model/xxx/xxxService.js : appel + mapper de reponse, aucune URL construite a la main
 export async function fetchXxx({ signal } = {}) {
     const page = await api.get(`/xxx?${toXxxQuery()}`, { signal });
     return toXxxEntries(page.items);
@@ -1208,7 +1208,7 @@ export class MaPageView {
 
 ```js
 // src/controller/MaPageController.js
-import { fetchXxx } from "../model/services/xxxService.js";
+import { fetchXxx } from "../model/xxx/xxxService.js";
 import { MaPageView } from "../view/ma-page/MaPageView.js";
 import { PageLoader } from "./PageLoader.js";
 

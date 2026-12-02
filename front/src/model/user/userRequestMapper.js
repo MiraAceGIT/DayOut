@@ -1,8 +1,8 @@
-import { normalizeEmail } from "../../domain/registration.js";
+import { normalizeEmail } from "./registration.js";
 
-/** @typedef {import("../../dto/userDto.js").UserCreateDto} UserCreateDto */
-/** @typedef {import("../../dto/userDto.js").EmailVerificationCreateDto} EmailVerificationCreateDto */
-/** @typedef {import("../../domain/registration.js").RegistrationValues} RegistrationValues */
+/** @typedef {import("./userDto.js").UserCreateDto} UserCreateDto */
+/** @typedef {import("./userDto.js").EmailVerificationCreateDto} EmailVerificationCreateDto */
+/** @typedef {import("./registration.js").RegistrationValues} RegistrationValues */
 
 /**
  * @param {RegistrationValues} values

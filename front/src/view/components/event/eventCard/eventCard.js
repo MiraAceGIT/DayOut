@@ -8,7 +8,7 @@ import { distanceText, joinMeta } from "../eventMeta/eventMeta.js";
 import { renderCategoryPill, renderPlacesPill, renderPricePill } from "../../pill/pill.js";
 
 /**
- * @param {import("../../../../model/domain/event/event.js").Event} event
+ * @param {import("../../../../model/event/event.js").Event} event
  * @param {{ variant?: "grid"|"compact"|"popup", distanceKm?: number|null, selected?: boolean, keyword?: string, onSelect?: (id: number) => void }} [options]
  */
 export function renderEventCard(event, { variant = "grid", distanceKm = null, selected = false, keyword = "", onSelect } = {}) {

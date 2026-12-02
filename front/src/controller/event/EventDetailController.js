@@ -1,5 +1,5 @@
 import { isApiError } from "../../core/errors.js";
-import { fetchEvent } from "../../model/services/eventService.js";
+import { fetchEvent } from "../../model/event/eventService.js";
 import { EventDetailView } from "../../view/event/EventDetailView.js";
 import { PageLoader } from "../PageLoader.js";
 
