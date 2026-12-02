@@ -53,7 +53,16 @@
 .map-pin.map-pin--selected { color: var(--color-action); }
 .map-pin__svg { display: block; overflow: visible; }
 
-.map-origin__inner { position: relative; display: block; }
+.map-origin { cursor: grab; }
+.map-origin.leaflet-drag-target,
+.map-origin:active { cursor: grabbing; }
+.map-origin__inner {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
 .map-origin__dot {
   display: block;
   width: 14px;
@@ -65,7 +74,7 @@
 .map-origin__label {
   position: absolute;
   top: 50%;
-  left: 22px;
+  left: calc(50% + 15px);
   transform: translateY(-50%);
   padding: 2px var(--space-2);
   border-radius: var(--radius-field);

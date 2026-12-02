@@ -76,25 +76,28 @@ export class LeafletMap {
         html: h("span", { class: "map-origin__inner" },
           h("span", { class: "map-origin__dot" }),
           h("span", { class: "map-origin__label" }, "Point choisi")),
-        iconSize: [14, 14],
-        iconAnchor: [7, 7],
+        // Zone de prise de 32 px autour du point de 14 px : attrapable au doigt.
+        iconSize: [32, 32],
+        iconAnchor: [16, 16],
       }),
-      interactive: false,
+      draggable: true,
+      autoPan: true,
       keyboard: false,
+      title: "Point choisi : fais-le glisser pour le déplacer",
     }).addTo(this.map);
+    this.originLatLng = L.latLng(origin.lat, origin.lng);
 
     this.markerLayer = L.layerGroup().addTo(this.map);
     this.map.fitBounds(this.circle.getBounds(), { padding: [24, 24] });
 
-    // Un clic qui ferme une bulle ne deplace pas le point : la bulle est deja fermee au moment du click.
-    let popupOpenAtPress = false;
-    this.map.on("mousedown", () => { popupOpenAtPress = this.hasOpenPopup(); });
-    this.map.on("click", (e) => {
-      if (popupOpenAtPress) {
-        popupOpenAtPress = false;
-        return;
-      }
-      handlers.onPick({ lat: e.latlng.lat, lng: e.latlng.lng });
+    // Le point se deplace en le faisant glisser : un clic ou un glisse sur la carte ne fait que la deplacer.
+    this.originMarker.on("drag", (e) => this.circle.setLatLng(e.target.getLatLng()));
+    this.originMarker.on("dragend", (e) => {
+      const { lat, lng } = e.target.getLatLng();
+      handlers.onPick({ lat, lng });
+      // Point refuse (hors zone) : setOrigin n'a pas ete appele, on remet le point a sa place.
+      this.originMarker.setLatLng(this.originLatLng);
+      this.circle.setLatLng(this.originLatLng);
     });
     this.containerEl.addEventListener("keydown", (e) => {
       if (e.key !== "Enter" || e.target !== this.containerEl) return;
@@ -158,10 +161,15 @@ export class LeafletMap {
 
   setOrigin(point, radiusKm) {
     if (!this.isAvailable) return;
-    const latlng = [point.lat, point.lng];
+    const latlng = this.L.latLng(point.lat, point.lng);
+    this.originLatLng = latlng;
     this.originMarker.setLatLng(latlng);
     this.circle.setLatLng(latlng);
-    this.setRadius(radiusKm);
+    this.circle.setRadius(radiusKm * 1000);
+    // On ne recadre que si le point sort de la vue (Me localiser, recherche) : poser le point ne fait pas sauter la carte.
+    if (!this.map.getBounds().contains(latlng)) {
+      this.map.fitBounds(this.circle.getBounds(), { padding: [24, 24] });
+    }
   }
 
   setRadius(radiusKm) {
@@ -180,11 +188,6 @@ export class LeafletMap {
       iconAnchor: [size / 2, size - 2],
       popupAnchor: [0, -size + 4],
     });
-  }
-
-  hasOpenPopup() {
-    for (const { marker } of this.markers.values()) if (marker.isPopupOpen()) return true;
-    return false;
   }
 
   // clearLayers ferme la bulle ouverte : on la rouvre.

@@ -275,7 +275,7 @@ shared/          -> shared/ uniquement (utilitaires purs)
   - rayon 1-20 km
   - criteres de `model/domain/event/eventFilters.js` : "Ce week-end" (samedi 0 h -> lundi 0 h), "Gratuit", "Places disponibles", categories (OU), recherche du header (titre, lieu, ville ; sans accents ni casse)
 - Un evenement **sans coordonnees** reste dans la liste ("position inconnue"), n'est pas dessine et ne compte pas dans "N evenements dans ce cercle" (le statut ajoute "· N sans position sur la carte")
-- La **liste** est le contenu accessible principal ; la carte est un complement : marqueurs **hors tabulation**, carte focusable (fleches, +/−, **Entree** = placer le point au centre). Le statut `role="status"` annonce le compte.
+- La **liste** est le contenu accessible principal ; la carte est un complement : marqueurs **hors tabulation**, carte focusable (fleches, +/−, **Entree** = placer le point au centre). A la souris ou au doigt, le point se **fait glisser** : un clic sur la carte ne le deplace pas, et la vue n'est recadree que si le nouveau point sort de l'ecran. Le statut `role="status"` annonce le compte.
 - Evenements termines exclus cote client (`isUpcoming` : fin ou debut passe). Si la reponse atteint le plafond de 100, le statut precise "au moins 100 evenements charges, liste peut-etre incomplete".
 - Les controles memorisent les criteres **pendant** le chargement mais la liste n'est dessinee qu'une fois les donnees chargees (jamais "Aucun evenement" pendant le chargement ou apres une erreur).
 - Statut `role="status"` mis a jour 400 ms apres la derniere frappe / le dernier cran du curseur (la liste, elle, est immediate) ; la recherche est recopiee dans `?q=` (`history.replaceState`).

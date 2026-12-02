@@ -1,9 +1,9 @@
 // Cles = codes de rejet de core/geolocation.js.
 const LOCATE_ERRORS = {
-  denied: "Tu as refusé l'accès à ta position. Clique sur la carte pour choisir un point.",
-  unsupported: "Ton navigateur ne permet pas de te localiser. Clique sur la carte pour choisir un point.",
-  timeout: "Ta position met trop de temps à arriver. Réessaie ou clique sur la carte.",
-  unavailable: "Ta position est introuvable pour le moment. Clique sur la carte pour choisir un point.",
+  denied: "Tu as refusé l'accès à ta position. Fais glisser le point sur la carte pour en choisir un.",
+  unsupported: "Ton navigateur ne permet pas de te localiser. Fais glisser le point sur la carte pour en choisir un.",
+  timeout: "Ta position met trop de temps à arriver. Réessaie ou fais glisser le point sur la carte.",
+  unavailable: "Ta position est introuvable pour le moment. Fais glisser le point sur la carte pour en choisir un.",
 };
 
 export class MapStatus {
@@ -28,7 +28,7 @@ export class MapStatus {
   }
 
   pickHint() {
-    this.show("Clique sur la carte pour déplacer le point, ou appuie sur Entrée pour choisir son centre.");
+    this.show("Fais glisser le point pour le déplacer, ou appuie sur Entrée pour le placer au centre de la carte.");
   }
 
   locating() {
@@ -41,7 +41,7 @@ export class MapStatus {
 
   outOfArea(areaName, from) {
     this.show(from === "device"
-      ? `Tu sembles être hors ${areaName} : DayOut ne couvre que cette région. Clique sur la carte pour choisir un point.`
+      ? `Tu sembles être hors ${areaName} : DayOut ne couvre que cette région. Fais glisser le point sur la carte pour en choisir un.`
       : `DayOut ne couvre que l'${areaName} : choisis un point dans la région.`);
   }
 
