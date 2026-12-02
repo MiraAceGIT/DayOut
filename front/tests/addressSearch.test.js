@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { AddressLookup } from "../src/controller/AddressLookup.js";
 import { toAddressSuggestions } from "../src/model/mappers/addressMapper.js";
-import { searchAddresses, toGeocoderUrl } from "../src/model/services/addressService.js";
+import { reverseGeocode, searchAddresses, toGeocoderUrl } from "../src/model/services/addressService.js";
 
 // Extraits reels de https://data.geopf.fr/geocodage/search (adresse puis lieu).
 const HAUSSMANN = {
@@ -119,5 +119,17 @@ describe("AddressLookup", () => {
     lookup.input("haussmann");
     await tick(5);
     assert.equal(errors, 1);
+  });
+});
+
+describe("reverseGeocode", () => {
+  it("renvoie l'adresse la plus proche, ou null s'il n'y en a pas", async () => {
+    const { fetchImpl, calls } = fetchReturning({ features: [HAUSSMANN] });
+    assert.equal(await reverseGeocode({ lat: 48.8738, lng: 2.332 }, { fetchImpl }), "40 Boulevard Haussmann 75009 Paris");
+    const url = new URL(calls[0].url);
+    assert.equal(url.origin + url.pathname, "https://data.geopf.fr/geocodage/reverse");
+    assert.equal(url.searchParams.get("lon"), "2.332000");
+    assert.equal(calls[0].init.credentials, "omit");
+    assert.equal(await reverseGeocode({ lat: 48.8, lng: 2.3 }, { fetchImpl: fetchReturning({ features: [] }).fetchImpl }), null);
   });
 });

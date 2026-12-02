@@ -45,3 +45,29 @@ export async function searchAddresses(text, { near, signal, fetchImpl = globalTh
     .filter((suggestion) => isInCoverageArea(suggestion))
     .slice(0, MAX_SUGGESTIONS);
 }
+
+export const REVERSE_GEOCODER_URL = "https://data.geopf.fr/geocodage/reverse";
+
+/**
+ * Adresse la plus proche d'un point (Me localiser, point glisse sur la carte).
+ * @param {{ lat: number, lng: number }} point
+ * @param {{ signal?: AbortSignal, fetchImpl?: typeof fetch }} [options]
+ * @returns {Promise<string|null>} null si aucune adresse connue a proximite
+ */
+export async function reverseGeocode(point, { signal, fetchImpl = globalThis.fetch } = {}) {
+  if (!point || !Number.isFinite(point.lat) || !Number.isFinite(point.lng)) return null;
+  const params = new URLSearchParams({
+    lat: point.lat.toFixed(6),
+    lon: point.lng.toFixed(6),
+    index: "address",
+    limit: "1",
+  });
+  const response = await fetchImpl(`${REVERSE_GEOCODER_URL}?${params}`, {
+    signal,
+    headers: { Accept: "application/json" },
+    credentials: "omit",
+    referrerPolicy: "no-referrer",
+  });
+  if (!response.ok) throw new Error(`Geocodage inverse indisponible (HTTP ${response.status})`);
+  return toAddressSuggestions(await response.json())[0]?.label ?? null;
+}

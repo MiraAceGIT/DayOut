@@ -4,7 +4,7 @@ import { currentPosition } from "../core/geolocation.js";
 import { COVERAGE_AREA } from "../model/domain/coverageArea/coverageArea.js";
 import { cleanKeyword } from "../model/domain/keyword.js";
 import { normalizePageLimit } from "../model/mappers/pageQueryMapper.js";
-import { searchAddresses as searchAddressesInArea } from "../model/services/addressService.js";
+import { reverseGeocode as reverseGeocodeIgn, searchAddresses as searchAddressesInArea } from "../model/services/addressService.js";
 import { fetchUpcomingEvents } from "../model/services/eventService.js";
 import { MapSearch } from "../model/state/MapSearch.js";
 import { SearchBox } from "../view/components/searchBox/searchBox.js";
@@ -25,6 +25,7 @@ export class HomeController {
     loadEvents = fetchUpcomingEvents,
     getPosition = currentPosition,
     searchAddresses = searchAddressesInArea,
+    reverseGeocode = reverseGeocodeIgn,
     limit = MAX_PAGE_LIMIT,
     radiusReloadDelayMs = RADIUS_RELOAD_DELAY_MS,
   } = {}) {
@@ -36,6 +37,8 @@ export class HomeController {
     this.limit = normalizePageLimit(limit);
     this.radiusReloadDelayMs = radiusReloadDelayMs;
     this.searches = new LatestTask();
+    this.reverseGeocode = reverseGeocode;
+    this.namings = new LatestTask();
     this.origin = new OriginPicker({ map, getPosition, onOrigin: (point) => this.applyOrigin(point) });
     this.addresses = new AddressLookup({
       search: searchAddresses,
@@ -82,6 +85,7 @@ export class HomeController {
     signal?.addEventListener("abort", () => {
       this.origin.cancel();
       this.addresses.cancel();
+      this.namings.cancel();
       this.searches.cancel();
       this.cancelPendingReload();
       this.map.destroy();
@@ -204,5 +208,20 @@ export class HomeController {
     this.map.setOrigin(origin, this.state.criteria.radiusKm);
     this.render();
     void this.load();
+    if (origin.label) this.namings.cancel();
+    else void this.nameOrigin(origin);
+  }
+
+  // Point sans libelle (Me localiser, glisse sur la carte) : on affiche l'adresse la plus proche des qu'elle arrive.
+  // En attendant, ou si l'IGN ne repond pas, le champ garde "Ta position" / les coordonnees.
+  async nameOrigin(origin) {
+    const task = this.namings.start();
+    try {
+      const label = await this.reverseGeocode(origin, { signal: task.signal });
+      if (!label || !task.isCurrent() || this.state.criteria.origin !== origin) return;
+      this.view.setOrigin(this.state.setOrigin({ ...origin, label }));
+    } catch {
+      // Requete annulee ou service indisponible : le libelle provisoire reste.
+    }
   }
 }

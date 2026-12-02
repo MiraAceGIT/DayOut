@@ -104,3 +104,38 @@ describe("HomeController : changer le point par adresse", () => {
     assert.equal(loads, before + 1);
   });
 });
+
+describe("HomeController : adresse d'un point sans libelle", () => {
+  /** @param {(point: any, options: any) => Promise<string|null>} reverseGeocode */
+  async function started(reverseGeocode) {
+    const { view, map, searchBox } = stubs();
+    view.bind = function bind(handlers) { this.handlers = handlers; };
+    view.origins = [];
+    view.setOrigin = function setOrigin(point) { this.origins.push(point); };
+    Object.assign(map, { setOrigin() {}, clearMessage() {} });
+    const controller = new HomeController({ view, map, searchBox, reverseGeocode, loadEvents: async () => [] });
+    await controller.start();
+    return { view, controller };
+  }
+
+  it("remplace les coordonnees par l'adresse la plus proche", async () => {
+    const { view, controller } = await started(async () => "77 Rue de Provence 75009 Paris");
+    controller.applyOrigin({ lat: 48.8738, lng: 2.332, source: "device" });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.equal(view.origins.at(-2).label, "");
+    assert.equal(view.origins.at(-1).label, "77 Rue de Provence 75009 Paris");
+    assert.equal(controller.state.criteria.origin.label, "77 Rue de Provence 75009 Paris");
+  });
+
+  it("ignore une adresse arrivee apres un autre choix de point", async () => {
+    /** @type {(label: string) => void} */
+    let resolve = () => {};
+    const { view, controller } = await started(() => new Promise((done) => { resolve = done; }));
+    controller.applyOrigin({ lat: 48.8738, lng: 2.332, source: "map" });
+    controller.applyOrigin({ lat: 48.87, lng: 2.33, label: "Gare Saint-Lazare, 75008 Paris", source: "address" });
+    resolve("77 Rue de Provence 75009 Paris");
+    await new Promise((done) => setTimeout(done, 0));
+    assert.equal(view.origins.at(-1).label, "Gare Saint-Lazare, 75008 Paris");
+    assert.equal(controller.state.criteria.origin.label, "Gare Saint-Lazare, 75008 Paris");
+  });
+});
