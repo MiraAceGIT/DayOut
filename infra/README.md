@@ -272,6 +272,8 @@ Mot de passe commun : **`Password!2026`** (hash bcrypt dans le seed).
 | `unverified@devinci.fr`            | participant         | email non vérifié → compte inactif  |
 | (+ 6 autres participants)          | participant         | voir `seed.sql`                     |
 
+Connexion (`POST /v1/sessions`, SCRUM-42) : `unverified@devinci.fr` est refusé (`403 EMAIL_NOT_VERIFIED`), `pending@efrei.net` se connecte mais ne publie pas. Les hash du seed (coût 10) sont remplacés au coût 12 à la première connexion de chaque compte. Les sessions sont dans la table `user_sessions` (migration `add_user_sessions`) : seul le SHA-256 du jeton du cookie y est stocké.
+
 ## Modifier la liste des écoles autorisées
 
 Les écoles autorisées sont dans la table `schools` (colonne `email_domain`). Un utilisateur ne peut s'inscrire que si le domaine de son email y figure (contrôle par trigger `trg_users_bi_whitelist`, rejoué par `trg_users_bu_whitelist` quand l'email **ou le rôle** change : un admin hors whitelist ne peut pas être rétrogradé ; si le domaine change, `school_id` est recalculé).
