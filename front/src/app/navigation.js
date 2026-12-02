@@ -27,3 +27,14 @@ export function withParam(href, name, value) {
   else url.searchParams.delete(name);
   return url;
 }
+
+/**
+ * Page a afficher selon la garde : la page demandee, la page 403, ou null s'il faut d'abord se connecter.
+ * @template R
+ * @param {R} route @param {"allow" | "login" | "forbidden"} decision @param {R} forbidden
+ * @returns {R|null}
+ */
+export function guardedRoute(route, decision, forbidden) {
+  if (decision === "login") return null;
+  return decision === "forbidden" ? forbidden : route;
+}

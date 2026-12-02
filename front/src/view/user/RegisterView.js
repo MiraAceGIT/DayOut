@@ -1,9 +1,10 @@
 import { h } from "../../shared/dom.js";
 import { clearFieldErrors, showFieldErrors } from "../../shared/forms.js";
 import {
-  creatorSchoolText, DEMO_LINK_INTRO, DEMO_LINK_LABEL, fieldMessages, passwordStrengthLabel, radiusLabel, rateLimitedText, schoolDetectedText,
+  creatorSchoolText, fieldMessages, passwordStrengthLabel, radiusLabel, schoolDetectedText,
   REGISTER_INVALID, REGISTER_LOADING, REGISTER_SUBMITTING, SUCCESS_CREATOR, successText,
 } from "./registerMessages.js";
+import { DEMO_LINK_INTRO, DEMO_LINK_LABEL, rateLimitedText } from "./userMessages.js";
 
 /** @typedef {import("../../model/user/registration.js").RegistrationValues} RegistrationValues */
 /** @typedef {{ id: number, name: string }} SchoolOption */
