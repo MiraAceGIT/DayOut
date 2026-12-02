@@ -2,6 +2,7 @@ import { isApiError } from "../../core/errors.js";
 import { confirmEmail, retryAfterSeconds } from "../../model/services/userService.js";
 import { ConfirmEmailView } from "../../view/user/ConfirmEmailView.js";
 import { PageLoader } from "../PageLoader.js";
+import { ownValue } from "../../shared/lookup.js";
 
 /** Code d'erreur de POST /email-verifications -> issue affichee. */
 const OUTCOME_BY_CODE = /** @type {const} */ ({
@@ -50,7 +51,7 @@ export class ConfirmEmailController {
           this.view.showRateLimited(retryAfterSeconds(error));
           return true;
         }
-        const outcome = isApiError(error) && error.code ? OUTCOME_BY_CODE[/** @type {keyof typeof OUTCOME_BY_CODE} */ (error.code)] : undefined;
+        const outcome = isApiError(error) ? ownValue(OUTCOME_BY_CODE, error.code) : undefined;
         if (!outcome) return false;
         this.view.showOutcome(outcome);
         return true;

@@ -48,8 +48,9 @@ export function clearFieldErrors(form) {
  */
 export function showFieldErrors(form, details, { focus = true } = {}) {
   clearFieldErrors(form);
+  // Sans prototype : un champ "__proto__" renvoye par le serveur reste une simple cle.
   /** @type {Record<string, string>} */
-  const unmatched = {};
+  const unmatched = Object.create(null);
   if (!form || !details || typeof details !== "object") return unmatched;
 
   /** @type {Element | null} */

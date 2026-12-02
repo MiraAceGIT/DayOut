@@ -138,6 +138,8 @@ input[type="radio"] { accent-color: var(--color-brand); }
   background: var(--color-surface);
 }
 .register-success p { margin-top: var(--space-3); }
+/* Focus programmatique (tabindex=-1) pour annoncer le resultat au lecteur d'ecran : ces blocs ne sont pas
+   atteignables a la tabulation, l'absence de contour ne gene donc pas la navigation clavier (WCAG 2.4.7). */
 .register-success:focus { outline: none; }
 
 .confirm-email-page h1:focus { outline: none; }

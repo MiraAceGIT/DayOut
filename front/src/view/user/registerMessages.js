@@ -1,3 +1,5 @@
+import { ownValue } from "../../shared/lookup.js";
+
 // Textes du formulaire d'inscription. Les codes viennent de model/domain/registration.js ;
 // "rejected" = champ refuse par le serveur sans regle cote navigateur (ex. ecole desactivee entre-temps).
 
@@ -46,7 +48,8 @@ const DEFAULT_MESSAGE = "Vérifie ce champ.";
 
 /** @param {string} field @param {string} code */
 export function fieldMessage(field, code) {
-  return FIELD_MESSAGES[field]?.[code] ?? FIELD_MESSAGES[field]?.rejected ?? DEFAULT_MESSAGE;
+  const messages = ownValue(FIELD_MESSAGES, field);
+  return (messages && (ownValue(messages, code) ?? ownValue(messages, "rejected"))) ?? DEFAULT_MESSAGE;
 }
 
 /** @param {Record<string, string>} errors champ -> code @returns {Record<string, string>} champ -> texte */

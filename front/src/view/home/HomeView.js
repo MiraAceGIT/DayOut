@@ -1,4 +1,4 @@
-import { loginUrl } from "../../core/routes.js";
+import { routeUrl } from "../../core/routes.js";
 import { LiveStatus } from "../components/liveStatus/LiveStatus.js";
 import { renderSearchBox } from "../components/searchBox/searchBox.js";
 import { bindTabs } from "../components/tabs/tabs.js";
@@ -24,7 +24,8 @@ export class HomeView {
     this.errorEl   = /** @type {HTMLElement} */ (root.querySelector("#home-error"));
     this.statusEl  = /** @type {HTMLElement} */ (root.querySelector("#home-status"));
     this.listEl    = /** @type {HTMLElement} */ (root.querySelector("#home-list"));
-    this.loginLink = /** @type {HTMLAnchorElement|null} */ (root.querySelector("#home-login-link"));
+    // Pas de page de connexion pour l'instant : le lien propose la creation de compte.
+    this.registerLink = /** @type {HTMLAnchorElement|null} */ (root.querySelector("#home-register-link"));
     this.point = new PointCard(root);
     this.filters = new FilterChips({
       filtersEl:    root.querySelector("#home-filters"),
@@ -56,7 +57,7 @@ export class HomeView {
   bind({ onRadius, onFilter, onCategory, onSelect, onAddressInput, onAddressChoose, onAddressCancel }, signal) {
     this.onSelect = onSelect;
     bindTabs(this.tabs, { root: this.root, signal });
-    if (this.loginLink) this.loginLink.href = loginUrl();
+    if (this.registerLink) this.registerLink.href = routeUrl("/register");
     this.point.bind({ onRadius, onAddressInput, onAddressChoose, onAddressCancel }, signal);
     this.filters.bind({ onFilter, onCategory }, signal);
     signal?.addEventListener("abort", () => this.status.cancel(), { once: true });

@@ -1,3 +1,4 @@
+import { ownValue } from "../../../shared/lookup.js";
 import { normalizeEmail } from "../../domain/registration.js";
 
 /** @typedef {import("../../dto/userDto.js").UserCreateDto} UserCreateDto */
@@ -56,5 +57,5 @@ const FORM_FIELDS = /** @type {const} */ ({
  * @returns {string[]}
  */
 export function toFormFields(details) {
-  return Object.keys(details ?? {}).map((field) => FORM_FIELDS[/** @type {keyof typeof FORM_FIELDS} */ (field)] ?? field);
+  return Object.keys(details ?? {}).map((field) => ownValue(FORM_FIELDS, field) ?? field);
 }

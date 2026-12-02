@@ -1,3 +1,5 @@
+import { ownValue } from "../../../shared/lookup.js";
+
 // Cles = codes de rejet de core/geolocation.js.
 const LOCATE_ERRORS = {
   denied: "Tu as refusé l'accès à ta position. Fais glisser le point sur la carte pour en choisir un.",
@@ -38,6 +40,6 @@ export class MapStatus {
   }
 
   locateFailed(code) {
-    this.show(LOCATE_ERRORS[code] ?? LOCATE_ERRORS.unavailable);
+    this.show(ownValue(LOCATE_ERRORS, code) ?? LOCATE_ERRORS.unavailable);
   }
 }
