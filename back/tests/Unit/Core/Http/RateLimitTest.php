@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Core\Http;
 
 use App\Controller\Middleware\EmailVerificationRateLimit;
+use App\Controller\Middleware\LoginRateLimit;
 use App\Controller\Middleware\RegistrationAttemptRateLimit;
 use App\Controller\Middleware\RegistrationRateLimit;
 use App\Core\Config;
@@ -143,6 +144,28 @@ final class RateLimitTest extends TestCase
             $limit->process(self::request('3.3.3.3'), $invalid);
         }
         $this->assertSame(429, $this->assertThrows(HttpException::class, fn () => $limit->process(self::request('3.3.3.3'), $invalid))->status);
+    }
+
+    /** Ticket SCRUM-42 : 5 essais par compte en 15 minutes ; un succes ne compte pas, changer d'IP ne remet pas a zero. */
+    public function testLoginCountsFailuresPerAccount(): void
+    {
+        $limit = $this->limit(LoginRateLimit::class);
+        $login = static fn (string $email, string $ip): Request => new Request('POST', '/v1/sessions', headers: ['content-type' => 'application/json'],
+            rawBody: (string) json_encode(['email' => $email, 'password' => 'x']), attributes: [Request::REMOTE_ADDR => $ip]);
+        $wrong = static fn (Request $r): Response => throw new HttpException(401, 'INVALID_CREDENTIALS', 'Wrong');
+
+        for ($i = 0; $i < 10; $i++) {
+            $limit->process($login('lina@isep.fr', '1.1.1.1'), self::created());
+        }
+        for ($i = 0; $i < 5; $i++) {
+            $this->assertThrows(HttpException::class, fn () => $limit->process($login(' Lina@ISEP.fr', '9.9.9.' . $i), $wrong));
+        }
+        $error = $this->assertThrows(HttpException::class, fn () => $limit->process($login('lina@isep.fr', '1.1.1.1'), self::created()));
+        $this->assertSame([429, '900'], [$error->status, $error->headers['Retry-After'] ?? null], 'even the right password waits 15 min');
+        $this->assertSame(201, $limit->process($login('eve@epita.fr', '9.9.9.0'), self::created())->status, 'other accounts unaffected');
+
+        $this->clock->advance('PT15M');
+        $this->assertSame(201, $limit->process($login('lina@isep.fr', '1.1.1.1'), self::created())->status);
     }
 
     public function testLimitsComeFromTheConfig(): void

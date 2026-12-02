@@ -46,6 +46,12 @@ final class EmailVerificationDao extends Dao
         return $this->table()->where('expires_at', '<', $before)->delete();
     }
 
+    /** Renvoi du lien : seul le dernier lien envoye marche. */
+    public function deleteUnusedFor(int $userId): void
+    {
+        $this->table()->where('user_id', $userId)->whereNull('used_at')->delete();
+    }
+
     public function markUsed(int $id, DateTimeImmutable $at): int
     {
         return $this->table()->where('id', $id)->whereNull('used_at')->update(['used_at' => $at]);

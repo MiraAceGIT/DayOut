@@ -1,0 +1,56 @@
+tags:
+  - name: verification-links
+    description: Nouveau lien de confirmation d'adresse
+
+paths:
+  /v1/verification-links:
+    post:
+      tags: [verification-links]
+      summary: Recevoir un nouveau lien de confirmation
+      description: >-
+        Propose quand la connexion repond `EMAIL_NOT_VERIFIED`. Mot de passe exige (sinon n'importe qui remplirait la
+        boite d'un etudiant). Les anciens liens non utilises ne marchent plus ; le nouveau vaut 24 h. Memes limites
+        d'echecs que `POST /v1/sessions`.
+      operationId: createVerificationLink
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginCreate" }
+      responses:
+        "201":
+          description: Nouveau lien cree et envoye par mail
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/VerificationLink" }
+        "400": { $ref: "#/components/responses/UserBadRequest" }
+        "401": { $ref: "#/components/responses/InvalidCredentials" }
+        "403":
+          description: Compte suspendu (`ACCOUNT_SUSPENDED`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "409":
+          description: Adresse deja confirmee (`EMAIL_ALREADY_VERIFIED`), il suffit de se connecter
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+components:
+  schemas:
+    VerificationLink:
+      type: object
+      required: [demoConfirmationUrl]
+      properties:
+        demoConfirmationUrl:
+          type: [string, "null"]
+          description: Le lien, seulement en mode demo (`MAIL_DEMO=true`) ; null sinon
