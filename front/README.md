@@ -54,7 +54,7 @@ La connexion (login, pages protegees), les inscriptions aux evenements et l'admi
 ### Dependances runtime (chargees par CDN avec SRI)
 
 - **Leaflet 1.9.4** (UMD + CSS), epingle avec `integrity` ; tuiles **OpenStreetMap**
-- **Google Fonts** : Figtree (400-700), Fredoka (600-700)
+- **Polices auto-hebergees** (`assets/fonts/`, licence OFL) : Figtree (400-700), Fredoka (600-700) ; aucun appel a Google Fonts
 
 Aucune dependance npm installee localement : `node --test` fonctionne sans `node_modules`.
 
@@ -284,7 +284,8 @@ shared/          -> shared/ uniquement (utilitaires purs)
 - Deux recherches distinctes : la barre du header filtre les **evenements** (titre, salle, ville, categorie) ; l'adresse se tape dans la carte du point.
 - Recherche du header : formulaire GET vers `index.html?q=` ; sur la carte, elle filtre en direct sans rechargement.
 - Onglet "Pour toi" : trois suggestions publiques d'evenements a venir avec des places, triees par date parmi les donnees deja chargees. Le texte distingue cette selection des futures recommandations personnalisees. Le chargement et les erreurs sont affiches dans les deux onglets, sans requete API supplementaire pour les suggestions.
-- **Leaflet 1.9.4** en `<script>` classique UMD + `<link>` CSS depuis unpkg, versions epinglees avec `integrity` (SRI). `LeafletMap` lit `window.L` ; s'il manque (hors ligne, bloque), un message s'affiche et la liste reste utilisable.
+- **Leaflet 1.9.4** charge **a la demande** par `src/core/leaflet.js` (script UMD + CSS depuis unpkg, versions epinglees avec `integrity`/SRI), seulement sur l'accueil et le detail d'un evenement. La liste se charge en parallele ; la carte reprend l'etat courant quand elle est prete. Si Leaflet ne charge pas (hors ligne, bloque), un message s'affiche et la liste reste utilisable.
+- Le **point choisi** est garde en memoire pendant la session (`homeSession`, rien dans le stockage du navigateur) : revenir sur la carte le reprend sans relancer la geolocalisation. La geolocalisation automatique du premier chargement n'est **jamais** envoyee a l'IGN ; seul un clic sur "Me localiser" fait rechercher l'adresse. La position part arrondie : ~100 m vers l'API (`eventRequestMapper`), ~10 m pour nommer un point, ~1 km pour orienter la recherche d'adresse ; delai max 5 s vers l'IGN.
 - **Categories** : `view/components/category/category.js` rattache les slugs charte (`soiree`, `sport`, `conference`, `culture`, `tech`, `forum-entreprises`) a leur couleur ; les autres slugs (`concert`, `gaming`, `bde`, `exterieur`, `gastronomie`) sont gris et regroupes sous "Autres" dans la legende. Couleur d'un evenement = sa premiere categorie de la charte, sinon sa premiere categorie.
 
 ### Page liste (`pages/event/events.html`)
@@ -626,7 +627,7 @@ api.del(path, { signal, timeout })
 
 ### Localisation
 
-- [`src/controller/HomeController.js`](src/controller/HomeController.js) : page carte ; s'appuie sur [`LatestTask`](src/shared/LatestTask.js) (seule la derniere recherche compte) et [`OriginPicker`](src/controller/OriginPicker.js) (clic sur la carte ou position de l'appareil)
+- [`src/controller/HomeController.js`](src/controller/HomeController.js) : page carte ; s'appuie sur [`LatestTask`](src/shared/LatestTask.js) (seule la derniere recherche compte) et [`OriginPicker`](src/controller/OriginPicker.js) (point glisse sur la carte, adresse choisie ou position de l'appareil)
 - [`src/controller/event/EventsController.js`](src/controller/event/EventsController.js) : page liste
 - [`src/controller/event/EventDetailController.js`](src/controller/event/EventDetailController.js) : page detail
 - [`src/controller/FaqController.js`](src/controller/FaqController.js) : FAQ
@@ -893,9 +894,10 @@ front/tools/typecheck.sh
 
 - **Jamais `innerHTML` (ni `outerHTML`, `insertAdjacentHTML`) avec des donnees.** Construire le DOM avec `h()` (`shared/dom.js`) ou `textContent`. `h()` refuse la prop `innerHTML` et n'accepte que des URL http(s) ou relatives pour `href` / `src`.
 - **Construire les URL avec `encodeURIComponent`** pour chaque segment variable (`/events/${encodeURIComponent(id)}`) ou `URLSearchParams` pour la query string.
-- **Leaflet** charge via UMD + CSS epingles avec **SRI** (`integrity="sha384-..."`) : un `import` ESM depuis un CDN ne peut pas porter d'empreinte.
-- **Google Fonts** : chargees avec `<link rel="preconnect">` + `crossorigin` ; pas de `@import` dans le CSS (plus lent et moins securise).
-- **CSP** : le back pose `default-src 'none'` sur toutes les reponses API ; `/docs` a la sienne. Le front charge depuis unpkg et Google Fonts, listes dans le `<link>` et le `<script src>` avec SRI.
+- **Leaflet** charge via UMD + CSS epingles avec **SRI** (`src/core/leaflet.js`) : un `import` ESM depuis un CDN ne peut pas porter d'empreinte.
+- **Polices** servies par le front (`assets/css/fonts.css`) : pas d'IP des visiteurs envoyee a Google (RGPD).
+- **CSP** : le back pose `default-src 'none'` sur toutes les reponses API ; `/docs` a la sienne. Le front pose la sienne dans `index.html` (`<meta http-equiv="Content-Security-Policy">`, plus `<meta name="referrer">`) : aucun script ni style inline, `connect-src` limite a l'API et a l'IGN, images en https seulement (couvertures refusees en http, `cover.js`).
+- Tables indexees par une valeur venue du serveur (codes d'erreur, champs) : lues avec `ownValue` (`src/shared/lookup.js`), jamais `table[cle]` (pollution de prototype).
 - **Jamais de secret cote client** (l'API utilise des sessions cookies httpOnly ou JWT avec expiration courte).
 
 ### Accessibilite
@@ -998,7 +1000,8 @@ avec lui, partir de `/` et naviguer par les liens.
 
 - [ ] `config.local.js` genere avec l'URL de l'API prod
 - [ ] Toute adresse qui n'est pas un fichier renvoie `index.html` (voir ci-dessus)
-- [ ] Headers `Content-Security-Policy` configures sur le serveur HTTP (recommande, a completer avec les domaines des images de couverture : `default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' https://unpkg.com https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://tile.openstreetmap.org https://unpkg.com <API_URL>; connect-src 'self' <API_URL> https://data.geopf.fr`). `unpkg.com` sert Leaflet (JS, CSS et images de ses controles), `tile.openstreetmap.org` les tuiles de la carte, `data.geopf.fr` la recherche d'adresse
+- [ ] Dans `index.html`, remplacer `http://localhost:8000` par l'URL de l'API prod dans le `connect-src` de la balise CSP
+- [ ] Headers `Content-Security-Policy` configures aussi sur le serveur HTTP (meme valeur que la balise meta, plus `frame-ancestors 'none'` qu'une balise meta ne peut pas porter : `default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' https://unpkg.com; font-src 'self'; img-src 'self' data: https:; connect-src 'self' <API_URL> https://data.geopf.fr; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`). `unpkg.com` sert Leaflet (JS, CSS et images de ses controles), `https:` couvre les tuiles OpenStreetMap et les couvertures, `data.geopf.fr` la recherche d'adresse
 - [ ] `Strict-Transport-Security` (HSTS) par le serveur HTTP
 - [ ] Compression (gzip / brotli) sur `*.js`, `*.css`, `*.svg`, `*.html`
 - [ ] Cache long sur `assets/img/` (immutables) ; `Cache-Control: no-cache` (revalidation a chaque chargement, via ETag) sur `*.html`, `*.css` et `src/*.js` : les modules ES ne sont pas versionnes, un cache "court" pourrait melanger des modules de deux deploiements
@@ -1099,7 +1102,7 @@ Tokens dans [`assets/css/tokens.css`](assets/css/tokens.css) ; repartition d'un 
 | Etats (toujours avec un mot)                      | `--color-success/-warning/-error/-info`         | `#157A50`, `#946000`, `#BF2B3B`, `#2F62D0`                       |
 | Categories (pastilles, carte)                     | `--color-cat-*`                                 | Soiree `#8B3FD9`, Sport `#158F55`, Conference `#2F62D0`, Hackathon `#0E8597`, Culture `#D63A6E`, Forum `#A0700A` |
 
-### Typo (Google Fonts, `<link>` + preconnect dans chaque page)
+### Typo (polices auto-hebergees, `assets/css/fonts.css`)
 
 - **Fredoka** 600/700 pour les titres (H1 36/42, H2 28/34, H3 22/28)
 - **Figtree** 400-700 pour le texte (16/24, detail 14/20, pastille 12 majuscules)

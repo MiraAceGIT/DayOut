@@ -132,6 +132,6 @@ export class EventDetailView {
     const hasPosition = Boolean(event.position);
     if (this.miniMapEl) this.miniMapEl.hidden = !hasPosition;
     if (this.mapFigureEl) this.mapFigureEl.hidden = hasPosition;
-    if (hasPosition) this.miniMap.show(event);
+    if (hasPosition) void this.miniMap.show(event);
   }
 }

@@ -1,3 +1,4 @@
+import { loadLeaflet } from "../../../core/leaflet.js";
 import { categoryClass, colorCategoryOf } from "../../components/category/category.js";
 import { pinIcon } from "../../components/icon/icon.js";
 
@@ -22,15 +23,20 @@ export class EventMiniMap {
     this.map = null;
     /** @type {any} */
     this.marker = null;
+    // Change a chaque show()/destroy() : une carte demandee avant un changement de page n'est pas creee apres.
+    this.ticket = 0;
   }
 
   get isAvailable() {
     return Boolean(this.containerEl && this.L);
   }
 
-  /** @param {import("../../../model/domain/event/event.js").Event} event */
-  show(event) {
-    if (!this.isAvailable || !event.position) return false;
+  /** @param {import("../../../model/domain/event/event.js").Event} event @returns {Promise<boolean>} */
+  async show(event) {
+    if (!this.containerEl || !event.position) return false;
+    const ticket = ++this.ticket;
+    this.L ??= await loadLeaflet();
+    if (ticket !== this.ticket || !this.isAvailable) return false;
     const L = /** @type {any} */ (this.L);
     const containerEl = /** @type {HTMLElement} */ (this.containerEl);
     const { lat, lng } = event.position;
@@ -59,6 +65,7 @@ export class EventMiniMap {
   }
 
   destroy() {
+    this.ticket += 1;
     if (!this.map) return;
     // Leaflet 1.9 plante s'il finit un zoom anime sur une carte detruite (_onZoomTransitionEnd).
     this.map._animatingZoom = false;

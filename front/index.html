@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="DayOut : trouve les événements étudiants inter-écoles autour de toi, sur la carte.">
   <meta name="theme-color" content="#241238">
+  <!-- CSP : aucun script ni style inline dans le front. connect-src = API (a remplacer par l'URL de prod au deploiement,
+       cf. README) + geocodage IGN. frame-ancestors n'est pas lu dans une balise meta : en-tete HTTP du serveur. -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' https://unpkg.com; font-src 'self'; img-src 'self' data: https:; connect-src 'self' http://localhost:8000 https://data.geopf.fr; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>DayOut — Que faire autour de toi ?</title>
   <link rel="icon" href="data:,">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fredoka:wght@600;700&display=swap">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <link rel="stylesheet" href="assets/css/main.css">
 </head>
 <body>
@@ -26,8 +26,6 @@
   <footer class="site-footer" data-layout></footer>
 
   <script src="src/config.local.js"></script>
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script type="module" src="src/app/boot.js"></script>
 </body>
 </html>

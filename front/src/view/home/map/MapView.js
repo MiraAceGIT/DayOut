@@ -1,3 +1,4 @@
+import { loadLeaflet } from "../../../core/leaflet.js";
 import { LeafletMap } from "./LeafletMap.js";
 import { MapLegend } from "./MapLegend.js";
 import { MapStatus } from "./MapStatus.js";
@@ -14,7 +15,11 @@ export class MapView {
     return this.leaflet.isAvailable;
   }
 
-  init(options) {
+  /** Charge Leaflet a la demande puis cree la carte ; resolu quand la carte est prete (ou indisponible). */
+  async init(options) {
+    const L = await loadLeaflet();
+    if (options.signal?.aborted) return;
+    this.leaflet.L = L;
     if (this.leaflet.init(options) === "unavailable") this.status.unavailable();
   }
 

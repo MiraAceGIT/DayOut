@@ -15,6 +15,7 @@ function token(name) {
 }
 
 export class LeafletMap {
+  /** @param {HTMLElement|null} containerEl @param {any} [L] fourni par MapView apres loadLeaflet() */
   constructor(containerEl, L = window.L) {
     this.containerEl = containerEl;
     this.L = L;
