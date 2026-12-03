@@ -38,6 +38,8 @@ final class Config
         public readonly string $rateLimitSecret = self::DEV_RATE_LIMIT_SECRET,
         public readonly int $rateLimitPublicSearch = 300,
         public readonly ?string $healthToken = null,
+        public readonly string $cachePath = '',
+        public readonly string $overpassUrl = self::OVERPASS_URL_DEFAULT,
     ) {
     }
 
@@ -50,6 +52,8 @@ final class Config
     public const AUDIT_RETENTION_DEFAULT = 90;
 
     public const SECRET_MIN_LENGTH = 32;
+
+    public const OVERPASS_URL_DEFAULT = 'https://overpass-api.de/api/interpreter';
 
     public function isProduction(): bool
     {
@@ -113,6 +117,8 @@ final class Config
             rateLimitSecret: $rateLimitSecret,
             rateLimitPublicSearch: self::positiveInt('RATE_LIMIT_PUBLIC_SEARCH_PER_HOUR', 300),
             healthToken: $healthToken,
+            cachePath: self::path($appRoot, self::env('CACHE_PATH') ?? 'storage/cache'),
+            overpassUrl: self::httpUrl('OVERPASS_URL', self::OVERPASS_URL_DEFAULT),
         );
     }
 
@@ -134,6 +140,9 @@ final class Config
             if (strtolower((string) parse_url($origin, PHP_URL_SCHEME)) !== 'https') {
                 throw new RuntimeException("CORS_ORIGIN must only list https origins when APP_ENV=prod, got '$origin'");
             }
+        }
+        if (strtolower((string) parse_url(self::env('OVERPASS_URL') ?? self::OVERPASS_URL_DEFAULT, PHP_URL_SCHEME)) !== 'https') {
+            throw new RuntimeException('OVERPASS_URL must be an https URL when APP_ENV=prod');
         }
         if ($healthToken !== null && strlen($healthToken) < self::SECRET_MIN_LENGTH) {
             throw new RuntimeException('HEALTH_TOKEN must be at least ' . self::SECRET_MIN_LENGTH . ' characters when APP_ENV=prod');

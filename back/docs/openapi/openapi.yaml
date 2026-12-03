@@ -75,7 +75,7 @@ components:
           description: >-
             Code stable que le client teste : BAD_REQUEST, UNAUTHORIZED, NOT_FOUND, METHOD_NOT_ALLOWED,
             UNSUPPORTED_MEDIA_TYPE, VALIDATION_ERROR, CONFLICT, TOO_MANY_REQUESTS, codes metier des services
-            (EVENT_NOT_FOUND...) et des triggers (EVENT_FULL, USER_BANNED...), INTERNAL_ERROR, ENCODING_ERROR.
+            (EVENT_NOT_FOUND, TRANSIT_UNAVAILABLE...) et des triggers (EVENT_FULL, USER_BANNED...), INTERNAL_ERROR, ENCODING_ERROR.
           examples: [VALIDATION_ERROR]
         requestId:
           type: string

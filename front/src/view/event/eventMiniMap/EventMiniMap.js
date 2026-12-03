@@ -1,6 +1,7 @@
 import { loadLeaflet } from "../../../core/leaflet.js";
 import { categoryClass, colorCategoryOf } from "../../components/category/category.js";
 import { pinIcon } from "../../components/icon/icon.js";
+import { h } from "../../../shared/dom.js";
 
 const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 // Inseree en HTML par Leaflet : attribution OSM obligatoire (licence). Aucune donnee variable n'y entre.
@@ -9,6 +10,8 @@ const ATTRIBUTION = '<a href="https://leafletjs.com">Leaflet</a> · © '
 
 const DEFAULT_ZOOM = 15;
 const PIN_SIZE = 40;
+const STOP_SIZE = 14;
+const MAX_ZOOM_WITH_STOPS = 16;
 
 export class EventMiniMap {
   /** @param {HTMLElement|null} containerEl @param {typeof window.L} [L] */
@@ -19,6 +22,10 @@ export class EventMiniMap {
     this.map = null;
     /** @type {any} */
     this.marker = null;
+    /** @type {any} */
+    this.stopsLayer = null;
+    /** @type {import("../../../model/transit/transitStopMapper.js").TransitStop[]} */
+    this.stops = [];
     // Change a chaque show()/destroy() : une carte demandee avant un changement de page n'est pas creee apres.
     this.ticket = 0;
   }
@@ -31,6 +38,7 @@ export class EventMiniMap {
   async show(event) {
     if (!this.containerEl || !event.position) return false;
     const ticket = ++this.ticket;
+    this.stops = [];
     this.L ??= await loadLeaflet();
     if (ticket !== this.ticket || !this.isAvailable) return false;
     const L = /** @type {any} */ (this.L);
@@ -53,11 +61,31 @@ export class EventMiniMap {
     });
     this.marker = L.marker([lat, lng], { icon, title: event.title, keyboard: false }).addTo(map);
     this.map = map;
+    this.drawStops();
 
     containerEl.setAttribute("role", "region");
     containerEl.setAttribute("aria-label",
       `Carte du lieu : ${event.venueName || event.city || event.title}. Utiliser + et − pour zoomer.`);
     return true;
+  }
+
+  /** @param {import("../../../model/transit/transitStopMapper.js").TransitStop[]} stops */
+  setStops(stops) {
+    this.stops = stops;
+    if (this.map) this.drawStops();
+  }
+
+  drawStops() {
+    const L = /** @type {any} */ (this.L);
+    this.stopsLayer?.remove();
+    this.stopsLayer = null;
+    if (!this.map || this.stops.length === 0) return;
+    const icon = L.divIcon({ className: "map-stop", iconSize: [STOP_SIZE, STOP_SIZE] });
+    // Contenu en noeud DOM, jamais en chaine : Leaflet insere les chaines en HTML (noms venus d'OpenStreetMap).
+    this.stopsLayer = L.layerGroup(this.stops.map((stop) => L.marker([stop.position.lat, stop.position.lng], { icon, keyboard: false })
+      .bindTooltip(h("span", {}, stop.name), { direction: "top" }))).addTo(this.map);
+    const points = [this.marker.getLatLng(), ...this.stops.map((stop) => [stop.position.lat, stop.position.lng])];
+    this.map.fitBounds(L.latLngBounds(points), { padding: [24, 24], maxZoom: MAX_ZOOM_WITH_STOPS, animate: false });
   }
 
   destroy() {
@@ -68,5 +96,6 @@ export class EventMiniMap {
     this.map.remove();
     this.map = null;
     this.marker = null;
+    this.stopsLayer = null;
   }
 }

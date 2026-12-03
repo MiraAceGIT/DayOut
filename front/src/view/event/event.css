@@ -45,8 +45,16 @@
 .event-hours { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-2); }
 .event-hours li { display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-1); border-radius: var(--radius-field); background: var(--color-surface-2); font-size: var(--font-size-detail); }
 .event-hours li span { font-size: .75rem; }
-.event-transports { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-4); }
-.event-transports li { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--color-border-light); border-radius: var(--radius-field); font-size: var(--font-size-detail); }
+.event-transports { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-4); }
+.event-transports li { display: flex; border: 1px solid var(--color-border-light); border-radius: var(--radius-field); font-size: var(--font-size-detail); }
+.event-transports a { display: flex; flex: 1; flex-direction: column; gap: var(--space-2); min-height: var(--tap-target); padding: var(--space-3); color: var(--color-text); text-decoration: none; border-radius: inherit; }
+.event-transports a:hover strong { text-decoration: underline; }
+.event-directions__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-block: var(--space-3) var(--space-4); }
+.event-stops__title { margin-bottom: var(--space-2); }
+.event-stops li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); }
+.event-stops li span { color: var(--color-muted); }
+.event-stop__mode { padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--color-surface-2); font-weight: 600; }
+.map-stop { border-radius: 50%; background: var(--color-surface); border: 3px solid var(--color-brand); box-sizing: border-box; }
 .event-transports .event-transports__recommended { border-color: var(--color-brand); background: var(--color-surface-2); }
 .event-transports span { color: var(--color-muted); }
 .event-transports small { color: var(--color-success); font-weight: 600; }
@@ -98,6 +106,6 @@
 @media (max-width: 440px) {
   .event-panel { padding: var(--space-4); }
   .event-facts > div { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
-  .event-transports { grid-template-columns: minmax(0, 1fr); }
+  .event-transports { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .event-hours { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

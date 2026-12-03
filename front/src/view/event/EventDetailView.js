@@ -2,6 +2,10 @@ import { h } from "../../shared/dom.js";
 import { setCover } from "../components/cover/cover.js";
 import { presentEventDetail } from "./eventDetailPresenter.js";
 import { EventMiniMap } from "./eventMiniMap/EventMiniMap.js";
+import { ORIGIN_MESSAGES, presentStop, STOPS_MESSAGES, TRAVEL_MODE_LABELS } from "./transitPresenter.js";
+
+/** @typedef {import("../../model/transit/transitStopMapper.js").TransitStop} TransitStop */
+/** @typedef {import("../../model/transit/directions.js").TravelMode} TravelMode */
 
 export class EventDetailView {
   /** @param {HTMLElement} [root] @param {EventMiniMap} [miniMap] */
@@ -18,6 +22,12 @@ export class EventDetailView {
     this.miniMapEl = /** @type {HTMLElement|null} */ (root.querySelector("#event-mini-map"));
     this.mapFigureEl = /** @type {HTMLElement|null} */ (root.querySelector("#event-map-figure"));
     this.miniMap = miniMap ?? new EventMiniMap(this.miniMapEl);
+    this.directionsEl = /** @type {HTMLElement|null} */ (root.querySelector("#event-directions"));
+    this.originEl = /** @type {HTMLElement|null} */ (root.querySelector("#event-directions-origin"));
+    this.directionsStatusEl = /** @type {HTMLElement|null} */ (root.querySelector("#event-directions-status"));
+    this.usePositionEl = /** @type {HTMLButtonElement|null} */ (root.querySelector("#event-use-position"));
+    this.stopsEl = /** @type {HTMLElement|null} */ (root.querySelector("#event-stops"));
+    this.stopsStatusEl = /** @type {HTMLElement|null} */ (root.querySelector("#event-stops-status"));
   }
 
   /** @param {string} selector @returns {HTMLElement} */
@@ -29,9 +39,10 @@ export class EventDetailView {
     return Boolean(this.main && this.detail && this.state && this.stateTitle && this.code && this.status && this.error && this.retry);
   }
 
-  /** @param {{ onRetry: () => void }} handlers @param {AbortSignal} [signal] */
-  bind({ onRetry }, signal) {
+  /** @param {{ onRetry: () => void, onUseMyPosition?: () => void }} handlers @param {AbortSignal} [signal] */
+  bind({ onRetry, onUseMyPosition }, signal) {
     this.retry.addEventListener("click", onRetry, { signal });
+    if (onUseMyPosition) this.usePositionEl?.addEventListener("click", onUseMyPosition, { signal });
     // La page est deposee : liberer Leaflet (sinon il continue a animer un conteneur detache).
     signal?.addEventListener("abort", () => this.miniMap.destroy(), { once: true });
   }
@@ -133,5 +144,43 @@ export class EventDetailView {
     if (this.miniMapEl) this.miniMapEl.hidden = !hasPosition;
     if (this.mapFigureEl) this.mapFigureEl.hidden = hasPosition;
     if (hasPosition) void this.miniMap.show(event);
+  }
+
+  /** @param {{ mode: TravelMode, url: string }[]} links @param {"device"|"located"} [origin] */
+  showDirections(links, origin = "device") {
+    this.directionsEl?.replaceChildren(...links.map(({ mode, url }) => h("li", { class: mode === "transit" ? "event-transports__recommended" : null },
+      h("a", { href: url, target: "_blank", rel: "noopener noreferrer" },
+        h("strong", {}, TRAVEL_MODE_LABELS[mode]),
+        h("span", {}, "Itinéraire Google Maps")))));
+    if (this.originEl) this.originEl.textContent = ORIGIN_MESSAGES[origin];
+    if (this.usePositionEl) this.usePositionEl.hidden = links.length === 0;
+    if (links.length === 0 && this.originEl) this.originEl.textContent = "Itinéraire indisponible : l’adresse n’est pas renseignée.";
+  }
+
+  /** @param {"locating"|"failed"|null} state */
+  showLocating(state) {
+    if (this.directionsStatusEl) this.directionsStatusEl.textContent = state === null ? "" : ORIGIN_MESSAGES[state];
+    if (this.usePositionEl) this.usePositionEl.disabled = state === "locating";
+  }
+
+  /** @param {"loading"|"none"|"noPosition"|"unavailable"} state */
+  showStopsMessage(state) {
+    this.stopsEl?.replaceChildren();
+    if (this.stopsStatusEl) this.stopsStatusEl.textContent = STOPS_MESSAGES[state];
+    this.miniMap.setStops([]);
+  }
+
+  /** @param {TransitStop[]} stops */
+  showStops(stops) {
+    if (stops.length === 0) {
+      this.showStopsMessage("none");
+      return;
+    }
+    this.stopsEl?.replaceChildren(...stops.map(presentStop).map((stop) => h("li", {},
+      h("strong", {}, stop.name),
+      h("span", { class: "event-stop__mode" }, stop.service),
+      h("span", {}, stop.walk))));
+    if (this.stopsStatusEl) this.stopsStatusEl.textContent = "";
+    this.miniMap.setStops(stops);
   }
 }

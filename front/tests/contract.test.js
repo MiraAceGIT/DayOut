@@ -9,6 +9,7 @@ import { toCreator } from "../src/model/creator/creatorMapper.js";
 import { toSchool } from "../src/model/school/schoolMapper.js";
 import { toEmailVerification, toRegisteredUser } from "../src/model/user/userMapper.js";
 import { toUserCreateDto } from "../src/model/user/userRequestMapper.js";
+import { toTransitStop } from "../src/model/transit/transitStopMapper.js";
 
 const BACK = fileURLToPath(new URL("../../back/", import.meta.url));
 const MODEL_DIR = new URL("../src/model/", import.meta.url);
@@ -91,12 +92,13 @@ describe("contrat avec la spec OpenAPI du back", { skip }, () => {
     assert.deepEqual(Object.keys(body), fields, "ni plus ni moins de champs que l'API (la confirmation ne part pas)");
   });
 
-  it("les reponses de l'inscription et de la confirmation suivent leurs schemas", () => {
+  it("les reponses de l'inscription, de la confirmation, des ecoles et des arrets suivent leurs schemas", () => {
     /** @type {Array<[string, string, string, (dto: any) => unknown]>} */
     const cases = [
       ["user/userDto.js", "RegisteredUserDto", "RegisteredUser", toRegisteredUser],
       ["user/userDto.js", "EmailVerificationDto", "EmailVerification", toEmailVerification],
       ["school/schoolDto.js", "SchoolDto", "School", toSchool],
+      ["transit/transitStopDto.js", "TransitStopDto", "TransitStop", toTransitStop],
     ];
     for (const [file, name, schema, mapper] of cases) {
       const fields = Object.keys(schemas[schema].properties);

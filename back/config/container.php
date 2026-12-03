@@ -5,6 +5,9 @@ use App\Core\Clock;
 use App\Core\Config;
 use App\Core\Container;
 use App\Core\Database;
+use App\Core\Cache\FileCache;
+use App\Core\Http\Client\HttpClient;
+use App\Core\Http\Client\StreamHttpClient;
 use App\Core\Mail\LogMailer;
 use App\Core\Mail\Mailer;
 use App\Core\Orm\Connection;
@@ -17,5 +20,7 @@ return static function (Config $config): Container {
     $container->set(Connection::class, static fn (): Connection => Database::connection($config));
     $container->set(Clock::class, static fn (): Clock => new SystemClock());
     $container->set(Mailer::class, static fn (Container $c): Mailer => $c->get(LogMailer::class));
+    $container->set(HttpClient::class, static fn (): HttpClient => new StreamHttpClient());
+    $container->set(FileCache::class, static fn (Container $c): FileCache => new FileCache($config->cachePath, $c->get(Clock::class)));
     return $container;
 };

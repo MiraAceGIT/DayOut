@@ -65,6 +65,7 @@ final class ExceptionRenderer
             ErrorKind::Conflict  => 409,
             ErrorKind::Invalid   => 422,
             ErrorKind::Gone      => 410,
+            ErrorKind::Unavailable => 503,
         };
     }
 }

@@ -140,8 +140,10 @@ manquante, un entier invalide, un booleen malforme (`true`/`false`, `1`/`0`,
 | `RATE_LIMIT_REGISTRATIONS_PER_HOUR` | `5` | Inscriptions reussies par client et par heure |
 | `RATE_LIMIT_REGISTRATION_ATTEMPTS_PER_HOUR` | `30` | Tentatives d'inscription (refusees ou non) par client et par heure |
 | `RATE_LIMIT_EMAIL_VERIFICATIONS_PER_HOUR` | `30` | Essais de confirmation par client et par heure |
-| `RATE_LIMIT_PUBLIC_SEARCH_PER_HOUR` | `300` | Recherches publiques (`GET /v1/events` et `GET /v1/creators`, compteur commun) par client et par heure |
+| `RATE_LIMIT_PUBLIC_SEARCH_PER_HOUR` | `300` | Recherches publiques (`GET /v1/events`, arrets proches et `GET /v1/creators`, compteur commun) par client et par heure |
 | `HEALTH_TOKEN`         | _(vide)_          | Optionnel. `GET /health` avec `X-Health-Token: <jeton>` renvoie aussi l'etat de la base ; vide = jamais. 32 caracteres au moins en prod |
+| `CACHE_PATH`           | `storage/cache`   | Cache fichier des appels externes (arrets proches, 24 h). Relatif a `back/` ou absolu ; a rendre inscriptible par PHP |
+| `OVERPASS_URL`         | `https://overpass-api.de/api/interpreter` | Instance Overpass (OpenStreetMap) interrogee pour les arrets proches. `https` obligatoire en prod |
 | `RATE_LIMIT_SECRET`    | _(secret de dev)_ | Cle HMAC des compteurs par IP (aucune adresse retrouvable depuis la base). **Obligatoire en prod**, 32 caracteres au moins (`openssl rand -hex 32`) |
 
 ### Commentaires dans le `.env`
@@ -450,7 +452,7 @@ avec SMTP, passer par une table d'envoi (outbox) pour ne pas garder la transacti
 route. La requete est comptee **avant** d'etre traitee, puis retiree du compte si elle depasse la limite (ou, avec
 `COUNT_ONLY_SUCCESS`, si elle echoue) : une rafale de requetes paralleles ne passe pas. Seuils dans `.env`
 (`RATE_LIMIT_*_PER_HOUR`) : un campus derriere une seule IP publique (NAT) partage les limites, a relever si besoin.
-Recherche publique : `PublicSearchRateLimit` sur `GET /v1/events` et `GET /v1/creators` (un compteur commun, 300 par heure
+Recherche publique : `PublicSearchRateLimit` sur `GET /v1/events`, `GET /v1/events/{id}/transit-stops` et `GET /v1/creators` (un compteur commun, 300 par heure
 par defaut, genereux car la carte recharge a chaque deplacement). `GET /health` n'en a pas : le compteur est en base,
 et `/health` doit repondre meme base indisponible.
 
@@ -767,6 +769,7 @@ $items   = array_map(fn ($e) => $e + ['categories' => $byEvent[$e['id']] ?? []],
 | GET     | `/health`            | — ; en-tete optionnel `X-Health-Token`         | `{ api, time }` ; `{ api, db, time }` avec le bon jeton (`HEALTH_TOKEN`) | —                       |
 | GET     | `/v1/events`         | `limit` (1-100, def. 20), `offset` (0-10000, def. 0), `from` (ISO 8601, def. maintenant) + filtres (`EventFindQuery`, voir ci-dessous) | `{ items: Event[], limit, offset, hasMore, total }` | `422 VALIDATION_ERROR` (param invalide ou hors bornes), `429` (recherche publique) |
 | GET     | `/v1/events/{id}`    | — (`id` entier via regex `\d+`)                | `Event` (avec `creator`)                | `404 EVENT_NOT_FOUND`, `404 NOT_FOUND` si `{id}` non num. |
+| GET     | `/v1/events/{id}/transit-stops` | —                                   | `TransitStop[]` (3 au plus, du plus proche ; `[]` sans coordonnees) | `404`, `429` (recherche publique), `503 TRANSIT_UNAVAILABLE` (Overpass en panne) |
 | POST    | `/v1/events`         | — ; body `EventCreate` ; **auth**              | `201` `Event` (cree en `draft`)       | `401`, `403 CREATOR_REQUIRED`, `409 CONFLICT` (slug), `415`, `422` |
 | PATCH   | `/v1/events/{id}`    | — ; body `EventUpdate` (partiel, ou `{"status": ...}` seul) ; **auth** | `Event`                               | `401`, `403`, `404`, `409 EVENT_INVALID_STATUS` / `EVENT_FIELDS_LOCKED`, `415`, `422` |
 | DELETE  | `/v1/events/{id}`    | — ; **auth** ; brouillons uniquement           | `204`                                 | `401`, `403`, `404`, `409 EVENT_INVALID_STATUS` |

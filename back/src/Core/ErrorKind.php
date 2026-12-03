@@ -10,4 +10,5 @@ enum ErrorKind
     case Conflict;
     case Invalid;
     case Gone;
+    case Unavailable;
 }

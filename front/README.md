@@ -150,7 +150,7 @@ Ouvrir `index.html` directement par `file://` **ne marchera pas**.
 
 - **`/`** (`index.html`) : carte "Que faire autour de toi ?" (accueil plein ecran)
 - **`/events`** (`pages/event/events.html`) : liste des evenements a venir (cartes + footer)
-- **`/event?id=1`** (`pages/event/event.html`) : detail dynamique via `GET /v1/events/1`, d'apres l'ecran 02 des maquettes. Le header et le footer utilisent le gabarit partage ; les blocs meteo/transports/mini-carte/discussion restent reserves et les actions desactivees.
+- **`/event?id=1`** (`pages/event/event.html`) : detail dynamique via `GET /v1/events/1`, d'apres l'ecran 02 des maquettes. Le header et le footer utilisent le gabarit partage. Bloc « Y aller » : un lien Google Maps par mode (transports, a pied, velo, voiture) vers les coordonnees du lieu (ou son adresse), depart = position de l'appareil (demandee seulement sur clic de « Partir de ma position actuelle ») ; les 3 arrets proches (`GET /v1/events/1/transit-stops`) sont listes et places sur la mini-carte, avec un message neutre si l'API ne repond pas. Les blocs meteo/discussion restent reserves et les actions desactivees.
 - **`/register`** (`pages/user/register.html`) : inscription (voir *Inscription* en section 7)
 - **`/confirm-email?token=...`** (`pages/user/confirm-email.html`) : page ouverte par le lien du mail de confirmation
 

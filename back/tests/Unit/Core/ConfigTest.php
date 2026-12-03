@@ -11,7 +11,7 @@ use Tests\TestCase;
 final class ConfigTest extends TestCase
 {
     private const KEYS = ['DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'APP_DEBUG', 'APP_TIMEZONE', 'DOCS_ENABLED', 'APP_ENV', 'MAIL_DEMO', 'FRONT_URL', 'TRUSTED_PROXIES', 'RATE_LIMIT_REGISTRATIONS_PER_HOUR', 'RATE_LIMIT_SECRET',
-        'DB_PASSWORD', 'CORS_ORIGIN', 'HEALTH_TOKEN', 'AUDIT_RETENTION_DAYS', 'RATE_LIMIT_PUBLIC_SEARCH_PER_HOUR'];
+        'DB_PASSWORD', 'CORS_ORIGIN', 'HEALTH_TOKEN', 'AUDIT_RETENTION_DAYS', 'RATE_LIMIT_PUBLIC_SEARCH_PER_HOUR', 'CACHE_PATH', 'OVERPASS_URL'];
 
     private const PROD_SECRET = '0123456789abcdef0123456789abcdef';
 
@@ -28,7 +28,7 @@ final class ConfigTest extends TestCase
             'APP_DEBUG' => null, 'APP_TIMEZONE' => null, 'DOCS_ENABLED' => null, 'APP_ENV' => null, 'MAIL_DEMO' => null, 'FRONT_URL' => null,
             'TRUSTED_PROXIES' => null, 'RATE_LIMIT_REGISTRATIONS_PER_HOUR' => null, 'RATE_LIMIT_SECRET' => null,
             'DB_PASSWORD' => null, 'CORS_ORIGIN' => null, 'HEALTH_TOKEN' => null, 'AUDIT_RETENTION_DAYS' => null,
-            'RATE_LIMIT_PUBLIC_SEARCH_PER_HOUR' => null,
+            'RATE_LIMIT_PUBLIC_SEARCH_PER_HOUR' => null, 'CACHE_PATH' => null, 'OVERPASS_URL' => null,
         ]);
     }
 
@@ -151,6 +151,7 @@ final class ConfigTest extends TestCase
             'FRONT_URL'    => ['FRONT_URL' => 'http://app.dayout.example'],
             'CORS_ORIGIN'  => ['CORS_ORIGIN' => 'https://app.dayout.example, http://localhost:5500'],
             'HEALTH_TOKEN' => ['HEALTH_TOKEN' => 'court'],
+            'OVERPASS_URL' => ['OVERPASS_URL' => 'http://overpass.example/api/interpreter'],
         ];
         foreach ($cases as $key => $vars) {
             self::prodEnv();
@@ -175,5 +176,18 @@ final class ConfigTest extends TestCase
         self::env(['RATE_LIMIT_PUBLIC_SEARCH_PER_HOUR' => '1000', 'HEALTH_TOKEN' => 'jeton', 'AUDIT_RETENTION_DAYS' => '30']);
         $config = Config::fromEnv('/app');
         $this->assertSame([1000, 'jeton', 30], [$config->rateLimitPublicSearch, $config->healthToken, $config->auditRetentionDays]);
+    }
+
+    public function testCachePathAndOverpassUrl(): void
+    {
+        $default = Config::fromEnv('/app');
+        $this->assertSame(['/app/storage/cache', Config::OVERPASS_URL_DEFAULT], [$default->cachePath, $default->overpassUrl]);
+
+        self::env(['CACHE_PATH' => '/var/cache/dayout', 'OVERPASS_URL' => 'https://overpass.example/api/interpreter/']);
+        $config = Config::fromEnv('/app');
+        $this->assertSame(['/var/cache/dayout', 'https://overpass.example/api/interpreter'], [$config->cachePath, $config->overpassUrl]);
+
+        self::env(['OVERPASS_URL' => 'ftp://overpass.example']);
+        $this->assertThrows(RuntimeException::class, fn () => Config::fromEnv('/app'), 'not an http(s) URL');
     }
 }

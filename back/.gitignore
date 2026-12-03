@@ -1,5 +1,6 @@
 .env
 *.log
 vendor/
+storage/cache/
 tools/.cache/
 tools/composer.phar
