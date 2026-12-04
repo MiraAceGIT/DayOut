@@ -22,7 +22,16 @@ export const ORIGIN_MESSAGES = {
   located: "Départ : ta position actuelle (modifiable dans Google Maps).",
   locating: "Recherche de ta position…",
   failed: "Position indisponible : choisis ton point de départ dans Google Maps.",
+  school: "Départ : ton école ({school}) — modifiable dans Google Maps.",
 };
+
+/** @param {"device"|"located"|"locating"|"failed"|"school"} mode @param {string|null} [schoolName] */
+export function originMessage(mode, schoolName = null) {
+  if (mode === "school" && schoolName) {
+    return ORIGIN_MESSAGES.school.replace("{school}", schoolName);
+  }
+  return ORIGIN_MESSAGES[mode];
+}
 
 /** @param {number} meters */
 function formatWalkingDistance(meters) {

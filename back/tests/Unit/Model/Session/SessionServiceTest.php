@@ -47,22 +47,28 @@ final class SessionServiceTest extends TestCase
     {
         $this->pdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
         $this->pdo->exec('PRAGMA foreign_keys = ON');
+        $this->pdo->exec("CREATE TABLE schools (id INTEGER PRIMARY KEY, name TEXT, short_name TEXT, email_domain TEXT UNIQUE, city TEXT, latitude REAL, longitude REAL, active INTEGER DEFAULT 1)");
         $this->pdo->exec("CREATE TABLE users (id INTEGER PRIMARY KEY, public_id TEXT UNIQUE, email TEXT UNIQUE, password_hash TEXT,
-            first_name TEXT, role TEXT, creator_status TEXT, email_verified INTEGER, banned INTEGER DEFAULT 0, last_login_at TEXT)");
+            first_name TEXT, role TEXT, creator_status TEXT, email_verified INTEGER, banned INTEGER DEFAULT 0, last_login_at TEXT, school_id INTEGER REFERENCES schools(id))");
         $this->pdo->exec('CREATE TABLE user_sessions (id INTEGER PRIMARY KEY, user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
             token_hash TEXT UNIQUE, csrf_token TEXT, expires_at TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP)');
         $this->pdo->exec('CREATE TABLE email_verifications (id INTEGER PRIMARY KEY, user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
             token_hash TEXT UNIQUE, expires_at TEXT, used_at TEXT)');
-        $statement = $this->pdo->prepare('INSERT INTO users (id, public_id, email, password_hash, first_name, role, creator_status, email_verified)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+        // Ecoles de test avec coordonnees
+        $this->pdo->exec("INSERT INTO schools (id, name, short_name, email_domain, city, latitude, longitude) VALUES
+            (1, 'ISEP', 'ISEP', 'isep.fr', 'Issy-les-Moulineaux', 48.8243, 2.281),
+            (12, 'ESILV', 'ESILV', 'devinci.fr', 'Courbevoie', 48.8921, 2.2375),
+            (13, 'EFREI', 'EFREI', 'efrei.net', 'Villejuif', 48.7883, 2.363)");
+        $statement = $this->pdo->prepare('INSERT INTO users (id, public_id, email, password_hash, first_name, role, creator_status, email_verified, school_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
         foreach ([
-            [1, 'admin@dayout.local', 'Alice', 'admin', 'none', 1],
-            [2, 'bde.isep@isep.fr', 'BDE', 'creator', 'approved', 1],
-            [5, 'pending@efrei.net', 'Pia', 'participant', 'pending', 1],
-            [6, 'yovanne@isep.fr', 'Yovanne', 'participant', 'none', 1],
-            [14, 'unverified@devinci.fr', 'Uma', 'participant', 'pending', 0],
-        ] as [$id, $email, $name, $role, $status, $verified]) {
-            $statement->execute([$id, sprintf('01a19467-ff70-7aaa-8aaa-%012d', $id), $email, self::SEED_HASH, $name, $role, $status, $verified]);
+            [1, 'admin@dayout.local', 'Alice', 'admin', 'none', 1, null],
+            [2, 'bde.isep@isep.fr', 'BDE', 'creator', 'approved', 1, 1],
+            [5, 'pending@efrei.net', 'Pia', 'participant', 'pending', 1, 13],
+            [6, 'yovanne@isep.fr', 'Yovanne', 'participant', 'none', 1, 1],
+            [14, 'unverified@devinci.fr', 'Uma', 'participant', 'pending', 0, 12],
+        ] as [$id, $email, $name, $role, $status, $verified, $schoolId]) {
+            $statement->execute([$id, sprintf('01a19467-ff70-7aaa-8aaa-%012d', $id), $email, self::SEED_HASH, $name, $role, $status, $verified, $schoolId]);
         }
 
         $this->clock = new FixedClock();
@@ -110,8 +116,18 @@ final class SessionServiceTest extends TestCase
             $this->assertSame(['user', 'csrfToken', 'expiresAt'], array_keys($opened->session->jsonSerialize()));
             $this->assertSame('2026-11-23T22:00:00+00:00', $opened->session->expiresAt);
         }
-        $this->assertSame(['id' => self::YOVANNE, 'firstName' => 'Yovanne', 'role' => 'participant', 'creatorStatus' => 'none'],
-            $opened->session->user->jsonSerialize(), 'public id (UUID), never the internal one');
+        $userJson = $opened->session->user->jsonSerialize();
+        $this->assertSame(self::YOVANNE, $userJson['id'], 'public id (UUID), never the internal one');
+        $this->assertSame('Yovanne', $userJson['firstName']);
+        $this->assertSame('participant', $userJson['role']);
+        $this->assertSame('none', $userJson['creatorStatus']);
+        $school = $userJson['school'];
+        $this->assertTrue($school instanceof \App\Model\Session\SessionSchoolDto, 'user has a school');
+        /** @var \App\Model\Session\SessionSchoolDto $school */
+        $this->assertSame(1, $school->id, 'school id');
+        $this->assertSame('ISEP', $school->shortName, 'school name');
+        $this->assertTrue(abs(48.8243 - $school->latitude) < 0.0001, 'school latitude');
+        $this->assertTrue(abs(2.281 - $school->longitude) < 0.0001, 'school longitude');
         $stored = $this->sql('SELECT token_hash FROM user_sessions ORDER BY id')->fetchAll(PDO::FETCH_COLUMN);
         $this->assertSame(SecureToken::hash($opened->token), $stored[2], 'only the SHA-256 of the cookie is stored');
     }
@@ -138,6 +154,12 @@ final class SessionServiceTest extends TestCase
     {
         $user = $this->sessions->login(self::login('pending@efrei.net'))->session->user;
         $this->assertSame(['participant', 'pending'], [$user->role->value, $user->creatorStatus->value]);
+    }
+
+    public function testAdminWithoutSchoolHasNullSchool(): void
+    {
+        $user = $this->sessions->login(self::login('admin@dayout.local'))->session->user;
+        $this->assertSame(null, $user->school, 'admin has no school');
     }
 
     public function testAnOldCostHashIsReplacedAndTheLoginDateRecorded(): void

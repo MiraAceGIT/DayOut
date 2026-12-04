@@ -1,6 +1,7 @@
 import { isApiError } from "../../core/errors.js";
 import { currentPosition } from "../../core/geolocation.js";
 import { fetchEvent } from "../../model/event/eventService.js";
+import { currentSession } from "../../model/session/SessionStore.js";
 import { directionLinks } from "../../model/transit/directions.js";
 import { fetchTransitStops } from "../../model/transit/transitService.js";
 import { LatestTask } from "../../shared/LatestTask.js";
@@ -8,16 +9,19 @@ import { EventDetailView } from "../../view/event/EventDetailView.js";
 import { PageLoader } from "../PageLoader.js";
 
 /** @typedef {import("../../model/event/event.js").Event} Event */
+/** @typedef {import("../../model/session/sessionMapper.js").SessionSchool} SessionSchool */
 
 export class EventDetailController {
   /** @param {{ view?: Pick<EventDetailView, "isReady" | "bind" | "showLoading" | "endLoading" | "showEvent" | "showNotFound" | "showError"
    *   | "showDirections" | "showLocating" | "showStops" | "showStopsMessage">,
-   * loadEvent?: typeof fetchEvent, loadStops?: typeof fetchTransitStops, getPosition?: typeof currentPosition }} [options] */
-  constructor({ view = new EventDetailView(), loadEvent = fetchEvent, loadStops = fetchTransitStops, getPosition = currentPosition } = {}) {
+   * loadEvent?: typeof fetchEvent, loadStops?: typeof fetchTransitStops, getPosition?: typeof currentPosition,
+   * sessionStore?: typeof currentSession }} [options] */
+  constructor({ view = new EventDetailView(), loadEvent = fetchEvent, loadStops = fetchTransitStops, getPosition = currentPosition, sessionStore = currentSession } = {}) {
     this.view = view;
     this.loadEvent = loadEvent;
     this.loadStops = loadStops;
     this.getPosition = getPosition;
+    this.sessionStore = sessionStore;
     this.loader = new PageLoader(view);
     /** @type {string|null} */
     this.id = null;
@@ -64,13 +68,22 @@ export class EventDetailController {
     if (loaded) await this.showStops(loaded);
   }
 
+  /** @returns {SessionSchool|null} */
+  get userSchool() {
+    return this.sessionStore.user?.school ?? null;
+  }
+
   /** @param {Event} event */
   showEvent(event) {
     this.event = event;
     this.locating.cancel();
     this.view.showEvent(event);
     this.view.showLocating(null);
-    this.view.showDirections(directionLinks(event));
+    // Utilisateur connecte avec une ecole localisee : depart depuis son ecole par defaut.
+    const school = this.userSchool;
+    const origin = school?.position ?? null;
+    const originMode = origin ? "school" : "device";
+    this.view.showDirections(directionLinks(event, origin), originMode, school?.shortName ?? null);
   }
 
   /** @param {Event} event */

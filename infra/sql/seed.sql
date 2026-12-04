@@ -6,22 +6,22 @@ SET time_zone = '+00:00';
 
 START TRANSACTION;
 
-INSERT INTO schools (id, name, short_name, email_domain, city, active) VALUES
-  (1,  'ISEP - Institut Superieur d''Electronique de Paris', 'ISEP',          'isep.fr',             'Issy-les-Moulineaux', 1),
-  (2,  'EPITA',                                              'EPITA',         'epita.fr',            'Le Kremlin-Bicetre',  1),
-  (3,  'EPITECH',                                            'EPITECH',       'epitech.eu',          'Paris',               1),
-  (4,  'CentraleSupelec',                                    'CentraleSupelec','student-cs.fr',      'Gif-sur-Yvette',      1),
-  (5,  'Ecole Polytechnique',                                'X',             'polytechnique.edu',   'Palaiseau',           1),
-  (6,  'Telecom Paris',                                      'Telecom Paris', 'telecom-paris.fr',    'Palaiseau',           1),
-  (7,  'Telecom SudParis',                                   'TSP',           'telecom-sudparis.eu', 'Evry',                1),
-  (8,  'ENSTA Paris',                                        'ENSTA',         'ensta-paris.fr',      'Palaiseau',           1),
-  (9,  'Mines Paris',                                        'Mines',         'minesparis.psl.eu',   'Paris',               1),
-  (10, 'Ecole des Ponts ParisTech',                          'Ponts',         'enpc.fr',             'Marne-la-Vallee',     1),
-  (11, 'ESIEE Paris',                                        'ESIEE',         'esiee.fr',            'Noisy-le-Grand',      1),
-  (12, 'ESILV',                                              'ESILV',         'devinci.fr',          'Courbevoie',          1),
-  (13, 'EFREI Paris',                                        'EFREI',         'efrei.net',           'Villejuif',           1),
-  (14, 'UTC - Compiegne',                                    'UTC',           'etu.utc.fr',          'Compiegne',           1),
-  (15, 'INSA Lyon',                                          'INSA Lyon',     'insa-lyon.fr',        'Villeurbanne',        1);
+INSERT INTO schools (id, name, short_name, email_domain, city, latitude, longitude, active) VALUES
+  (1,  'ISEP - Institut Superieur d''Electronique de Paris', 'ISEP',          'isep.fr',             'Issy-les-Moulineaux', 48.824300, 2.281000, 1),
+  (2,  'EPITA',                                              'EPITA',         'epita.fr',            'Le Kremlin-Bicetre',  48.815600, 2.363000, 1),
+  (3,  'EPITECH',                                            'EPITECH',       'epitech.eu',          'Paris',               48.815600, 2.363000, 1),
+  (4,  'CentraleSupelec',                                    'CentraleSupelec','student-cs.fr',      'Gif-sur-Yvette',      48.709400, 2.165600, 1),
+  (5,  'Ecole Polytechnique',                                'X',             'polytechnique.edu',   'Palaiseau',           48.712800, 2.211800, 1),
+  (6,  'Telecom Paris',                                      'Telecom Paris', 'telecom-paris.fr',    'Palaiseau',           48.713500, 2.200000, 1),
+  (7,  'Telecom SudParis',                                   'TSP',           'telecom-sudparis.eu', 'Evry',                48.625100, 2.443300, 1),
+  (8,  'ENSTA Paris',                                        'ENSTA',         'ensta-paris.fr',      'Palaiseau',           48.711000, 2.218500, 1),
+  (9,  'Mines Paris',                                        'Mines',         'minesparis.psl.eu',   'Paris',               48.845900, 2.339500, 1),
+  (10, 'Ecole des Ponts ParisTech',                          'Ponts',         'enpc.fr',             'Marne-la-Vallee',     48.841000, 2.588000, 1),
+  (11, 'ESIEE Paris',                                        'ESIEE',         'esiee.fr',            'Noisy-le-Grand',      48.839000, 2.588000, 1),
+  (12, 'ESILV',                                              'ESILV',         'devinci.fr',          'Courbevoie',          48.892100, 2.237500, 1),
+  (13, 'EFREI Paris',                                        'EFREI',         'efrei.net',           'Villejuif',           48.788300, 2.363000, 1),
+  (14, 'UTC - Compiegne',                                    'UTC',           'etu.utc.fr',          'Compiegne',           49.417500, 2.823300, 1),
+  (15, 'INSA Lyon',                                          'INSA Lyon',     'insa-lyon.fr',        'Villeurbanne',        45.782700, 4.878000, 1);
 
 INSERT INTO categories (id, slug, label, icon, active) VALUES
   (1,  'soiree',       'Soiree',           'party',       1),

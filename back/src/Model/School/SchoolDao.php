@@ -10,7 +10,7 @@ final class SchoolDao extends Dao
 {
     protected const TABLE = 'schools';
 
-    protected const COLUMNS = ['id', 'name', 'short_name', 'email_domain', 'city'];
+    protected const COLUMNS = ['id', 'name', 'short_name', 'email_domain', 'city', 'latitude', 'longitude'];
 
     protected const CASTS = ['id' => 'int'];
 

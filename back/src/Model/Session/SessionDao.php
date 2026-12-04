@@ -24,14 +24,18 @@ final class SessionDao extends Dao
      * changement de role vaut des la requete suivante.
      *
      * @return array{user_id: int, csrf_token: string, expires_at: string, public_id: string, first_name: string,
-     *               role: string, creator_status: string, banned: bool, email_verified: bool}|null
+     *               role: string, creator_status: string, banned: bool, email_verified: bool,
+     *               school_id: ?int, school_short_name: ?string, school_latitude: ?float, school_longitude: ?float}|null
      */
     public function findActive(string $tokenHash, DateTimeImmutable $now): ?array
     {
+        $userColumns = array_map(static fn (string $column): string => "u.$column", UserDao::ACCOUNT_COLUMNS);
         $row = $this->table()
             ->select('user_sessions.user_id', 'user_sessions.csrf_token', 'user_sessions.expires_at',
-                ...array_map(static fn (string $column): string => "u.$column", UserDao::ACCOUNT_COLUMNS))
+                's.id AS school_id', 's.short_name AS school_short_name', 's.latitude AS school_latitude', 's.longitude AS school_longitude',
+                ...$userColumns)
             ->join('users AS u', 'u.id', '=', 'user_sessions.user_id')
+            ->leftJoin('schools AS s', 's.id', '=', 'u.school_id')
             ->where('user_sessions.token_hash', $tokenHash)
             ->where('user_sessions.expires_at', '>', $now)
             ->first();
@@ -42,6 +46,10 @@ final class SessionDao extends Dao
             'user_id'    => (int) $row['user_id'],
             'csrf_token' => (string) $row['csrf_token'],
             'expires_at' => (string) $row['expires_at'],
+            'school_id'         => $row['school_id'] !== null ? (int) $row['school_id'] : null,
+            'school_short_name' => $row['school_short_name'],
+            'school_latitude'   => $row['school_latitude'] !== null ? (float) $row['school_latitude'] : null,
+            'school_longitude'  => $row['school_longitude'] !== null ? (float) $row['school_longitude'] : null,
         ] + UserDao::account($row);
     }
 

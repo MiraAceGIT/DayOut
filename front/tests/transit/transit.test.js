@@ -80,33 +80,56 @@ describe("arrets proches", () => {
 
 function viewStub() {
   return {
-    isReady: true, event: null, links: [], origin: null, locating: null, stops: null, stopsMessage: null,
+    isReady: true, event: null, links: [], origin: null, schoolName: null, locating: null, stops: null, stopsMessage: null,
     handlers: { onRetry: () => {}, onUseMyPosition: () => {} },
     bind(handlers) { this.handlers = handlers; },
     showLoading() {}, endLoading() {}, showNotFound() {}, showError() {},
     showEvent(e) { this.event = e; },
-    showDirections(links, origin = "device") { this.links = links; this.origin = origin; },
+    showDirections(links, origin = "device", schoolName = null) { this.links = links; this.origin = origin; this.schoolName = schoolName; },
     showLocating(state) { this.locating = state; },
     showStops(stops) { this.stops = stops; this.stopsMessage = null; },
     showStopsMessage(state) { this.stops = null; this.stopsMessage = state; },
   };
 }
 
+/** Stub pour le SessionStore. */
+function sessionStoreStub(user = null) {
+  return { user, session: user ? { user } : null };
+}
+
 describe("section Y aller du detail", () => {
-  const start = async ({ dto = eventDto(), loadStops = async () => toTransitStops([stopDto()]), getPosition = async () => ({ lat: 48.85, lng: 2.33 }) } = {}) => {
+  const start = async ({ dto = eventDto(), loadStops = async () => toTransitStops([stopDto()]), getPosition = async () => ({ lat: 48.85, lng: 2.33 }), sessionStore = sessionStoreStub() } = {}) => {
     const view = viewStub();
-    const controller = new EventDetailController({ view, loadEvent: async () => event(dto), loadStops, getPosition });
+    const controller = new EventDetailController({ view, loadEvent: async () => event(dto), loadStops, getPosition, sessionStore });
     await controller.start({ id: "1" });
     return { view, controller };
   };
 
-  it("affiche les itineraires puis les arrets de l'evenement", async () => {
+  it("affiche les itineraires puis les arrets de l'evenement (visiteur)", async () => {
     let askedId;
     const { view } = await start({ loadStops: async (id) => { askedId = id; return toTransitStops([stopDto()]); } });
     assert.equal(view.links.length, 4);
     assert.equal(view.origin, "device");
     assert.equal(askedId, 1);
     assert.equal(view.stops[0].name, "Bourse");
+  });
+
+  it("part de l'ecole de l'utilisateur connecte si elle a des coordonnees", async () => {
+    const user = { id: "u1", firstName: "Test", role: "participant", creatorStatus: "none", school: { id: 1, shortName: "ISEP", position: { lat: 48.8243, lng: 2.281 } } };
+    const { view } = await start({ sessionStore: sessionStoreStub(user) });
+    assert.equal(view.origin, "school");
+    assert.equal(view.schoolName, "ISEP");
+    assert.equal(new URL(view.links[0].url).searchParams.get("origin"), "48.8243,2.281");
+  });
+
+  it("sans ecole ou sans coordonnees, reste en mode device", async () => {
+    const noSchool = { id: "u1", firstName: "Test", role: "participant", creatorStatus: "none", school: null };
+    const { view: view1 } = await start({ sessionStore: sessionStoreStub(noSchool) });
+    assert.equal(view1.origin, "device");
+
+    const noCoords = { id: "u1", firstName: "Test", role: "participant", creatorStatus: "none", school: { id: 1, shortName: "ISEP", position: null } };
+    const { view: view2 } = await start({ sessionStore: sessionStoreStub(noCoords) });
+    assert.equal(view2.origin, "device");
   });
 
   it("API des arrets indisponible : message neutre, la page et l'itineraire restent", async () => {

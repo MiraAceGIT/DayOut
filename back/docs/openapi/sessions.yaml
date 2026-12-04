@@ -109,9 +109,18 @@ components:
       properties:
         email: { type: string, format: email, maxLength: 190, examples: [bde.isep@isep.fr] }
         password: { type: string, format: password, maxLength: 72, description: "72 octets au plus (bcrypt)" }
+    SessionSchool:
+      type: object
+      required: [id, shortName, latitude, longitude]
+      description: Ecole de l'utilisateur connecte avec les coordonnees pour le depart des itineraires
+      properties:
+        id: { type: integer, minimum: 1 }
+        shortName: { type: string, examples: [ISEP] }
+        latitude: { type: [number, "null"], format: double, examples: [48.8243] }
+        longitude: { type: [number, "null"], format: double, examples: [2.281] }
     SessionUser:
       type: object
-      required: [id, firstName, role, creatorStatus]
+      required: [id, firstName, role, creatorStatus, school]
       properties:
         id: { type: string, format: uuid, description: Identifiant public (UUID v7) }
         firstName: { type: string, examples: [BDE] }
@@ -120,6 +129,11 @@ components:
           type: string
           enum: [none, pending, approved, rejected]
           description: "pending : connexion possible, publication bloquee jusqu'a la validation"
+        school:
+          oneOf:
+            - { $ref: "#/components/schemas/SessionSchool" }
+            - { type: "null" }
+          description: "Ecole de l'utilisateur (null pour un admin sans ecole)"
     Session:
       type: object
       required: [user, csrfToken, expiresAt]

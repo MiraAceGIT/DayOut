@@ -97,12 +97,29 @@ final class SessionService
         }
     }
 
-    /** @param array{public_id: string, first_name: string, role: string, creator_status: string} $account */
+    /**
+     * @param array{public_id: string, first_name: string, role: string, creator_status: string,
+     *              school_id?: ?int, school_short_name?: ?string, school_latitude?: ?float, school_longitude?: ?float} $account
+     */
     private static function dto(array $account, string $csrfToken, DateTimeImmutable $expiresAt): SessionDto
     {
+        $school = null;
+        if (($account['school_id'] ?? null) !== null) {
+            $school = new SessionSchoolDto(
+                $account['school_id'],
+                $account['school_short_name'] ?? '',
+                $account['school_latitude'] ?? null,
+                $account['school_longitude'] ?? null,
+            );
+        }
         return new SessionDto(
-            new SessionUserDto($account['public_id'], $account['first_name'], Role::from($account['role']),
-                CreatorStatus::from($account['creator_status'])),
+            new SessionUserDto(
+                $account['public_id'],
+                $account['first_name'],
+                Role::from($account['role']),
+                CreatorStatus::from($account['creator_status']),
+                $school,
+            ),
             $csrfToken,
             $expiresAt->setTimezone(new DateTimeZone('UTC'))->format(DateTimeInterface::ATOM),
         );

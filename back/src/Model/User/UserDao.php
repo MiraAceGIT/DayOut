@@ -31,11 +31,31 @@ final class UserDao extends Dao
     /** Colonnes du compte que la connexion et la session relisent (voir account()). */
     public const ACCOUNT_COLUMNS = ['public_id', 'first_name', 'role', 'creator_status', 'banned', 'email_verified'];
 
-    /** @return array{id: int, password_hash: string, public_id: string, first_name: string, role: string, creator_status: string, banned: bool, email_verified: bool}|null */
+    /**
+     * @return array{id: int, password_hash: string, public_id: string, first_name: string, role: string, creator_status: string,
+     *               banned: bool, email_verified: bool, school_id: ?int, school_short_name: ?string, school_latitude: ?float, school_longitude: ?float}|null
+     */
     public function findForLogin(string $email): ?array
     {
-        $row = $this->table()->select('id', 'password_hash', ...self::ACCOUNT_COLUMNS)->where('email', $email)->first();
-        return $row === null ? null : ['id' => (int) $row['id'], 'password_hash' => (string) $row['password_hash']] + self::account($row);
+        $accountColumns = array_map(static fn (string $column): string => "users.$column", self::ACCOUNT_COLUMNS);
+        $row = $this->table()
+            ->select('users.id', 'users.password_hash',
+                's.id AS school_id', 's.short_name AS school_short_name', 's.latitude AS school_latitude', 's.longitude AS school_longitude',
+                ...$accountColumns)
+            ->leftJoin('schools AS s', 's.id', '=', 'users.school_id')
+            ->where('users.email', $email)
+            ->first();
+        if ($row === null) {
+            return null;
+        }
+        return [
+            'id' => (int) $row['id'],
+            'password_hash' => (string) $row['password_hash'],
+            'school_id'         => $row['school_id'] !== null ? (int) $row['school_id'] : null,
+            'school_short_name' => $row['school_short_name'],
+            'school_latitude'   => $row['school_latitude'] !== null ? (float) $row['school_latitude'] : null,
+            'school_longitude'  => $row['school_longitude'] !== null ? (float) $row['school_longitude'] : null,
+        ] + self::account($row);
     }
 
     /**

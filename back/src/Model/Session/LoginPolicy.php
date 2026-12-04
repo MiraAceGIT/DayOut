@@ -21,7 +21,8 @@ final class LoginPolicy
 
     /**
      * @return array{id: int, password_hash: string, public_id: string, first_name: string, role: string,
-     *               creator_status: string, banned: bool, email_verified: bool}
+     *               creator_status: string, banned: bool, email_verified: bool,
+     *               school_id: ?int, school_short_name: ?string, school_latitude: ?float, school_longitude: ?float}
      */
     public function accountFor(LoginDto $dto): array
     {

@@ -2,7 +2,7 @@ import { h } from "../../shared/dom.js";
 import { setCover } from "../components/cover/cover.js";
 import { presentEventDetail } from "./eventDetailPresenter.js";
 import { EventMiniMap } from "./eventMiniMap/EventMiniMap.js";
-import { ORIGIN_MESSAGES, presentStop, STOPS_MESSAGES, TRAVEL_MODE_LABELS } from "./transitPresenter.js";
+import { originMessage, ORIGIN_MESSAGES, presentStop, STOPS_MESSAGES, TRAVEL_MODE_LABELS } from "./transitPresenter.js";
 
 /** @typedef {import("../../model/transit/transitStopMapper.js").TransitStop} TransitStop */
 /** @typedef {import("../../model/transit/directions.js").TravelMode} TravelMode */
@@ -146,15 +146,15 @@ export class EventDetailView {
     if (hasPosition) void this.miniMap.show(event);
   }
 
-  /** @param {{ mode: TravelMode, url: string }[]} links @param {"device"|"located"} [origin] */
-  showDirections(links, origin = "device") {
+  /** @param {{ mode: TravelMode, url: string }[]} links @param {"device"|"located"|"school"} [origin] @param {string|null} [schoolName] */
+  showDirections(links, origin = "device", schoolName = null) {
     this.directionsEl?.replaceChildren(...links.map(({ mode, url }) => h("li", { class: mode === "transit" ? "event-transports__recommended" : null },
       h("a", { href: url, target: "_blank", rel: "noopener noreferrer" },
         h("strong", {}, TRAVEL_MODE_LABELS[mode]),
         h("span", {}, "Itinéraire Google Maps")))));
-    if (this.originEl) this.originEl.textContent = ORIGIN_MESSAGES[origin];
+    if (this.originEl) this.originEl.textContent = originMessage(origin, schoolName);
     if (this.usePositionEl) this.usePositionEl.hidden = links.length === 0;
-    if (links.length === 0 && this.originEl) this.originEl.textContent = "Itinéraire indisponible : l’adresse n’est pas renseignée.";
+    if (links.length === 0 && this.originEl) this.originEl.textContent = "Itinéraire indisponible : l'adresse n'est pas renseignée.";
   }
 
   /** @param {"locating"|"failed"|null} state */

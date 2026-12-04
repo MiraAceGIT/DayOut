@@ -13,10 +13,12 @@ final readonly class SchoolDto implements JsonSerializable
         public ?string $shortName,
         public string $emailDomain,
         public ?string $city,
+        public ?float $latitude = null,
+        public ?float $longitude = null,
     ) {
     }
 
-    /** @return array{id: int, name: string, shortName: ?string, emailDomain: string, city: ?string} */
+    /** @return array{id: int, name: string, shortName: ?string, emailDomain: string, city: ?string, latitude: ?float, longitude: ?float} */
     public function jsonSerialize(): array
     {
         return [
@@ -25,6 +27,8 @@ final readonly class SchoolDto implements JsonSerializable
             'shortName' => $this->shortName,
             'emailDomain' => $this->emailDomain,
             'city' => $this->city,
+            'latitude' => $this->latitude,
+            'longitude' => $this->longitude,
         ];
     }
 }

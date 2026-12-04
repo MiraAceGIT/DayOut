@@ -48,7 +48,7 @@ final class RegistrationServiceTest extends TestCase
         $this->pdo->exec("CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT UNIQUE, email_domain TEXT, password_hash TEXT,
             first_name TEXT, last_name TEXT, school_id INTEGER, search_radius_km INTEGER DEFAULT 3, role TEXT DEFAULT 'participant',
             creator_status TEXT DEFAULT 'none', email_verified INTEGER DEFAULT 0, email_verified_at TEXT, banned INTEGER DEFAULT 0)");
-        $this->pdo->exec('CREATE TABLE schools (id INTEGER PRIMARY KEY, name TEXT, short_name TEXT, email_domain TEXT UNIQUE, city TEXT, active INTEGER)');
+        $this->pdo->exec('CREATE TABLE schools (id INTEGER PRIMARY KEY, name TEXT, short_name TEXT, email_domain TEXT UNIQUE, city TEXT, latitude REAL, longitude REAL, active INTEGER)');
         $this->pdo->exec('CREATE TABLE categories (id INTEGER PRIMARY KEY, slug TEXT UNIQUE, label TEXT, icon TEXT, active INTEGER)');
         // Cles etrangeres comme MariaDB : supprimer un compte supprime ses interets, sa demande createur et ses jetons.
         $this->pdo->exec('PRAGMA foreign_keys = ON');
@@ -57,8 +57,8 @@ final class RegistrationServiceTest extends TestCase
         $this->pdo->exec('CREATE TABLE email_verifications (id INTEGER PRIMARY KEY, user_id INTEGER REFERENCES users(id) ON DELETE CASCADE, token_hash TEXT UNIQUE,
             expires_at TEXT, used_at TEXT)');
         $this->pdo->exec('CREATE TABLE rate_limit_hits (id INTEGER PRIMARY KEY, bucket TEXT, key_hash TEXT, hit_at TEXT)');
-        $this->pdo->exec("INSERT INTO schools VALUES (1, 'ISEP', 'ISEP', 'isep.fr', 'Issy', 1), (2, 'EPITA', 'EPITA', 'epita.fr', NULL, 1),
-            (3, 'Fermee', NULL, 'fermee.fr', NULL, 0)");
+        $this->pdo->exec("INSERT INTO schools VALUES (1, 'ISEP', 'ISEP', 'isep.fr', 'Issy', 48.8243, 2.281, 1), (2, 'EPITA', 'EPITA', 'epita.fr', NULL, 48.8156, 2.363, 1),
+            (3, 'Fermee', NULL, 'fermee.fr', NULL, NULL, NULL, 0)");
         $this->pdo->exec("INSERT INTO categories VALUES (1, 'soiree', 'Soiree', NULL, 1), (2, 'sport', 'Sport', NULL, 1),
             (3, 'afterwork', 'Afterwork', NULL, 0), (4, 'culture', 'Culture', NULL, 1)");
         $this->pdo->exec("INSERT INTO users (id, email, email_domain, password_hash, first_name, last_name, school_id, email_verified)
@@ -339,7 +339,7 @@ final class RegistrationServiceTest extends TestCase
     {
         $schools = array_map(static fn ($s): array => $s->jsonSerialize(), $this->container->get(SchoolService::class)->findActive());
         $this->assertSame(['EPITA', 'ISEP'], array_column($schools, 'name'));
-        $this->assertSame(['id' => 1, 'name' => 'ISEP', 'shortName' => 'ISEP', 'emailDomain' => 'isep.fr', 'city' => 'Issy'], $schools[1]);
+        $this->assertSame(['id' => 1, 'name' => 'ISEP', 'shortName' => 'ISEP', 'emailDomain' => 'isep.fr', 'city' => 'Issy', 'latitude' => 48.8243, 'longitude' => 2.281], $schools[1]);
 
         $categories = array_map(static fn ($c): array => $c->jsonSerialize(), $this->container->get(CategoryService::class)->findActive());
         $this->assertSame(['culture', 'soiree', 'sport'], array_column($categories, 'slug'));
