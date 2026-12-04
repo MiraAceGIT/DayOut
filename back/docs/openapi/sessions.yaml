@@ -1,0 +1,153 @@
+tags:
+  - name: sessions
+    description: Connexion, utilisateur connecte, deconnexion
+
+paths:
+  /v1/sessions:
+    post:
+      tags: [sessions]
+      summary: Se connecter
+      description: >-
+        Adresse inconnue ou mot de passe faux : meme reponse (`401 INVALID_CREDENTIALS`). Apres un mot de passe
+        correct seulement : compte suspendu `403 ACCOUNT_SUSPENDED`, adresse non confirmee `403 EMAIL_NOT_VERIFIED`
+        (proposer `POST /v1/verification-links`). Un createur en attente se connecte ; il ne publie pas tant qu'un
+        admin n'a pas valide sa demande. Succes : `201`, la session dans le corps, le jeton dans le cookie httpOnly
+        `dayout_session` (SameSite=Lax, 12 h) ; la session que le navigateur presentait deja est fermee.
+        5 echecs par compte et 30 par client en 15 minutes, puis `429`.
+      operationId: createSession
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginCreate" }
+      responses:
+        "201":
+          description: Connecte
+          headers:
+            Set-Cookie:
+              description: "`dayout_session=<jeton>; Max-Age=43200; Path=/; HttpOnly; SameSite=Lax` (+ `Secure` en prod)"
+              schema: { type: string }
+            Location:
+              schema: { type: string, examples: [/v1/sessions/current] }
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Session" }
+        "400": { $ref: "#/components/responses/UserBadRequest" }
+        "401": { $ref: "#/components/responses/InvalidCredentials" }
+        "403": { $ref: "#/components/responses/SignInRefused" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /v1/sessions/current:
+    get:
+      tags: [sessions]
+      summary: Utilisateur connecte
+      description: >-
+        La session du cookie (ou du jeton Bearer), ou `data: null` pour un visiteur ou une session expiree. Jamais
+        `401` : le front l'appelle sur chaque page, publique comprise.
+      operationId: findCurrentSession
+      responses:
+        "200":
+          description: Session courante, ou null
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    oneOf:
+                      - { $ref: "#/components/schemas/Session" }
+                      - { type: "null" }
+        "500": { $ref: "#/components/responses/InternalError" }
+    delete:
+      tags: [sessions]
+      summary: Se deconnecter
+      description: >-
+        Supprime la session en base et efface le cookie (`Max-Age=0`). Idempotent : `204` meme sans session. Avec le
+        cookie, `X-CSRF-Token` est exige (`403 CSRF_TOKEN_INVALID` sinon), comme pour toute ecriture.
+      operationId: deleteCurrentSession
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+      responses:
+        "204":
+          description: Deconnecte
+          headers:
+            Set-Cookie:
+              description: "`dayout_session=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax`"
+              schema: { type: string }
+        "403": { $ref: "#/components/responses/CsrfTokenInvalid" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+components:
+  parameters:
+    CsrfToken:
+      name: X-CSRF-Token
+      in: header
+      required: false
+      description: >-
+        `csrfToken` de la session : obligatoire sur toute ecriture (POST, PUT, PATCH, DELETE) authentifiee par le
+        cookie ; inutile avec `Authorization: Bearer`.
+      schema: { type: string }
+
+  schemas:
+    LoginCreate:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, maxLength: 190, examples: [bde.isep@isep.fr] }
+        password: { type: string, format: password, maxLength: 72, description: "72 octets au plus (bcrypt)" }
+    SessionUser:
+      type: object
+      required: [id, firstName, role, creatorStatus]
+      properties:
+        id: { type: string, format: uuid, description: Identifiant public (UUID v7) }
+        firstName: { type: string, examples: [BDE] }
+        role: { type: string, enum: [participant, creator, admin] }
+        creatorStatus:
+          type: string
+          enum: [none, pending, approved, rejected]
+          description: "pending : connexion possible, publication bloquee jusqu'a la validation"
+    Session:
+      type: object
+      required: [user, csrfToken, expiresAt]
+      properties:
+        user: { $ref: "#/components/schemas/SessionUser" }
+        csrfToken:
+          type: string
+          description: A renvoyer en `X-CSRF-Token` sur chaque ecriture (le jeton de session reste dans le cookie)
+        expiresAt: { type: string, format: date-time, examples: ["2026-12-03T10:00:00+00:00"] }
+
+  responses:
+    InvalidCredentials:
+      description: Adresse inconnue ou mot de passe faux (`INVALID_CREDENTIALS`), sans dire lequel
+      headers:
+        WWW-Authenticate:
+          schema: { type: string, examples: [Bearer] }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    SignInRefused:
+      description: >-
+        Mot de passe correct mais connexion refusee : compte suspendu (`ACCOUNT_SUSPENDED`) ou adresse non
+        confirmee (`EMAIL_NOT_VERIFIED`)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    CsrfTokenInvalid:
+      description: Ecriture authentifiee par le cookie sans `X-CSRF-Token` valable (`CSRF_TOKEN_INVALID`)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }

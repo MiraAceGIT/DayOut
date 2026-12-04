@@ -40,6 +40,9 @@ final class Config
         public readonly ?string $healthToken = null,
         public readonly string $cachePath = '',
         public readonly string $overpassUrl = self::OVERPASS_URL_DEFAULT,
+        public readonly int $rateLimitLoginFailuresPerAccount = 5,
+        public readonly int $rateLimitLoginFailuresPerClient = 30,
+        public readonly int $sessionTtlHours = 12,
     ) {
     }
 
@@ -119,6 +122,9 @@ final class Config
             healthToken: $healthToken,
             cachePath: self::path($appRoot, self::env('CACHE_PATH') ?? 'storage/cache'),
             overpassUrl: self::httpUrl('OVERPASS_URL', self::OVERPASS_URL_DEFAULT),
+            rateLimitLoginFailuresPerAccount: self::positiveInt('RATE_LIMIT_LOGIN_FAILURES_PER_ACCOUNT', 5),
+            rateLimitLoginFailuresPerClient: self::positiveInt('RATE_LIMIT_LOGIN_FAILURES_PER_CLIENT', 30),
+            sessionTtlHours: self::positiveInt('SESSION_TTL_HOURS', 12),
         );
     }
 

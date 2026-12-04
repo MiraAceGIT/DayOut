@@ -1,11 +1,13 @@
 <?php
 declare(strict_types=1);
 
+use App\Controller\Middleware\SessionAuthenticator;
 use App\Core\Clock;
 use App\Core\Config;
 use App\Core\Container;
 use App\Core\Database;
 use App\Core\Cache\FileCache;
+use App\Core\Http\Authenticator;
 use App\Core\Http\Client\HttpClient;
 use App\Core\Http\Client\StreamHttpClient;
 use App\Core\Mail\LogMailer;
@@ -22,5 +24,6 @@ return static function (Config $config): Container {
     $container->set(Mailer::class, static fn (Container $c): Mailer => $c->get(LogMailer::class));
     $container->set(HttpClient::class, static fn (): HttpClient => new StreamHttpClient());
     $container->set(FileCache::class, static fn (Container $c): FileCache => new FileCache($config->cachePath, $c->get(Clock::class)));
+    $container->set(Authenticator::class, static fn (Container $c): Authenticator => $c->get(SessionAuthenticator::class));
     return $container;
 };

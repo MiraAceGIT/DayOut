@@ -129,7 +129,9 @@ paths:
                   data: { $ref: "#/components/schemas/Event" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403":
-          description: L'utilisateur n'est pas un createur approuve et non banni, ni un admin (`CREATOR_REQUIRED`)
+          description: >-
+            Ni createur ni admin, verifie avant l'action (`ROLE_REQUIRED`, decorateur `#[RequireRole]`) ;
+            createur banni ou non approuve (`CREATOR_REQUIRED`)
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
@@ -211,7 +213,9 @@ paths:
                   data: { $ref: "#/components/schemas/Event" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403":
-          description: Createur non actif (`CREATOR_REQUIRED`) ou event publie d'un autre createur (`EVENT_FORBIDDEN`)
+          description: >-
+            Ni createur ni admin (`ROLE_REQUIRED`), createur non actif (`CREATOR_REQUIRED`) ou event publie d'un
+            autre createur (`EVENT_FORBIDDEN`)
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
@@ -251,7 +255,9 @@ paths:
           description: Evenement supprime
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403":
-          description: Createur non actif (`CREATOR_REQUIRED`) ou event publie d'un autre createur (`EVENT_FORBIDDEN`)
+          description: >-
+            Ni createur ni admin (`ROLE_REQUIRED`), createur non actif (`CREATOR_REQUIRED`) ou event publie d'un
+            autre createur (`EVENT_FORBIDDEN`)
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }

@@ -1,6 +1,6 @@
 import { routeUrl } from "../../core/routes.js";
 import { CONFIRM_LOADING, confirmOutcome, REGISTER, REGISTER_AGAIN } from "./confirmEmailMessages.js";
-import { rateLimitedText } from "./registerMessages.js";
+import { rateLimitedText } from "./userMessages.js";
 
 /** @typedef {import("./confirmEmailMessages.js").ConfirmOutcome} ConfirmOutcome */
 

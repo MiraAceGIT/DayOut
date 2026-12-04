@@ -21,6 +21,18 @@
 .site-nav           { grid-area: nav; justify-self: end; }
 .site-header__login { grid-area: login; }
 
+/* Compte : Connexion, ou prenom + Deconnexion (header.js, setUser). */
+.site-account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  white-space: nowrap;
+}
+.site-account__name { font-weight: 600; }
+@media (max-width: 540px) {
+  .site-account__name { display: none; }
+}
+
 .site-header__menu { display: contents; }
 
 .site-nav {

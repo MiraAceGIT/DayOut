@@ -11,4 +11,5 @@ enum ErrorKind
     case Invalid;
     case Gone;
     case Unavailable;
+    case Unauthorized;
 }

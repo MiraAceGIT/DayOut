@@ -204,7 +204,9 @@ components:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
     FaqForbidden:
-      description: Administrateur non banni requis (`FAQ_ADMIN_REQUIRED`)
+      description: >-
+        Role admin requis, verifie avant l'action (`ROLE_REQUIRED`, decorateur `#[RequireRole]`) ;
+        admin banni ou retrograde entre-temps (`FAQ_ADMIN_REQUIRED`)
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }

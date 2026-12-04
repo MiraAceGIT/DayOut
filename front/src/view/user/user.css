@@ -152,6 +152,32 @@ input[type="radio"] { accent-color: var(--color-brand); }
   .register-form__group { padding: var(--space-4); }
 }
 
+/* Connexion (LoginView). */
+.login-page { padding-block: var(--space-7); }
+.login-form {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 28rem;
+  margin-top: var(--space-5);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+.login-form .alert,
+.login-form .status-message { margin-block: 0; }
+.login-form .alert { display: grid; gap: var(--space-3); justify-items: start; }
+.login-form .alert[hidden] { display: none; }
+.login-form__notice {
+  padding: var(--space-3) var(--space-4);
+  border-left: 4px solid var(--color-success);
+  border-radius: var(--radius-field);
+  background: var(--color-surface-2);
+}
+.login-form__notice[hidden] { display: none; }
+.login-form__submit { justify-self: start; }
+.login-page__register { margin-top: var(--space-5); }
+
 /* Piege a robots : hors ecran plutot que display:none (certains robots ignorent les champs masques). */
 .register-form__trap {
   position: absolute;

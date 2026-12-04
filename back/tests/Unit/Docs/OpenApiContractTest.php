@@ -21,10 +21,14 @@ use App\Model\Faq\FaqDto;
 use App\Model\Faq\FaqFindQuery;
 use App\Model\Faq\FaqUpdateDto;
 use App\Model\School\SchoolDto;
+use App\Model\Session\LoginDto;
+use App\Model\Session\SessionDto;
+use App\Model\Session\SessionUserDto;
 use App\Model\User\EmailVerificationDto;
 use App\Model\User\RegisteredUserDto;
 use App\Model\User\Role;
 use App\Model\User\UserCreateDto;
+use App\Model\Session\VerificationLinkDto;
 use App\Shared\Uuid7;
 use ReflectionProperty;
 use Tests\Support\AppRouter;
@@ -173,10 +177,29 @@ final class OpenApiContractTest extends TestCase
         $this->assertSame($school, $schemas['School']['required']);
     }
 
+    public function testSessionSchemasMatchTheirDtos(): void
+    {
+        $schemas = $this->spec()['components']['schemas'];
+
+        $this->assertSame(array_keys(LoginDto::RULES), array_keys($schemas['LoginCreate']['properties']));
+        $this->assertSame(array_keys(LoginDto::RULES), $schemas['LoginCreate']['required']);
+
+        $user = new SessionUserDto(Uuid7::generate(), 'Alice', Role::Admin, CreatorStatus::None);
+        $this->assertSame(array_keys($user->jsonSerialize()), array_keys($schemas['SessionUser']['properties']));
+        $this->assertSame(array_keys($user->jsonSerialize()), $schemas['SessionUser']['required']);
+        $session = array_keys((new SessionDto($user, 'csrf', '2026-12-03T10:00:00+00:00'))->jsonSerialize());
+        $this->assertSame($session, array_keys($schemas['Session']['properties']));
+        $this->assertSame($session, $schemas['Session']['required']);
+
+        $link = array_keys((new VerificationLinkDto(null))->jsonSerialize());
+        $this->assertSame($link, array_keys($schemas['VerificationLink']['properties']));
+    }
+
     public function testRegistrationRoutesArePublic(): void
     {
         $paths = $this->spec()['paths'];
-        foreach ([['/v1/users', 'post'], ['/v1/email-verifications', 'post'], ['/v1/schools', 'get'], ['/v1/categories', 'get']] as [$path, $method]) {
+        foreach ([['/v1/users', 'post'], ['/v1/email-verifications', 'post'], ['/v1/schools', 'get'], ['/v1/categories', 'get'],
+            ['/v1/sessions', 'post'], ['/v1/verification-links', 'post']] as [$path, $method]) {
             $this->assertSame([], $paths[$path][$method]['security'], "$method $path");
         }
     }
