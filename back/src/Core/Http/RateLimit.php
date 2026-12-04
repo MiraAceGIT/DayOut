@@ -5,6 +5,7 @@ namespace App\Core\Http;
 
 use App\Core\Config;
 use App\Core\HttpException;
+use App\Core\Log\Log;
 use App\Core\Request;
 use App\Core\Response;
 use Throwable;
@@ -48,6 +49,13 @@ abstract class RateLimit implements Middleware
         if ($this->limiter->count(static::BUCKET, $key, static::WINDOW_SECONDS) > $this->maxHits()) {
             $this->limiter->cancel($hitId);
             $wait = $this->limiter->secondsUntilFree(static::BUCKET, $key, static::WINDOW_SECONDS);
+            Log::audit('security.rate_limit', 'client', null, 'blocked', [
+                'bucket' => static::BUCKET,
+                'key' => $key,
+                'method' => $request->method,
+                'path' => $request->path,
+                'retry_after' => $wait,
+            ]);
             throw new HttpException(429, 'TOO_MANY_REQUESTS', 'Too many requests, try again later',
                 ['retryAfter' => $wait], null, ['Retry-After' => (string) $wait]);
         }

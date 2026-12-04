@@ -77,6 +77,8 @@ final class SessionService
         }
         if ($row['banned'] || !$row['email_verified']) {
             // Compte suspendu ou plus confirme : la session ne servira plus jamais, elle disparait tout de suite.
+            $reason = $row['banned'] ? 'account_suspended' : 'email_unverified';
+            Log::audit('auth.session_invalidated', 'user', $row['user_id'], 'revoked', ['reason' => $reason]);
             $this->sessions->deleteByTokenHash($hash);
             return null;
         }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controller\Middleware;
 
 use App\Core\Http\Authenticator;
+use App\Core\Http\ClientIp;
 use App\Core\Http\RequireAuth;
 use App\Core\Http\SessionCookie;
 use App\Core\HttpException;
@@ -23,8 +24,10 @@ final class SessionAuthenticator implements Authenticator
 
     private const SAFE_METHODS = ['GET', 'HEAD', 'OPTIONS'];
 
-    public function __construct(private readonly SessionService $sessions)
-    {
+    public function __construct(
+        private readonly SessionService $sessions,
+        private readonly ClientIp $clientIp,
+    ) {
     }
 
     public function authenticate(Request $request): Request
@@ -36,6 +39,11 @@ final class SessionAuthenticator implements Authenticator
         }
         if ($bearer === null && !in_array($request->method, self::SAFE_METHODS, true)
             && !hash_equals($found->session->csrfToken, (string) $request->header('x-csrf-token'))) {
+            Log::audit('auth.csrf_failure', 'user', $found->userId, 'blocked', [
+                'method' => $request->method,
+                'path' => $request->path,
+                'client' => $this->clientIp->keyOf($request),
+            ]);
             throw new HttpException(403, 'CSRF_TOKEN_INVALID', 'Missing or invalid X-CSRF-Token header');
         }
 
