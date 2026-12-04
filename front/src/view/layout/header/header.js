@@ -88,10 +88,7 @@ export function renderHeader({ onSignOut = () => {} } = {}) {
     }));
     nav.replaceChildren(...links.map(({ link }) => link));
     account.replaceChildren(...(user
-      ? [
-          h("span", { class: "site-account__name" }, `Bonjour ${user.firstName}`),
-          h("button", { type: "button", class: "button button--on-dark button--small", onclick: () => onSignOut() }, "Déconnexion"),
-        ]
+      ? [h("button", { type: "button", class: "button button--on-dark button--small", onclick: () => onSignOut() }, "Déconnexion")]
       : [h("a", { class: "button button--on-dark button--small", href: routeUrl("/login") }, "Connexion")]));
     setCurrent(currentPath);
   };
