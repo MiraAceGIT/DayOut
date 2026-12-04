@@ -1,7 +1,7 @@
 import { frontUrl } from "../core/config.js";
 import { currentRoute } from "../core/routes.js";
 import { h } from "../shared/dom.js";
-import { formNavigation, linkNavigation, withParam } from "./navigation.js";
+import { formNavigation, guardedRoute, linkNavigation, withParam } from "./navigation.js";
 
 /**
  * @typedef {object} PageContext
@@ -16,12 +16,17 @@ import { formNavigation, linkNavigation, withParam } from "./navigation.js";
  * @property {string} [path]
  * @property {string} file
  * @property {(page: PageContext) => unknown} [mount]
+ * @property {import("../model/session/access.js").Access} [access] - page protegee (garde : accessFor)
  */
 
 /**
- * @param {{ routes: Route[], notFound: Route, root: HTMLElement|null, onChange: (path: string) => void }} options
+ * `accessFor` : garde des pages protegees ; "login" -> connexion (retour ensuite via ?next=), "forbidden" -> page 403.
+ * @param {{ routes: Route[], notFound: Route, root: HTMLElement|null, onChange: (path: string) => void,
+ *   forbidden?: Route, accessFor?: (route: Route) => "allow" | "login" | "forbidden", loginUrl?: () => string }} options
  */
-export function startRouter({ routes, notFound, root: rootOrNull, onChange }) {
+export function startRouter({
+  routes, notFound, root: rootOrNull, onChange, forbidden = notFound, accessFor = () => "allow", loginUrl = () => "",
+}) {
   if (!rootOrNull) return;
   const root = rootOrNull;
   let shownLocation = null;
@@ -33,7 +38,13 @@ export function startRouter({ routes, notFound, root: rootOrNull, onChange }) {
   async function show(initial) {
     const path = currentRoute();
     if (pageLocation() === shownLocation) return;
-    const route = routes.find((r) => r.path === path) ?? notFound;
+    const found = routes.find((r) => r.path === path) ?? notFound;
+    const route = guardedRoute(found, accessFor(found), forbidden);
+    if (route === null) {
+      // Sans entree d'historique : « Precedent » ne ramene pas vers la page refusee.
+      history.replaceState(null, "", loginUrl());
+      return show(initial);
+    }
 
     leave?.abort();
     leave = new AbortController();

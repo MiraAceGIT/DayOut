@@ -28,6 +28,42 @@ final class UserDao extends Dao
         $this->table()->where('id', $id)->update(['email_verified' => true, 'email_verified_at' => $at]);
     }
 
+    /** Colonnes du compte que la connexion et la session relisent (voir account()). */
+    public const ACCOUNT_COLUMNS = ['public_id', 'first_name', 'role', 'creator_status', 'banned', 'email_verified'];
+
+    /** @return array{id: int, password_hash: string, public_id: string, first_name: string, role: string, creator_status: string, banned: bool, email_verified: bool}|null */
+    public function findForLogin(string $email): ?array
+    {
+        $row = $this->table()->select('id', 'password_hash', ...self::ACCOUNT_COLUMNS)->where('email', $email)->first();
+        return $row === null ? null : ['id' => (int) $row['id'], 'password_hash' => (string) $row['password_hash']] + self::account($row);
+    }
+
+    /**
+     * Ligne -> compte type, partage avec la session (SessionDao::findActive).
+     *
+     * @param array<string, mixed> $row
+     * @return array{public_id: string, first_name: string, role: string, creator_status: string, banned: bool, email_verified: bool}
+     */
+    public static function account(array $row): array
+    {
+        return [
+            'public_id'      => (string) $row['public_id'],
+            'first_name'     => (string) $row['first_name'],
+            'role'           => (string) $row['role'],
+            'creator_status' => (string) $row['creator_status'],
+            'banned'         => (bool) $row['banned'],
+            'email_verified' => (bool) $row['email_verified'],
+        ];
+    }
+
+    /** Connexion reussie : date, et hash remplace s'il etait d'un ancien cout bcrypt. */
+    public function recordLogin(int $id, DateTimeImmutable $at, ?string $newPasswordHash): void
+    {
+        $this->table()->where('id', $id)->update(
+            ['last_login_at' => $at] + ($newPasswordHash === null ? [] : ['password_hash' => $newPasswordHash])
+        );
+    }
+
     public function isAdmin(int $id): bool
     {
         return $this->active($id)->where('role', Role::Admin->value)->exists();

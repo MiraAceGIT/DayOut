@@ -142,6 +142,9 @@ manquante, un entier invalide, un booleen malforme (`true`/`false`, `1`/`0`,
 | `RATE_LIMIT_EMAIL_VERIFICATIONS_PER_HOUR` | `30` | Essais de confirmation par client et par heure |
 | `RATE_LIMIT_PUBLIC_SEARCH_PER_HOUR` | `300` | Recherches publiques (`GET /v1/events` et `GET /v1/creators`, compteur commun) par client et par heure |
 | `HEALTH_TOKEN`         | _(vide)_          | Optionnel. `GET /health` avec `X-Health-Token: <jeton>` renvoie aussi l'etat de la base ; vide = jamais. 32 caracteres au moins en prod |
+| `SESSION_TTL_HOURS`    | `12`              | Duree d'une session de connexion (cookie et base), sans prolongation |
+| `RATE_LIMIT_LOGIN_FAILURES_PER_ACCOUNT` | `5` | Echecs de connexion par compte en 15 min (puis `429`) |
+| `RATE_LIMIT_LOGIN_FAILURES_PER_CLIENT` | `30` | Echecs de connexion par client en 15 min, tous comptes confondus |
 | `RATE_LIMIT_SECRET`    | _(secret de dev)_ | Cle HMAC des compteurs par IP (aucune adresse retrouvable depuis la base). **Obligatoire en prod**, 32 caracteres au moins (`openssl rand -hex 32`) |
 
 ### Commentaires dans le `.env`
@@ -217,7 +220,8 @@ back/
 │   ├── Core/           ← infrastructure : Config, Env, Container, Clock (SystemClock), Router, RouteCompiler, Request, Response, Controller,
 │   │                     Database, Validator, HttpException, BusinessException, ErrorKind
 │   │   ├── Http/       ← Kernel, Middleware, ExceptionRenderer, DbErrorMapper,
-│   │   │                 Cors, SecurityHeaders, RateLimit + RateLimiter (limitation de debit par IP)
+│   │   │                 Cors, SecurityHeaders, RateLimit + RateLimiter (limitation de debit par IP),
+│   │   │                 Authenticator (interface) + Authenticate / RequireAuth / RequireRole (decorateur), SessionCookie
 │   │   ├── Log/        ← journalisation (error / info / audit) + ErrorHandler
 │   │   ├── Mail/       ← Mailer (interface commune des mails) + LogMailer (mails ecrits dans mail-AAAA-MM-JJ.log)
 │   │   └── Orm/        ← moteur ORM maison (Connection, Caster, QueryBuilder, Compiler, Grammar)
@@ -230,6 +234,7 @@ back/
 │   │   │                 EventAssembler (relations en une requete chacune), EventStatus, EventException
 │   │   ├── User/       ← inscription (RegistrationService, RegistrationPolicy), confirmation d'e-mail
 │   │   │                 (EmailConfirmationService, ConfirmationTokenIssuer, mails), UserDao (isAdmin, canPublish), Role
+│   │   ├── Session/    ← connexion (SessionService, LoginPolicy, SessionDao, LoginDto, SessionDto, AuthException)
 │   │   ├── Creator/    ← createurs publics et demandes createur (CreatorDao, CreatorProfileDao, CreatorStatus...)
 │   │   ├── Faq/  Category/  School/
 │   │   └── Common/     ← partage par toutes les fonctionnalites : Dao (base), PageRequest, PageDto, MoneyDto,
@@ -343,10 +348,9 @@ La liste accepte `q` (question ou reponse, 100 caracteres maximum), `ids`
 La reponse utilise `data: { items, limit, offset, hasMore, total }` comme `/v1/events`.
 Le front FAQ charge les pages successives pour afficher toutes les questions.
 
-Les ecritures utilisent `RequireAuth`, comme les evenements, puis verifient en base
-que l'utilisateur est un administrateur non banni. Le middleware de verification
-des tokens reste a raccorder sur cette branche : en son absence, les routes
-d'ecriture repondent 401, comme celles des evenements. Elles acceptent `question`
+Les ecritures portent le decorateur `#[RequireRole(Role::Admin->value)]` : sans session `401`, autre role
+`403 ROLE_REQUIRED`, avant le controleur. Le service reverifie en base que l'administrateur n'est pas banni
+(`403 FAQ_ADMIN_REQUIRED`). Elles acceptent `question`
 (255 caracteres), `answer` (16000 caracteres), `sortOrder` (entier non negatif,
 defaut 0) et `active` (booleen, defaut true). Les textes vides et `null` sont refuses.
 `question` et `answer` sont obligatoires a la creation ; un PATCH doit contenir
@@ -385,7 +389,7 @@ unique. Chaque classe a un role :
 Regles de `POST /v1/users` (toutes reverifiees par le serveur, meme si le front les controle deja) :
 
 - `profile` : `participant` ou `creator` ; `firstName`, `lastName` (80 caracteres), `email` (sans espaces, stocke
-  en minuscules), `schoolId`, `password` (8 caracteres au moins, une majuscule et un chiffre, 72 octets au plus pour bcrypt),
+  en minuscules), `schoolId`, `password` (12 caracteres au moins, une majuscule et un chiffre, 72 octets au plus pour bcrypt),
   `termsAccepted` (doit valoir `true`), `interests` (au moins un slug de categorie active), `searchRadiusKm` (1 a 20, defaut 3).
 - Createur : `organizationName` (association, club ou BDE, 120 caracteres), sauf `individual: true`.
 - `website` : piege a robots, champ cache du formulaire. Rempli : `201` identique a une vraie inscription, sans
@@ -446,9 +450,10 @@ avec SMTP, passer par une table d'envoi (outbox) pour ne pas garder la transacti
 
 **Limitation de debit** (`Core\Http\RateLimit` + `RateLimiter`) : middleware generique par client, compteur en base
 (`rate_limit_hits`, cle en HMAC-SHA256 avec `RATE_LIMIT_SECRET`, purge a chaque ajout). Une sous-classe par usage dans `src/Controller/Middleware/`
-(constantes `BUCKET`, `WINDOW_SECONDS`, `COUNT_ONLY_SUCCESS` ; seuil `maxHits()` lu dans la Config), declaree sur sa
-route. La requete est comptee **avant** d'etre traitee, puis retiree du compte si elle depasse la limite (ou, avec
-`COUNT_ONLY_SUCCESS`, si elle echoue) : une rafale de requetes paralleles ne passe pas. Seuils dans `.env`
+(constantes `BUCKET`, `WINDOW_SECONDS` ; seuil `maxHits()` lu dans la Config ; `key()` : le client par defaut ;
+`keepsHit()` : ce qui reste compte, tout par defaut, les reussites pour l'inscription, les echecs pour la connexion
+via `LoginFailureRateLimit`), declaree sur sa route. La requete est comptee **avant** d'etre traitee, puis retiree du
+compte si elle depasse la limite ou ne doit pas compter : une rafale de requetes paralleles ne passe pas. Seuils dans `.env`
 (`RATE_LIMIT_*_PER_HOUR`) : un campus derriere une seule IP publique (NAT) partage les limites, a relever si besoin.
 Recherche publique : `PublicSearchRateLimit` sur `GET /v1/events` et `GET /v1/creators` (un compteur commun, 300 par heure
 par defaut, genereux car la carte recharge a chaque deplacement). `GET /health` n'en a pas : le compteur est en base,
@@ -459,6 +464,44 @@ Client (`Core\Http\ClientIp`) : `REMOTE_ADDR` (`Request::REMOTE_ADDR`), sauf si 
 pas un proxy de confiance (ce qu'un client ecrit lui-meme dans l'en-tete n'est jamais lu). **En production derriere un
 reverse proxy, declarer son adresse**, sinon tous les etudiants partagent la limite du proxy. Une IPv6 compte pour
 son /64 (un abonne recoit tout un /64).
+
+### Connexion et sessions
+
+`POST /v1/sessions` (`SessionController::create` -> `SessionService::login`) : `LoginDto` (adresse en minuscules ;
+pas de regle de complexite, elle vaut a l'inscription), puis `LoginPolicy` :
+
+- adresse inconnue ou mot de passe faux : **meme reponse** `401 INVALID_CREDENTIALS` (+ `WWW-Authenticate`). Adresse
+  inconnue : bcrypt est quand meme verifie sur un hash factice, la duree ne revele pas quelles adresses existent ;
+- **apres** un mot de passe correct seulement : compte suspendu `403 ACCOUNT_SUSPENDED`, adresse non confirmee
+  `403 EMAIL_NOT_VERIFIED` (le front propose `POST /v1/verification-links`). Un createur `pending` se connecte ; il ne
+  publie pas (`#[RequireRole('creator')]` puis `UserDao::canPublish`).
+
+**Session en base** (`user_sessions`, `Model/Session/SessionDao`) : chaque connexion ouvre une session neuve
+(equivalent de `session_regenerate_id`) et ferme celle que le navigateur presentait deja. Jeton de 32 octets
+aleatoires (`Shared\SecureToken`, comme les liens de confirmation) dans le cookie `dayout_session` (`HttpOnly`,
+`SameSite=Lax`, `Secure` en prod, 12 h : `SESSION_TTL_HOURS`), dont seul le **SHA-256** est stocke. Pas de
+`session_start()` (elle lit `$_COOKIE` et ecrit ses en-tetes, contre `Request` / `Response`), pas de JWT (il ne se
+revoque pas). Reponse `{ user: { id, firstName, role, creatorStatus }, csrfToken, expiresAt }` (`id` = UUID public),
+`Cache-Control: no-store`. Hash du seed (cout 10) remplace au cout 12 a la premiere connexion ; `last_login_at` ;
+audit `auth.login` (`success` / `failure` / `denied`) et `auth.logout`.
+
+**Authentification des requetes** : `Core\Http\Authenticator` (interface du Core) est implementee par
+`Controller\Middleware\SessionAuthenticator` (`config/container.php`). Elle lit le cookie, ou
+`Authorization: Bearer <jeton>` (meme valeur : Swagger, outils), relit la session **et le compte** a chaque requete
+(suspension, non-confirmation ou changement de role valent des la requete suivante) et pose `RequireAuth::USER_ID`
+(id interne) + `USER_ROLE`. `RequireAuth` authentifie puis refuse sans utilisateur (`401`) ; `Authenticate`
+authentifie sans rien refuser (`GET /v1/sessions/current`).
+
+**CSRF** : toute ecriture (POST, PUT, PATCH, DELETE) authentifiee par le cookie doit porter `X-CSRF-Token` egal au
+`csrfToken` de la session (`hash_equals`), sinon `403 CSRF_TOKEN_INVALID`. Inutile en Bearer.
+
+**Deconnexion** : `DELETE /v1/sessions/current` supprime la session en base et efface le cookie ; idempotente (`204`).
+Sessions expirees purgees a chaque connexion (pas de cron).
+
+**Limites** (ticket : 5 essais / 15 min) : `LoginRateLimit` compte les **echecs par compte** (adresse e-mail),
+`LoginAttemptRateLimit` les echecs par client tous comptes confondus (30) ; une connexion reussie ne compte pas.
+`POST /v1/verification-links` (mot de passe exige, `Model/Session/VerificationLinkService`) partage ces compteurs :
+anciens liens non utilises supprimes, nouveau lien 24 h, `201` ; adresse deja confirmee : `409 EMAIL_ALREADY_VERIFIED`.
 
 ### Declarer un DAO
 
@@ -767,12 +810,16 @@ $items   = array_map(fn ($e) => $e + ['categories' => $byEvent[$e['id']] ?? []],
 | GET     | `/health`            | — ; en-tete optionnel `X-Health-Token`         | `{ api, time }` ; `{ api, db, time }` avec le bon jeton (`HEALTH_TOKEN`) | —                       |
 | GET     | `/v1/events`         | `limit` (1-100, def. 20), `offset` (0-10000, def. 0), `from` (ISO 8601, def. maintenant) + filtres (`EventFindQuery`, voir ci-dessous) | `{ items: Event[], limit, offset, hasMore, total }` | `422 VALIDATION_ERROR` (param invalide ou hors bornes), `429` (recherche publique) |
 | GET     | `/v1/events/{id}`    | — (`id` entier via regex `\d+`)                | `Event` (avec `creator`)                | `404 EVENT_NOT_FOUND`, `404 NOT_FOUND` si `{id}` non num. |
-| POST    | `/v1/events`         | — ; body `EventCreate` ; **auth**              | `201` `Event` (cree en `draft`)       | `401`, `403 CREATOR_REQUIRED`, `409 CONFLICT` (slug), `415`, `422` |
+| POST    | `/v1/events`         | — ; body `EventCreate` ; **auth**              | `201` `Event` (cree en `draft`)       | `401`, `403 ROLE_REQUIRED` / `CREATOR_REQUIRED`, `409 CONFLICT` (slug), `415`, `422` |
 | PATCH   | `/v1/events/{id}`    | — ; body `EventUpdate` (partiel, ou `{"status": ...}` seul) ; **auth** | `Event`                               | `401`, `403`, `404`, `409 EVENT_INVALID_STATUS` / `EVENT_FIELDS_LOCKED`, `415`, `422` |
 | DELETE  | `/v1/events/{id}`    | — ; **auth** ; brouillons uniquement           | `204`                                 | `401`, `403`, `404`, `409 EVENT_INVALID_STATUS` |
 | GET     | `/v1/creators`       | `q`, `schoolId`, `ids` (UUID, CSV), `hasUpcomingEvents`, `from`, `sortBy` (`displayName`, `createdAt`), `sortDir`, `limit`, `offset` (`CreatorFindQuery`) | `{ items: Creator[], limit, offset, hasMore, total }` (approuves, non bannis ; `id` = UUID v7) | `422 VALIDATION_ERROR`, `429` (recherche publique) |
 | POST    | `/v1/users`          | — ; body `UserCreate` ; public                 | `201` `RegisteredUser` (sans `id`, meme reponse si l'adresse a deja un compte) | `415`, `422` (dont domaine refuse sur `email`, `EMAIL_DOMAIN_NOT_ALLOWED`), `429` |
 | POST    | `/v1/email-verifications` | — ; body `{ token }` ; public             | `{ emailVerified, creatorStatus }`    | `410 VERIFICATION_TOKEN_USED` / `_EXPIRED`, `415`, `422 VERIFICATION_TOKEN_INVALID`, `429` |
+| POST    | `/v1/sessions`       | — ; body `{ email, password }` ; public        | `201` `Session` + cookie `dayout_session` | `401 INVALID_CREDENTIALS`, `403 ACCOUNT_SUSPENDED` / `EMAIL_NOT_VERIFIED`, `415`, `422`, `429` |
+| GET     | `/v1/sessions/current` | —                                            | `Session`, ou `null` pour un visiteur (jamais `401`) | — |
+| DELETE  | `/v1/sessions/current` | — ; `X-CSRF-Token` avec le cookie            | `204` + cookie efface (idempotent)    | `403 CSRF_TOKEN_INVALID` |
+| POST    | `/v1/verification-links` | — ; body `{ email, password }` ; public    | `201` `{ demoConfirmationUrl }` (nouveau lien par mail) | `401`, `403 ACCOUNT_SUSPENDED`, `409 EMAIL_ALREADY_VERIFIED`, `415`, `422`, `429` |
 | GET     | `/v1/schools`        | —                                              | `School[]` (actives, par nom), cache 1 h | —                                                  |
 | GET     | `/v1/categories`     | —                                              | `Category[]` (actives, par libelle), cache 1 h | —                                            |
 | GET     | `/v1/faq`, `/v1/faq/{id}` (+ POST, PATCH, DELETE) | voir [FAQ](#faq) | `{ items: Faq[], limit, offset, hasMore, total }` / `Faq` | `404 FAQ_NOT_FOUND`, `401`, `403`, `422` |
@@ -813,8 +860,9 @@ instantane des donnees : une creation ou une modification concurrente peut encor
 `EventController::create()`, `update()` et `delete()` sont declares avec le middleware `RequireAuth`
 (`src/Core/Http/RequireAuth.php`) : sans attribut `user_id` sur la requete, reponse `401 UNAUTHORIZED`
 (en-tete `WWW-Authenticate: Bearer`). Cet attribut ne peut pas venir du client (ni query, ni header) :
-seul le futur middleware d'authentification le posera apres verification du token. **Tant qu'il
-n'existe pas, toutes les ecritures repondent 401.**
+seul `RequireAuth` le pose, apres avoir authentifie la session (voir « Connexion et sessions », section 8). Les
+actions portent aussi `#[RequireRole(Role::Creator->value)]` : un participant (createur en attente compris) recoit
+`403 ROLE_REQUIRED` avant le controleur. Avec le cookie, chaque ecriture porte `X-CSRF-Token` (`403 CSRF_TOKEN_INVALID`).
 
 Toute ecriture exige un createur approuve (ou admin) non banni et dont l'adresse est confirmee (`User::canPublish`), sinon
 `403 CREATOR_REQUIRED` : un createur banni perd aussi la main sur ses events existants. Sur l'event
@@ -931,6 +979,23 @@ $router->group('/events', [Authenticate::class], function (Router $r) {
 
 Un middleware peut refuser (`throw new HttpException(401, ...)`), enrichir la requete
 (`$next($request->withAttribute('user', $user))`) ou agir apres (`$next($request)->withHeader(...)`).
+
+### Decorateurs de role
+
+Le role se declare sur l'action, au plus pres du code qu'il protege (attribut PHP 8) :
+
+```php
+#[RequireRole(Role::Admin->value)]       // admin seulement
+public function create(Request $request): Response { ... }
+
+#[RequireRole(Role::Creator->value)]     // createur ou admin (un admin passe partout)
+public function update(Request $request): Response { ... }
+```
+
+Le Router lit l'attribut avant d'appeler l'action (`Router::decorators`) et execute, apres les middlewares de la
+route : `RequireAuth` (connexion obligatoire, `401`), puis `RequireRole` (`403 ROLE_REQUIRED`, membre `roles`). Le
+controleur et le service ne sont jamais atteints par un mauvais role. Les services gardent leurs verifications en
+base (compte banni, createur approuve) : le decorateur filtre au prealable, il ne les remplace pas.
 
 ### Action typique
 
@@ -1058,11 +1123,11 @@ Chaque erreur SQL traduite est journalisee en `info` (`Database rule violated`, 
 | HTTP | `title` | `code` | Membres d'extension |
 | ---- | ------- | ------ | ------------------- |
 | 400 | Bad Request | `BAD_REQUEST` (JSON invalide) | — |
-| 401 | Unauthorized | `UNAUTHORIZED` (+ en-tete `WWW-Authenticate: Bearer`) | — |
-| 403 | Forbidden | `CREATOR_REQUIRED`, `EVENT_FORBIDDEN`, `FAQ_ADMIN_REQUIRED`, codes triggers (`USER_BANNED`...) | `id` |
+| 401 | Unauthorized | `UNAUTHORIZED`, `INVALID_CREDENTIALS` (+ en-tete `WWW-Authenticate: Bearer`) | — |
+| 403 | Forbidden | `ROLE_REQUIRED`, `CSRF_TOKEN_INVALID`, `ACCOUNT_SUSPENDED`, `EMAIL_NOT_VERIFIED`, `CREATOR_REQUIRED`, `EVENT_FORBIDDEN`, `FAQ_ADMIN_REQUIRED`, codes triggers (`USER_BANNED`...) | `id`, `roles` |
 | 404 | Not Found | `NOT_FOUND` (route, id invalide), `EVENT_NOT_FOUND`, `FAQ_NOT_FOUND` | `path` (route), `id` |
 | 405 | Method Not Allowed | `METHOD_NOT_ALLOWED` (+ en-tete `Allow`) | — |
-| 409 | Conflict | `CONFLICT`, `EVENT_INVALID_STATUS`, `EVENT_FIELDS_LOCKED`, codes triggers (`EVENT_FULL`...) | `id`, `currentStatus`, `action`, `fields` |
+| 409 | Conflict | `CONFLICT`, `EMAIL_ALREADY_VERIFIED`, `EVENT_INVALID_STATUS`, `EVENT_FIELDS_LOCKED`, codes triggers (`EVENT_FULL`...) | `id`, `currentStatus`, `action`, `fields` |
 | 410 | Gone | `VERIFICATION_TOKEN_USED`, `VERIFICATION_TOKEN_EXPIRED` | — |
 | 415 | Unsupported Media Type | `UNSUPPORTED_MEDIA_TYPE` | — |
 | 422 | Unprocessable Content | `VALIDATION_ERROR` (avec `errors[]`), `VERIFICATION_TOKEN_INVALID`, codes triggers (`EMAIL_DOMAIN_NOT_ALLOWED`...) | `errors` |
@@ -1147,6 +1212,7 @@ tests/
 │   ├── ArchitectureTest        ← sens des dependances (Core/Shared -> rien de l'appli, Common -> aucune fonctionnalite)
 │   ├── Model/                  ← meme decoupage que src/Model
 │   │   ├── Event/              ← EventServiceTest, EventDomainServiceTest (regles pures), EventMapperTest, BoundingBoxTest...
+│   │   ├── Session/            ← SessionServiceTest (connexion, cookie, CSRF, renvoi du lien)
 │   │   ├── User/               ← RegistrationServiceTest, UserCreateDtoTest
 │   │   ├── Creator/  Faq/  Category/
 │   │   └── Common/             ← DaoTest
@@ -1366,6 +1432,7 @@ L'API **refuse de demarrer** en `APP_ENV=prod` si `DB_USER=root`, `DB_PASSWORD` 
 - [ ] `DOCS_ENABLED=false` (coupe `/docs` et `/openapi.json`)
 - [ ] `TRUSTED_PROXIES` = adresse du reverse proxy (sinon tous les clients partagent les limites de debit)
 - [ ] `RATE_LIMIT_SECRET` genere (`openssl rand -hex 32`) ; l'API refuse de demarrer sans en prod
+- [ ] Front et API sur le meme site (ex. `app.dayout.example` et `api.dayout.example`) : le cookie de session `SameSite=Lax` n'est pas envoye entre deux sites
 - [ ] `APP_DEBUG=false`
 - [ ] `CORS_ORIGIN` ne contient que les origines prod
 - [ ] `composer install --no-dev --optimize-autoloader`

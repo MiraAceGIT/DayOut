@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Model\User;
 
 use App\Core\Clock;
+use App\Shared\SecureToken;
 use DateInterval;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -12,26 +13,24 @@ final class ConfirmationTokenIssuer
 {
     public const TTL = 'PT24H';
 
-    private const FORMAT = '/^[0-9a-f]{64}$/D';
-
     public function __construct(private readonly Clock $clock)
     {
     }
 
     public function issue(): IssuedToken
     {
-        $token = bin2hex(random_bytes(32));
-        return new IssuedToken($token, self::hash($token), $this->clock->now()->add(new DateInterval(self::TTL)));
+        $token = SecureToken::generate();
+        return new IssuedToken($token, SecureToken::hash($token), $this->clock->now()->add(new DateInterval(self::TTL)));
     }
 
     public static function hash(string $token): string
     {
-        return hash('sha256', $token);
+        return SecureToken::hash($token);
     }
 
     public static function isWellFormed(string $token): bool
     {
-        return preg_match(self::FORMAT, $token) === 1;
+        return SecureToken::isWellFormed($token);
     }
 
     public function isExpired(string $expiresAt): bool

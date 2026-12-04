@@ -1,0 +1,51 @@
+import { normalizeEmail } from "../user/registration.js";
+
+/** @typedef {import("./sessionDto.js").SessionDto} SessionDto */
+/** @typedef {import("./sessionDto.js").VerificationLinkDto} VerificationLinkDto */
+/** @typedef {import("./sessionDto.js").LoginCreateDto} LoginCreateDto */
+/** @typedef {import("./access.js").Role} Role */
+/** @typedef {import("./login.js").LoginValues} LoginValues */
+
+/**
+ * @typedef {object} SessionUser
+ * @property {string} id
+ * @property {string} firstName
+ * @property {Role} role
+ * @property {string} creatorStatus
+ */
+
+/**
+ * @typedef {object} Session
+ * @property {SessionUser} user
+ * @property {string} csrfToken
+ * @property {string} expiresAt
+ */
+
+const ROLES = new Set(["participant", "creator", "admin"]);
+
+/** @param {SessionDto|null|undefined} dto @returns {Session|null} */
+export function toSession(dto) {
+  if (!dto || typeof dto !== "object" || !dto.user) return null;
+  const role = String(dto.user.role ?? "");
+  return {
+    user: {
+      id: String(dto.user.id ?? ""),
+      firstName: String(dto.user.firstName ?? ""),
+      // Role inconnu : traite comme le moins de droits.
+      role: /** @type {Role} */ (ROLES.has(role) ? role : "participant"),
+      creatorStatus: String(dto.user.creatorStatus ?? "none"),
+    },
+    csrfToken: String(dto.csrfToken ?? ""),
+    expiresAt: String(dto.expiresAt ?? ""),
+  };
+}
+
+/** @param {VerificationLinkDto} dto @returns {{ demoConfirmationUrl: string|null }} */
+export function toVerificationLink(dto) {
+  return { demoConfirmationUrl: typeof dto?.demoConfirmationUrl === "string" ? dto.demoConfirmationUrl : null };
+}
+
+/** Saisie du formulaire de connexion -> corps de POST /v1/sessions (et /v1/verification-links). @param {LoginValues} values @returns {LoginCreateDto} */
+export function toLoginCreateDto(values) {
+  return { email: normalizeEmail(values.email), password: values.password };
+}

@@ -15,7 +15,7 @@ final class UserCreateDtoTest extends TestCase
     {
         return $override + [
             'profile' => 'participant', 'firstName' => 'Lina', 'lastName' => 'Martin', 'email' => 'lina.martin@isep.fr',
-            'schoolId' => 1, 'password' => 'Soiree2026', 'termsAccepted' => true, 'interests' => ['soiree', 'sport'],
+            'schoolId' => 1, 'password' => 'SoireeDayOut2026', 'termsAccepted' => true, 'interests' => ['soiree', 'sport'],
             'searchRadiusKm' => 5,
         ];
     }
@@ -53,13 +53,13 @@ final class UserCreateDtoTest extends TestCase
         $this->assertSame(null, $solo->organizationName);
     }
 
-    public function testPasswordNeedsEightCharactersAnUppercaseAndADigit(): void
+    public function testPasswordNeedsTwelveCharactersAnUppercaseAndADigit(): void
     {
-        foreach (['Court1', 'sansmajuscule1', 'SANSCHIFFRE', 'Sanschiffre', str_repeat('é', 37) . 'A1'] as $password) {
+        foreach (['Court1', 'Presque12ok', 'sansmajuscule1', 'SANSCHIFFRE', 'Sanschiffre', str_repeat('é', 37) . 'A1'] as $password) {
             $error = $this->assertThrows(ValidationException::class, fn () => UserCreateDto::fromArray(self::body(['password' => $password])), $password);
             $this->assertSame(['password'], array_keys($error->errors), $password);
         }
-        $this->assertSame('Été2026xx', UserCreateDto::fromArray(self::body(['password' => 'Été2026xx']))->password, 'accented uppercase counts');
+        $this->assertSame('Été2026xxxxx', UserCreateDto::fromArray(self::body(['password' => 'Été2026xxxxx']))->password, 'accented uppercase counts');
     }
 
     public function testRejectsEachInvalidField(): void

@@ -4,12 +4,14 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Core\Controller;
+use App\Core\Http\RequireRole;
 use App\Core\Request;
 use App\Core\Response;
 use App\Model\Event\EventCreateDto;
 use App\Model\Event\EventFindQuery;
 use App\Model\Event\EventService;
 use App\Model\Event\EventUpdateDto;
+use App\Model\User\Role;
 
 final class EventController extends Controller
 {
@@ -31,6 +33,7 @@ final class EventController extends Controller
         return $this->ok($this->events->findOne($id));
     }
 
+    #[RequireRole(Role::Creator->value)]
     public function create(Request $request): Response
     {
         $userId = $this->userId($request);
@@ -39,6 +42,7 @@ final class EventController extends Controller
         return $this->ok($this->events->create($dto, $userId), 201);
     }
 
+    #[RequireRole(Role::Creator->value)]
     public function update(Request $request): Response
     {
         $userId = $this->userId($request);
@@ -48,6 +52,7 @@ final class EventController extends Controller
         return $this->ok($this->events->update($id, $dto, $userId));
     }
 
+    #[RequireRole(Role::Creator->value)]
     public function delete(Request $request): Response
     {
         $userId = $this->userId($request);

@@ -8,7 +8,7 @@ use App\Core\Validator;
 
 final readonly class UserCreateDto
 {
-    public const PASSWORD_MIN = 8;
+    public const PASSWORD_MIN = 12;
 
     /** bcrypt ignore ce qui depasse 72 octets : refuse plutot que tronque en silence. */
     public const PASSWORD_MAX_BYTES = 72;

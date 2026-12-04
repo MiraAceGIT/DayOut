@@ -38,6 +38,9 @@ final class Config
         public readonly string $rateLimitSecret = self::DEV_RATE_LIMIT_SECRET,
         public readonly int $rateLimitPublicSearch = 300,
         public readonly ?string $healthToken = null,
+        public readonly int $rateLimitLoginFailuresPerAccount = 5,
+        public readonly int $rateLimitLoginFailuresPerClient = 30,
+        public readonly int $sessionTtlHours = 12,
     ) {
     }
 
@@ -113,6 +116,9 @@ final class Config
             rateLimitSecret: $rateLimitSecret,
             rateLimitPublicSearch: self::positiveInt('RATE_LIMIT_PUBLIC_SEARCH_PER_HOUR', 300),
             healthToken: $healthToken,
+            rateLimitLoginFailuresPerAccount: self::positiveInt('RATE_LIMIT_LOGIN_FAILURES_PER_ACCOUNT', 5),
+            rateLimitLoginFailuresPerClient: self::positiveInt('RATE_LIMIT_LOGIN_FAILURES_PER_CLIENT', 30),
+            sessionTtlHours: self::positiveInt('SESSION_TTL_HOURS', 12),
         );
     }
 

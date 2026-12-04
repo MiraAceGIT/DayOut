@@ -24,8 +24,9 @@ pas de build, pas de npm : modules ES natifs servis tels quels.
 - `/register` (`pages/user/register.html`) : creation de compte participant ou createur (SCRUM-41)
 - `/confirm-email?token=...` (`pages/user/confirm-email.html`) : confirmation de l'adresse par le lien recu
 
-La connexion (login, pages protegees), les inscriptions aux evenements et l'admin sont en cours
-(infrastructure deja en place : `app/boot.js` installe un handler `401`, `loginUrl()` genere l'URL de connexion).
+- `/login` (`pages/user/login.html`) : connexion, session, header selon le role et garde des pages (SCRUM-42)
+
+Les inscriptions aux evenements et l'admin sont en cours.
 
 ### Perimetre exact
 
@@ -166,7 +167,8 @@ front/
 ├── pages/                        ← HTML des pages (seul le <main> est affiche, par le routeur)
 │   ├── home.html, faq.html, not-found.html
 │   ├── event/                    ← events.html (liste), event.html (detail)
-│   └── user/                     ← register.html (inscription), confirm-email.html (lien du mail)
+│   ├── forbidden.html            ← page 403 (garde des pages)
+│   └── user/                     ← register.html (inscription), confirm-email.html (lien du mail), login.html (connexion)
 ├── assets/
 │   ├── img/dayout-logo-light.svg ← logo (blanc + orange, pour fond violet nuit)
 │   └── css/                      ← CSS global (sans JS proprietaire)
@@ -246,7 +248,8 @@ transverses (points d'entree, demarrage, infrastructure, utilitaires).
 ### Regle de dependances
 
 ```
-app/             -> pages/ (appRoutes.js), core/, shared/dom.js, view/layout/
+app/             -> pages/ (appRoutes.js), core/, shared/dom.js, view/layout/,
+                    controller/session/AppSessionController.js (session au demarrage, garde, deconnexion)
 pages/           -> controller/, view/ (views de la page, construites avec `root`)
 controller/      -> model/ (services, etat, regles pures, normalizePageLimit), view/, core/ (sauf api.js), shared/LatestTask.js
 model/<ressource>/ -> model/<ressource>/, autres ressources de model/, model/common/, core/api.js (services),
@@ -304,7 +307,7 @@ shared/          -> shared/ uniquement (utilitaires purs)
   centres d'interet (cases de `GET /v1/categories`, au moins une), rayon de recherche (1-20 km, 3 par defaut), CGU.
 - **Validation en direct** (`model/user/registration.js`, fonctions pures) : un champ est verifie des qu'on l'a quitte,
   puis a chaque frappe ; tous apres un premier envoi. Format de l'e-mail, domaine d'une ecole partenaire, coherence
-  domaine <-> ecole choisie, mot de passe (8 caracteres, une majuscule, un chiffre), confirmation identique, CGU, au
+  domaine <-> ecole choisie, mot de passe (12 caracteres, une majuscule, un chiffre), confirmation identique, CGU, au
   moins un interet. Jauge de force du mot de passe (texte + barre, jamais la couleur seule).
 - Les regles renvoient des **codes** (`domain_not_allowed`, `too_short`...) ; les textes sont dans `view/user/registerMessages.js`.
 - Erreurs sous chaque champ (`aria-invalid` + `aria-describedby`, `shared/forms.js`), focus sur la premiere a l'envoi.
@@ -327,7 +330,32 @@ shared/          -> shared/ uniquement (utilitaires purs)
   le membre `retryAfter` du problem+json (`retryAfterSeconds`, `rateLimitedText`).
 - Piege a robots : champ `website` hors ecran et hors tabulation (`register-form__trap`) ; un humain le laisse vide.
   Un robot qui le remplit recoit la meme reponse qu'une inscription, mais rien n'est cree cote serveur.
-- Page sans lien dans le header pour l'instant : on y arrive par `/register` (lien a ajouter avec la connexion, SCRUM-42).
+- On y arrive par le lien « Créer un compte » de la page de connexion.
+
+### Connexion et session (`pages/user/login.html`, SCRUM-42)
+
+- Formulaire e-mail + mot de passe, bouton afficher / masquer (`view/components/passwordToggle/` : libelle fixe,
+  `aria-pressed`). Validation dans le navigateur : champs vides et format de l'adresse (`model/session/login.js`).
+- `LoginController` : `POST /v1/sessions` (`model/session/sessionService.js`). Refus sous le formulaire
+  (`view/user/loginMessages.js`) : identifiants faux (un seul message), compte suspendu, adresse non confirmee (bouton
+  « Renvoyer le lien de confirmation » -> `POST /v1/verification-links` avec les memes identifiants), `429`
+  (« Reessaie dans N minutes », textes communs dans `view/user/userMessages.js`). Pas de lien « Mot de passe oublie »
+  tant que SCRUM-56 n'existe pas.
+- Succes : retour a la page demandee (`?next=`, verifie par `safeNext` dans `core/routes.js` : jamais un autre site),
+  sinon l'accueil ; chargement complet, la page repart avec la session du cookie.
+- **Session** : le jeton est dans un cookie httpOnly pose par l'API, jamais lisible en JavaScript ni stocke en
+  localStorage. `AppSessionController` charge `GET /v1/sessions/current` avant la premiere page (visiteur : `null`),
+  garde la session dans `model/session/SessionStore.js` (`currentSession`) et fournit le `csrfToken` au client API
+  (`setCsrfTokenProvider`), envoye en `X-CSRF-Token` sur chaque ecriture.
+- **Header** : visiteur = « Connexion » ; connecte = « Bonjour {prenom} » + « Deconnexion »
+  (`DELETE /v1/sessions/current`). Liens selon le role (`NAV_ITEMS`, champ `access`) : le menu d'origine pour tous,
+  plus « Administration » pour un admin.
+- **Garde des pages** : champ `access` d'une route dans `appRoutes.js` (`"user"`, `"creator"`, `"admin"` ; un admin
+  passe partout ; regle `model/session/access.js`, choix de la page `guardedRoute` dans `app/navigation.js`).
+  Visiteur -> `/login?next=` ; role insuffisant -> `pages/forbidden.html`. A poser sur chaque page protegee quand elle
+  existera (profil, back-office, creation d'evenement). Le back refuse de toute facon (`401` / `403`).
+- Dev local : le cookie `SameSite=Lax` n'est envoye que si front et API sont sur le meme site (`localhost` avec
+  `localhost`, ou `127.0.0.1` avec `127.0.0.1`).
 
 ### Composants reutilisables (`src/view/components/`)
 
@@ -616,9 +644,9 @@ api.del(path, { signal, timeout })
 - **Contrat** : chemins relatifs a `/v1` (`api.get("/events")` appelle `<API>/v1/events`, `API_VERSION_PREFIX`).
 - **Succes** : renvoie directement `data` de l'enveloppe `{ data }` ; `null` sur 204.
 - **Echec** : l'API repond en **Problem Details** (RFC 9457, `application/problem+json`). `ApiError` porte `type` (`network`, `timeout`, `abort`, `parse`, `http`), `status`, `code` (code stable du problem), `message` (`detail`), `details` (`errors[]` converti en `{ champ: message }`, sinon les membres d'extension comme `retryAfter`, objet sans prototype), `requestId` (en-tete `X-Request-Id`, sinon membre `requestId`), `cause`, et le getter `isValidation` (422 + `VALIDATION_ERROR`).
-- `credentials: "include"` par defaut (front et API sont deux origines ; session cookie a venir).
+- `credentials: "include"` par defaut (front et API sont deux origines) : le cookie de session part avec chaque requete.
 - `X-CSRF-Token` envoye sur POST/PUT/PATCH/DELETE si `setCsrfTokenProvider(fn)` fournit un jeton.
-- `setUnauthorizedHandler(fn)` : appele sur tout 401 avant de lever l'erreur. `app/boot.js` l'installe pour rediriger vers `pages/login.html?next=...` (`loginUrl()` dans `core/routes.js`).
+- `setUnauthorizedHandler(fn)` : appele sur tout 401 avant de lever l'erreur. `app/boot.js` l'installe pour oublier la session et rediriger vers `/login?next=...` (`loginUrl()` dans `core/routes.js`).
 - **Timeout par defaut 10 s** (`timeout: 0` pour desactiver), combinable avec un `signal` appelant.
 
 ---
@@ -735,8 +763,8 @@ ses propres textes, choisis par le controleur avec un code par champ (`registerM
 
 ### Redirection 401
 
-`app/boot.js` installe un handler `setUnauthorizedHandler` qui redirige vers
-`pages/login.html?next=<URL courante>` sur tout 401. Les appels API echouent **avant** d'atteindre le controleur sur 401 -> l'utilisateur est redirige directement.
+`app/boot.js` installe un handler `setUnauthorizedHandler` qui oublie la session et redirige vers
+`/login?next=<URL courante>` sur tout 401 (sauf sur la page de connexion, qui affiche elle-meme « identifiants incorrects »). Les appels API echouent **avant** d'atteindre le controleur sur 401 -> l'utilisateur est redirige directement.
 
 ### Erreurs reseau et offline
 
@@ -764,12 +792,16 @@ Voir [`../back/README.md`](../back/README.md) pour la liste complete.
 | GET     | `/v1/categories`  | `fetchCategories` (inscription) |
 | POST    | `/v1/users`       | `registerUser` (inscription)  |
 | POST    | `/v1/email-verifications` | `confirmEmail` (lien du mail) |
+| POST    | `/v1/sessions` | `signIn` (connexion) |
+| GET     | `/v1/sessions/current` | `fetchCurrentSession` (au demarrage) |
+| DELETE  | `/v1/sessions/current` | `signOut` (deconnexion) |
+| POST    | `/v1/verification-links` | `requestVerificationLink` (adresse non confirmee) |
 | GET     | `/health`      | (non utilise)                 |
 
 ### Conventions
 
-- Requetes **avec cookies** (`credentials: "include"`) : auth future par session
-- En-tete `X-CSRF-Token` sur POST/PUT/PATCH/DELETE (via `setCsrfTokenProvider`, pas encore cable)
+- Requetes **avec cookies** (`credentials: "include"`) : session de connexion (cookie httpOnly `dayout_session`)
+- En-tete `X-CSRF-Token` sur POST/PUT/PATCH/DELETE (via `setCsrfTokenProvider`, branche par `app/boot.js`)
 - En-tete de reponse `X-Request-Id` utilise pour les messages d'erreur (traque cote back)
 - CORS : l'origine du front doit etre dans `CORS_ORIGIN` du `.env` back (defaut `http://localhost:5500`)
 

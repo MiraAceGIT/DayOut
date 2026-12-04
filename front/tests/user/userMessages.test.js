@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { fieldMessage, fieldMessages, passwordStrengthLabel, rateLimitedText, successText } from "../../src/view/user/registerMessages.js";
+import { fieldMessage, fieldMessages, passwordStrengthLabel, successText } from "../../src/view/user/registerMessages.js";
+import { rateLimitedText } from "../../src/view/user/userMessages.js";
 import { confirmOutcome } from "../../src/view/user/confirmEmailMessages.js";
 
 describe("inscription : textes", () => {

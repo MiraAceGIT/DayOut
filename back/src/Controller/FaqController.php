@@ -4,12 +4,14 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Core\Controller;
+use App\Core\Http\RequireRole;
 use App\Core\Request;
 use App\Core\Response;
 use App\Model\Faq\FaqCreateDto;
 use App\Model\Faq\FaqFindQuery;
 use App\Model\Faq\FaqService;
 use App\Model\Faq\FaqUpdateDto;
+use App\Model\User\Role;
 
 final class FaqController extends Controller
 {
@@ -31,6 +33,7 @@ final class FaqController extends Controller
         return $this->ok($this->faq->findOne($id));
     }
 
+    #[RequireRole(Role::Admin->value)]
     public function create(Request $request): Response
     {
         $userId = $this->userId($request);
@@ -39,6 +42,7 @@ final class FaqController extends Controller
         return $this->ok($this->faq->create($dto, $userId), 201);
     }
 
+    #[RequireRole(Role::Admin->value)]
     public function update(Request $request): Response
     {
         $userId = $this->userId($request);
@@ -48,6 +52,7 @@ final class FaqController extends Controller
         return $this->ok($this->faq->update($id, $dto, $userId));
     }
 
+    #[RequireRole(Role::Admin->value)]
     public function delete(Request $request): Response
     {
         $userId = $this->userId($request);

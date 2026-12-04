@@ -18,11 +18,11 @@ const FIELD_MESSAGES = {
   },
   password: {
     required: "Choisis un mot de passe.",
-    too_short: "Ton mot de passe doit faire au moins 8 caractères.",
+    too_short: "Ton mot de passe doit faire au moins 12 caractères.",
     too_long: "Ton mot de passe est trop long (72 octets au plus).",
     missing_uppercase: "Ajoute au moins une lettre majuscule.",
     missing_digit: "Ajoute au moins un chiffre.",
-    rejected: "Ce mot de passe n'est pas accepté : 8 caractères minimum, dont une majuscule et un chiffre.",
+    rejected: "Ce mot de passe n'est pas accepté : 12 caractères minimum, dont une majuscule et un chiffre.",
   },
   passwordConfirm: {
     required: "Confirme ton mot de passe.",
@@ -78,23 +78,9 @@ export function successText(email) {
 export const SUCCESS_CREATOR =
   "Une fois ton adresse confirmée, ta demande de compte créateur sera examinée par un administrateur. Tu pourras publier des événements dès qu'elle sera validée.";
 
-export const DEMO_LINK_INTRO = "Mode démo (aucun e-mail n'est réellement envoyé) : ";
-export const DEMO_LINK_LABEL = "ouvrir le lien de confirmation";
-
 /** @param {string|null} schoolName */
 export function creatorSchoolText(schoolName) {
   return schoolName ?? "celle choisie plus haut";
-}
-
-/**
- * @param {number|null} seconds
- */
-export function rateLimitedText(seconds) {
-  if (!Number.isFinite(seconds) || seconds === null || seconds <= 0) {
-    return "Trop de tentatives depuis ce réseau. Réessaie un peu plus tard.";
-  }
-  const minutes = Math.ceil(seconds / 60);
-  return `Trop de tentatives depuis ce réseau. Réessaie dans ${minutes} minute${minutes > 1 ? "s" : ""}.`;
 }
 
 /** @param {string} schoolName */

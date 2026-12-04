@@ -9,6 +9,7 @@ import { toCreator } from "../src/model/creator/creatorMapper.js";
 import { toSchool } from "../src/model/school/schoolMapper.js";
 import { toEmailVerification, toRegisteredUser } from "../src/model/user/userMapper.js";
 import { toUserCreateDto } from "../src/model/user/userRequestMapper.js";
+import { toLoginCreateDto, toSession } from "../src/model/session/sessionMapper.js";
 
 const BACK = fileURLToPath(new URL("../../back/", import.meta.url));
 const MODEL_DIR = new URL("../src/model/", import.meta.url);
@@ -85,8 +86,8 @@ describe("contrat avec la spec OpenAPI du back", { skip }, () => {
     const fields = Object.keys(schemas.UserCreate.properties);
     assert.deepEqual(typedefProperties("user/userDto.js", "UserCreateDto"), fields);
     const body = toUserCreateDto({
-      profile: "creator", firstName: "A", lastName: "B", email: "a@isep.fr", schoolId: "1", password: "Soiree2026",
-      passwordConfirm: "Soiree2026", termsAccepted: true, interests: ["soiree"], searchRadiusKm: 3, organizationName: "BDE", individual: false, website: "",
+      profile: "creator", firstName: "A", lastName: "B", email: "a@isep.fr", schoolId: "1", password: "SoireeDayOut2026",
+      passwordConfirm: "SoireeDayOut2026", termsAccepted: true, interests: ["soiree"], searchRadiusKm: 3, organizationName: "BDE", individual: false, website: "",
     });
     assert.deepEqual(Object.keys(body), fields, "ni plus ni moins de champs que l'API (la confirmation ne part pas)");
   });
@@ -105,6 +106,23 @@ describe("contrat avec la spec OpenAPI du back", { skip }, () => {
       assert.deepEqual(fields.filter((f) => !read.has(f)), [], `${name} : champs ignores par le mapper`);
     }
     assert.deepEqual(typedefProperties("user/userDto.js", "EmailVerificationCreateDto"), Object.keys(schemas.EmailVerificationCreate.properties));
+  });
+
+  it("la connexion et la session suivent leurs schemas", () => {
+    const login = Object.keys(schemas.LoginCreate.properties);
+    assert.deepEqual(typedefProperties("session/sessionDto.js", "LoginCreateDto"), login);
+    assert.deepEqual(Object.keys(toLoginCreateDto({ email: "a@isep.fr", password: "x" })), login);
+
+    assert.deepEqual(typedefProperties("session/sessionDto.js", "SessionDto"), Object.keys(schemas.Session.properties));
+    assert.deepEqual(typedefProperties("session/sessionDto.js", "SessionUserDto"), Object.keys(schemas.SessionUser.properties));
+    const user = Object.fromEntries(Object.keys(schemas.SessionUser.properties).map((f) => [f, sample(schemas.SessionUser.properties[f])]));
+    const readUser = keysReadBy((dto) => toSession({ user: dto, csrfToken: "c", expiresAt: "" }), user);
+    assert.deepEqual(Object.keys(user).filter((f) => !readUser.has(f)), [], "SessionUser : champs ignores par toSession");
+    const session = Object.fromEntries(Object.keys(schemas.Session.properties).map((f) => [f, f === "user" ? user : "x"]));
+    const readSession = keysReadBy(toSession, session);
+    assert.deepEqual(Object.keys(session).filter((f) => !readSession.has(f)), [], "Session : champs ignores par toSession");
+
+    assert.deepEqual(typedefProperties("session/sessionDto.js", "VerificationLinkDto"), Object.keys(schemas.VerificationLink.properties));
   });
 
   it("toEventDto renvoie exactement les champs du schema Event", () => {

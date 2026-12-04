@@ -1,10 +1,12 @@
 <?php
 declare(strict_types=1);
 
+use App\Controller\Middleware\SessionAuthenticator;
 use App\Core\Clock;
 use App\Core\Config;
 use App\Core\Container;
 use App\Core\Database;
+use App\Core\Http\Authenticator;
 use App\Core\Mail\LogMailer;
 use App\Core\Mail\Mailer;
 use App\Core\Orm\Connection;
@@ -17,5 +19,6 @@ return static function (Config $config): Container {
     $container->set(Connection::class, static fn (): Connection => Database::connection($config));
     $container->set(Clock::class, static fn (): Clock => new SystemClock());
     $container->set(Mailer::class, static fn (Container $c): Mailer => $c->get(LogMailer::class));
+    $container->set(Authenticator::class, static fn (Container $c): Authenticator => $c->get(SessionAuthenticator::class));
     return $container;
 };

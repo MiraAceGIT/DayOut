@@ -114,8 +114,8 @@ final class RegistrationServiceTest extends TestCase
         $this->assertSame('isep.fr', $row['email_domain']);
         $this->assertSame(7, (int) $row['search_radius_km']);
         $this->assertSame(0, (int) $row['email_verified']);
-        $this->assertNotSame('Soiree2026', $row['password_hash']);
-        $this->assertTrue(Password::verify('Soiree2026', $row['password_hash']), 'bcrypt hash of the password');
+        $this->assertNotSame('SoireeDayOut2026', $row['password_hash']);
+        $this->assertTrue(Password::verify('SoireeDayOut2026', $row['password_hash']), 'bcrypt hash of the password');
         $this->assertSame([1, 2], array_map('intval', $this->sql("SELECT category_id FROM user_interests WHERE user_id = $id ORDER BY category_id")->fetchAll(PDO::FETCH_COLUMN)));
         $this->assertSame(0, $this->count('creator_profiles'));
 
