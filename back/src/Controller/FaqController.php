@@ -61,7 +61,7 @@ final class FaqController extends Controller
         return $this->noContent();
     }
 
-    private function faqId(Request $request): int
+    private function faqId(Request $request): string
     {
         return $this->idParam($request, 'FAQ entry not found');
     }

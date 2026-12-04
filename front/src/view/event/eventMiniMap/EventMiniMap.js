@@ -24,8 +24,14 @@ export class EventMiniMap {
     this.marker = null;
     /** @type {any} */
     this.stopsLayer = null;
+    /** @type {any} */
+    this.routeLayer = null;
+    /** @type {any} */
+    this.originMarker = null;
     /** @type {import("../../../model/transit/transitStopMapper.js").TransitStop[]} */
     this.stops = [];
+    /** @type {{ lat: number, lng: number }[]} */
+    this.routeGeometry = [];
     // Change a chaque show()/destroy() : une carte demandee avant un changement de page n'est pas creee apres.
     this.ticket = 0;
   }
@@ -84,8 +90,86 @@ export class EventMiniMap {
     // Contenu en noeud DOM, jamais en chaine : Leaflet insere les chaines en HTML (noms venus d'OpenStreetMap).
     this.stopsLayer = L.layerGroup(this.stops.map((stop) => L.marker([stop.position.lat, stop.position.lng], { icon, keyboard: false })
       .bindTooltip(h("span", {}, stop.name), { direction: "top" }))).addTo(this.map);
-    const points = [this.marker.getLatLng(), ...this.stops.map((stop) => [stop.position.lat, stop.position.lng])];
-    this.map.fitBounds(L.latLngBounds(points), { padding: [24, 24], maxZoom: MAX_ZOOM_WITH_STOPS, animate: false });
+    this.fitMapBounds();
+  }
+
+  /**
+   * Affiche l'itinéraire sur la carte
+   * @param {{ lat: number, lng: number }[]} geometry - Points du tracé
+   * @param {{ lat: number, lng: number }} origin - Point de départ
+   */
+  setRoute(geometry, origin) {
+    this.routeGeometry = geometry;
+    if (this.map) this.drawRoute(origin);
+  }
+
+  /** Efface l'itinéraire de la carte */
+  clearRoute() {
+    this.routeGeometry = [];
+    this.routeLayer?.remove();
+    this.routeLayer = null;
+    this.originMarker?.remove();
+    this.originMarker = null;
+  }
+
+  /** @param {{ lat: number, lng: number }} origin */
+  drawRoute(origin) {
+    const L = /** @type {any} */ (this.L);
+    this.routeLayer?.remove();
+    this.originMarker?.remove();
+    this.routeLayer = null;
+    this.originMarker = null;
+
+    if (!this.map || this.routeGeometry.length === 0) return;
+
+    // Dessiner le tracé de l'itinéraire
+    const latLngs = this.routeGeometry.map((p) => [p.lat, p.lng]);
+    this.routeLayer = L.polyline(latLngs, {
+      color: "#2563eb",
+      weight: 4,
+      opacity: 0.8,
+      lineJoin: "round",
+    }).addTo(this.map);
+
+    // Ajouter un marqueur pour le point de départ
+    const originIcon = L.divIcon({
+      className: "map-origin",
+      html: '<div class="map-origin__dot"></div>',
+      iconSize: [16, 16],
+      iconAnchor: [8, 8],
+    });
+    this.originMarker = L.marker([origin.lat, origin.lng], { icon: originIcon, keyboard: false })
+      .bindTooltip(h("span", {}, "Ton départ"), { direction: "top" })
+      .addTo(this.map);
+
+    this.fitMapBounds();
+  }
+
+  /** Ajuste les limites de la carte pour montrer tous les éléments */
+  fitMapBounds() {
+    if (!this.map || !this.marker) return;
+    const L = /** @type {any} */ (this.L);
+
+    const points = [this.marker.getLatLng()];
+
+    // Ajouter les arrêts
+    for (const stop of this.stops) {
+      points.push([stop.position.lat, stop.position.lng]);
+    }
+
+    // Ajouter les points de l'itinéraire
+    for (const point of this.routeGeometry) {
+      points.push([point.lat, point.lng]);
+    }
+
+    // Ajouter le point d'origine si présent
+    if (this.originMarker) {
+      points.push(this.originMarker.getLatLng());
+    }
+
+    if (points.length > 1) {
+      this.map.fitBounds(L.latLngBounds(points), { padding: [24, 24], maxZoom: MAX_ZOOM_WITH_STOPS, animate: false });
+    }
   }
 
   destroy() {
@@ -97,5 +181,7 @@ export class EventMiniMap {
     this.map = null;
     this.marker = null;
     this.stopsLayer = null;
+    this.routeLayer = null;
+    this.originMarker = null;
   }
 }

@@ -1,4 +1,5 @@
 import { h } from "../../shared/dom.js";
+import { formatDistance, formatDuration } from "../../model/transit/routingService.js";
 import { setCover } from "../components/cover/cover.js";
 import { presentEventDetail } from "./eventDetailPresenter.js";
 import { EventMiniMap } from "./eventMiniMap/EventMiniMap.js";
@@ -6,6 +7,7 @@ import { originMessage, ORIGIN_MESSAGES, presentStop, STOPS_MESSAGES, TRAVEL_MOD
 
 /** @typedef {import("../../model/transit/transitStopMapper.js").TransitStop} TransitStop */
 /** @typedef {import("../../model/transit/directions.js").TravelMode} TravelMode */
+/** @typedef {import("../../model/transit/routingService.js").Route} Route */
 
 export class EventDetailView {
   /** @param {HTMLElement} [root] @param {EventMiniMap} [miniMap] */
@@ -28,6 +30,8 @@ export class EventDetailView {
     this.usePositionEl = /** @type {HTMLButtonElement|null} */ (root.querySelector("#event-use-position"));
     this.stopsEl = /** @type {HTMLElement|null} */ (root.querySelector("#event-stops"));
     this.stopsStatusEl = /** @type {HTMLElement|null} */ (root.querySelector("#event-stops-status"));
+    this.routeInfoEl = /** @type {HTMLElement|null} */ (root.querySelector("#event-route-info"));
+    this.routeStepsEl = /** @type {HTMLElement|null} */ (root.querySelector("#event-route-steps"));
   }
 
   /** @param {string} selector @returns {HTMLElement} */
@@ -182,5 +186,52 @@ export class EventDetailView {
       h("span", {}, stop.walk))));
     if (this.stopsStatusEl) this.stopsStatusEl.textContent = "";
     this.miniMap.setStops(stops);
+  }
+
+  showRouteLoading() {
+    if (this.routeInfoEl) {
+      this.routeInfoEl.textContent = "Calcul de l'itinéraire…";
+      this.routeInfoEl.hidden = false;
+    }
+    if (this.routeStepsEl) this.routeStepsEl.replaceChildren();
+  }
+
+  /** @param {string} message */
+  showRouteError(message) {
+    if (this.routeInfoEl) {
+      this.routeInfoEl.textContent = message;
+      this.routeInfoEl.hidden = false;
+    }
+    if (this.routeStepsEl) this.routeStepsEl.replaceChildren();
+    this.miniMap.clearRoute();
+  }
+
+  /** @param {Route} route @param {{ lat: number, lng: number }} origin */
+  showRoute(route, origin) {
+    if (this.routeInfoEl) {
+      this.routeInfoEl.innerHTML = "";
+      this.routeInfoEl.appendChild(
+        h("div", { class: "route-summary" },
+          h("span", { class: "route-summary__icon" }, "🚶"),
+          h("strong", {}, `${formatDuration(route.duration)}`),
+          h("span", { class: "route-summary__distance" }, `· ${formatDistance(route.distance)}`),
+        ),
+      );
+      this.routeInfoEl.hidden = false;
+    }
+
+    if (this.routeStepsEl && route.steps.length > 0) {
+      const steps = route.steps
+        .filter((step) => step.instruction && step.maneuver !== "arrive")
+        .slice(0, 5) // Limiter à 5 étapes
+        .map((step) => h("li", { class: "route-step" },
+          h("span", { class: "route-step__instruction" }, step.instruction),
+          step.distance > 0 ? h("span", { class: "route-step__distance" }, formatDistance(step.distance)) : null,
+        ));
+      this.routeStepsEl.replaceChildren(...steps);
+    }
+
+    // Afficher le tracé sur la carte
+    this.miniMap.setRoute(route.geometry, origin);
   }
 }

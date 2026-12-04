@@ -49,7 +49,7 @@ final class SessionController extends Controller
     public function deleteCurrent(Request $request): Response
     {
         $userId = $request->attribute(RequireAuth::USER_ID);
-        $this->sessions->logout(SessionAuthenticator::tokenOf($request), is_int($userId) ? $userId : null);
+        $this->sessions->logout(SessionAuthenticator::tokenOf($request), is_string($userId) ? $userId : null);
 
         return $this->noContent()
             ->withHeader('Set-Cookie', SessionCookie::clear($this->config->isProduction()))

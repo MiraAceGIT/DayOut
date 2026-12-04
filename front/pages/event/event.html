@@ -54,10 +54,15 @@
         </section>
         <section id="event-transports" class="event-panel" aria-labelledby="transport-title">
           <div class="event-section-heading"><h2 id="transport-title">Y aller</h2><a href="#event-map">Voir la mini-carte</a></div>
-          <p id="event-directions-origin" class="event-note">Départ : ta position, à confirmer dans Google Maps (modifiable).</p>
-          <ul id="event-directions" class="event-transports" aria-label="Itinéraires dans Google Maps (nouvel onglet)"></ul>
+          <p id="event-directions-origin" class="event-note">Départ : ta position actuelle.</p>
+          <div id="event-route-info" class="event-route-info" hidden></div>
+          <ul id="event-route-steps" class="event-route-steps" aria-label="Étapes de l'itinéraire"></ul>
+          <details class="event-directions-details">
+            <summary>Ouvrir dans Google Maps</summary>
+            <ul id="event-directions" class="event-transports" aria-label="Itinéraires dans Google Maps (nouvel onglet)"></ul>
+          </details>
           <div class="event-directions__actions">
-            <button id="event-use-position" class="button button--secondary" type="button">Partir de ma position actuelle</button>
+            <button id="event-use-position" class="button button--secondary" type="button">Recalculer depuis ma position</button>
             <p id="event-directions-status" class="event-note" role="status"></p>
           </div>
           <h3 id="stops-title" class="event-stops__title">Arrêts proches</h3>

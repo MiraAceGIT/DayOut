@@ -61,7 +61,7 @@ final class EventController extends Controller
         return $this->noContent();
     }
 
-    private function eventId(Request $request): int
+    private function eventId(Request $request): string
     {
         return $this->idParam($request, 'Event not found');
     }

@@ -3,6 +3,7 @@ import { currentPosition } from "../../core/geolocation.js";
 import { fetchEvent } from "../../model/event/eventService.js";
 import { currentSession } from "../../model/session/SessionStore.js";
 import { directionLinks } from "../../model/transit/directions.js";
+import { fetchRoute } from "../../model/transit/routingService.js";
 import { fetchTransitStops } from "../../model/transit/transitService.js";
 import { LatestTask } from "../../shared/LatestTask.js";
 import { EventDetailView } from "../../view/event/EventDetailView.js";
@@ -10,23 +11,27 @@ import { PageLoader } from "../PageLoader.js";
 
 /** @typedef {import("../../model/event/event.js").Event} Event */
 /** @typedef {import("../../model/session/sessionMapper.js").SessionSchool} SessionSchool */
+/** @typedef {import("../../model/transit/routingService.js").Route} Route */
 
 export class EventDetailController {
   /** @param {{ view?: Pick<EventDetailView, "isReady" | "bind" | "showLoading" | "endLoading" | "showEvent" | "showNotFound" | "showError"
-   *   | "showDirections" | "showLocating" | "showStops" | "showStopsMessage">,
+   *   | "showDirections" | "showLocating" | "showStops" | "showStopsMessage" | "showRoute" | "showRouteLoading" | "showRouteError">,
    * loadEvent?: typeof fetchEvent, loadStops?: typeof fetchTransitStops, getPosition?: typeof currentPosition,
-   * sessionStore?: typeof currentSession }} [options] */
-  constructor({ view = new EventDetailView(), loadEvent = fetchEvent, loadStops = fetchTransitStops, getPosition = currentPosition, sessionStore = currentSession } = {}) {
+   * loadRoute?: typeof fetchRoute, sessionStore?: typeof currentSession }} [options] */
+  constructor({ view = new EventDetailView(), loadEvent = fetchEvent, loadStops = fetchTransitStops, getPosition = currentPosition, loadRoute = fetchRoute, sessionStore = currentSession } = {}) {
     this.view = view;
     this.loadEvent = loadEvent;
     this.loadStops = loadStops;
     this.getPosition = getPosition;
+    this.loadRoute = loadRoute;
     this.sessionStore = sessionStore;
     this.loader = new PageLoader(view);
     /** @type {string|null} */
     this.id = null;
     /** @type {Event|null} */
     this.event = null;
+    /** @type {{ lat: number, lng: number }|null} */
+    this.userPosition = null;
     /** @type {AbortSignal|undefined} */
     this.signal = undefined;
     this.locating = new LatestTask();
@@ -79,11 +84,69 @@ export class EventDetailController {
     this.locating.cancel();
     this.view.showEvent(event);
     this.view.showLocating(null);
-    // Utilisateur connecte avec une ecole localisee : depart depuis son ecole par defaut.
-    const school = this.userSchool;
-    const origin = school?.position ?? null;
-    const originMode = origin ? "school" : "device";
-    this.view.showDirections(directionLinks(event, origin), originMode, school?.shortName ?? null);
+
+    // Essayer d'utiliser la position de l'utilisateur automatiquement
+    this.tryAutoLocate(event);
+  }
+
+  /** @param {Event} event */
+  async tryAutoLocate(event) {
+    const task = this.locating.start();
+    this.view.showLocating("locating");
+    this.view.showRouteLoading?.();
+
+    try {
+      const position = await this.getPosition({ timeout: 5000 });
+      if (!task.isCurrent() || this.signal?.aborted) return;
+
+      this.userPosition = position;
+      this.view.showLocating(null);
+      this.view.showDirections(directionLinks(event, position), "located");
+
+      // Calculer et afficher l'itinéraire
+      if (event.position) {
+        await this.calculateRoute(position, event.position);
+      }
+    } catch {
+      // Géolocalisation refusée ou indisponible : fallback sur l'école ou device
+      if (!task.isCurrent() || this.signal?.aborted) return;
+
+      const school = this.userSchool;
+      const origin = school?.position ?? null;
+      const originMode = origin ? "school" : "device";
+      this.view.showLocating(null);
+      this.view.showDirections(directionLinks(event, origin), originMode, school?.shortName ?? null);
+
+      // Si on a l'école, calculer l'itinéraire depuis l'école
+      if (origin && event.position) {
+        await this.calculateRoute(origin, event.position);
+      } else {
+        this.view.showRouteError?.("Position indisponible. Active la géolocalisation pour voir l'itinéraire.");
+      }
+    }
+  }
+
+  /**
+   * Calcule et affiche l'itinéraire
+   * @param {{ lat: number, lng: number }} origin
+   * @param {{ lat: number, lng: number }} destination
+   */
+  async calculateRoute(origin, destination) {
+    this.view.showRouteLoading?.();
+    try {
+      const route = await this.loadRoute(origin, destination, { profile: "foot", signal: this.signal });
+      if (this.signal?.aborted) return;
+
+      if (route) {
+        this.view.showRoute?.(route, origin);
+      } else {
+        this.view.showRouteError?.("Impossible de calculer l'itinéraire.");
+      }
+    } catch {
+      if (!this.signal?.aborted) {
+        this.view.showRouteError?.("Erreur lors du calcul de l'itinéraire.");
+      }
+    }
   }
 
   /** @param {Event} event */
@@ -107,13 +170,23 @@ export class EventDetailController {
     if (!event) return;
     const task = this.locating.start();
     this.view.showLocating("locating");
+    this.view.showRouteLoading?.();
     try {
       const position = await this.getPosition();
       if (!task.isCurrent() || this.signal?.aborted) return;
+      this.userPosition = position;
       this.view.showLocating(null);
       this.view.showDirections(directionLinks(event, position), "located");
+
+      // Recalculer l'itinéraire avec la nouvelle position
+      if (event.position) {
+        await this.calculateRoute(position, event.position);
+      }
     } catch {
-      if (task.isCurrent() && !this.signal?.aborted) this.view.showLocating("failed");
+      if (task.isCurrent() && !this.signal?.aborted) {
+        this.view.showLocating("failed");
+        this.view.showRouteError?.("Position indisponible.");
+      }
     }
   }
 }
