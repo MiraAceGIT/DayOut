@@ -1,6 +1,6 @@
 CREATE TABLE plannings (
-  id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  user_id    BIGINT UNSIGNED NOT NULL,
+  id         CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  user_id    CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   name       VARCHAR(120) NOT NULL DEFAULT 'Mon planning',
   created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -12,9 +12,9 @@ CREATE TABLE plannings (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE planning_items (
-  id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  planning_id BIGINT UNSIGNED NOT NULL,
-  event_id    BIGINT UNSIGNED NULL,
+  id          CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  planning_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  event_id    CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
   title       VARCHAR(180) NULL,
   start_at    DATETIME     NOT NULL,
   end_at      DATETIME     NOT NULL,
@@ -35,8 +35,8 @@ CREATE TABLE planning_items (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE suggestion_dismissals (
-  user_id       BIGINT UNSIGNED NOT NULL,
-  event_id      BIGINT UNSIGNED NOT NULL,
+  user_id       CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  event_id      CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   dismissed_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (user_id, event_id),
   KEY idx_sd_event (event_id),

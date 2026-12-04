@@ -6,6 +6,7 @@ namespace App\Core\Http;
 use App\Core\Clock;
 use App\Core\Config;
 use App\Core\Orm\Connection;
+use App\Shared\Uuid7;
 use DateInterval;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -22,9 +23,10 @@ final class RateLimiter
     ) {
     }
 
-    public function hit(string $bucket, string $key, int $windowSeconds): int
+    public function hit(string $bucket, string $key, int $windowSeconds): string
     {
-        $id = $this->connection->table(self::TABLE)->insert(['bucket' => $bucket, 'key_hash' => $this->hash($key), 'hit_at' => $this->clock->now()]);
+        $id = Uuid7::generate();
+        $this->connection->table(self::TABLE)->insert(['id' => $id, 'bucket' => $bucket, 'key_hash' => $this->hash($key), 'hit_at' => $this->clock->now()]);
         $this->connection->table(self::TABLE)->where('bucket', $bucket)->where('hit_at', '<=', $this->windowStart($windowSeconds))->delete();
         return $id;
     }
@@ -53,7 +55,7 @@ final class RateLimiter
         return max(1, $freeAt - $this->clock->now()->getTimestamp());
     }
 
-    public function cancel(int $hitId): void
+    public function cancel(string $hitId): void
     {
         $this->connection->table(self::TABLE)->where('id', $hitId)->delete();
     }

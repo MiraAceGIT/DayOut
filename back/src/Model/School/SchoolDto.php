@@ -8,7 +8,7 @@ use JsonSerializable;
 final readonly class SchoolDto implements JsonSerializable
 {
     public function __construct(
-        public int $id,
+        public string $id,
         public string $name,
         public ?string $shortName,
         public string $emailDomain,
@@ -18,7 +18,7 @@ final readonly class SchoolDto implements JsonSerializable
     ) {
     }
 
-    /** @return array{id: int, name: string, shortName: ?string, emailDomain: string, city: ?string, latitude: ?float, longitude: ?float} */
+    /** @return array{id: string, name: string, shortName: ?string, emailDomain: string, city: ?string, latitude: ?float, longitude: ?float} */
     public function jsonSerialize(): array
     {
         return [

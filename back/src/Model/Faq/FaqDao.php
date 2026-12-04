@@ -11,7 +11,7 @@ final class FaqDao extends Dao
     protected const TABLE = 'faq_entries';
     protected const COLUMNS = ['id', 'question', 'answer', 'sort_order', 'active'];
     protected const FILLABLE = ['question', 'answer', 'sort_order', 'active'];
-    protected const CASTS = ['id' => 'int', 'sort_order' => 'int', 'active' => 'bool'];
+    protected const CASTS = ['id' => 'string', 'sort_order' => 'int', 'active' => 'bool'];
 
     public const SORT_MAP = [
         'sortOrder' => 'sort_order',
@@ -36,12 +36,12 @@ final class FaqDao extends Dao
         return $this->paginate($query, $params->page, self::SORT_MAP);
     }
 
-    public function findVisibleById(int $id): ?array
+    public function findVisibleById(string $id): ?array
     {
         return $this->visible()->where('id', $id)->first();
     }
 
-    public function findForWriteById(int $id): ?array
+    public function findForWriteById(string $id): ?array
     {
         return $this->find($id);
     }

@@ -4,7 +4,7 @@
 -- Limitation de debit par adresse IP (SCRUM-41 : inscriptions, confirmations). Une ligne par requete comptee ;
 -- key_hash = SHA-256 de l'IP (pas d'adresse en clair). Purge des lignes plus vieilles que la fenetre a chaque ajout.
 CREATE TABLE rate_limit_hits (
-  id        BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  id        CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   bucket    VARCHAR(40) NOT NULL,
   key_hash  CHAR(64)    NOT NULL,
   hit_at    DATETIME    NOT NULL,

@@ -8,6 +8,7 @@ use App\Core\Orm\Connection;
 use App\Core\Orm\Query\QueryBuilder;
 use App\Core\Orm\Rows;
 use App\Core\ValidationException;
+use App\Shared\Uuid7;
 use LogicException;
 
 abstract class Dao
@@ -53,9 +54,13 @@ abstract class Dao
         return $this->query()->get();
     }
 
-    public function create(array $input, array $server = []): int
+    public function create(array $input, array $server = []): string
     {
-        return $this->table()->insert($this->row($input, $server));
+        $row = $this->row($input, $server);
+        if (!isset($row[static::PRIMARY_KEY])) {
+            $row[static::PRIMARY_KEY] = Uuid7::generate();
+        }
+        return $this->table()->insert($row);
     }
 
     public function updateById(int|string $id, array $input, array $server = []): int

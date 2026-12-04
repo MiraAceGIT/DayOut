@@ -9,8 +9,8 @@ final class UserInterestDao extends Dao
 {
     protected const TABLE = 'user_interests';
 
-    /** @param list<int> $categoryIds */
-    public function addAll(int $userId, array $categoryIds): void
+    /** @param list<string> $categoryIds */
+    public function addAll(string $userId, array $categoryIds): void
     {
         foreach (array_values(array_unique($categoryIds)) as $categoryId) {
             $this->table()->insert(['user_id' => $userId, 'category_id' => $categoryId]);

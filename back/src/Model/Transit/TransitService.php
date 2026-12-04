@@ -21,7 +21,7 @@ final class TransitService
      * @return list<TransitStopDto>
      * @throws TransitException
      */
-    public function nearEvent(int $eventId): array
+    public function nearEvent(string $eventId): array
     {
         $event = $this->events->findOne($eventId);
         if ($event->latitude === null || $event->longitude === null) {

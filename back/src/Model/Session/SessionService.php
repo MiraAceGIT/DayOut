@@ -87,7 +87,7 @@ final class SessionService
     }
 
     /** La session disparait de la base : le jeton du cookie ne vaut plus rien, meme copie. */
-    public function logout(?string $token, ?int $userId): void
+    public function logout(?string $token, ?string $userId): void
     {
         if ($token !== null) {
             $this->sessions->deleteByTokenHash(SecureToken::hash($token));
@@ -98,8 +98,8 @@ final class SessionService
     }
 
     /**
-     * @param array{public_id: string, first_name: string, role: string, creator_status: string,
-     *              school_id?: ?int, school_short_name?: ?string, school_latitude?: ?float, school_longitude?: ?float} $account
+     * @param array{id: string, first_name: string, role: string, creator_status: string,
+     *              school_id?: ?string, school_short_name?: ?string, school_latitude?: ?float, school_longitude?: ?float} $account
      */
     private static function dto(array $account, string $csrfToken, DateTimeImmutable $expiresAt): SessionDto
     {
@@ -114,7 +114,7 @@ final class SessionService
         }
         return new SessionDto(
             new SessionUserDto(
-                $account['public_id'],
+                $account['id'],
                 $account['first_name'],
                 Role::from($account['role']),
                 CreatorStatus::from($account['creator_status']),

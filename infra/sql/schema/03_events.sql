@@ -1,6 +1,6 @@
 CREATE TABLE events (
-  id                   BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  creator_id           BIGINT UNSIGNED NOT NULL,
+  id                   CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  creator_id           CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   title                VARCHAR(180) NOT NULL,
   slug                 VARCHAR(200) NOT NULL,
   description          TEXT         NOT NULL,
@@ -22,7 +22,7 @@ CREATE TABLE events (
   external_ticket_url  VARCHAR(255) NULL,
   -- Denormalise (= restricted_school_id IS NOT NULL) ; coherence imposee par trg_events_bi/bu.
   school_restricted    TINYINT(1)   NOT NULL DEFAULT 0,
-  restricted_school_id INT UNSIGNED NULL,
+  restricted_school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
   status               ENUM('draft','published','cancelled','archived') NOT NULL DEFAULT 'draft',
   published_at         DATETIME     NULL,
   created_at           DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -35,6 +35,7 @@ CREATE TABLE events (
   KEY idx_events_status_start (status, start_at, id),
   KEY idx_events_school (restricted_school_id),
   KEY idx_events_city (city),
+  KEY idx_events_geo (latitude, longitude),
   CONSTRAINT fk_events_creator
     FOREIGN KEY (creator_id) REFERENCES users(id)
     ON DELETE RESTRICT ON UPDATE CASCADE,
@@ -49,8 +50,8 @@ CREATE TABLE events (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE event_categories (
-  event_id    BIGINT UNSIGNED NOT NULL,
-  category_id INT    UNSIGNED NOT NULL,
+  event_id    CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  category_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   PRIMARY KEY (event_id, category_id),
   KEY idx_ec_category (category_id),
   CONSTRAINT fk_ec_event

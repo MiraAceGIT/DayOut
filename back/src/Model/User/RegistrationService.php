@@ -71,7 +71,7 @@ final class RegistrationService
         return UserMapper::toRegisteredDto($dto, $creatorStatus, $this->config->mailDemo ? $link : null);
     }
 
-    private function answerExistingAccount(UserCreateDto $dto, CreatorStatus $creatorStatus, int $existingId): RegisteredUserDto
+    private function answerExistingAccount(UserCreateDto $dto, CreatorStatus $creatorStatus, string $existingId): RegisteredUserDto
     {
         // Meme cout qu'une vraie inscription (bcrypt) : le temps de reponse ne trahit pas l'adresse.
         Password::hash($dto->password);
@@ -88,10 +88,10 @@ final class RegistrationService
     }
 
     /**
-     * @param list<int> $categoryIds
-     * @return array{0: int, 1: string}
+     * @param list<string> $categoryIds
+     * @return array{0: string, 1: string}
      */
-    private function create(UserCreateDto $dto, ?int $replacedId, array $categoryIds, CreatorStatus $creatorStatus): array
+    private function create(UserCreateDto $dto, ?string $replacedId, array $categoryIds, CreatorStatus $creatorStatus): array
     {
         return $this->connection->transaction(function () use ($dto, $replacedId, $categoryIds, $creatorStatus): array {
             if ($replacedId !== null) {
@@ -99,7 +99,7 @@ final class RegistrationService
                 $this->users->deleteById($replacedId);
             }
             $id = $this->users->create(UserMapper::toRow($dto), [
-                'public_id'      => Uuid7::generate(),
+                'id'             => Uuid7::generate(),
                 'email_domain'   => RegistrationPolicy::domainOf($dto->email),
                 'password_hash'  => Password::hash($dto->password),
                 'role'           => Role::Participant->value,

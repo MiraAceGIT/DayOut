@@ -1,5 +1,5 @@
 CREATE TABLE faq_entries (
-  id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  id          CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   question    VARCHAR(255) NOT NULL,
   answer      TEXT         NOT NULL,
   sort_order  INT UNSIGNED NOT NULL DEFAULT 0,
@@ -19,14 +19,14 @@ CREATE TABLE legal_pages (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE contact_messages (
-  id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  user_id     BIGINT UNSIGNED NULL,
+  id          CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  user_id     CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
   email       VARCHAR(190) NOT NULL,
   subject     VARCHAR(160) NOT NULL,
   body        TEXT         NOT NULL,
   handled     TINYINT(1)   NOT NULL DEFAULT 0,
   handled_at  DATETIME     NULL,
-  handled_by  BIGINT UNSIGNED NULL,
+  handled_by  CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
   created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   KEY idx_contact_user (user_id),

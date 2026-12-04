@@ -5,6 +5,7 @@ namespace App\Model\Session;
 
 use App\Model\Common\Dao;
 use App\Model\User\UserDao;
+use App\Shared\Uuid7;
 use DateTimeImmutable;
 
 /** Table `user_sessions` : seul le SHA-256 du jeton du cookie est stocke. */
@@ -12,10 +13,10 @@ final class SessionDao extends Dao
 {
     protected const TABLE = 'user_sessions';
 
-    public function createFor(int $userId, string $tokenHash, string $csrfToken, DateTimeImmutable $expiresAt): int
+    public function createFor(string $userId, string $tokenHash, string $csrfToken, DateTimeImmutable $expiresAt): void
     {
-        return $this->table()->insert([
-            'user_id' => $userId, 'token_hash' => $tokenHash, 'csrf_token' => $csrfToken, 'expires_at' => $expiresAt,
+        $this->table()->insert([
+            'id' => Uuid7::generate(), 'user_id' => $userId, 'token_hash' => $tokenHash, 'csrf_token' => $csrfToken, 'expires_at' => $expiresAt,
         ]);
     }
 
@@ -23,9 +24,9 @@ final class SessionDao extends Dao
      * Session non expiree et son compte en une requete : le compte est relu a chaque appel, une suspension ou un
      * changement de role vaut des la requete suivante.
      *
-     * @return array{user_id: int, csrf_token: string, expires_at: string, public_id: string, first_name: string,
+     * @return array{user_id: string, csrf_token: string, expires_at: string, id: string, first_name: string,
      *               role: string, creator_status: string, banned: bool, email_verified: bool,
-     *               school_id: ?int, school_short_name: ?string, school_latitude: ?float, school_longitude: ?float}|null
+     *               school_id: ?string, school_short_name: ?string, school_latitude: ?float, school_longitude: ?float}|null
      */
     public function findActive(string $tokenHash, DateTimeImmutable $now): ?array
     {
@@ -43,10 +44,10 @@ final class SessionDao extends Dao
             return null;
         }
         return [
-            'user_id'    => (int) $row['user_id'],
+            'user_id'    => (string) $row['user_id'],
             'csrf_token' => (string) $row['csrf_token'],
             'expires_at' => (string) $row['expires_at'],
-            'school_id'         => $row['school_id'] !== null ? (int) $row['school_id'] : null,
+            'school_id'         => $row['school_id'] !== null ? (string) $row['school_id'] : null,
             'school_short_name' => $row['school_short_name'],
             'school_latitude'   => $row['school_latitude'] !== null ? (float) $row['school_latitude'] : null,
             'school_longitude'  => $row['school_longitude'] !== null ? (float) $row['school_longitude'] : null,

@@ -32,7 +32,7 @@ final class RegistrationPolicy
         }
     }
 
-    /** @return array{id: int, keeps_email: bool}|null */
+    /** @return array{id: string, keeps_email: bool}|null */
     public function existingAccount(string $email): ?array
     {
         $existing = $this->users->findByEmail($email);
@@ -45,7 +45,7 @@ final class RegistrationPolicy
 
     /**
      * @param list<string> $slugs
-     * @return list<int>
+     * @return list<string>
      */
     public function categoryIds(array $slugs): array
     {

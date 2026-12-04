@@ -26,9 +26,9 @@ final class EventDao extends Dao
     ];
 
     protected const CASTS = [
-        'id'                   => 'int',
-        'creator_id'           => 'int',
-        'restricted_school_id' => 'int',
+        'id'                   => 'string',
+        'creator_id'           => 'string',
+        'restricted_school_id' => 'string',
         'capacity'             => 'int',
         'registered_count'     => 'int',
         'price_cents'          => 'int',
@@ -96,7 +96,7 @@ final class EventDao extends Dao
             );
         }
         if ($param->creatorId !== null) {
-            $query->whereRaw('creator_id = (SELECT creator_filter.id FROM users AS creator_filter WHERE creator_filter.public_id = ?)', [$param->creatorId]);
+            $query->where('creator_id', $param->creatorId);
         }
         if ($param->isFree !== null) {
             $query->where('is_paid', !$param->isFree);
@@ -118,12 +118,12 @@ final class EventDao extends Dao
         return $this->paginate($query, $param->page, self::SORT_MAP);
     }
 
-    public function findPublishedById(int $id): ?array
+    public function findPublishedById(string $id): ?array
     {
         return $this->published()->where('id', $id)->first();
     }
 
-    public function findForWriteById(int $id): ?array
+    public function findForWriteById(string $id): ?array
     {
         return $this->query()->where('id', $id)->first();
     }
@@ -138,12 +138,12 @@ final class EventDao extends Dao
         return $this->unchanged($event, $noRegistration, $capacity)->exists();
     }
 
-    public function changeStatus(int $id, EventStatus $from, EventStatus $to, array $server = []): int
+    public function changeStatus(string $id, EventStatus $from, EventStatus $to, array $server = []): int
     {
         return $this->table()->where('id', $id)->where('status', $from->value)->update(['status' => $to->value] + $server);
     }
 
-    public function deleteDraft(int $id): int
+    public function deleteDraft(string $id): int
     {
         return $this->table()->where('id', $id)->where('status', EventStatus::Draft->value)->delete();
     }

@@ -9,15 +9,15 @@
 DELIMITER $$
 
 DROP PROCEDURE IF EXISTS sp_assert_user_can_register $$
-CREATE PROCEDURE sp_assert_user_can_register(IN p_user_id BIGINT UNSIGNED, IN p_event_id BIGINT UNSIGNED)
+CREATE PROCEDURE sp_assert_user_can_register(IN p_user_id CHAR(36), IN p_event_id CHAR(36))
   NOT DETERMINISTIC READS SQL DATA
 BEGIN
   DECLARE v_score      TINYINT UNSIGNED;
   DECLARE v_banned     TINYINT(1);
   DECLARE v_verified   TINYINT(1);
-  DECLARE v_school_id  INT UNSIGNED;
+  DECLARE v_school_id  CHAR(36);
   DECLARE v_is_paid    TINYINT(1);
-  DECLARE v_restricted INT UNSIGNED;
+  DECLARE v_restricted CHAR(36);
 
   SELECT reliability_score, banned, email_verified, school_id
     INTO v_score, v_banned, v_verified, v_school_id

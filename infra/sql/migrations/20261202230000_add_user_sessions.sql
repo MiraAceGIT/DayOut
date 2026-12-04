@@ -5,8 +5,8 @@
 -- stocke (comme email_verifications) : une fuite de la table ne permet pas de se connecter. csrf_token : renvoye
 -- au front, exige en X-CSRF-Token sur les ecritures. Supprimer un compte supprime ses sessions.
 CREATE TABLE user_sessions (
-  id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  user_id     BIGINT UNSIGNED NOT NULL,
+  id          CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  user_id     CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   token_hash  CHAR(64)     NOT NULL,
   csrf_token  CHAR(64)     NOT NULL,
   expires_at  DATETIME     NOT NULL,

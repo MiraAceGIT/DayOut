@@ -26,12 +26,12 @@ final class EventService
         return PageDto::of($this->assembler->toDtos($rows), $params->page, $total);
     }
 
-    public function findOne(int $id): EventDto
+    public function findOne(string $id): EventDto
     {
         return $this->assembler->toDto($this->events->findPublishedById($id) ?? throw EventException::notFound($id));
     }
 
-    public function create(EventCreateDto $dto, int $userId): EventDto
+    public function create(EventCreateDto $dto, string $userId): EventDto
     {
         $this->policy->assertCanManage($userId);
         $id = $this->events->create(EventMapper::toRow($dto), ['creator_id' => $userId, 'status' => EventStatus::Draft->value]);
@@ -40,7 +40,7 @@ final class EventService
         return $this->findForWrite($id);
     }
 
-    public function update(int $id, EventUpdateDto $dto, int $userId): EventDto
+    public function update(string $id, EventUpdateDto $dto, string $userId): EventDto
     {
         $event = $this->ownedEvent($id, $userId);
         if ($dto->status !== null) {
@@ -64,7 +64,7 @@ final class EventService
         return $this->findForWrite($id);
     }
 
-    public function delete(int $id, int $userId): void
+    public function delete(string $id, string $userId): void
     {
         $event = $this->ownedEvent($id, $userId);
         if (!$event->status->isDeletable() || $this->events->deleteDraft($id) === 0) {
@@ -73,7 +73,7 @@ final class EventService
         Log::audit('event.delete', 'event', $id, 'success', ['user_id' => $userId]);
     }
 
-    private function changeStatus(EventRecord $event, EventStatus $to, int $userId): EventDto
+    private function changeStatus(EventRecord $event, EventStatus $to, string $userId): EventDto
     {
         $action = $to === EventStatus::Published ? 'publish' : 'cancel';
         $server = [];
@@ -92,7 +92,7 @@ final class EventService
         return $this->findForWrite($event->id);
     }
 
-    private function ownedEvent(int $id, int $userId): EventRecord
+    private function ownedEvent(string $id, string $userId): EventRecord
     {
         $this->policy->assertCanManage($userId);
         $event = EventRecord::fromRow($this->events->findForWriteById($id) ?? throw EventException::notFound($id));
@@ -101,7 +101,7 @@ final class EventService
         return $event;
     }
 
-    private function findForWrite(int $id): EventDto
+    private function findForWrite(string $id): EventDto
     {
         return $this->assembler->toDto($this->events->findForWriteById($id) ?? throw EventException::notFound($id));
     }

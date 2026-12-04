@@ -27,7 +27,7 @@ final class EmailConfirmationService
     }
 
     /** Mail dans la transaction : instantane avec LogMailer ; avec un vrai SMTP, passer par une outbox. */
-    public function sendLink(int $userId, string $email, string $firstName, bool $creator): string
+    public function sendLink(string $userId, string $email, string $firstName, bool $creator): string
     {
         $token = $this->tokens->issue();
         $this->verifications->createFor($userId, $token->hash, $token->expiresAt);

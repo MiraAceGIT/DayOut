@@ -11,7 +11,7 @@ final class EventPolicy
     {
     }
 
-    public function assertCanManage(int $userId): void
+    public function assertCanManage(string $userId): void
     {
         if (!$this->users->canPublish($userId)) {
             throw EventException::creatorRequired();
@@ -19,7 +19,7 @@ final class EventPolicy
     }
 
     /** 403 s'il est publie, 404 sinon : un brouillon ne doit pas se reveler. */
-    public function assertOwner(EventRecord $event, int $userId): void
+    public function assertOwner(EventRecord $event, string $userId): void
     {
         if ($event->creatorId !== $userId) {
             throw $event->status === EventStatus::Published

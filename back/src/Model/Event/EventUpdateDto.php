@@ -33,7 +33,7 @@ final readonly class EventUpdateDto
         public ?int $capacity = null,
         public ?MoneyDto $price = null,
         public ?string $externalTicketUrl = null,
-        public ?int $restrictedSchoolId = null,
+        public ?string $restrictedSchoolId = null,
         public ?string $status = null,
     ) {
     }

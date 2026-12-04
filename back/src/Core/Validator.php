@@ -16,7 +16,7 @@ final class Validator
 
     private const RULES = [
         'required' => null, 'nullable' => null, 'filled' => null, 'string' => null, 'int' => null, 'number' => null, 'bool' => null,
-        'array'    => null, 'email'    => null, 'url'    => null, 'date' => null, 'datetime' => null, 'slug' => null,
+        'array'    => null, 'email'    => null, 'url'    => null, 'date' => null, 'datetime' => null, 'slug' => null, 'uuid' => null,
         'min'      => 'int', 'max'     => 'int', 'in'    => 'list',
     ];
 
@@ -124,6 +124,8 @@ final class Validator
             'url'      => is_string($value) && self::isPublicHttpsUrl($value) ? null : 'Must be a public https URL',
             'slug'     => is_string($value) && preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $value) === 1
                 ? null : 'Must be lowercase letters, digits and single dashes',
+            'uuid'     => is_string($value) && preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $value) === 1
+                ? null : 'Must be a valid UUID',
             'date'     => self::isDate($value, ['Y-m-d']) ? null : 'Must be a date (YYYY-MM-DD)',
             'datetime' => self::isDate($value, self::DATETIME_FORMATS)
                 ? null : 'Must be an ISO 8601 datetime with timezone',

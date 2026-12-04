@@ -8,7 +8,7 @@ use JsonSerializable;
 final readonly class FaqDto implements JsonSerializable
 {
     public function __construct(
-        public int $id,
+        public string $id,
         public string $question,
         public string $answer,
         public int $sortOrder,
@@ -16,7 +16,7 @@ final readonly class FaqDto implements JsonSerializable
     ) {
     }
 
-    /** @return array{id: int, question: string, answer: string, sortOrder: int, active: bool} */
+    /** @return array{id: string, question: string, answer: string, sortOrder: int, active: bool} */
     public function jsonSerialize(): array
     {
         return [

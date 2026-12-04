@@ -13,7 +13,7 @@ final class CreatorProfileDao extends Dao
 
     protected const FILLABLE = ['display_name'];
 
-    public function createFor(int $userId, string $displayName): void
+    public function createFor(string $userId, string $displayName): void
     {
         $this->create(['display_name' => $displayName], ['user_id' => $userId]);
     }

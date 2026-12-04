@@ -25,7 +25,7 @@ final readonly class EventCreateDto
         'capacity'           => 'nullable|int|min:1|max:' . Validator::INT_UNSIGNED_MAX,
         'price'              => 'array',
         'externalTicketUrl'  => 'nullable|url|max:255',
-        'restrictedSchoolId' => 'nullable|int|min:1|max:' . Validator::INT_UNSIGNED_MAX,
+        'restrictedSchoolId' => 'nullable|uuid',
     ];
 
     public const DERIVED_FIELDS = ['isPaid' => 'Derived from price.amount (paid when greater than 0): do not send it'];
@@ -46,7 +46,7 @@ final readonly class EventCreateDto
         public ?int $capacity = null,
         public MoneyDto $price = new MoneyDto(0),
         public ?string $externalTicketUrl = null,
-        public ?int $restrictedSchoolId = null,
+        public ?string $restrictedSchoolId = null,
     ) {
     }
 

@@ -12,14 +12,14 @@ use JsonSerializable;
 final readonly class SessionSchoolDto implements JsonSerializable
 {
     public function __construct(
-        public int $id,
+        public string $id,
         public string $shortName,
         public ?float $latitude,
         public ?float $longitude,
     ) {
     }
 
-    /** @return array{id: int, shortName: string, latitude: ?float, longitude: ?float} */
+    /** @return array{id: string, shortName: string, latitude: ?float, longitude: ?float} */
     public function jsonSerialize(): array
     {
         return [

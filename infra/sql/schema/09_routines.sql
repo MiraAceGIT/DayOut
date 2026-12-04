@@ -20,7 +20,7 @@ END $$
 
 -- Ecole active ou non. COLLATE : evite "Illegal mix of collations" si la connexion differe.
 DROP FUNCTION IF EXISTS fn_school_id_for_domain $$
-CREATE FUNCTION fn_school_id_for_domain(p_domain VARCHAR(120)) RETURNS INT UNSIGNED
+CREATE FUNCTION fn_school_id_for_domain(p_domain VARCHAR(120)) RETURNS CHAR(36) CHARACTER SET ascii
   NOT DETERMINISTIC READS SQL DATA
 BEGIN
   RETURN (SELECT id FROM schools
@@ -41,7 +41,7 @@ BEGIN
 END $$
 
 DROP PROCEDURE IF EXISTS sp_assert_event_restriction $$
-CREATE PROCEDURE sp_assert_event_restriction(IN p_restricted TINYINT, IN p_school_id INT UNSIGNED)
+CREATE PROCEDURE sp_assert_event_restriction(IN p_restricted TINYINT, IN p_school_id CHAR(36))
   DETERMINISTIC NO SQL
 BEGIN
   IF p_restricted = 1 AND p_school_id IS NULL THEN
@@ -63,7 +63,7 @@ BEGIN
 END $$
 
 DROP PROCEDURE IF EXISTS sp_assert_user_can_register $$
-CREATE PROCEDURE sp_assert_user_can_register(IN p_user_id BIGINT UNSIGNED)
+CREATE PROCEDURE sp_assert_user_can_register(IN p_user_id CHAR(36))
   NOT DETERMINISTIC READS SQL DATA
 BEGIN
   DECLARE v_score  TINYINT UNSIGNED;
@@ -84,7 +84,7 @@ END $$
 -- FOR UPDATE : verrou garde jusqu'a la fin de la transaction, la 2e inscription concurrente
 -- voit le registered_count a jour. p_require_open = 0 : capacite seule (correction admin).
 DROP PROCEDURE IF EXISTS sp_lock_event_seat $$
-CREATE PROCEDURE sp_lock_event_seat(IN p_event_id BIGINT UNSIGNED, IN p_require_open TINYINT)
+CREATE PROCEDURE sp_lock_event_seat(IN p_event_id CHAR(36), IN p_require_open TINYINT)
   NOT DETERMINISTIC READS SQL DATA
 BEGIN
   DECLARE v_status VARCHAR(16);
@@ -107,7 +107,7 @@ END $$
 
 -- Pas de GREATEST(...,0) : un passage sous 0 doit lever "out of range" (UNSIGNED), pas etre masque.
 DROP PROCEDURE IF EXISTS sp_registered_count_add $$
-CREATE PROCEDURE sp_registered_count_add(IN p_event_id BIGINT UNSIGNED, IN p_delta INT)
+CREATE PROCEDURE sp_registered_count_add(IN p_event_id CHAR(36), IN p_delta INT)
   NOT DETERMINISTIC MODIFIES SQL DATA
 BEGIN
   IF p_delta > 0 THEN
@@ -118,7 +118,7 @@ BEGIN
 END $$
 
 DROP FUNCTION IF EXISTS fn_is_admin $$
-CREATE FUNCTION fn_is_admin(p_user_id BIGINT UNSIGNED) RETURNS TINYINT
+CREATE FUNCTION fn_is_admin(p_user_id CHAR(36)) RETURNS TINYINT
   NOT DETERMINISTIC READS SQL DATA
 BEGIN
   RETURN EXISTS (SELECT 1 FROM users WHERE id = p_user_id AND role = 'admin');
@@ -126,7 +126,7 @@ END $$
 
 -- p_user_id NULL accepte (colonnes nullables).
 DROP PROCEDURE IF EXISTS sp_assert_admin $$
-CREATE PROCEDURE sp_assert_admin(IN p_user_id BIGINT UNSIGNED,
+CREATE PROCEDURE sp_assert_admin(IN p_user_id CHAR(36),
                                  IN p_errno SMALLINT UNSIGNED, IN p_message VARCHAR(128))
   NOT DETERMINISTIC READS SQL DATA
 BEGIN
@@ -136,7 +136,7 @@ BEGIN
 END $$
 
 DROP PROCEDURE IF EXISTS sp_assert_planning_item $$
-CREATE PROCEDURE sp_assert_planning_item(IN p_event_id BIGINT UNSIGNED, IN p_title VARCHAR(180))
+CREATE PROCEDURE sp_assert_planning_item(IN p_event_id CHAR(36), IN p_title VARCHAR(180))
   DETERMINISTIC NO SQL
 BEGIN
   IF p_event_id IS NULL AND p_title IS NULL THEN
@@ -147,8 +147,8 @@ END $$
 
 -- Exactement une cible renseignee, celle correspondant a target_type.
 DROP PROCEDURE IF EXISTS sp_assert_report_target $$
-CREATE PROCEDURE sp_assert_report_target(IN p_type VARCHAR(16), IN p_event_id BIGINT UNSIGNED,
-                                         IN p_user_id BIGINT UNSIGNED, IN p_message_id BIGINT UNSIGNED)
+CREATE PROCEDURE sp_assert_report_target(IN p_type VARCHAR(16), IN p_event_id CHAR(36),
+                                         IN p_user_id CHAR(36), IN p_message_id CHAR(36))
   DETERMINISTIC NO SQL
 BEGIN
   IF NOT (

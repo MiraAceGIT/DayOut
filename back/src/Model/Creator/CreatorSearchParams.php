@@ -11,7 +11,7 @@ final readonly class CreatorSearchParams
     /** @param list<string>|null $ids */
     public function __construct(
         public ?string $text = null,
-        public ?int $schoolId = null,
+        public ?string $schoolId = null,
         public ?array $ids = null,
         public ?DateTimeImmutable $withEventsEndingAfter = null,
         public PageRequest $page = new PageRequest(),

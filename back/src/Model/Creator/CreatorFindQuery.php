@@ -14,7 +14,7 @@ final readonly class CreatorFindQuery
 
     private const FILTERS = [
         'q'                 => 'string|max:100',
-        'schoolId'          => 'int|min:1',
+        'schoolId'          => 'uuid',
         'hasUpcomingEvents' => 'bool',
         'from'              => 'datetime',
     ];
@@ -22,7 +22,7 @@ final readonly class CreatorFindQuery
     /** @param list<string>|null $ids */
     public function __construct(
         public ?string $q = null,
-        public ?int $schoolId = null,
+        public ?string $schoolId = null,
         public ?array $ids = null,
         public bool $hasUpcomingEvents = false,
         public ?DateTimeImmutable $from = null,

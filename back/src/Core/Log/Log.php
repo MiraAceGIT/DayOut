@@ -20,7 +20,7 @@ final class Log
     /** @var array<int, string> */
     private static array $secrets = [];
     private static ?string $requestId = null;
-    private static ?int $userId = null;
+    private static ?string $userId = null;
     /** @var array{method: ?string, path: ?string, ip: ?string} */
     private static array $request = ['method' => null, 'path' => null, 'ip' => null];
     private static bool $writing = false;
@@ -93,7 +93,7 @@ final class Log
         return self::$request['path'];
     }
 
-    public static function setUserId(?int $userId): void
+    public static function setUserId(?string $userId): void
     {
         self::$userId = $userId;
     }

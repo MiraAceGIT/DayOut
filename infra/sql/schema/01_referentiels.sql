@@ -1,9 +1,11 @@
 CREATE TABLE schools (
-  id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  id            CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   name          VARCHAR(160) NOT NULL,
   short_name    VARCHAR(32)  NULL,
   email_domain  VARCHAR(120) NOT NULL,
   city          VARCHAR(80)  NULL,
+  latitude      DECIMAL(9,6) NULL,
+  longitude     DECIMAL(9,6) NULL,
   active        TINYINT(1)   NOT NULL DEFAULT 1,
   created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
@@ -12,7 +14,7 @@ CREATE TABLE schools (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE categories (
-  id         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  id         CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   slug       VARCHAR(60)  NOT NULL,
   label      VARCHAR(80)  NOT NULL,
   icon       VARCHAR(40)  NULL,
