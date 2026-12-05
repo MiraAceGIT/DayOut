@@ -1,0 +1,196 @@
+tags:
+  - name: admin
+    description: Back-office, reserve aux administrateurs
+
+paths:
+  /v1/admin/stats:
+    get:
+      tags: [admin]
+      summary: Compteurs du tableau de bord
+      description: Utilisateurs par role, evenements, signalements en attente (open ou in_review).
+      operationId: getAdminStats
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Compteurs
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/AdminStats" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /v1/admin/users:
+    get:
+      tags: [admin]
+      summary: Lister les utilisateurs
+      description: Tous les comptes, suspendus compris. Filtres combines en ET, tri departage par id.
+      operationId: listAdminUsers
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: q
+          in: query
+          description: Texte dans le prenom, le nom ou l'email. Les caracteres %, _ et ! sont litteraux.
+          schema: { type: string, maxLength: 100 }
+        - name: role
+          in: query
+          schema: { type: string, enum: [participant, creator, admin] }
+        - name: schoolId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: sortBy
+          in: query
+          schema: { type: string, enum: [lastName, email, createdAt], default: lastName }
+        - name: sortDir
+          in: query
+          schema: { type: string, enum: [asc, desc], default: asc }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0, maximum: 10000, default: 0 }
+      responses:
+        "200":
+          description: Une page d'utilisateurs
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/AdminUserPage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /v1/admin/users/{id}:
+    patch:
+      tags: [admin]
+      summary: Changer le role ou suspendre / reactiver
+      description: >-
+        Seuls les champs fournis changent. Suspendre ferme toutes les sessions du compte. Un admin ne peut pas
+        modifier son propre compte (`OWN_ACCOUNT`). Retrograder un admin dont le domaine n'est pas autorise
+        donne `EMAIL_DOMAIN_NOT_ALLOWED`.
+      operationId: updateAdminUser
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/AdminUserId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdminUserUpdate" }
+      responses:
+        "200":
+          description: Utilisateur modifie
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/AdminUser" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminUserNotFound" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "500": { $ref: "#/components/responses/InternalError" }
+    delete:
+      tags: [admin]
+      summary: Supprimer un utilisateur
+      description: >-
+        Suppression definitive. Un compte encore reference (evenements crees, actions de moderation) est refuse
+        (409 `CONFLICT`) : supprimer d'abord ses evenements, ou le suspendre.
+      operationId: deleteAdminUser
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/AdminUserId"
+      responses:
+        "204":
+          description: Utilisateur supprime
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminUserNotFound" }
+        "409":
+          description: Compte encore reference (`CONFLICT`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+components:
+  parameters:
+    AdminUserId:
+      name: id
+      in: path
+      required: true
+      description: Identifiant de l'utilisateur (UUID). Valeur invalide = 404.
+      schema: { type: string, format: uuid }
+  schemas:
+    AdminStats:
+      type: object
+      required: [usersByRole, events, pendingReports]
+      properties:
+        usersByRole:
+          type: object
+          required: [participant, creator, admin]
+          properties:
+            participant: { type: integer, minimum: 0 }
+            creator: { type: integer, minimum: 0 }
+            admin: { type: integer, minimum: 0 }
+        events: { type: integer, minimum: 0 }
+        pendingReports: { type: integer, minimum: 0 }
+    AdminUser:
+      type: object
+      required: [id, firstName, lastName, email, schoolName, role, suspended, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        firstName: { type: string }
+        lastName: { type: string }
+        email: { type: string, format: email }
+        schoolName: { type: [string, "null"] }
+        role: { type: string, enum: [participant, creator, admin] }
+        suspended: { type: boolean }
+        createdAt: { type: string, format: date-time }
+    AdminUserPage:
+      type: object
+      required: [items, limit, offset, hasMore, total]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/AdminUser" }
+        limit: { type: integer, minimum: 1, maximum: 100 }
+        offset: { type: integer, minimum: 0, maximum: 10000 }
+        hasMore: { type: boolean }
+        total: { type: integer, minimum: 0 }
+    AdminUserUpdate:
+      type: object
+      description: Au moins un champ, null refuse.
+      minProperties: 1
+      properties:
+        role: { type: string, enum: [participant, creator, admin] }
+        suspended: { type: boolean }
+  responses:
+    AdminForbidden:
+      description: >-
+        Role admin requis (`ROLE_REQUIRED`, ou `ADMIN_REQUIRED` si suspendu ou retrograde entre-temps),
+        ou action sur son propre compte (`OWN_ACCOUNT`)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    AdminUserNotFound:
+      description: Utilisateur inexistant (`USER_NOT_FOUND`), identifiant invalide (`NOT_FOUND`)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
