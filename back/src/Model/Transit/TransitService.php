@@ -9,7 +9,7 @@ use App\Model\Event\EventService;
 
 /**
  * Service d'arrêts de transport.
- * Utilise IDFM (Île-de-France Mobilités) en principal, Overpass en fallback.
+ * Ordre : API IDFM (si clé), référentiel IDFM importé en base, puis Overpass.
  */
 final class TransitService
 {
@@ -22,9 +22,10 @@ final class TransitService
         private readonly EventService $events,
         private readonly FileCache $cache,
         ?IdfmClient $idfm = null,
+        ?LocalStopProvider $local = null,
         ?OverpassClient $overpass = null,
     ) {
-        $this->providers = array_filter([$idfm, $overpass]);
+        $this->providers = array_values(array_filter([$idfm, $local, $overpass]));
     }
 
     /**

@@ -10,4 +10,10 @@ interface HttpClient
      * @throws HttpClientException reseau, delai depasse, statut hors 2xx ou reponse trop grosse
      */
     public function postForm(string $url, array $fields, float $timeoutSeconds): string;
+
+    /**
+     * @param array<string, string> $headers
+     * @throws HttpClientException reseau, delai depasse, statut hors 2xx ou reponse trop grosse
+     */
+    public function get(string $url, array $headers, float $timeoutSeconds): string;
 }

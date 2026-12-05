@@ -1,13 +1,14 @@
 import { h } from "../../shared/dom.js";
-import { formatDistance, formatDuration } from "../../model/transit/routingService.js";
 import { setCover } from "../components/cover/cover.js";
+import { icon } from "../components/icon/icon.js";
 import { presentEventDetail } from "./eventDetailPresenter.js";
 import { EventMiniMap } from "./eventMiniMap/EventMiniMap.js";
-import { originMessage, ORIGIN_MESSAGES, presentStop, STOPS_MESSAGES, TRAVEL_MODE_LABELS } from "./transitPresenter.js";
+import { formatMinutes, formatRouteDistance, originMessage, ORIGIN_MESSAGES, presentJourney, presentJourneySection, TRAVEL_MODE_ICONS, TRAVEL_MODE_LABELS }
+  from "./transitPresenter.js";
 
-/** @typedef {import("../../model/transit/transitStopMapper.js").TransitStop} TransitStop */
 /** @typedef {import("../../model/transit/directions.js").TravelMode} TravelMode */
 /** @typedef {import("../../model/transit/routingService.js").Route} Route */
+/** @typedef {import("../../model/transit/journeyMapper.js").Journey} Journey */
 
 export class EventDetailView {
   /** @param {HTMLElement} [root] @param {EventMiniMap} [miniMap] */
@@ -28,10 +29,13 @@ export class EventDetailView {
     this.originEl = /** @type {HTMLElement|null} */ (root.querySelector("#event-directions-origin"));
     this.directionsStatusEl = /** @type {HTMLElement|null} */ (root.querySelector("#event-directions-status"));
     this.usePositionEl = /** @type {HTMLButtonElement|null} */ (root.querySelector("#event-use-position"));
-    this.stopsEl = /** @type {HTMLElement|null} */ (root.querySelector("#event-stops"));
-    this.stopsStatusEl = /** @type {HTMLElement|null} */ (root.querySelector("#event-stops-status"));
     this.routeInfoEl = /** @type {HTMLElement|null} */ (root.querySelector("#event-route-info"));
     this.routeStepsEl = /** @type {HTMLElement|null} */ (root.querySelector("#event-route-steps"));
+    this.travelModesEl = /** @type {HTMLElement|null} */ (root.querySelector("#event-travel-modes"));
+    for (const button of this.travelModesEl?.querySelectorAll("[data-mode]") ?? []) {
+      const mode = /** @type {TravelMode} */ (button.getAttribute("data-mode"));
+      if (mode in TRAVEL_MODE_ICONS) button.prepend(icon(TRAVEL_MODE_ICONS[mode], { size: 18 }));
+    }
   }
 
   /** @param {string} selector @returns {HTMLElement} */
@@ -43,10 +47,17 @@ export class EventDetailView {
     return Boolean(this.main && this.detail && this.state && this.stateTitle && this.code && this.status && this.error && this.retry);
   }
 
-  /** @param {{ onRetry: () => void, onUseMyPosition?: () => void }} handlers @param {AbortSignal} [signal] */
-  bind({ onRetry, onUseMyPosition }, signal) {
+  /** @param {{ onRetry: () => void, onUseMyPosition?: () => void, onTravelModeChange?: (mode: TravelMode) => void }} handlers @param {AbortSignal} [signal] */
+  bind({ onRetry, onUseMyPosition, onTravelModeChange }, signal) {
     this.retry.addEventListener("click", onRetry, { signal });
     if (onUseMyPosition) this.usePositionEl?.addEventListener("click", onUseMyPosition, { signal });
+    if (onTravelModeChange) {
+      this.travelModesEl?.addEventListener("click", (e) => {
+        const button = /** @type {HTMLElement} */ (e.target).closest("[data-mode]");
+        const mode = /** @type {TravelMode|undefined} */ (button?.getAttribute("data-mode") ?? undefined);
+        if (mode && mode in TRAVEL_MODE_LABELS) onTravelModeChange(mode);
+      }, { signal });
+    }
     // La page est deposee : liberer Leaflet (sinon il continue a animer un conteneur detache).
     signal?.addEventListener("abort", () => this.miniMap.destroy(), { once: true });
   }
@@ -167,27 +178,6 @@ export class EventDetailView {
     if (this.usePositionEl) this.usePositionEl.disabled = state === "locating";
   }
 
-  /** @param {"loading"|"none"|"noPosition"|"unavailable"} state */
-  showStopsMessage(state) {
-    this.stopsEl?.replaceChildren();
-    if (this.stopsStatusEl) this.stopsStatusEl.textContent = STOPS_MESSAGES[state];
-    this.miniMap.setStops([]);
-  }
-
-  /** @param {TransitStop[]} stops */
-  showStops(stops) {
-    if (stops.length === 0) {
-      this.showStopsMessage("none");
-      return;
-    }
-    this.stopsEl?.replaceChildren(...stops.map(presentStop).map((stop) => h("li", {},
-      h("strong", {}, stop.name),
-      h("span", { class: "event-stop__mode" }, stop.service),
-      h("span", {}, stop.walk))));
-    if (this.stopsStatusEl) this.stopsStatusEl.textContent = "";
-    this.miniMap.setStops(stops);
-  }
-
   showRouteLoading() {
     if (this.routeInfoEl) {
       this.routeInfoEl.textContent = "Calcul de l'itinéraire…";
@@ -206,32 +196,49 @@ export class EventDetailView {
     this.miniMap.clearRoute();
   }
 
-  /** @param {Route} route @param {{ lat: number, lng: number }} origin */
-  showRoute(route, origin) {
-    if (this.routeInfoEl) {
-      this.routeInfoEl.innerHTML = "";
-      this.routeInfoEl.appendChild(
-        h("div", { class: "route-summary" },
-          h("span", { class: "route-summary__icon" }, "🚶"),
-          h("strong", {}, `${formatDuration(route.duration)}`),
-          h("span", { class: "route-summary__distance" }, `· ${formatDistance(route.distance)}`),
-        ),
-      );
-      this.routeInfoEl.hidden = false;
+  /** @param {TravelMode} mode */
+  showTravelMode(mode) {
+    for (const button of this.travelModesEl?.querySelectorAll("[data-mode]") ?? []) {
+      button.setAttribute("aria-pressed", String(button.getAttribute("data-mode") === mode));
     }
+  }
 
-    if (this.routeStepsEl && route.steps.length > 0) {
-      const steps = route.steps
-        .filter((step) => step.instruction && step.maneuver !== "arrive")
-        .slice(0, 5) // Limiter à 5 étapes
-        .map((step) => h("li", { class: "route-step" },
-          h("span", { class: "route-step__instruction" }, step.instruction),
-          step.distance > 0 ? h("span", { class: "route-step__distance" }, formatDistance(step.distance)) : null,
-        ));
-      this.routeStepsEl.replaceChildren(...steps);
-    }
+  /** @param {string} iconName @param {string} duration @param {string} detail */
+  renderRouteSummary(iconName, duration, detail) {
+    if (!this.routeInfoEl) return;
+    this.routeInfoEl.replaceChildren(h("div", { class: "route-summary" },
+      h("span", { class: "route-summary__icon" }, icon(iconName, { size: 22 })),
+      h("span", { class: "route-summary__text" },
+        h("strong", { class: "route-summary__duration" }, duration),
+        h("span", { class: "route-summary__detail" }, detail))));
+    this.routeInfoEl.hidden = false;
+  }
 
-    // Afficher le tracé sur la carte
+  /** @param {Route} route @param {{ lat: number, lng: number }} origin @param {TravelMode} [mode] */
+  showRoute(route, origin, mode = "walking") {
+    this.renderRouteSummary(TRAVEL_MODE_ICONS[mode], formatMinutes(route.duration), formatRouteDistance(route.distance));
+    this.routeStepsEl?.replaceChildren();
     this.miniMap.setRoute(route.geometry, origin);
+  }
+
+  /** @param {Journey} journey @param {{ lat: number, lng: number }} origin */
+  showJourney(journey, origin) {
+    const summary = presentJourney(journey);
+    this.renderRouteSummary(TRAVEL_MODE_ICONS.transit, summary.duration, summary.schedule);
+    this.routeStepsEl?.replaceChildren(...journey.sections.map((section) => {
+      const step = presentJourneySection(section);
+      const item = h("li", { class: `journey-step journey-step--${section.type}` },
+        h("span", { class: "journey-step__icon" }, icon(step.icon, { size: 16 })),
+        h("span", { class: "journey-step__body" },
+          step.badge ? h("span", { class: "journey-step__line" }, step.badge) : null,
+          h("span", { class: "journey-step__title" }, step.title),
+          step.detail ? h("span", { class: "journey-step__detail" }, step.detail) : null),
+        h("span", { class: "journey-step__duration" }, step.duration));
+      // style.setProperty (CSSOM) et non l'attribut style : la CSP n'autorise pas les styles en ligne.
+      if (section.color) item.style.setProperty("--line-color", section.color);
+      if (section.textColor) item.style.setProperty("--line-text", section.textColor);
+      return item;
+    }));
+    this.miniMap.setRoute(journey.geometry, origin);
   }
 }

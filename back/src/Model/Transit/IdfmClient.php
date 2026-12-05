@@ -18,9 +18,7 @@ final class IdfmClient implements TransitStopProvider
 
     private const TIMEOUT_SECONDS = 5.0;
 
-    private const BASE_URL = 'https://prim.iledefrance-mobilites.fr/marketplace/v2/navitia';
-
-    private const COVERAGE = 'fr-idf';
+    public const BASE_URL = 'https://prim.iledefrance-mobilites.fr/marketplace/v2/navitia';
 
     public function __construct(
         private readonly HttpClient $http,
@@ -40,9 +38,8 @@ final class IdfmClient implements TransitStopProvider
         }
 
         $url = sprintf(
-            '%s/coverage/%s/coords/%.6F;%.6F/places_nearby?distance=%d&type[]=stop_point&count=20',
+            '%s/coords/%.6F;%.6F/places_nearby?distance=%d&type[]=stop_point&count=20&depth=3',
             self::BASE_URL,
-            self::COVERAGE,
             $lng, // Navitia utilise lon;lat (pas lat;lon)
             $lat,
             self::RADIUS_METERS

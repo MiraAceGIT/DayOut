@@ -318,6 +318,62 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
+  /v1/events/{id}/journey:
+    get:
+      tags: [events]
+      summary: Itineraire en transports en commun jusqu'a un evenement publie
+      description: >-
+        Meilleur trajet (metro, RER, tram, bus et marche) depuis `fromLat`/`fromLng` jusqu'au lieu, en partant
+        maintenant, calcule par le calculateur IDFM (PRIM). L'origine est arrondie a 4 decimales (~10 m) avant
+        l'appel. Necessite `IDFM_API_KEY` cote serveur : sinon 503. Compte dans la limite de la recherche publique.
+      operationId: getEventJourney
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identifiant de l'evenement. Toute valeur invalide donne 404.
+          schema: { type: string, format: uuid }
+        - name: fromLat
+          in: query
+          required: true
+          schema: { type: number, minimum: -90, maximum: 90, examples: [48.8606] }
+        - name: fromLng
+          in: query
+          required: true
+          schema: { type: number, minimum: -180, maximum: 180, examples: [2.3364] }
+      responses:
+        "200":
+          description: Le trajet, section par section
+          headers:
+            Cache-Control:
+              schema: { type: string, examples: ["no-store"] }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Journey" }
+        "404":
+          description: Evenement inexistant ou non publie (`EVENT_NOT_FOUND`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "422":
+          description: "`fromLat` ou `fromLng` absent ou hors bornes (`VALIDATION_ERROR`)"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503":
+          description: >-
+            Calculateur non configure, injoignable, aucun trajet trouve ou lieu sans coordonnees
+            (`TRANSIT_UNAVAILABLE`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+
 
 components:
   responses:
@@ -495,6 +551,44 @@ components:
         offset: { type: integer, examples: [0] }
         hasMore: { type: boolean, description: D'autres evenements existent apres cette page. }
         total: { type: integer, examples: [42], description: Nombre total d'evenements correspondant aux filtres. }
+
+    Journey:
+      type: object
+      required: [durationSeconds, departureAt, arrivalAt, transfers, sections]
+      properties:
+        durationSeconds: { type: integer, minimum: 0, examples: [1401] }
+        departureAt: { type: string, format: date-time, examples: ["2026-12-05T13:08:00+01:00"] }
+        arrivalAt: { type: string, format: date-time, examples: ["2026-12-05T13:31:00+01:00"] }
+        transfers: { type: integer, minimum: 0, examples: [0] }
+        sections:
+          type: array
+          items: { $ref: "#/components/schemas/JourneySection" }
+
+    JourneySection:
+      type: object
+      required: [type, durationSeconds, mode, line, color, textColor, direction, from, to, stopCount, path]
+      properties:
+        type: { type: string, enum: [walk, transit, transfer, wait] }
+        durationSeconds: { type: integer, minimum: 1, examples: [172] }
+        mode:
+          type: [string, "null"]
+          enum: [metro, train, tram, bus, null]
+          description: Seulement pour `transit` ; null si le mode est inconnu.
+        line: { type: [string, "null"], examples: ["7"] }
+        color: { type: [string, "null"], description: "Couleur de la ligne (#RRGGBB)", examples: ["#FF82B4"] }
+        textColor: { type: [string, "null"], examples: ["#000000"] }
+        direction: { type: [string, "null"], examples: ["Mairie d'Ivry (Ivry-sur-Seine)"] }
+        from: { type: [string, "null"], examples: [Palais Royal - Musée du Louvre] }
+        to: { type: [string, "null"], examples: [Châtelet] }
+        stopCount: { type: integer, minimum: 0, description: Arrets parcourus (transit), examples: [2] }
+        path:
+          type: array
+          description: Trace [latitude, longitude]
+          items:
+            type: array
+            items: { type: number }
+            minItems: 2
+            maxItems: 2
 
     TransitStop:
       type: object

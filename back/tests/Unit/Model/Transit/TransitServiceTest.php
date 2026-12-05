@@ -31,6 +31,11 @@ final class FakeOverpass implements HttpClient
         $this->queries[] = $fields['data'];
         return $this->body ?? throw new HttpClientException('Connection refused');
     }
+
+    public function get(string $url, array $headers, float $timeoutSeconds): string
+    {
+        throw new HttpClientException('Connection refused');
+    }
 }
 
 final class TransitServiceTest extends TestCase

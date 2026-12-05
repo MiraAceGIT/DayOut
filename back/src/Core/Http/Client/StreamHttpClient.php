@@ -11,16 +11,33 @@ final class StreamHttpClient implements HttpClient
 
     public function postForm(string $url, array $fields, float $timeoutSeconds): string
     {
-        $context = stream_context_create([
-            'http' => [
-                'method'          => 'POST',
-                'header'          => "Content-Type: application/x-www-form-urlencoded\r\nAccept: application/json\r\nUser-Agent: " . self::USER_AGENT,
-                'content'         => http_build_query($fields),
-                'timeout'         => $timeoutSeconds,
-                'ignore_errors'   => true,
-                'follow_location' => 0,
-            ],
+        return $this->send($url, [
+            'method'  => 'POST',
+            'header'  => self::headers(['Content-Type' => 'application/x-www-form-urlencoded']),
+            'content' => http_build_query($fields),
+            'timeout' => $timeoutSeconds,
         ]);
+    }
+
+    public function get(string $url, array $headers, float $timeoutSeconds): string
+    {
+        return $this->send($url, ['method' => 'GET', 'header' => self::headers($headers), 'timeout' => $timeoutSeconds]);
+    }
+
+    /** @param array<string, string> $headers */
+    private static function headers(array $headers): string
+    {
+        $lines = [];
+        foreach ($headers + ['Accept' => 'application/json', 'User-Agent' => self::USER_AGENT] as $name => $value) {
+            $lines[] = "$name: $value";
+        }
+        return implode("\r\n", $lines);
+    }
+
+    /** @param array<string, mixed> $http */
+    private function send(string $url, array $http): string
+    {
+        $context = stream_context_create(['http' => $http + ['ignore_errors' => true, 'follow_location' => 0]]);
         $stream = @fopen($url, 'rb', false, $context);
         if ($stream === false) {
             throw new HttpClientException('Request failed: ' . (error_get_last()['message'] ?? 'unknown error'));

@@ -9,7 +9,7 @@ import { toCreator } from "../src/model/creator/creatorMapper.js";
 import { toSchool } from "../src/model/school/schoolMapper.js";
 import { toEmailVerification, toRegisteredUser } from "../src/model/user/userMapper.js";
 import { toUserCreateDto } from "../src/model/user/userRequestMapper.js";
-import { toTransitStop } from "../src/model/transit/transitStopMapper.js";
+import { toJourney, toJourneySection } from "../src/model/transit/journeyMapper.js";
 import { toLoginCreateDto, toSession } from "../src/model/session/sessionMapper.js";
 
 const BACK = fileURLToPath(new URL("../../back/", import.meta.url));
@@ -93,13 +93,12 @@ describe("contrat avec la spec OpenAPI du back", { skip }, () => {
     assert.deepEqual(Object.keys(body), fields, "ni plus ni moins de champs que l'API (la confirmation ne part pas)");
   });
 
-  it("les reponses de l'inscription, de la confirmation, des ecoles et des arrets suivent leurs schemas", () => {
+  it("les reponses de l'inscription, de la confirmation et des ecoles suivent leurs schemas", () => {
     /** @type {Array<[string, string, string, (dto: any) => unknown]>} */
     const cases = [
       ["user/userDto.js", "RegisteredUserDto", "RegisteredUser", toRegisteredUser],
       ["user/userDto.js", "EmailVerificationDto", "EmailVerification", toEmailVerification],
       ["school/schoolDto.js", "SchoolDto", "School", toSchool],
-      ["transit/transitStopDto.js", "TransitStopDto", "TransitStop", toTransitStop],
     ];
     for (const [file, name, schema, mapper] of cases) {
       const fields = Object.keys(schemas[schema].properties);
@@ -108,6 +107,19 @@ describe("contrat avec la spec OpenAPI du back", { skip }, () => {
       assert.deepEqual(fields.filter((f) => !read.has(f)), [], `${name} : champs ignores par le mapper`);
     }
     assert.deepEqual(typedefProperties("user/userDto.js", "EmailVerificationCreateDto"), Object.keys(schemas.EmailVerificationCreate.properties));
+  });
+
+  it("l'itineraire en transports suit les schemas Journey et JourneySection", () => {
+    for (const [name, schema, mapper, overrides] of /** @type {Array<[string, string, (dto: any) => unknown, object]>} */ ([
+      ["JourneyDto", "Journey", toJourney, { sections: [] }],
+      ["JourneySectionDto", "JourneySection", toJourneySection, { type: "transit" }],
+    ])) {
+      const fields = Object.keys(schemas[schema].properties);
+      assert.deepEqual(typedefProperties("transit/journeyDto.js", name), fields, name);
+      const dto = { ...Object.fromEntries(fields.map((f) => [f, sample(schemas[schema].properties[f])])), ...overrides };
+      const read = keysReadBy(mapper, dto);
+      assert.deepEqual(fields.filter((f) => !read.has(f)), [], `${name} : champs ignores par le mapper`);
+    }
   });
 
   it("la connexion et la session suivent leurs schemas", () => {

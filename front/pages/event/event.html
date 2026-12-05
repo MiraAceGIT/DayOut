@@ -55,6 +55,12 @@
         <section id="event-transports" class="event-panel" aria-labelledby="transport-title">
           <div class="event-section-heading"><h2 id="transport-title">Y aller</h2><a href="#event-map">Voir la mini-carte</a></div>
           <p id="event-directions-origin" class="event-note">Départ : ta position actuelle.</p>
+          <div id="event-travel-modes" class="travel-modes" role="group" aria-label="Mode de transport">
+            <button type="button" class="travel-modes__option" data-mode="transit" aria-pressed="true">Transports</button>
+            <button type="button" class="travel-modes__option" data-mode="driving" aria-pressed="false">Voiture</button>
+            <button type="button" class="travel-modes__option" data-mode="bicycling" aria-pressed="false">Vélo</button>
+            <button type="button" class="travel-modes__option" data-mode="walking" aria-pressed="false">À pied</button>
+          </div>
           <div id="event-route-info" class="event-route-info" hidden></div>
           <ul id="event-route-steps" class="event-route-steps" aria-label="Étapes de l'itinéraire"></ul>
           <details class="event-directions-details">
@@ -65,10 +71,7 @@
             <button id="event-use-position" class="button button--secondary" type="button">Recalculer depuis ma position</button>
             <p id="event-directions-status" class="event-note" role="status"></p>
           </div>
-          <h3 id="stops-title" class="event-stops__title">Arrêts proches</h3>
-          <ul id="event-stops" class="event-stops" aria-labelledby="stops-title"></ul>
-          <p id="event-stops-status" class="event-note" role="status">Recherche des arrêts proches…</p>
-          <p class="event-note">Distances à pied estimées. Arrêts : © contributeurs OpenStreetMap.</p>
+          <p class="event-note">Transports en commun : Île-de-France Mobilités. Voiture, vélo, à pied : OSRM, © contributeurs OpenStreetMap.</p>
         </section>
         <section id="event-map" class="event-panel event-map" aria-labelledby="map-title">
           <div class="event-section-heading"><h2 id="map-title">Le lieu sur la carte</h2></div>

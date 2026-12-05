@@ -14,7 +14,9 @@ use App\Core\Mail\LogMailer;
 use App\Core\Mail\Mailer;
 use App\Core\Orm\Connection;
 use App\Core\SystemClock;
+use App\Model\Event\EventService;
 use App\Model\Transit\IdfmClient;
+use App\Model\Transit\LocalStopProvider;
 use App\Model\Transit\OverpassClient;
 use App\Model\Transit\TransitService;
 
@@ -29,17 +31,13 @@ return static function (Config $config): Container {
     $container->set(FileCache::class, static fn (Container $c): FileCache => new FileCache($config->cachePath, $c->get(Clock::class)));
     $container->set(Authenticator::class, static fn (Container $c): Authenticator => $c->get(SessionAuthenticator::class));
 
-    // Transit providers : IDFM (si clé configurée) puis Overpass en fallback
-    $container->set(TransitService::class, static function (Container $c) use ($config): TransitService {
-        $idfm = $config->idfmApiKey !== null ? $c->get(IdfmClient::class) : null;
-        $overpass = $c->get(OverpassClient::class);
-        return new TransitService(
-            $c->get(\App\Model\Event\EventService::class),
-            $c->get(FileCache::class),
-            $idfm,
-            $overpass,
-        );
-    });
+    $container->set(TransitService::class, static fn (Container $c): TransitService => new TransitService(
+        $c->get(EventService::class),
+        $c->get(FileCache::class),
+        $config->idfmApiKey !== null ? $c->get(IdfmClient::class) : null,
+        $c->get(LocalStopProvider::class),
+        $c->get(OverpassClient::class),
+    ));
 
     return $container;
 };

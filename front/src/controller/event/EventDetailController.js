@@ -4,7 +4,7 @@ import { fetchEvent } from "../../model/event/eventService.js";
 import { currentSession } from "../../model/session/SessionStore.js";
 import { directionLinks } from "../../model/transit/directions.js";
 import { fetchRoute } from "../../model/transit/routingService.js";
-import { fetchTransitStops } from "../../model/transit/transitService.js";
+import { fetchJourney } from "../../model/transit/transitService.js";
 import { LatestTask } from "../../shared/LatestTask.js";
 import { EventDetailView } from "../../view/event/EventDetailView.js";
 import { PageLoader } from "../PageLoader.js";
@@ -12,18 +12,30 @@ import { PageLoader } from "../PageLoader.js";
 /** @typedef {import("../../model/event/event.js").Event} Event */
 /** @typedef {import("../../model/session/sessionMapper.js").SessionSchool} SessionSchool */
 /** @typedef {import("../../model/transit/routingService.js").Route} Route */
+/** @typedef {import("../../model/transit/routingService.js").RoutingProfile} RoutingProfile */
+/** @typedef {import("../../model/transit/directions.js").TravelMode} TravelMode */
+
+/** @type {Record<Exclude<TravelMode, "transit">, RoutingProfile>} */
+const ROUTING_PROFILES = { walking: "foot", bicycling: "bike", driving: "car" };
+
+export const ROUTE_ERRORS = {
+  transit: "Itinéraire en transports en commun indisponible pour le moment. Essaie à pied, à vélo ou en voiture.",
+  street: "Impossible de calculer l'itinéraire.",
+};
 
 export class EventDetailController {
   /** @param {{ view?: Pick<EventDetailView, "isReady" | "bind" | "showLoading" | "endLoading" | "showEvent" | "showNotFound" | "showError"
-   *   | "showDirections" | "showLocating" | "showStops" | "showStopsMessage" | "showRoute" | "showRouteLoading" | "showRouteError">,
-   * loadEvent?: typeof fetchEvent, loadStops?: typeof fetchTransitStops, getPosition?: typeof currentPosition,
-   * loadRoute?: typeof fetchRoute, sessionStore?: typeof currentSession }} [options] */
-  constructor({ view = new EventDetailView(), loadEvent = fetchEvent, loadStops = fetchTransitStops, getPosition = currentPosition, loadRoute = fetchRoute, sessionStore = currentSession } = {}) {
+   *   | "showDirections" | "showLocating" | "showRoute" | "showJourney" | "showRouteLoading" | "showRouteError"
+   *   | "showTravelMode">,
+   * loadEvent?: typeof fetchEvent, getPosition?: typeof currentPosition,
+   * loadRoute?: typeof fetchRoute, loadJourney?: typeof fetchJourney, sessionStore?: typeof currentSession }} [options] */
+  constructor({ view = new EventDetailView(), loadEvent = fetchEvent, getPosition = currentPosition, loadRoute = fetchRoute,
+    loadJourney = fetchJourney, sessionStore = currentSession } = {}) {
     this.view = view;
     this.loadEvent = loadEvent;
-    this.loadStops = loadStops;
     this.getPosition = getPosition;
     this.loadRoute = loadRoute;
+    this.loadJourney = loadJourney;
     this.sessionStore = sessionStore;
     this.loader = new PageLoader(view);
     /** @type {string|null} */
@@ -35,6 +47,11 @@ export class EventDetailController {
     /** @type {AbortSignal|undefined} */
     this.signal = undefined;
     this.locating = new LatestTask();
+    this.routing = new LatestTask();
+    /** @type {TravelMode} */
+    this.travelMode = "transit";
+    /** @type {{ lat: number, lng: number }|null} */
+    this.routeOrigin = null;
     this.started = false;
   }
 
@@ -45,7 +62,8 @@ export class EventDetailController {
     this.signal = signal;
     this.loader = new PageLoader(this.view, { signal });
     this.id = id || null;
-    this.view.bind({ onRetry: () => this.load(), onUseMyPosition: () => this.useMyPosition() }, signal);
+    this.view.bind({ onRetry: () => this.load(), onUseMyPosition: () => this.useMyPosition(), onTravelModeChange: (mode) => this.changeTravelMode(mode) }, signal);
+    this.view.showTravelMode?.(this.travelMode);
     if (this.id === null) {
       this.view.showNotFound();
       this.view.endLoading();
@@ -57,20 +75,14 @@ export class EventDetailController {
   async load() {
     const id = this.id;
     if (id === null) return;
-    /** @type {Event|null} */
-    let loaded = null;
     await this.loader.run((signal) => this.loadEvent(id, { signal }), {
-      onSuccess: (event) => {
-        loaded = event;
-        this.showEvent(event);
-      },
+      onSuccess: (event) => this.showEvent(event),
       onError: (error) => {
         if (!isApiError(error) || error.status !== 404) return false;
         this.view.showNotFound();
         return true;
       },
     });
-    if (loaded) await this.showStops(loaded);
   }
 
   /** @returns {SessionSchool|null} */
@@ -126,42 +138,39 @@ export class EventDetailController {
     }
   }
 
+  /** @param {TravelMode} mode */
+  async changeTravelMode(mode) {
+    if (mode === this.travelMode) return;
+    this.travelMode = mode;
+    this.view.showTravelMode?.(mode);
+    const destination = this.event?.position;
+    if (this.routeOrigin && destination) await this.calculateRoute(this.routeOrigin, destination);
+  }
+
   /**
-   * Calcule et affiche l'itinéraire
    * @param {{ lat: number, lng: number }} origin
    * @param {{ lat: number, lng: number }} destination
    */
   async calculateRoute(origin, destination) {
+    const event = this.event;
+    if (!event) return;
+    this.routeOrigin = origin;
+    const mode = this.travelMode;
+    const task = this.routing.start();
+    const signal = this.signal ? AbortSignal.any([this.signal, task.signal]) : task.signal;
     this.view.showRouteLoading?.();
     try {
-      const route = await this.loadRoute(origin, destination, { profile: "foot", signal: this.signal });
-      if (this.signal?.aborted) return;
-
-      if (route) {
-        this.view.showRoute?.(route, origin);
-      } else {
-        this.view.showRouteError?.("Impossible de calculer l'itinéraire.");
+      if (mode === "transit") {
+        const journey = await this.loadJourney(event.id, origin, { signal });
+        if (task.isCurrent() && !signal.aborted) this.view.showJourney?.(journey, origin);
+        return;
       }
+      const route = await this.loadRoute(origin, destination, { profile: ROUTING_PROFILES[mode], signal });
+      if (!task.isCurrent() || signal.aborted) return;
+      if (route) this.view.showRoute?.(route, origin, mode);
+      else this.view.showRouteError?.(ROUTE_ERRORS.street);
     } catch {
-      if (!this.signal?.aborted) {
-        this.view.showRouteError?.("Erreur lors du calcul de l'itinéraire.");
-      }
-    }
-  }
-
-  /** @param {Event} event */
-  async showStops(event) {
-    if (!event.position) {
-      this.view.showStopsMessage("noPosition");
-      return;
-    }
-    this.view.showStopsMessage("loading");
-    try {
-      const stops = await this.loadStops(event.id, { signal: this.signal });
-      if (this.event === event && !this.signal?.aborted) this.view.showStops(stops);
-    } catch {
-      // Panne, 503, delai : la page reste utilisable, l'itineraire ne depend pas des arrets.
-      if (this.event === event && !this.signal?.aborted) this.view.showStopsMessage("unavailable");
+      if (task.isCurrent() && !signal.aborted) this.view.showRouteError?.(mode === "transit" ? ROUTE_ERRORS.transit : ROUTE_ERRORS.street);
     }
   }
 
