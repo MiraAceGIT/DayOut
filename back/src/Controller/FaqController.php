@@ -26,6 +26,13 @@ final class FaqController extends Controller
         return $this->ok($this->faq->findMany($query->toParams()));
     }
 
+    /** Back-office : toutes les questions, masquees comprises. */
+    #[RequireRole(Role::Admin->value)]
+    public function findAll(Request $request): Response
+    {
+        return $this->ok($this->faq->findAll($this->userId($request)));
+    }
+
     public function findOne(Request $request): Response
     {
         $id = $this->faqId($request);

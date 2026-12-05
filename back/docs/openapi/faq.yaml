@@ -75,6 +75,30 @@ paths:
         "422": { $ref: "#/components/responses/ValidationError" }
         "500": { $ref: "#/components/responses/InternalError" }
 
+  /v1/faq/all:
+    get:
+      tags: [faq]
+      summary: Toutes les questions (back-office)
+      description: Reserve aux administrateurs non bannis. Questions masquees comprises, triees par sortOrder puis id.
+      operationId: listAllFaq
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Toutes les questions
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Faq" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/FaqForbidden" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
   /v1/faq/{id}:
     get:
       tags: [faq]
