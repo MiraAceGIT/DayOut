@@ -1,4 +1,6 @@
 import { AdminDashboardController } from "../controller/admin/AdminDashboardController.js";
+import { AdminFaqController } from "../controller/admin/AdminFaqController.js";
+import { AdminFaqView } from "../view/admin/AdminFaqView.js";
 import { AdminUsersController } from "../controller/admin/AdminUsersController.js";
 import { AdminDashboardView } from "../view/admin/AdminDashboardView.js";
 import { AdminUsersView } from "../view/admin/AdminUsersView.js";
@@ -8,6 +10,12 @@ import { renderAdminNav } from "../view/admin/adminNav.js";
 export function mountAdminDashboard({ root, signal }) {
   renderAdminNav(root, "/admin");
   return new AdminDashboardController({ view: new AdminDashboardView(root) }).start({ signal });
+}
+
+/** @param {import("../app/router.js").PageContext} page */
+export function mountAdminFaq({ root, signal }) {
+  renderAdminNav(root, "/admin/faq");
+  return new AdminFaqController({ view: new AdminFaqView(root) }).start({ signal });
 }
 
 /** @param {import("../app/router.js").PageContext} page */

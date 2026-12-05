@@ -1,0 +1,80 @@
+import { isApiError, messageFor } from "../../core/errors.js";
+import { deleteFaq, fetchAllFaq, saveFaq } from "../../model/faq/faqAdminService.js";
+import { PageLoader } from "../PageLoader.js";
+
+/** @typedef {import("../../model/faq/faqMapper.js").FaqEntry} FaqEntry */
+/** @typedef {import("../../model/faq/faqAdminService.js").FaqInput} FaqInput */
+
+/** Back-office FAQ : liste (masquees comprises), ajout / modification, masquage, ordre, suppression confirmee. */
+export class AdminFaqController {
+  /**
+   * @param {{ view: Pick<import("../../view/admin/AdminFaqView.js").AdminFaqView, "isReady" | "bind" | "editForm" | "showEntries"
+   *   | "showFieldErrors" | "confirm" | "showLoading" | "endLoading" | "showError">,
+   *   api?: { fetchAll: typeof fetchAllFaq, save: typeof saveFaq, remove: typeof deleteFaq } }} options
+   */
+  constructor({ view, api = { fetchAll: fetchAllFaq, save: saveFaq, remove: deleteFaq } }) {
+    this.view = view;
+    this.api = api;
+    this.loader = new PageLoader(view);
+    /** @type {FaqEntry[]} */
+    this.entries = [];
+    /** @type {FaqEntry | null} */
+    this.editing = null;
+  }
+
+  /** @param {{ signal?: AbortSignal }} [options] */
+  async start({ signal } = {}) {
+    if (!this.view.isReady) return;
+    this.signal = signal;
+    this.loader = new PageLoader(this.view, { signal });
+    this.view.bind({ onSubmit: (input) => this.submit(input), onCancel: () => this.edit(null) }, signal);
+    await this.load();
+  }
+
+  async load() {
+    await this.loader.run((signal) => this.api.fetchAll({ signal }), {
+      onSuccess: (entries) => {
+        this.entries = entries;
+        this.view.showEntries(entries, {
+          onEdit: (e) => this.edit(e),
+          onToggle: (e) => this.act(null, () => this.api.save(e.id, { active: !e.active })),
+          onDelete: (e) => this.act(`Supprimer définitivement la question « ${e.question} » ?`, () => this.api.remove(e.id)),
+        });
+        if (!this.editing) this.edit(null);
+      },
+    });
+  }
+
+  /** @param {FaqEntry | null} entry */
+  edit(entry) {
+    this.editing = entry;
+    this.view.editForm(entry, Math.max(0, ...this.entries.map((e) => e.sortOrder)) + 1);
+  }
+
+  /** @param {FaqInput} input */
+  async submit(input) {
+    try {
+      await this.api.save(this.editing?.id ?? null, input);
+    } catch (error) {
+      if (isApiError(error) && error.isValidation && error.details) this.view.showFieldErrors(/** @type {Record<string, string>} */ (error.details));
+      else this.view.showError(messageFor(error));
+      return;
+    }
+    this.editing = null;
+    await this.load();
+  }
+
+  /** Confirmation (si demandee), action, puis relecture. @param {string|null} question @param {() => Promise<unknown>} action */
+  async act(question, action) {
+    if (question !== null && !this.view.confirm(question)) return;
+    let failure = null;
+    try {
+      await action();
+    } catch (error) {
+      failure = error;
+    }
+    if (this.signal?.aborted) return;
+    await this.load();
+    if (failure) this.view.showError(messageFor(failure));
+  }
+}
