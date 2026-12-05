@@ -39,3 +39,14 @@ CREATE TABLE contact_messages (
     FOREIGN KEY (handled_by) REFERENCES users(id)
     ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Limitation de debit : une ligne par requete comptee ; key_hash = HMAC de la cle client (aucune IP en clair).
+CREATE TABLE rate_limit_hits (
+  id        CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  bucket    VARCHAR(40) NOT NULL,
+  key_hash  CHAR(64)    NOT NULL,
+  hit_at    DATETIME    NOT NULL,
+  PRIMARY KEY (id),
+  KEY idx_rate_limit_hits (bucket, key_hash, hit_at),
+  KEY idx_rate_limit_hits_at (hit_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

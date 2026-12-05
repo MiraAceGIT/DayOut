@@ -7,6 +7,8 @@ SET FOREIGN_KEY_CHECKS = 0;
 
 DROP VIEW  IF EXISTS v_user_reliability;
 
+DROP TABLE IF EXISTS rate_limit_hits;
+DROP TABLE IF EXISTS user_sessions;
 DROP TABLE IF EXISTS contact_messages;
 DROP TABLE IF EXISTS legal_pages;
 DROP TABLE IF EXISTS faq_entries;
@@ -37,6 +39,7 @@ DROP PROCEDURE IF EXISTS sp_assert_domain_whitelisted;
 DROP PROCEDURE IF EXISTS sp_assert_event_restriction;
 DROP FUNCTION  IF EXISTS fn_registration_is_active;
 DROP PROCEDURE IF EXISTS sp_assert_user_can_register;
+DROP PROCEDURE IF EXISTS sp_assert_event_capacity;
 DROP PROCEDURE IF EXISTS sp_lock_event_seat;
 DROP PROCEDURE IF EXISTS sp_registered_count_add;
 DROP FUNCTION  IF EXISTS fn_is_admin;

@@ -1,12 +1,20 @@
 #!/bin/sh
 # Ne touche jamais a la base (MySQL peut etre arrete) ; n'echoue jamais.
 
+schema=$(git diff --name-only ORIG_HEAD HEAD -- infra/sql/schema infra/sql/seed.sql 2>/dev/null)
 new=$(git diff --name-only --diff-filter=A ORIG_HEAD HEAD -- infra/sql/migrations 2>/dev/null | grep '\.sql$')
-[ -z "$new" ] && exit 0
 
-echo ""
-echo "Nouvelles migrations de base de donnees :"
-echo "$new" | sed 's/^/  /'
-echo "Mettre ta base a jour : ./infra/sql/migrate.sh"
-echo ""
+if [ -n "$schema" ]; then
+    echo ""
+    echo "Schema ou seed de la base modifies :"
+    echo "$schema" | sed 's/^/  /'
+    echo "Recreer ta base : ./infra/sql/reset_db.sh"
+    echo ""
+elif [ -n "$new" ]; then
+    echo ""
+    echo "Nouvelles migrations de base de donnees :"
+    echo "$new" | sed 's/^/  /'
+    echo "Mettre ta base a jour : ./infra/sql/migrate.sh"
+    echo ""
+fi
 exit 0

@@ -62,22 +62,55 @@ BEGIN
   RETURN IF(p_status IS NOT NULL AND p_status <> 'cancelled', 1, 0);
 END $$
 
+-- Inscription interne : compte non banni, adresse confirmee, score suffisant ; event gratuit (les payants passent
+-- par leur billetterie externe) et, s'il est reserve, a l'ecole de l'utilisateur.
 DROP PROCEDURE IF EXISTS sp_assert_user_can_register $$
-CREATE PROCEDURE sp_assert_user_can_register(IN p_user_id CHAR(36))
+CREATE PROCEDURE sp_assert_user_can_register(IN p_user_id CHAR(36), IN p_event_id CHAR(36))
   NOT DETERMINISTIC READS SQL DATA
 BEGIN
-  DECLARE v_score  TINYINT UNSIGNED;
-  DECLARE v_banned TINYINT(1);
+  DECLARE v_score      TINYINT UNSIGNED;
+  DECLARE v_banned     TINYINT(1);
+  DECLARE v_verified   TINYINT(1);
+  DECLARE v_school_id  CHAR(36);
+  DECLARE v_is_paid    TINYINT(1);
+  DECLARE v_restricted CHAR(36);
 
-  SELECT reliability_score, banned INTO v_score, v_banned
+  SELECT reliability_score, banned, email_verified, school_id
+    INTO v_score, v_banned, v_verified, v_school_id
   FROM users WHERE id = p_user_id;
+
+  SELECT is_paid, restricted_school_id INTO v_is_paid, v_restricted
+  FROM events WHERE id = p_event_id;
 
   IF v_banned = 1 THEN
     SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50301, MESSAGE_TEXT = 'User is banned';
   END IF;
+  IF v_verified = 0 THEN
+    SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50305, MESSAGE_TEXT = 'Email address is not verified';
+  END IF;
   IF v_score < 40 THEN
     SIGNAL SQLSTATE '45000'
       SET MYSQL_ERRNO = 50302, MESSAGE_TEXT = 'Reliability score too low (<40) to register';
+  END IF;
+  IF v_is_paid = 1 THEN
+    SIGNAL SQLSTATE '45000'
+      SET MYSQL_ERRNO = 50307, MESSAGE_TEXT = 'Paid event: book through its external ticketing';
+  END IF;
+  -- <=> : un compte sans ecole (admin) n'entre pas non plus dans un event reserve.
+  IF v_restricted IS NOT NULL AND NOT (v_school_id <=> v_restricted) THEN
+    SIGNAL SQLSTATE '45000'
+      SET MYSQL_ERRNO = 50306, MESSAGE_TEXT = 'Event is restricted to another school';
+  END IF;
+END $$
+
+-- capacity ne passe jamais sous registered_count : code propre (50203 -> 422) plutot que le CHECK generique.
+DROP PROCEDURE IF EXISTS sp_assert_event_capacity $$
+CREATE PROCEDURE sp_assert_event_capacity(IN p_capacity INT UNSIGNED, IN p_registered INT UNSIGNED)
+  DETERMINISTIC NO SQL
+BEGIN
+  IF p_capacity IS NOT NULL AND p_capacity < p_registered THEN
+    SIGNAL SQLSTATE '45000'
+      SET MYSQL_ERRNO = 50203, MESSAGE_TEXT = 'capacity cannot be below registered_count';
   END IF;
 END $$
 

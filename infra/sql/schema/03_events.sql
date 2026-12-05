@@ -33,8 +33,11 @@ CREATE TABLE events (
   KEY idx_events_start (start_at),
   -- Feed public (status='published' ORDER BY start_at, id) sans filesort.
   KEY idx_events_status_start (status, start_at, id),
+  -- Feed public par date de fin (status='published' AND end_at > ?) et son COUNT.
+  KEY idx_events_status_end (status, end_at),
   KEY idx_events_school (restricted_school_id),
   KEY idx_events_city (city),
+  -- Recherche par rayon (ADR-0001) : boite englobante avant Haversine.
   KEY idx_events_geo (latitude, longitude),
   CONSTRAINT fk_events_creator
     FOREIGN KEY (creator_id) REFERENCES users(id)

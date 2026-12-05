@@ -2,7 +2,7 @@
 
 Installation locale de la base DayOut via **XAMPP** (Apache + MariaDB + PHP + phpMyAdmin).
 
-Le schéma de départ est découpé par domaine dans `infra/sql/schema/` (un fichier par groupe de tables, triggers à part). Il est **gelé** : toute modification de la base passe ensuite par un fichier de `infra/sql/migrations/`, appliqué sur chaque environnement par `migrate.sh` (voir *Migrations*).
+Le schéma de départ est découpé par domaine dans `infra/sql/schema/` (un fichier par groupe de tables, triggers à part). Tant qu'aucune base n'est déployée, c'est **la** source de vérité : une modification de la base se fait directement dans `schema/`, puis chacun recrée sa base avec `reset_db.sh` (voir *Modifier la base*).
 
 ## Prérequis
 
@@ -22,7 +22,7 @@ Ouvrir http://localhost/phpmyadmin dans un navigateur, puis :
 
 ### 2. Importer le schéma
 
-phpMyAdmin n'importe qu'un fichier à la fois : on regroupe d'abord `schema/` et `migrations/` en un seul (depuis Git Bash) :
+phpMyAdmin n'importe qu'un fichier à la fois : on regroupe d'abord `schema/` en un seul (depuis Git Bash) :
 
 ```bash
 ./infra/sql/build_schema.sh   # génère infra/sql/dist/schema.sql (non versionné)
@@ -35,9 +35,9 @@ Puis :
 3. Choisir le fichier `infra/sql/dist/schema.sql`
 4. Cliquer sur *Exécuter* (en bas)
 
-> Le fichier généré remplit aussi le journal `schema_migrations` : par la suite, `./infra/sql/migrate.sh` suffit à appliquer les nouvelles migrations.
+> Le fichier généré remplit aussi le journal `schema_migrations` : `migrate.sh` et `reset_db.sh` reconnaissent la base.
 
-Résultat attendu : 21 tables + 1 vue créées, 13 fonctions/procédures (`09_routines.sql`) et 22 triggers métier installés.
+Résultat attendu : 23 tables + 1 vue créées, 14 fonctions/procédures (`09_routines.sql`) et 22 triggers métier installés.
 
 ### 3. Importer le jeu de données (`seed.sql`)
 
@@ -74,7 +74,7 @@ Si tu as un terminal avec `mysql` dans le PATH (dans Git Bash ou PowerShell) :
 
 ```bash
 mysql -u root -e "CREATE DATABASE dayout CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-./infra/sql/migrate.sh                       # schema/ puis migrations/
+./infra/sql/migrate.sh                       # joue schema/
 mysql -u root dayout < infra/sql/seed.sql
 ```
 
@@ -91,7 +91,7 @@ Pour repartir d'une base propre (seed modifié, base locale incohérente...), de
 ./infra/sql/reset_db.sh --no-seed      # schéma seul
 ```
 
-Le script supprime et recrée la base, la monte à jour avec `migrate.sh` (`schema/` puis `migrations/`), joue `seed.sql`, et
+Le script supprime et recrée la base, la monte à jour avec `migrate.sh` (`schema/`), joue `seed.sql`, et
 affiche les comptages attendus. Connexion lue dans `back/.env` (`DB_HOST`, `DB_PORT`,
 `DB_USER`, `DB_PASSWORD`). Client : `mysql` du PATH, sinon `C:\xampp\mysql\bin\mysql.exe`
 (ou `MYSQL=/chemin/mysql`). MySQL doit être démarré dans XAMPP.
@@ -114,65 +114,36 @@ mysql -u root -e "DROP DATABASE dayout; CREATE DATABASE dayout CHARACTER SET utf
 mysql -u root dayout < infra/sql/seed.sql
 ```
 
-## Migrations
+## Modifier la base
 
-Une modification de la base (table, colonne, index, trigger, données à corriger) est un
-**fichier de migration**, jamais une édition de `schema/` : les bases existantes (la tienne,
-celles des autres, `dayout_test`, la CI, une future prod) ne rejouent pas `schema/`, elles
-n'appliquent que les migrations qui leur manquent.
-
-### Écrire une migration
+Aucune base n'est encore déployée : on modifie directement le fichier de `schema/` concerné (table, index,
+procédure, trigger), on met `seed.sql` à jour si besoin, puis on recrée sa base :
 
 ```bash
-./infra/sql/migrate.sh --new add_event_tagline
-# -> infra/sql/migrations/20261031193000_add_event_tagline.sql (horodatage UTC)
+./infra/sql/reset_db.sh --yes          # ta base (back/.env)
+bash back/tests/run.sh                 # recrée aussi dayout_test
 ```
 
-```sql
--- add_event_tagline
-ALTER TABLE events ADD COLUMN tagline VARCHAR(160) NULL AFTER title;
-UPDATE events SET tagline = LEFT(description, 160) WHERE tagline IS NULL;
-```
-
-- SQL MariaDB normal, `DELIMITER $` autorisé pour un trigger ou une procédure (remplacer un
-  trigger : `DROP TRIGGER IF EXISTS ...` puis `CREATE TRIGGER`, dans la même migration).
-- Session identique à `schema/` : UTC, `sql_mode` strict, utf8mb4.
-- Penser aux lignes existantes : une colonne `NOT NULL` ajoutée sur une table remplie prend un
-  `DEFAULT` ou une mise à jour juste après.
-- Mettre à jour `seed.sql` si besoin : il est joué après toutes les migrations.
+- Nouvelle table : l'ajouter aux `DROP TABLE` de `00_reset.sql` ; nouvelle routine : à ses `DROP PROCEDURE` / `DROP FUNCTION`.
 - Nouvelle règle de trigger : son `errno` va aussi dans le tableau *Codes d'erreur des triggers*.
-- Tester : `./infra/sql/migrate.sh` sur ta base, puis `back/tests/run.sh` (qui recrée
-  `dayout_test` en passant par toutes les migrations).
+- Après un `git pull` qui touche `schema/`, le hook `post-merge` rappelle de lancer `reset_db.sh`.
 
-**Une migration mergée ne se modifie plus** : elle a déjà été jouée ailleurs, la changer ne
-changerait que les nouvelles bases. Pour corriger, écrire une nouvelle migration. Le
-`checksum` enregistré le détecte (`migrate.sh` refuse de continuer) et la CI refuse une PR qui
-modifie ou supprime un fichier existant de `schema/` ou de `migrations/`.
+Le journal `schema_migrations` enregistre `schema/` sous la version `00000000000000_baseline` avec son checksum :
+si `schema/` a changé depuis la création de ta base, `migrate.sh` refuse de continuer et `reset_db.sh` règle ça.
 
-### Appliquer
+### Après le premier déploiement
+
+Une base de serveur ne se recrée pas : `schema/` sera alors **gelé** et chaque modification passera par un fichier
+de `migrations/` (vide aujourd'hui), appliqué par `migrate.sh` sur chaque environnement :
 
 ```bash
-./infra/sql/migrate.sh --status        # appliquées [x] / en attente [ ], ne modifie rien
-./infra/sql/migrate.sh                 # base de back/.env
-./infra/sql/migrate.sh dayout_test     # une autre base
+./infra/sql/migrate.sh --new add_event_tagline   # -> migrations/AAAAMMJJHHMMSS_add_event_tagline.sql
+./infra/sql/migrate.sh --status                  # appliquées [x] / en attente [ ]
+DB_HOST=... DB_NAME=... ./infra/sql/migrate.sh   # sur le serveur, avant le code
 ```
 
-| Environnement           | Quand                                    | Comment                                      |
-| ----------------------- | ---------------------------------------- | -------------------------------------------- |
-| Base locale de chacun   | après un `git pull` qui amène des migrations (le hook `post-merge` le signale) | `./infra/sql/migrate.sh` |
-| `dayout_test`           | à chaque `back/tests/run.sh`              | recréée par `reset_db.sh`, donc migrée       |
-| CI                      | chaque push / PR                         | idem, puis vérifie qu'une 2e passe ne change rien |
-| Serveur (si un jour)    | à chaque déploiement, avant le code      | `DB_HOST=... DB_NAME=... ./infra/sql/migrate.sh` |
-
-Le journal est la table `schema_migrations` (`version`, `checksum`, `applied_at`) ;
-`schema/` y figure sous la version `00000000000000_baseline`. Sur une base créée avant les
-migrations (tables présentes, pas de journal), le premier `migrate.sh` la rattache à
-`schema/` sans rien rejouer, puis applique les migrations. Dans le doute sur son état,
-`reset_db.sh`.
-
-Une migration en échec n'est pas enregistrée, mais MariaDB n'annule pas le DDL déjà exécuté
-(un `ALTER` passé reste) : corriger la base à la main ou, en local, `reset_db.sh`, puis relancer.
-Garder des migrations courtes limite ce cas.
+Une migration mergée ne se modifie plus : la corriger, c'est en écrire une nouvelle. À ce moment-là, remettre en CI
+la vérification qu'aucun fichier déjà mergé de `schema/` ou de `migrations/` n'est modifié.
 
 ## Compteur `events.registered_count`
 
@@ -185,27 +156,15 @@ La place est réservée sous verrou (`SELECT ... FOR UPDATE` sur la ligne `event
 simultanées à la dernière place sont sérialisées, la seconde reçoit `50304 Event is full`.
 
 Après un reset complet (`reset_db.sh`), les compteurs sont toujours justes : le seed passe par les
-triggers. Une migration qui change la définition d'une inscription active doit aussi recalculer
+triggers. Une modification de la définition d'une inscription active (après déploiement) doit aussi recalculer
 `registered_count` sur les lignes existantes.
 
-## Identifiants publics (`public_id`, UUID v7)
+## Identifiants (UUID)
 
-Depuis la migration `users_registrations_public_id` ([ADR 0002](../docs/adr/0002-contrat-api-v1.md) §5),
-`users` et `registrations` ont une colonne `public_id CHAR(36) NOT NULL UNIQUE` (ASCII) : un UUID v7 (RFC 9562,
-horodatage en millisecondes puis aléatoire), seul identifiant d'utilisateur exposé par l'API (`creator.id`,
-`GET /v1/creators`, filtre `creatorId`). L'`id` auto-incrémenté reste la clé interne (clés étrangères) et ne sort
-jamais. Événements, FAQ, écoles et catégories gardent leur id entier.
-
-- **Pas de valeur par défaut** : tout `INSERT INTO users` / `INSERT INTO registrations` doit fournir `public_id`
-  (l'application le génère avec `App\Shared\Uuid7::generate()`, en minuscules). Un INSERT qui l'oublie échoue.
-- Lignes déjà présentes lors de la migration : UUID v7 calculé en SQL (horodatage tiré de `created_at` /
-  `registered_at`, aléatoire `MD5(RAND())`), compatible MariaDB 10.4+.
-- `seed.sql` fixe les UUID des comptes et inscriptions (stables d'un reset à l'autre, ex. `bde.isep@isep.fr` =
-  `01a19467-efd0-7cb8-b5c0-682a6cd52880`) : liste dans `back/tests/Support/SeedIds.php`.
-
-```sql
-SELECT id, public_id, email FROM users ORDER BY id;   -- correspondance interne <-> publique
-```
+Toutes les clés primaires sont des UUID `CHAR(36)` ASCII ([ADR 0002](../docs/adr/0002-contrat-api-v1.md) §5),
+générés par l'application (`App\Shared\Uuid7::generate()`, v7 en minuscules) : aucune valeur par défaut en base, un
+`INSERT` sans `id` échoue. `seed.sql` fixe des UUID lisibles et stables d'un reset à l'autre (écoles `a0…`,
+catégories `b0…`, utilisateurs `c0…`, événements `d0…`, inscriptions `e0…`), repris dans `back/tests/Support/SeedIds.php`.
 
 ## Écoles : désactiver, ne jamais supprimer
 
@@ -233,12 +192,12 @@ modération). Côté PHP, `PDOException::getCode()` vaut `'45000'` pour toutes :
 | 50101 | `Email domain not in schools whitelist` | `trg_users_bi_whitelist`, `trg_users_bu_whitelist` | 422 |
 | 50201 | `school_restricted=1 requires restricted_school_id` | `trg_events_bi`, `trg_events_bu` | 422 |
 | 50202 | `school_restricted=0 forbids restricted_school_id` | `trg_events_bi`, `trg_events_bu` | 422 |
-| 50203 | `capacity cannot be below registered_count` | `trg_events_bu` (migration `events_capacity_guard`) | 422 |
+| 50203 | `capacity cannot be below registered_count` | `trg_events_bu` | 422 |
 | 50301 | `User is banned` | `trg_registrations_bi`, `trg_registrations_bu` | 403 |
 | 50302 | `Reliability score too low (<40) to register` | `trg_registrations_bi`, `trg_registrations_bu` | 403 |
 | 50303 | `Event is not open for registration` | `trg_registrations_bi`, `trg_registrations_bu` | 409 |
 | 50304 | `Event is full` | `trg_registrations_bi`, `trg_registrations_bu` | 409 |
-| 50305 | `Email address is not verified` | `trg_registrations_bi`, `trg_registrations_bu` (migration `registration_rules`) | 403 |
+| 50305 | `Email address is not verified` | `trg_registrations_bi`, `trg_registrations_bu` | 403 |
 | 50306 | `Event is restricted to another school` | `trg_registrations_bi`, `trg_registrations_bu` | 403 |
 | 50307 | `Paid event: book through its external ticketing` | `trg_registrations_bi`, `trg_registrations_bu` | 409 |
 | 50401 | `report_actions.admin_id must reference a user with role=admin` | `trg_report_actions_bi`, `trg_report_actions_bu` | 403 |
@@ -272,7 +231,7 @@ Mot de passe commun : **`Password!2026`** (hash bcrypt dans le seed).
 | `unverified@devinci.fr`            | participant         | email non vérifié → compte inactif  |
 | (+ 6 autres participants)          | participant         | voir `seed.sql`                     |
 
-Connexion (`POST /v1/sessions`, SCRUM-42) : `unverified@devinci.fr` est refusé (`403 EMAIL_NOT_VERIFIED`), `pending@efrei.net` se connecte mais ne publie pas. Les hash du seed (coût 10) sont remplacés au coût 12 à la première connexion de chaque compte. Les sessions sont dans la table `user_sessions` (migration `add_user_sessions`) : seul le SHA-256 du jeton du cookie y est stocké.
+Connexion (`POST /v1/sessions`, SCRUM-42) : `unverified@devinci.fr` est refusé (`403 EMAIL_NOT_VERIFIED`), `pending@efrei.net` se connecte mais ne publie pas. Les hash du seed (coût 10) sont remplacés au coût 12 à la première connexion de chaque compte. Les sessions sont dans la table `user_sessions` (`02_users.sql`) : seul le SHA-256 du jeton du cookie y est stocké.
 
 ## Modifier la liste des écoles autorisées
 
@@ -307,30 +266,30 @@ En XAMPP par défaut, `root` n'a **pas** de mot de passe. En environnement parta
 infra/
 ├── README.md             ← ce fichier
 └── sql/
-    ├── schema/           ← schéma de départ, gelé (modifications : migrations/)
+    ├── schema/           ← schéma de la base, source de vérité tant que rien n'est déployé
     │   ├── 00_reset.sql                  ← paramètres de session + DROP (rejouable)
     │   ├── 01_referentiels.sql           ← schools, categories
-    │   ├── 02_users.sql                  ← users, email_verifications, creator_profiles, user_interests
+    │   ├── 02_users.sql                  ← users, email_verifications, creator_profiles, user_interests, user_sessions
     │   ├── 03_events.sql                 ← events, event_categories
     │   ├── 04_registrations.sql          ← registrations, paid_event_clicks, attendance_events, absence_corrections
     │   ├── 05_planning.sql               ← plannings, planning_items, suggestion_dismissals
     │   ├── 06_moderation.sql             ← event_messages, reports, report_actions
-    │   ├── 07_support.sql                ← faq_entries, legal_pages, contact_messages
+    │   ├── 07_support.sql                ← faq_entries, legal_pages, contact_messages, rate_limit_hits
     │   ├── 08_views.sql                  ← v_user_reliability
     │   ├── 09_routines.sql               ← fonctions/procédures partagées par les triggers (règles + codes d'erreur)
     │   ├── 10_triggers_users.sql         ← whitelist écoles
-    │   ├── 11_triggers_events.sql        ← cohérence restriction école
+    │   ├── 11_triggers_events.sql        ← restriction école, capacité ≥ inscrits
     │   ├── 12_triggers_registrations.sql ← contrôles d'inscription + registered_count
     │   ├── 13_triggers_admin_roles.sql   ← FK vers users réservées aux admins
     │   └── 14_triggers_fk_checks.sql     ← règles impossibles en CHECK sur une FK (MariaDB #1901)
-    ├── migrations/       ← une modification de la base par fichier (AAAAMMJJHHMMSS_nom.sql)
-    ├── migrate.sh        ← applique schema/ puis les migrations manquantes (journal schema_migrations)
+    ├── migrations/       ← vide ; servira après le premier déploiement
+    ├── migrate.sh        ← joue schema/ sur une base vide, puis les migrations manquantes (journal schema_migrations)
     ├── build_schema.sh   ← concatène schema/ + migrations/ → dist/schema.sql (phpMyAdmin)
     ├── reset_db.sh       ← recrée une base, migrate.sh, puis seed, en une commande
     ├── lib.sh            ← connexion BDD et journal, partagés par les scripts
     └── seed.sql          ← données de test (écoles, users, events…)
 
-Ajouter une table, une colonne, une fonction ou un trigger : une migration (`migrate.sh --new`), jamais `schema/`.
+Ajouter une table, une colonne, une fonction ou un trigger : directement dans `schema/`, puis `reset_db.sh`.
 ```
 
 Documentation du modèle de données : [`docs/MCD-MLD.md`](../docs/MCD-MLD.md).
