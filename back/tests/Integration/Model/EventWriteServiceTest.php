@@ -83,7 +83,7 @@ final class EventWriteServiceTest extends TestCase
     {
         $taken = (string) $this->scalar("SELECT slug FROM events WHERE id = '" . SeedIds::event(1) . "'");
         $this->assertSame(409, $this->dbError(fn () => $this->service->create(self::body(['slug' => $taken]), self::CREATOR)));
-        $this->assertSame(422, $this->dbError(fn () => $this->service->create(self::body(['restrictedSchoolId' => SeedIds::school(999999)]), self::CREATOR)));
+        $this->assertSame(422, $this->dbError(fn () => $this->service->create(self::body(['restrictedSchoolId' => SeedIds::school(999999)]), SeedIds::ADMIN)));
     }
 
     public function testDraftLifecycle(): void

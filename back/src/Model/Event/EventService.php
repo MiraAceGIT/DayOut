@@ -4,7 +4,10 @@ declare(strict_types=1);
 namespace App\Model\Event;
 
 use App\Core\Log\Log;
+use App\Core\ValidationException;
+use App\Model\Category\CategoryDao;
 use App\Model\Common\PageDto;
+use App\Model\Common\PageRequest;
 use DateTimeImmutable;
 
 final class EventService
@@ -15,7 +18,22 @@ final class EventService
         private readonly EventDao $events,
         private readonly EventPolicy $policy,
         private readonly EventAssembler $assembler,
+        private readonly CategoryDao $categories,
+        private readonly EventCategoryDao $eventCategories,
     ) {
+    }
+
+    /**
+     * Events du createur, tous statuts (brouillons et annules compris).
+     *
+     * @return PageDto<EventDto>
+     */
+    public function findMine(string $userId, PageRequest $page): PageDto
+    {
+        $this->policy->assertCanManage($userId);
+        [$rows, $total] = $this->events->findManyByCreator($userId, $page);
+
+        return PageDto::of($this->assembler->toDtos($rows), $page, $total);
     }
 
     /** @return PageDto<EventDto> */
@@ -34,7 +52,10 @@ final class EventService
     public function create(EventCreateDto $dto, string $userId): EventDto
     {
         $this->policy->assertCanManage($userId);
+        $this->policy->assertOwnSchool($dto->restrictedSchoolId, $userId);
+        $categoryIds = $this->categoryIds($dto->categories);
         $id = $this->events->create(EventMapper::toRow($dto), ['creator_id' => $userId, 'status' => EventStatus::Draft->value]);
+        $this->eventCategories->replaceFor($id, $categoryIds);
         Log::audit('event.create', 'event', $id, 'success', ['user_id' => $userId]);
 
         return $this->findForWrite($id);
@@ -47,17 +68,26 @@ final class EventService
             return $this->changeStatus($event, EventStatus::from($dto->status), $userId);
         }
 
+        if ($dto->has('restrictedSchoolId')) {
+            $this->policy->assertOwnSchool($dto->restrictedSchoolId, $userId);
+        }
+        $categoryIds = $dto->categories === null ? null : $this->categoryIds($dto->categories);
+        $row = EventMapper::toUpdateRow($dto);
+
         // Si l'event a change entre la lecture et l'ecriture, on relit pour renvoyer l'erreur precise.
         for ($attempt = 1; ; $attempt++) {
             EventDomainService::checkUpdate($event, $dto);
             $noRegistration = EventDomainService::needsNoRegistration($dto);
-            if ($this->events->updateIfUnchanged($event, EventMapper::toUpdateRow($dto), $noRegistration, $dto->capacity)) {
+            if ($row === [] || $this->events->updateIfUnchanged($event, $row, $noRegistration, $dto->capacity)) {
                 break;
             }
             if ($attempt === self::UPDATE_ATTEMPTS) {
                 throw EventException::invalidStatus($id, $event->status->value, 'update');
             }
             $event = $this->ownedEvent($id, $userId);
+        }
+        if ($categoryIds !== null) {
+            $this->eventCategories->replaceFor($id, $categoryIds);
         }
         Log::audit('event.update', 'event', $id, 'success', ['user_id' => $userId, 'fields' => $dto->provided]);
 
@@ -99,6 +129,16 @@ final class EventService
         $this->policy->assertOwner($event, $userId);
 
         return $event;
+    }
+
+    /** @param list<string> $slugs @return list<string> */
+    private function categoryIds(array $slugs): array
+    {
+        $ids = $this->categories->idsByActiveSlugs($slugs);
+        if (count($ids) !== count($slugs)) {
+            throw ValidationException::field('categories', 'Unknown category');
+        }
+        return array_values($ids);
     }
 
     private function findForWrite(string $id): EventDto

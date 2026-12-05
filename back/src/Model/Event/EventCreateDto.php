@@ -26,7 +26,11 @@ final readonly class EventCreateDto
         'price'              => 'array',
         'externalTicketUrl'  => 'nullable|url|max:255',
         'restrictedSchoolId' => 'nullable|uuid',
+        'isOutdoor'          => 'bool',
+        'categories'         => 'array|max:' . self::MAX_CATEGORIES,
     ];
+
+    public const MAX_CATEGORIES = 5;
 
     public const DERIVED_FIELDS = ['isPaid' => 'Derived from price.amount (paid when greater than 0): do not send it'];
 
@@ -47,6 +51,9 @@ final readonly class EventCreateDto
         public MoneyDto $price = new MoneyDto(0),
         public ?string $externalTicketUrl = null,
         public ?string $restrictedSchoolId = null,
+        public bool $isOutdoor = false,
+        /** @var list<string> slugs */
+        public array $categories = [],
     ) {
     }
 
@@ -75,7 +82,20 @@ final readonly class EventCreateDto
             price: $price,
             externalTicketUrl: $v['externalTicketUrl'] ?? null,
             restrictedSchoolId: $v['restrictedSchoolId'] ?? null,
+            isOutdoor: $v['isOutdoor'] ?? false,
+            categories: self::categorySlugs($v['categories'] ?? []),
         );
+    }
+
+    /** @return list<string> */
+    public static function categorySlugs(array $values): array
+    {
+        foreach ($values as $slug) {
+            if (!is_string($slug) || preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $slug) !== 1) {
+                throw ValidationException::field('categories', 'Must be a list of category slugs');
+            }
+        }
+        return array_values(array_unique($values));
     }
 
     public function isPaid(): bool

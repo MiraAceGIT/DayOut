@@ -5,6 +5,7 @@ namespace App\Model\Event;
 
 use App\Core\Orm\Query\QueryBuilder;
 use App\Model\Common\Dao;
+use App\Model\Common\PageRequest;
 
 final class EventDao extends Dao
 {
@@ -14,7 +15,7 @@ final class EventDao extends Dao
         'id', 'creator_id', 'title', 'slug', 'description', 'cover_image_url',
         'start_at', 'end_at', 'venue_name', 'address_line', 'city', 'postal_code',
         'latitude', 'longitude', 'capacity', 'registered_count', 'price_cents', 'currency', 'is_paid',
-        'external_ticket_url', 'school_restricted', 'restricted_school_id',
+        'external_ticket_url', 'school_restricted', 'restricted_school_id', 'is_outdoor',
         'status', 'published_at', 'created_at',
     ];
 
@@ -22,7 +23,7 @@ final class EventDao extends Dao
         'title', 'slug', 'description', 'cover_image_url',
         'start_at', 'end_at', 'venue_name', 'address_line', 'city', 'postal_code',
         'latitude', 'longitude', 'capacity', 'price_cents', 'currency', 'is_paid',
-        'external_ticket_url', 'school_restricted', 'restricted_school_id',
+        'external_ticket_url', 'school_restricted', 'restricted_school_id', 'is_outdoor',
     ];
 
     protected const CASTS = [
@@ -36,6 +37,7 @@ final class EventDao extends Dao
         'longitude'            => 'float',
         'is_paid'              => 'bool',
         'school_restricted'    => 'bool',
+        'is_outdoor'           => 'bool',
         'start_at'             => 'datetime',
         'end_at'               => 'datetime',
         'published_at'         => 'datetime',
@@ -121,6 +123,12 @@ final class EventDao extends Dao
     public function findPublishedById(string $id): ?array
     {
         return $this->published()->where('id', $id)->first();
+    }
+
+    /** @return array{0: array<int, array<string, mixed>>, 1: int} */
+    public function findManyByCreator(string $creatorId, PageRequest $page): array
+    {
+        return $this->paginate($this->query()->where('creator_id', $creatorId), $page, self::SORT_MAP);
     }
 
     public function findForWriteById(string $id): ?array

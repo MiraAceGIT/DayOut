@@ -1,0 +1,94 @@
+<?php
+declare(strict_types=1);
+
+namespace Tests\Integration\Model;
+
+use App\Core\Orm\Connection;
+use App\Core\ValidationException;
+use App\Model\Common\PageRequest;
+use App\Model\Event\EventCreateDto;
+use App\Model\Event\EventService;
+use App\Model\Event\EventUpdateDto;
+use PDO;
+use Tests\Support\SeedIds;
+use Tests\Support\TestContainer;
+use Tests\Support\TestDatabase;
+use Tests\TestCase;
+
+/** SCRUM-49 contre MariaDB : categories, interieur/exterieur, ecole imposee, mes evenements, droits admin. */
+final class EventCreatorFeaturesTest extends TestCase
+{
+    private PDO $pdo;
+    private EventService $service;
+
+    public function setUp(): void
+    {
+        $this->pdo = TestDatabase::pdo();
+        $this->pdo->beginTransaction();
+        $this->service = TestContainer::create(new Connection($this->pdo))->get(EventService::class);
+    }
+
+    public function tearDown(): void
+    {
+        $this->pdo->rollBack();
+    }
+
+    /** @param array<string, mixed> $overrides */
+    private function create(array $overrides = [], string $creator = SeedIds::BDE_ISEP): string
+    {
+        return $this->service->create(EventCreateDto::fromArray($overrides + [
+            'title' => 'Test 49', 'slug' => 'test-49-' . bin2hex(random_bytes(4)), 'description' => 'd',
+            'startAt' => '2030-05-01T18:00:00Z', 'endAt' => '2030-05-01T23:00:00Z',
+        ]), $creator)->id;
+    }
+
+    private function schoolOf(string $userId): string
+    {
+        $statement = $this->pdo->prepare('SELECT school_id FROM users WHERE id = ?');
+        $statement->execute([$userId]);
+        return (string) $statement->fetchColumn();
+    }
+
+    public function testCategoriesAndOutdoorAreSavedAndReplaced(): void
+    {
+        $id = $this->create(['categories' => ['soiree', 'sport'], 'isOutdoor' => true]);
+        $event = $this->service->findMine(SeedIds::BDE_ISEP, new PageRequest(limit: 100))->items;
+        $created = array_values(array_filter($event, static fn ($e): bool => $e->id === $id))[0];
+        $this->assertSame(['soiree', 'sport'], array_column(array_map(static fn ($c): array => $c->jsonSerialize(), $created->categories), 'slug'));
+        $this->assertTrue($created->isOutdoor);
+
+        $updated = $this->service->update($id, EventUpdateDto::fromArray(['categories' => ['concert']]), SeedIds::BDE_ISEP);
+        $this->assertSame(['concert'], array_column(array_map(static fn ($c): array => $c->jsonSerialize(), $updated->categories), 'slug'));
+        $this->assertThrows(ValidationException::class, fn () => $this->create(['categories' => ['inconnue']]));
+        $this->assertThrows(ValidationException::class, fn () => EventCreateDto::fromArray(['categories' => ['<script>']]));
+    }
+
+    public function testASchoolOnlyEventTargetsTheCreatorsSchool(): void
+    {
+        $own = $this->schoolOf(SeedIds::BDE_ISEP);
+        $other = $this->schoolOf(SeedIds::ORGA_EPITA);
+        $this->assertNotSame($own, $other);
+
+        $id = $this->create(['restrictedSchoolId' => $own]);
+        $this->assertTrue($this->service->update($id, EventUpdateDto::fromArray(['title' => 'Ok']), SeedIds::BDE_ISEP)->schoolRestricted);
+        $error = $this->assertThrows(ValidationException::class, fn () => $this->create(['restrictedSchoolId' => $other]));
+        $this->assertSame(['restrictedSchoolId'], array_keys($error->errors));
+        $this->assertThrows(ValidationException::class,
+            fn () => $this->service->update($id, EventUpdateDto::fromArray(['restrictedSchoolId' => $other]), SeedIds::BDE_ISEP));
+        $this->create(['restrictedSchoolId' => $other], SeedIds::ADMIN); // l'admin choisit librement
+    }
+
+    public function testMyEventsListsOnlyMineWithDraftsAndTheAdminManagesAnyEvent(): void
+    {
+        $draft = $this->create();
+        $mine = array_column(array_map(static fn ($e): array => ['id' => $e->id, 'status' => $e->status],
+            $this->service->findMine(SeedIds::BDE_ISEP, new PageRequest(limit: 100))->items), 'status', 'id');
+        $this->assertSame('draft', $mine[$draft]);
+        $this->assertArrayNotHasKey($draft, array_column(array_map(static fn ($e): array => ['id' => $e->id],
+            $this->service->findMine(SeedIds::ORGA_EPITA, new PageRequest(limit: 100))->items), 'id', 'id'));
+
+        $this->assertSame('Par admin', $this->service->update($draft, EventUpdateDto::fromArray(['title' => 'Par admin']), SeedIds::ADMIN)->title);
+        $this->service->delete($draft, SeedIds::ADMIN);
+        $this->assertThrows(\App\Model\Event\EventException::class, fn () => $this->service->delete($draft, SeedIds::ADMIN));
+    }
+}

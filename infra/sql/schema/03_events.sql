@@ -14,6 +14,7 @@ CREATE TABLE events (
   latitude             DECIMAL(9,6) NULL,
   longitude            DECIMAL(9,6) NULL,
   capacity             INT UNSIGNED NULL,
+  is_outdoor           TINYINT(1)   NOT NULL DEFAULT 0,
   -- Denormalise (nb d'inscriptions actives, cf. fn_registration_is_active) : evite un COUNT par carte du feed.
   registered_count     INT UNSIGNED NOT NULL DEFAULT 0,
   price_cents          INT UNSIGNED NOT NULL DEFAULT 0,

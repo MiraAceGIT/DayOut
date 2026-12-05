@@ -7,6 +7,7 @@ use App\Core\Controller;
 use App\Core\Http\RequireRole;
 use App\Core\Request;
 use App\Core\Response;
+use App\Model\Common\PageRequest;
 use App\Model\Event\EventCreateDto;
 use App\Model\Event\EventFindQuery;
 use App\Model\Event\EventService;
@@ -31,6 +32,19 @@ final class EventController extends Controller
         $id = $this->eventId($request);
 
         return $this->ok($this->events->findOne($id));
+    }
+
+    /** Page « Mes evenements » : les plus recents d'abord. */
+    #[RequireRole(Role::Creator->value)]
+    public function findMine(Request $request): Response
+    {
+        $query = $this->validateQuery($request, [
+            'limit'  => 'int|min:1|max:' . PageRequest::MAX_LIMIT,
+            'offset' => 'int|min:0|max:' . PageRequest::MAX_OFFSET,
+        ]);
+        $page = new PageRequest('startAt', 'desc', $query['limit'] ?? PageRequest::DEFAULT_LIMIT, $query['offset'] ?? 0);
+
+        return $this->ok($this->events->findMine($this->userId($request), $page));
     }
 
     #[RequireRole(Role::Creator->value)]
