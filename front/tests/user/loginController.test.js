@@ -127,7 +127,7 @@ describe("session de l'application", () => {
     }) }).accessFor(access) === "allow").map((item) => item.label);
     assert.deepEqual(labels(null), ["Carte", "Pour toi", "Événements", "Planning"], "menu d'origine pour tous");
     assert.deepEqual(labels("participant"), ["Carte", "Pour toi", "Événements", "Planning"]);
-    assert.deepEqual(labels("creator"), ["Carte", "Pour toi", "Événements", "Planning"]);
-    assert.deepEqual(labels("admin"), ["Carte", "Pour toi", "Événements", "Planning", "Administration"]);
+    assert.deepEqual(labels("creator"), ["Carte", "Pour toi", "Événements", "Planning", "Mes événements"]);
+    assert.deepEqual(labels("admin"), ["Carte", "Pour toi", "Événements", "Planning", "Mes événements", "Administration"]);
   });
 });
