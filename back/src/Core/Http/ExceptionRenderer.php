@@ -38,8 +38,13 @@ final class ExceptionRenderer
         if ($e instanceof BusinessException) {
             Log::info('Business rule violated', ['class' => $e::class, 'code' => $e->errorCode] + $e->details + $e->context);
             $response = Response::problem(self::statusFor($e->kind), $e->errorCode, $e->getMessage(), $instance, $requestId, [], $e->details);
-            // RFC 9110 : un 401 dit comment s'authentifier, comme HttpException::unauthorized().
-            return $e->kind === ErrorKind::Unauthorized ? $response->withHeader('WWW-Authenticate', 'Bearer') : $response;
+            // RFC 9110 : un 401 dit comment s'authentifier, un 503 quand revenir.
+            return match (true) {
+                $e->kind === ErrorKind::Unauthorized => $response->withHeader('WWW-Authenticate', 'Bearer'),
+                $e->kind === ErrorKind::Unavailable && is_int($e->details['retryAfter'] ?? null)
+                    => $response->withHeader('Retry-After', (string) $e->details['retryAfter']),
+                default => $response,
+            };
         }
 
         Log::error('Unhandled exception', ['exception' => $e]);

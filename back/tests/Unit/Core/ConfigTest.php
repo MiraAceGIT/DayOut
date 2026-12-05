@@ -11,7 +11,7 @@ use Tests\TestCase;
 final class ConfigTest extends TestCase
 {
     private const KEYS = ['DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'APP_DEBUG', 'APP_TIMEZONE', 'DOCS_ENABLED', 'APP_ENV', 'MAIL_DEMO', 'FRONT_URL', 'TRUSTED_PROXIES', 'RATE_LIMIT_REGISTRATIONS_PER_HOUR', 'RATE_LIMIT_SECRET',
-        'DB_PASSWORD', 'CORS_ORIGIN', 'HEALTH_TOKEN', 'AUDIT_RETENTION_DAYS', 'RATE_LIMIT_PUBLIC_SEARCH_PER_HOUR', 'CACHE_PATH', 'OVERPASS_URL',
+        'DB_PASSWORD', 'CORS_ORIGIN', 'HEALTH_TOKEN', 'AUDIT_RETENTION_DAYS', 'RATE_LIMIT_PUBLIC_SEARCH_PER_HOUR', 'CACHE_PATH', 'OSRM_URL', 'PRIM_URL', 'IDFM_API_KEY', 'RATE_LIMIT_ROUTES_PER_HOUR',
         'SESSION_TTL_HOURS', 'RATE_LIMIT_LOGIN_FAILURES_PER_ACCOUNT', 'RATE_LIMIT_LOGIN_FAILURES_PER_CLIENT'];
 
     private const PROD_SECRET = '0123456789abcdef0123456789abcdef';
@@ -29,7 +29,8 @@ final class ConfigTest extends TestCase
             'APP_DEBUG' => null, 'APP_TIMEZONE' => null, 'DOCS_ENABLED' => null, 'APP_ENV' => null, 'MAIL_DEMO' => null, 'FRONT_URL' => null,
             'TRUSTED_PROXIES' => null, 'RATE_LIMIT_REGISTRATIONS_PER_HOUR' => null, 'RATE_LIMIT_SECRET' => null,
             'DB_PASSWORD' => null, 'CORS_ORIGIN' => null, 'HEALTH_TOKEN' => null, 'AUDIT_RETENTION_DAYS' => null,
-            'RATE_LIMIT_PUBLIC_SEARCH_PER_HOUR' => null, 'CACHE_PATH' => null, 'OVERPASS_URL' => null,
+            'RATE_LIMIT_PUBLIC_SEARCH_PER_HOUR' => null, 'CACHE_PATH' => null, 'OSRM_URL' => null, 'PRIM_URL' => null, 'IDFM_API_KEY' => null,
+            'RATE_LIMIT_ROUTES_PER_HOUR' => null,
             'SESSION_TTL_HOURS' => null, 'RATE_LIMIT_LOGIN_FAILURES_PER_ACCOUNT' => null, 'RATE_LIMIT_LOGIN_FAILURES_PER_CLIENT' => null,
         ]);
     }
@@ -46,7 +47,7 @@ final class ConfigTest extends TestCase
         self::env([
             'APP_ENV' => 'prod', 'DB_USER' => 'dayout_app', 'DB_PASSWORD' => 'mot-de-passe-fort', 'DOCS_ENABLED' => 'false',
             'FRONT_URL' => 'https://app.dayout.example', 'CORS_ORIGIN' => 'https://app.dayout.example',
-            'RATE_LIMIT_SECRET' => self::PROD_SECRET,
+            'RATE_LIMIT_SECRET' => self::PROD_SECRET, 'IDFM_API_KEY' => 'prim-key', 'OSRM_URL' => null, 'PRIM_URL' => null,
         ]);
     }
 
@@ -153,7 +154,9 @@ final class ConfigTest extends TestCase
             'FRONT_URL'    => ['FRONT_URL' => 'http://app.dayout.example'],
             'CORS_ORIGIN'  => ['CORS_ORIGIN' => 'https://app.dayout.example, http://localhost:5500'],
             'HEALTH_TOKEN' => ['HEALTH_TOKEN' => 'court'],
-            'OVERPASS_URL' => ['OVERPASS_URL' => 'http://overpass.example/api/interpreter'],
+            'OSRM_URL'     => ['OSRM_URL' => 'http://osrm.example'],
+            'PRIM_URL'     => ['PRIM_URL' => 'http://prim.example'],
+            'IDFM_API_KEY' => ['IDFM_API_KEY' => null],
         ];
         foreach ($cases as $key => $vars) {
             self::prodEnv();
@@ -180,16 +183,19 @@ final class ConfigTest extends TestCase
         $this->assertSame([1000, 'jeton', 30], [$config->rateLimitPublicSearch, $config->healthToken, $config->auditRetentionDays]);
     }
 
-    public function testCachePathAndOverpassUrl(): void
+    public function testCachePathRoutingAndRouteLimit(): void
     {
         $default = Config::fromEnv('/app');
-        $this->assertSame(['/app/storage/cache', Config::OVERPASS_URL_DEFAULT], [$default->cachePath, $default->overpassUrl]);
+        $this->assertSame(['/app/storage/cache', Config::OSRM_URL_DEFAULT, null, 60],
+            [$default->cachePath, $default->osrmUrl, $default->idfmApiKey, $default->rateLimitRoutes]);
 
-        self::env(['CACHE_PATH' => '/var/cache/dayout', 'OVERPASS_URL' => 'https://overpass.example/api/interpreter/']);
+        self::env(['CACHE_PATH' => '/var/cache/dayout', 'OSRM_URL' => 'https://osrm.example/', 'IDFM_API_KEY' => ' prim-key ',
+            'RATE_LIMIT_ROUTES_PER_HOUR' => '20']);
         $config = Config::fromEnv('/app');
-        $this->assertSame(['/var/cache/dayout', 'https://overpass.example/api/interpreter'], [$config->cachePath, $config->overpassUrl]);
+        $this->assertSame(['/var/cache/dayout', 'https://osrm.example', 'prim-key', 20],
+            [$config->cachePath, $config->osrmUrl, $config->idfmApiKey, $config->rateLimitRoutes]);
 
-        self::env(['OVERPASS_URL' => 'ftp://overpass.example']);
+        self::env(['OSRM_URL' => 'ftp://osrm.example']);
         $this->assertThrows(RuntimeException::class, fn () => Config::fromEnv('/app'), 'not an http(s) URL');
     }
 

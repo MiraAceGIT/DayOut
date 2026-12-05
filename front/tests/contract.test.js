@@ -9,7 +9,7 @@ import { toCreator } from "../src/model/creator/creatorMapper.js";
 import { toSchool } from "../src/model/school/schoolMapper.js";
 import { toEmailVerification, toRegisteredUser } from "../src/model/user/userMapper.js";
 import { toUserCreateDto } from "../src/model/user/userRequestMapper.js";
-import { toJourney, toJourneySection } from "../src/model/transit/journeyMapper.js";
+import { toRoute, toRouteSection } from "../src/model/route/routeMapper.js";
 import { toLoginCreateDto, toSession } from "../src/model/session/sessionMapper.js";
 
 const BACK = fileURLToPath(new URL("../../back/", import.meta.url));
@@ -109,13 +109,13 @@ describe("contrat avec la spec OpenAPI du back", { skip }, () => {
     assert.deepEqual(typedefProperties("user/userDto.js", "EmailVerificationCreateDto"), Object.keys(schemas.EmailVerificationCreate.properties));
   });
 
-  it("l'itineraire en transports suit les schemas Journey et JourneySection", () => {
+  it("l'itineraire suit les schemas Route et RouteSection", () => {
     for (const [name, schema, mapper, overrides] of /** @type {Array<[string, string, (dto: any) => unknown, object]>} */ ([
-      ["JourneyDto", "Journey", toJourney, { sections: [] }],
-      ["JourneySectionDto", "JourneySection", toJourneySection, { type: "transit" }],
+      ["RouteDto", "Route", toRoute, { mode: "transit", sections: [] }],
+      ["RouteSectionDto", "RouteSection", toRouteSection, { type: "transit" }],
     ])) {
       const fields = Object.keys(schemas[schema].properties);
-      assert.deepEqual(typedefProperties("transit/journeyDto.js", name), fields, name);
+      assert.deepEqual(typedefProperties("route/routeDto.js", name), fields, name);
       const dto = { ...Object.fromEntries(fields.map((f) => [f, sample(schemas[schema].properties[f])])), ...overrides };
       const read = keysReadBy(mapper, dto);
       assert.deepEqual(fields.filter((f) => !read.has(f)), [], `${name} : champs ignores par le mapper`);

@@ -9,19 +9,35 @@ final class StreamHttpClient implements HttpClient
 
     private const USER_AGENT = 'DayOut/1.0 (student events platform)';
 
-    public function postForm(string $url, array $fields, float $timeoutSeconds): string
+    public function get(string $url, array $headers, float $timeoutSeconds): HttpResponse
     {
-        return $this->send($url, [
-            'method'  => 'POST',
-            'header'  => self::headers(['Content-Type' => 'application/x-www-form-urlencoded']),
-            'content' => http_build_query($fields),
-            'timeout' => $timeoutSeconds,
-        ]);
-    }
-
-    public function get(string $url, array $headers, float $timeoutSeconds): string
-    {
-        return $this->send($url, ['method' => 'GET', 'header' => self::headers($headers), 'timeout' => $timeoutSeconds]);
+        $context = stream_context_create(['http' => [
+            'method'          => 'GET',
+            'header'          => self::headers($headers),
+            'timeout'         => $timeoutSeconds,
+            'ignore_errors'   => true,
+            'follow_location' => 0,
+        ]]);
+        $host = (string) parse_url($url, PHP_URL_HOST);
+        // Le warning de fopen() cite l'URL, donc les coordonnées de l'utilisateur : seul l'hôte part dans l'exception.
+        $stream = @fopen($url, 'rb', false, $context);
+        if ($stream === false) {
+            throw new HttpClientException("Request to $host failed");
+        }
+        try {
+            $status = self::status(stream_get_meta_data($stream)['wrapper_data'] ?? []);
+            $body = stream_get_contents($stream, self::MAX_BYTES + 1);
+            $timedOut = stream_get_meta_data($stream)['timed_out'];
+        } finally {
+            fclose($stream);
+        }
+        if ($body === false || $timedOut) {
+            throw new HttpClientException("Response from $host not read (timeout or network error)");
+        }
+        if (strlen($body) > self::MAX_BYTES) {
+            throw new HttpClientException("Response from $host too large");
+        }
+        return new HttpResponse($status, $body);
     }
 
     /** @param array<string, string> $headers */
@@ -34,34 +50,6 @@ final class StreamHttpClient implements HttpClient
         return implode("\r\n", $lines);
     }
 
-    /** @param array<string, mixed> $http */
-    private function send(string $url, array $http): string
-    {
-        $context = stream_context_create(['http' => $http + ['ignore_errors' => true, 'follow_location' => 0]]);
-        $stream = @fopen($url, 'rb', false, $context);
-        if ($stream === false) {
-            throw new HttpClientException('Request failed: ' . (error_get_last()['message'] ?? 'unknown error'));
-        }
-        try {
-            $status = self::status(stream_get_meta_data($stream)['wrapper_data'] ?? []);
-            $body = stream_get_contents($stream, self::MAX_BYTES + 1);
-            $timedOut = stream_get_meta_data($stream)['timed_out'];
-        } finally {
-            fclose($stream);
-        }
-        if ($body === false || $timedOut) {
-            throw new HttpClientException('Response not read (timeout or network error)');
-        }
-        if (strlen($body) > self::MAX_BYTES) {
-            throw new HttpClientException('Response too large');
-        }
-        if ($status < 200 || $status > 299) {
-            throw new HttpClientException("Unexpected status $status");
-        }
-        return $body;
-    }
-
-    /** @param mixed $headers */
     private static function status(mixed $headers): int
     {
         $status = 0;

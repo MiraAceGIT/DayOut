@@ -41,11 +41,10 @@
 .event-weather__summary { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-3); }
 .event-weather__summary strong { font-family: var(--font-heading); font-size: var(--font-size-h2); }
 .event-weather__summary span { color: var(--color-muted); font-size: var(--font-size-detail); }
-.event-hours, .event-transports { list-style: none; padding: 0; margin: 0; }
+.event-hours { list-style: none; padding: 0; margin: 0; }
 .event-hours { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-2); }
 .event-hours li { display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-1); border-radius: var(--radius-field); background: var(--color-surface-2); font-size: var(--font-size-detail); }
 .event-hours li span { font-size: .75rem; }
-.event-transports { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-3); }
 
 /* Itinéraire intégré */
 .travel-modes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-1); padding: var(--space-1); margin-bottom: var(--space-4); background: var(--color-surface-2); border-radius: var(--radius-field); }
@@ -73,20 +72,11 @@
 .journey-step__title { color: var(--color-muted); }
 .journey-step__detail { color: var(--color-muted); }
 .journey-step__duration { padding-top: 6px; color: var(--color-muted); white-space: nowrap; }
-.event-directions-details { margin-bottom: var(--space-3); }
-.event-directions-details summary { cursor: pointer; font-size: var(--font-size-detail); color: var(--color-muted); padding: var(--space-2) 0; }
-.event-directions-details summary:hover { color: var(--color-link); }
 
 /* Marqueur d'origine sur la carte */
 .map-origin { display: flex; align-items: center; justify-content: center; }
 .map-origin__dot { width: 12px; height: 12px; background: var(--color-brand); border: 2px solid var(--color-surface); border-radius: 50%; box-shadow: 0 0 0 2px var(--color-brand); }
-.event-transports li { display: flex; border: 1px solid var(--color-border-light); border-radius: var(--radius-field); font-size: var(--font-size-detail); }
-.event-transports a { display: flex; flex: 1; flex-direction: column; gap: var(--space-2); min-height: var(--tap-target); padding: var(--space-3); color: var(--color-text); text-decoration: none; border-radius: inherit; }
-.event-transports a:hover strong { text-decoration: underline; }
 .event-directions__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-block: var(--space-3) var(--space-4); }
-.event-transports .event-transports__recommended { border-color: var(--color-brand); background: var(--color-surface-2); }
-.event-transports span { color: var(--color-muted); }
-.event-transports small { color: var(--color-success); font-weight: 600; }
 .event-map { scroll-margin-top: var(--space-4); }
 .event-map__figure { margin: 0; }
 .event-map__placeholder { position: relative; isolation: isolate; min-height: 220px; display: grid; place-items: center; overflow: hidden; border: 1px solid var(--color-border-light); border-radius: var(--radius-field); background: var(--color-surface-2); }
@@ -134,6 +124,6 @@
 @media (max-width: 440px) {
   .event-panel { padding: var(--space-4); }
   .event-facts > div { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
-  .event-transports, .travel-modes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .travel-modes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .event-hours { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

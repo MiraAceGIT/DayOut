@@ -57,6 +57,10 @@ try {
             // Les tests jouent le reverse proxy : X-Forwarded-For simule des clients differents.
             'TRUSTED_PROXIES' => '127.0.0.1',
             'HEALTH_TOKEN'    => Tests\Integration\Controller\HealthControllerTest::TOKEN,
+            // Aucun appel externe en test : PRIM et OSRM injoignables, /routes répond 503.
+            'PRIM_URL'        => 'http://127.0.0.1:9',
+            'OSRM_URL'        => 'http://127.0.0.1:9',
+            'CACHE_PATH'      => "$tmpDir/cache",
         ], "$tmpDir/server.out");
         putenv('TEST_BASE_URL=' . $server->baseUrl);
     }

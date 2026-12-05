@@ -54,21 +54,18 @@
         </section>
         <section id="event-transports" class="event-panel" aria-labelledby="transport-title">
           <div class="event-section-heading"><h2 id="transport-title">Y aller</h2><a href="#event-map">Voir la mini-carte</a></div>
-          <p id="event-directions-origin" class="event-note">Départ : ta position actuelle.</p>
+          <p id="event-directions-origin" class="event-note"></p>
           <div id="event-travel-modes" class="travel-modes" role="group" aria-label="Mode de transport">
             <button type="button" class="travel-modes__option" data-mode="transit" aria-pressed="true">Transports</button>
             <button type="button" class="travel-modes__option" data-mode="driving" aria-pressed="false">Voiture</button>
-            <button type="button" class="travel-modes__option" data-mode="bicycling" aria-pressed="false">Vélo</button>
+            <button type="button" class="travel-modes__option" data-mode="cycling" aria-pressed="false">Vélo</button>
             <button type="button" class="travel-modes__option" data-mode="walking" aria-pressed="false">À pied</button>
           </div>
           <div id="event-route-info" class="event-route-info" hidden></div>
           <ul id="event-route-steps" class="event-route-steps" aria-label="Étapes de l'itinéraire"></ul>
-          <details class="event-directions-details">
-            <summary>Ouvrir dans Google Maps</summary>
-            <ul id="event-directions" class="event-transports" aria-label="Itinéraires dans Google Maps (nouvel onglet)"></ul>
-          </details>
           <div class="event-directions__actions">
-            <button id="event-use-position" class="button button--secondary" type="button">Recalculer depuis ma position</button>
+            <button id="event-use-position" class="button button--secondary" type="button">Utiliser ma position</button>
+            <a id="event-directions-link" class="button button--secondary" target="_blank" rel="noopener noreferrer" hidden>Ouvrir dans Google Maps</a>
             <p id="event-directions-status" class="event-note" role="status"></p>
           </div>
           <p class="event-note">Transports en commun : Île-de-France Mobilités. Voiture, vélo, à pied : OSRM, © contributeurs OpenStreetMap.</p>

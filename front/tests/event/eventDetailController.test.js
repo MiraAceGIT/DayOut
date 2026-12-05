@@ -18,9 +18,8 @@ function viewStub() {
     showEvent(event) { this.event = event; this.state = "event"; },
     showNotFound() { this.event = null; this.state = "404"; },
     showError(message) { this.event = null; this.error = message; this.state = "error"; },
-    links: [], origin: null, locating: null,
-    showDirections(links, origin = "device") { this.links = links; this.origin = origin; },
-    showLocating(state) { this.locating = state; },
+    bindRoutePlanner() {}, showTravelMode() {}, showOrigin() {}, showDirectionsLink() {}, showLocating() {},
+    showRouteLoading() {}, showRoute() {}, showRouteError() {},
   };
 }
 
