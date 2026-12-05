@@ -1,7 +1,7 @@
 /** @typedef {import("../../model/route/routeMapper.js").TravelMode} TravelMode */
 /** @typedef {import("../../model/route/routeMapper.js").Route} Route */
 /** @typedef {import("../../model/route/routeMapper.js").RouteSection} RouteSection */
-/** @typedef {"none"|"located"|"school"} OriginKind */
+/** @typedef {"none"|"device"|"point"|"school"} OriginKind */
 /** @typedef {"locating"|"failed"} LocatingState */
 /** @typedef {"unavailable"|"notFound"|"noLocation"|"noOrigin"|"failed"} RouteErrorKind */
 
@@ -32,8 +32,10 @@ const STREET_SECTIONS = {
 
 export const ORIGIN_MESSAGES = {
   none: "Indique ton point de départ pour calculer l’itinéraire.",
-  located: "Départ : ta position actuelle (arrondie à ~10 m).",
-  school: "Départ : ton école ({school}).",
+  device: "Départ : ta position actuelle.",
+  point: "Départ : le point choisi sur la carte.",
+  school: "Départ : ton école ({label}).",
+  named: "Départ : {label}.",
 };
 
 export const LOCATING_MESSAGES = /** @type {Record<LocatingState, string>} */ ({
@@ -53,9 +55,11 @@ export const ROUTE_LOADING_MESSAGE = "Calcul de l’itinéraire…";
 
 export const NO_ADDRESS_MESSAGE = "Itinéraire indisponible : l’adresse n’est pas renseignée.";
 
-/** @param {OriginKind} kind @param {string|null} [schoolName] */
-export function originMessage(kind, schoolName = null) {
-  return kind === "school" ? ORIGIN_MESSAGES.school.replace("{school}", schoolName ?? "") : ORIGIN_MESSAGES[kind];
+/** Adresse du point quand elle est connue ; sinon un libellé générique. */
+/** @param {OriginKind} kind @param {string|null} [label] adresse, ou nom de l'école */
+export function originMessage(kind, label = null) {
+  if (!label || kind === "none") return ORIGIN_MESSAGES[kind];
+  return (kind === "school" ? ORIGIN_MESSAGES.school : ORIGIN_MESSAGES.named).replace("{label}", label);
 }
 
 /** @param {number} seconds */

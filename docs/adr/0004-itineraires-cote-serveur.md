@@ -19,7 +19,7 @@ Option 2. `RouteService` choisit l'adaptateur : `PrimRoutePlanner` (Navitia `/jo
 - Erreurs : `422 EVENT_LOCATION_MISSING`, `404 ROUTE_NOT_FOUND`, `503 ROUTE_UNAVAILABLE` + `Retry-After`.
 - Cache 3 min par (événement, mode, origine arrondie, horaire visé) ; disjoncteur par fournisseur (3 pannes en 60 s → 60 s sans appel) ; limite dédiée `RATE_LIMIT_ROUTES_PER_HOUR` (60).
 - `IDFM_API_KEY` obligatoire en prod ; vide en dev = mode transports en 503.
-- Géolocalisation du navigateur uniquement au clic ; par défaut, départ de l'école de l'utilisateur connecté.
+- Départ : le point déjà choisi sur l'accueil, sinon la position de l'appareil (cherchée au chargement sauf refus de la permission), avec l'école de l'utilisateur connecté en attendant ; adresse affichée via le géocodage inverse de l'IGN (position arrondie à ~10 m).
 
 ## Conséquences
 - Positives : le front ne parle qu'à notre API ; CSP réduite ; quota PRIM protégé ; changement de fournisseur sans toucher au front.

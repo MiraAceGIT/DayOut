@@ -1,7 +1,8 @@
 import { MAX_PAGE_LIMIT } from "../core/apiLimits.js";
 import { isApiError, messageFor } from "../core/errors.js";
-import { currentPosition } from "../core/geolocation.js";
+import { currentPosition, geolocationNotDenied } from "../core/geolocation.js";
 import { COVERAGE_AREA } from "../model/address/coverageArea.js";
+import { originSession } from "../model/address/originSession.js";
 import { cleanKeyword } from "../model/common/keyword.js";
 import { normalizePageLimit } from "../model/common/pageQueryMapper.js";
 import { reverseGeocode as reverseGeocodeIgn, searchAddresses as searchAddressesInArea } from "../model/address/addressService.js";
@@ -16,7 +17,7 @@ import { OriginPicker } from "./OriginPicker.js";
 
 const RADIUS_RELOAD_DELAY_MS = 220;
 
-export const homeSession = { origin: /** @type {null | { lat: number, lng: number, label?: string, source?: string }} */ (null) };
+export const homeSession = originSession;
 
 export class HomeController {
   constructor({
@@ -42,7 +43,6 @@ export class HomeController {
     this.searches = new LatestTask();
     this.reverseGeocode = reverseGeocode;
     this.session = session;
-    this.locateRequested = false;
     this.namings = new LatestTask();
     this.origin = new OriginPicker({ map, getPosition, onOrigin: (point) => this.applyOrigin(point) });
     this.addresses = new AddressLookup({
@@ -86,10 +86,7 @@ export class HomeController {
       handlers: {
         onPick: (point) => this.origin.pick(point),
         onSelect: (id) => this.select(id, { from: "map" }),
-        onLocate: () => {
-          this.locateRequested = true;
-          this.origin.locate();
-        },
+        onLocate: () => this.origin.locate(),
       },
     });
     void Promise.resolve(mapReady).then(() => {
@@ -112,17 +109,7 @@ export class HomeController {
   }
 
   async maybeAutoLocate() {
-    if (!navigator.geolocation) return;
-    const perms = navigator.permissions;
-    if (perms?.query) {
-      try {
-        const status = await perms.query({ name: "geolocation" });
-        if (status.state === "denied") return;
-      } catch {
-        // Safari ancien : pas de Permissions API pour geolocation -> on tente quand meme, le browser decide.
-      }
-    }
-    this.origin.locate();
+    if (await geolocationNotDenied()) this.origin.locate();
   }
 
   async load() {
@@ -225,8 +212,7 @@ export class HomeController {
     this.map.setOrigin(origin, this.state.criteria.radiusKm);
     this.render();
     void this.load();
-    // Position de l'appareil obtenue sans clic : on garde "Ta position", rien ne part a l'IGN.
-    if (origin.label || (origin.source === "device" && !this.locateRequested)) this.namings.cancel();
+    if (origin.label) this.namings.cancel();
     else void this.nameOrigin(origin);
   }
 

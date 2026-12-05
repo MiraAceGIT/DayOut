@@ -165,9 +165,9 @@ export class EventDetailView {
     }, { signal });
   }
 
-  /** @param {OriginKind} kind @param {string|null} [schoolName] */
-  showOrigin(kind, schoolName = null) {
-    if (this.originEl) this.originEl.textContent = originMessage(kind, schoolName);
+  /** @param {OriginKind} kind @param {string|null} [label] */
+  showOrigin(kind, label = null) {
+    if (this.originEl) this.originEl.textContent = originMessage(kind, label);
   }
 
   /** @param {string|null} url null : ni coordonnées ni adresse */

@@ -133,20 +133,15 @@ describe("HomeController : adresse d'un point sans libelle", () => {
     assert.equal(controller.state.criteria.origin.label, "77 Rue de Provence 75009 Paris");
   });
 
-  it("n'envoie la position de l'appareil a l'IGN qu'apres un clic sur Me localiser", async () => {
+  it("affiche l'adresse de la position de l'appareil, meme localisee sans clic", async () => {
+    /** @type {unknown[]} */
     const asked = [];
-    const { view, map, controller } = await started(async (point) => { asked.push(point); return "77 Rue de Provence 75009 Paris"; });
-    controller.applyOrigin({ lat: 48.8738, lng: 2.332, source: "device" });
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    assert.equal(asked.length, 0);
-    assert.equal(view.origins.at(-1).label, "");
-
-    controller.origin.locate = async () => {};
-    map.handlers.onLocate();
+    const { view, controller } = await started(async (point) => { asked.push(point); return "77 Rue de Provence 75009 Paris"; });
     controller.applyOrigin({ lat: 48.8738, lng: 2.332, source: "device" });
     await new Promise((resolve) => setTimeout(resolve, 0));
     assert.equal(asked.length, 1);
     assert.equal(view.origins.at(-1).label, "77 Rue de Provence 75009 Paris");
+    assert.equal(homeSession.origin?.label, "77 Rue de Provence 75009 Paris", "partagee avec la page evenement");
   });
 
   it("reprend le point de la session au retour sur la carte, sans relancer la geolocalisation", async () => {
