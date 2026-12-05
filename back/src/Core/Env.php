@@ -31,7 +31,7 @@ final class Env
             if (preg_match('/^(["\'])(.*)\1$/', $value, $m) === 1) {
                 $value = $m[2];
             } else {
-                $value = trim((string) preg_replace('/\s+#.*$/', '', $value));
+                $value = trim((string) preg_replace('/(^|\s+)#.*$/', '', $value));
             }
             $vars[$key] = $value;
         }
