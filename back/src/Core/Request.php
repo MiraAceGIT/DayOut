@@ -80,6 +80,12 @@ final class Request
         return $this->json = $data;
     }
 
+    /** Corps brut (envoi d'un fichier) ; le JSON passe par json(). */
+    public function body(): string
+    {
+        return $this->rawBody;
+    }
+
     /** @return array<string, mixed> */
     public function query(): array
     {

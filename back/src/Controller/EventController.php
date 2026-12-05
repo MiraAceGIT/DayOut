@@ -66,6 +66,13 @@ final class EventController extends Controller
         return $this->ok($this->events->update($id, $dto, $userId));
     }
 
+    /** Corps = l'image elle-meme (JPEG, PNG ou WebP). */
+    #[RequireRole(Role::Creator->value)]
+    public function updateCover(Request $request): Response
+    {
+        return $this->ok($this->events->setCover($this->eventId($request), $request->body(), $this->userId($request)));
+    }
+
     #[RequireRole(Role::Creator->value)]
     public function delete(Request $request): Response
     {

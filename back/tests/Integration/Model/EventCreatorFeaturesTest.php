@@ -6,7 +6,9 @@ namespace Tests\Integration\Model;
 use App\Core\Orm\Connection;
 use App\Core\ValidationException;
 use App\Model\Common\PageRequest;
+use App\Model\Event\EventCover;
 use App\Model\Event\EventCreateDto;
+use App\Model\Event\EventException;
 use App\Model\Event\EventService;
 use App\Model\Event\EventUpdateDto;
 use PDO;
@@ -14,6 +16,7 @@ use Tests\Support\SeedIds;
 use Tests\Support\TestContainer;
 use Tests\Support\TestDatabase;
 use Tests\TestCase;
+use Tests\Unit\Model\Event\EventCoverTest;
 
 /** SCRUM-49 contre MariaDB : categories, interieur/exterieur, ecole imposee, mes evenements, droits admin. */
 final class EventCreatorFeaturesTest extends TestCase
@@ -78,6 +81,26 @@ final class EventCreatorFeaturesTest extends TestCase
         $this->create(['restrictedSchoolId' => $other], SeedIds::ADMIN); // l'admin choisit librement
     }
 
+    public function testCoverUploadReplacesThePreviousImage(): void
+    {
+        $dir = sys_get_temp_dir() . '/dayout-cover-' . bin2hex(random_bytes(4));
+        $container = TestContainer::create(new Connection($this->pdo));
+        $container->set(EventCover::class, static fn (): EventCover => new EventCover($dir));
+        $service = $container->get(EventService::class);
+        $png = (string) base64_decode(EventCoverTest::PNG);
+        try {
+            $id = $this->create();
+            $first = (string) $service->setCover($id, $png, SeedIds::BDE_ISEP)->coverImageUrl;
+            $second = (string) $service->setCover($id, $png, SeedIds::BDE_ISEP)->coverImageUrl;
+            $this->assertNotSame($first, $second);
+            $this->assertSame([basename($second)], array_map('basename', glob("$dir/*") ?: []), 'previous image removed');
+            $this->assertThrows(EventException::class, fn () => $service->setCover($id, $png, SeedIds::ORGA_EPITA));
+        } finally {
+            array_map('unlink', glob("$dir/*") ?: []);
+            @rmdir($dir);
+        }
+    }
+
     public function testMyEventsListsOnlyMineWithDraftsAndTheAdminManagesAnyEvent(): void
     {
         $draft = $this->create();
@@ -89,6 +112,6 @@ final class EventCreatorFeaturesTest extends TestCase
 
         $this->assertSame('Par admin', $this->service->update($draft, EventUpdateDto::fromArray(['title' => 'Par admin']), SeedIds::ADMIN)->title);
         $this->service->delete($draft, SeedIds::ADMIN);
-        $this->assertThrows(\App\Model\Event\EventException::class, fn () => $this->service->delete($draft, SeedIds::ADMIN));
+        $this->assertThrows(EventException::class, fn () => $this->service->delete($draft, SeedIds::ADMIN));
     }
 }

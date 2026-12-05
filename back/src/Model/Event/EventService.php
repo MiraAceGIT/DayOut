@@ -20,6 +20,7 @@ final class EventService
         private readonly EventAssembler $assembler,
         private readonly CategoryDao $categories,
         private readonly EventCategoryDao $eventCategories,
+        private readonly EventCover $cover,
     ) {
     }
 
@@ -90,6 +91,21 @@ final class EventService
             $this->eventCategories->replaceFor($id, $categoryIds);
         }
         Log::audit('event.update', 'event', $id, 'success', ['user_id' => $userId, 'fields' => $dto->provided]);
+
+        return $this->findForWrite($id);
+    }
+
+    /** Remplace l'image de couverture par celle envoyee ; l'ancienne, si elle venait d'ici, est supprimee. */
+    public function setCover(string $id, string $bytes, string $userId): EventDto
+    {
+        $event = $this->ownedEvent($id, $userId);
+        if (!$event->status->isEditable()) {
+            throw EventException::invalidStatus($id, $event->status->value, 'update');
+        }
+        $previous = $this->events->findForWriteById($id)['cover_image_url'] ?? null;
+        $this->events->updateById($id, ['cover_image_url' => $this->cover->store($bytes)]);
+        $this->cover->delete($previous);
+        Log::audit('event.cover', 'event', $id, 'success', ['user_id' => $userId]);
 
         return $this->findForWrite($id);
     }

@@ -16,3 +16,4 @@ $router->get('/events/{id:[0-9a-f-]{36}}/routes', [RouteController::class, 'find
 $router->post('/events',            [EventController::class, 'create'], [RequireAuth::class]);
 $router->patch('/events/{id:[0-9a-f-]{36}}',  [EventController::class, 'update'], [RequireAuth::class]);
 $router->delete('/events/{id:[0-9a-f-]{36}}', [EventController::class, 'delete'], [RequireAuth::class]);
+$router->put('/events/{id:[0-9a-f-]{36}}/cover', [EventController::class, 'updateCover'], [RequireAuth::class]);

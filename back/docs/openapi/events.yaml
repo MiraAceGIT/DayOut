@@ -309,6 +309,57 @@ paths:
               schema: { $ref: "#/components/schemas/Problem" }
         "500": { $ref: "#/components/responses/InternalError" }
 
+  /v1/events/{id}/cover:
+    put:
+      tags: [events]
+      summary: Envoyer l'image de couverture
+      description: >-
+        Le corps est l'image elle-meme (JPEG, PNG ou WebP, 2 Mo max), par le createur de l'event ou un admin, en
+        `draft` ou `published`. Le type est lu dans le contenu ; le fichier est renomme au hasard et `coverImageUrl`
+        devient un chemin `/uploads/events/...` relatif a l'API. L'image precedente envoyee ici est supprimee.
+      operationId: updateEventCover
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          image/jpeg: { schema: { type: string, format: binary } }
+          image/png: { schema: { type: string, format: binary } }
+          image/webp: { schema: { type: string, format: binary } }
+      responses:
+        "200":
+          description: Evenement avec sa nouvelle image
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Event" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: Role createur requis (`ROLE_REQUIRED`), createur non valide (`CREATOR_REQUIRED`) ou event d'un autre (`EVENT_FORBIDDEN`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "404":
+          description: Evenement inexistant ou brouillon d'un autre (`EVENT_NOT_FOUND`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "409":
+          description: Evenement annule ou archive (`EVENT_INVALID_STATUS`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
   /v1/events/{id}/routes:
     get:
       tags: [events]
