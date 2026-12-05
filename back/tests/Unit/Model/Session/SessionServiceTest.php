@@ -52,7 +52,7 @@ final class SessionServiceTest extends TestCase
         $this->pdo->exec("CREATE TABLE users (id TEXT PRIMARY KEY, email TEXT UNIQUE, password_hash TEXT,
             first_name TEXT, role TEXT, creator_status TEXT, email_verified INTEGER, banned INTEGER DEFAULT 0, last_login_at TEXT, school_id TEXT REFERENCES schools(id))");
         $this->pdo->exec('CREATE TABLE user_sessions (id TEXT PRIMARY KEY, user_id TEXT REFERENCES users(id) ON DELETE CASCADE,
-            token_hash TEXT UNIQUE, csrf_token TEXT, expires_at TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP)');
+            token_hash TEXT UNIQUE, csrf_token TEXT, expires_at TEXT, last_seen_at TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP)');
         $this->pdo->exec('CREATE TABLE email_verifications (id TEXT PRIMARY KEY, user_id TEXT REFERENCES users(id) ON DELETE CASCADE,
             token_hash TEXT UNIQUE, expires_at TEXT, used_at TEXT)');
         $this->pdo->exec("INSERT INTO schools (id, name, short_name, email_domain, city, latitude, longitude) VALUES
@@ -111,10 +111,10 @@ final class SessionServiceTest extends TestCase
             $opened = $this->sessions->login(self::login($email));
             $this->assertSame($role, $opened->session->user->role->value, $email);
             $this->assertTrue(SecureToken::isWellFormed($opened->token));
-            $this->assertSame(43200, $opened->ttlSeconds, '12 h');
+            $this->assertSame(28800, $opened->ttlSeconds, '8 h');
             $this->assertSame(false, str_contains((string) json_encode($opened->session), $opened->token), 'no session token in the JSON');
             $this->assertSame(['user', 'csrfToken', 'expiresAt'], array_keys($opened->session->jsonSerialize()));
-            $this->assertSame('2026-11-23T22:00:00+00:00', $opened->session->expiresAt);
+            $this->assertSame('2026-11-23T18:00:00+00:00', $opened->session->expiresAt);
         }
         $userJson = $opened->session->user->jsonSerialize();
         $this->assertSame(Ids::of(6), $userJson['id']);
@@ -191,14 +191,50 @@ final class SessionServiceTest extends TestCase
         $this->pdo->exec('UPDATE users SET banned = 0 WHERE id = uuid(6)');
 
         $expiring = $this->sessions->login(self::login('yovanne@isep.fr'))->token;
-        $this->clock->advance('PT12H');
-        $this->assertSame(null, $this->sessions->find($expiring), 'expired after 12 h');
+        for ($i = 0; $i < 16; $i++) {
+            $this->clock->advance('PT29M');
+            $this->assertSame(Ids::of(6), $this->sessions->find($expiring)?->userId, 'active: still open');
+        }
+        $this->clock->advance('PT29M');
+        $this->assertSame(null, $this->sessions->find($expiring), 'expired after 8 h, even if active');
         $this->clock->advance('PT1M');
 
         $other = $this->sessions->login(self::login('yovanne@isep.fr'))->token;
         $this->sessions->logout($other, Ids::of(6));
         $this->assertSame(null, $this->sessions->find($other));
         $this->assertSame(0, $this->sessionCount(), 'the expired one is purged at login');
+    }
+
+    public function testASessionEndsAfter30MinutesWithoutRequestAndActivityIsRecordedOncePerMinute(): void
+    {
+        $token = $this->sessions->login(self::login('yovanne@isep.fr'))->token;
+        $lastSeen = fn (): string => (string) $this->sql('SELECT last_seen_at FROM user_sessions')->fetchColumn();
+        $this->assertSame('2026-11-23 10:00:00', $lastSeen());
+
+        $this->clock->advance('PT59S');
+        $this->sessions->find($token);
+        $this->assertSame('2026-11-23 10:00:00', $lastSeen(), 'no write on every request');
+        $this->clock->advance('PT1S');
+        $this->sessions->find($token);
+        $this->assertSame('2026-11-23 10:01:00', $lastSeen());
+
+        $this->clock->advance('PT30M');
+        $this->assertSame(null, $this->sessions->find($token), '30 min without request');
+
+        $this->sessions->login(self::login('admin@dayout.local'));
+        $this->assertSame(1, $this->sessionCount(), 'the idle one is purged at login');
+    }
+
+    public function testClosingAllSessionsOfAnAccountSignsItOutEverywhereOnly(): void
+    {
+        $laptop = $this->sessions->login(self::login('yovanne@isep.fr'))->token;
+        $phone = $this->sessions->login(self::login('yovanne@isep.fr'))->token;
+        $admin = $this->sessions->login(self::login('admin@dayout.local'))->token;
+
+        $this->sessions->closeAllOf(Ids::of(6), 'password_changed');
+
+        $this->assertSame([null, null], [$this->sessions->find($laptop), $this->sessions->find($phone)]);
+        $this->assertSame(Ids::of(1), $this->sessions->find($admin)?->userId, 'other accounts untouched');
     }
 
     public function testTheCookieAuthenticatesAndWritesNeedTheCsrfToken(): void
@@ -233,7 +269,7 @@ final class SessionServiceTest extends TestCase
             rawBody: (string) json_encode(['email' => 'yovanne@isep.fr', 'password' => self::PASSWORD])));
         $this->assertSame([201, 'no-store', '/v1/sessions/current'], [$created->status, $created->header('Cache-Control'), $created->header('Location')]);
         $cookie = (string) $created->header('Set-Cookie');
-        $this->assertSame(1, preg_match('/^dayout_session=([0-9a-f]{64}); Max-Age=43200; Path=\/; HttpOnly; SameSite=Lax$/', $cookie, $match), $cookie);
+        $this->assertSame(1, preg_match('/^dayout_session=([0-9a-f]{64}); Max-Age=28800; Path=\/; HttpOnly; SameSite=Lax$/', $cookie, $match), $cookie);
 
         $anonymous = $controller->findCurrent(self::request('GET'));
         $this->assertSame([['data' => null], 'no-store'], [$anonymous->payload(), $anonymous->header('Cache-Control')], 'a visitor gets null, never 401');
@@ -255,7 +291,14 @@ final class SessionServiceTest extends TestCase
         $this->container->set(Config::class, static fn (): Config => new Config(appEnv: Config::ENV_PROD));
         $created = $this->container->get(SessionController::class)->create(new Request('POST', '/v1/sessions',
             headers: ['content-type' => 'application/json'], rawBody: (string) json_encode(['email' => 'yovanne@isep.fr', 'password' => self::PASSWORD])));
-        $this->assertStringContains('; Secure', (string) $created->header('Set-Cookie'));
+        $cookie = (string) $created->header('Set-Cookie');
+        $this->assertSame(1, preg_match('/^__Host-dayout_session=([0-9a-f]{64}); Max-Age=28800; Path=\/; HttpOnly; SameSite=Lax; Secure$/', $cookie, $match), $cookie);
+
+        $authenticator = $this->authenticator();
+        $withPrefix = $authenticator->authenticate(self::request('GET', ['cookie' => '__Host-dayout_session=' . $match[1]]));
+        $this->assertSame(Ids::of(6), $withPrefix->attribute(RequireAuth::USER_ID));
+        $withoutPrefix = $authenticator->authenticate(self::request('GET', ['cookie' => SessionCookie::NAME . '=' . $match[1]]));
+        $this->assertSame(null, $withoutPrefix->attribute(RequireAuth::USER_ID), 'a cookie without the prefix may come from a subdomain or plain HTTP');
     }
 
     public function testAnUnconfirmedStudentGetsANewLinkWithTheirPassword(): void

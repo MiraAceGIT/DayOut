@@ -12,7 +12,8 @@ paths:
         correct seulement : compte suspendu `403 ACCOUNT_SUSPENDED`, adresse non confirmee `403 EMAIL_NOT_VERIFIED`
         (proposer `POST /v1/verification-links`). Un createur en attente se connecte ; il ne publie pas tant qu'un
         admin n'a pas valide sa demande. Succes : `201`, la session dans le corps, le jeton dans le cookie httpOnly
-        `dayout_session` (SameSite=Lax, 12 h) ; la session que le navigateur presentait deja est fermee.
+        `dayout_session` (`__Host-dayout_session` en prod ; SameSite=Lax) ; la session que le navigateur presentait deja est
+        fermee. Elle prend fin 8 h apres la connexion ou apres 30 min sans requete.
         5 echecs par compte et 30 par client en 15 minutes, puis `429`.
       operationId: createSession
       security: []
@@ -26,7 +27,7 @@ paths:
           description: Connecte
           headers:
             Set-Cookie:
-              description: "`dayout_session=<jeton>; Max-Age=43200; Path=/; HttpOnly; SameSite=Lax` (+ `Secure` en prod)"
+              description: "`dayout_session=<jeton>; Max-Age=28800; Path=/; HttpOnly; SameSite=Lax` (en prod : nom `__Host-dayout_session` et `Secure`)"
               schema: { type: string }
             Location:
               schema: { type: string, examples: [/v1/sessions/current] }

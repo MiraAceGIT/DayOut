@@ -4,14 +4,12 @@ import { ORIGIN_DECIMALS } from "./routeMapper.js";
 
 const GOOGLE_MAPS_DIRECTIONS = "https://www.google.com/maps/dir/";
 
-/** Google Maps nomme le vélo `bicycling`. */
 const GOOGLE_TRAVEL_MODES = /** @type {Record<TravelMode, string>} */ ({ transit: "transit", walking: "walking", cycling: "bicycling", driving: "driving" });
 
 /** @param {{ lat: number, lng: number }} point */
 const latLng = ({ lat, lng }) => `${lat},${lng}`;
 
 /**
- * Coordonnées si l'organisateur les a renseignées, sinon l'adresse.
  * @param {import("../event/event.js").Event} event
  * @returns {string|null}
  */
@@ -22,7 +20,7 @@ export function eventDestination(event) {
 }
 
 /**
- * Lien Google Maps pour le mode choisi ; sans origine, Google Maps part de la position de l'appareil.
+ * Sans origine, Google Maps part de la position de l'appareil.
  * @param {import("../event/event.js").Event} event
  * @param {{ mode: TravelMode, origin?: { lat: number, lng: number } | null }} options
  * @returns {string|null} null si l'événement n'a ni coordonnées ni adresse

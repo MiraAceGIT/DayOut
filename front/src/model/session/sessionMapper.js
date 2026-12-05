@@ -7,7 +7,6 @@ import { normalizeEmail } from "../user/registration.js";
 /** @typedef {import("./login.js").LoginValues} LoginValues */
 
 /**
- * Ecole de l'utilisateur connecte.
  * @typedef {object} SessionSchool
  * @property {string} id
  * @property {string} shortName
@@ -33,7 +32,6 @@ import { normalizeEmail } from "../user/registration.js";
 const ROLES = new Set(["participant", "creator", "admin"]);
 
 /**
- * Transforme le DTO ecole en objet front avec position.
  * @param {import("./sessionDto.js").SessionSchoolDto|null|undefined} schoolDto
  * @returns {SessionSchool|null}
  */

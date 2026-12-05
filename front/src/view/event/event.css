@@ -46,7 +46,6 @@
 .event-hours li { display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-1); border-radius: var(--radius-field); background: var(--color-surface-2); font-size: var(--font-size-detail); }
 .event-hours li span { font-size: .75rem; }
 
-/* Itinéraire intégré */
 .travel-modes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-1); padding: var(--space-1); margin-bottom: var(--space-4); background: var(--color-surface-2); border-radius: var(--radius-field); }
 .travel-modes__option { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--tap-target); padding: var(--space-2); border: 0; border-radius: calc(var(--radius-field) - 2px); background: transparent; color: var(--color-muted); font: inherit; font-size: var(--font-size-detail); font-weight: 600; cursor: pointer; transition: background-color .15s, color .15s; }
 .travel-modes__option:hover { color: var(--color-text); }
@@ -73,7 +72,6 @@
 .journey-step__detail { color: var(--color-muted); }
 .journey-step__duration { padding-top: 6px; color: var(--color-muted); white-space: nowrap; }
 
-/* Marqueur d'origine sur la carte */
 .map-origin { display: flex; align-items: center; justify-content: center; }
 .map-origin__dot { width: 12px; height: 12px; background: var(--color-brand); border: 2px solid var(--color-surface); border-radius: 50%; box-shadow: 0 0 0 2px var(--color-brand); }
 .event-directions__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-block: var(--space-3) var(--space-4); }

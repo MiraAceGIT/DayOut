@@ -5,7 +5,7 @@
 - Installation BDD, migrations, seed, codes triggers : [../infra/README.md](../infra/README.md)
 - Front qui consomme cette API : [../front/README.md](../front/README.md)
 - Spec OpenAPI interactive (Swagger UI) : `http://localhost:8000/docs` en dev (`DOCS_ENABLED=true`)
-- Contrat de l'API v1 (prefixe `/v1`, camelCase, erreurs RFC 9457, prix decimal, UUID) : [ADR 0002](../docs/adr/0002-contrat-api-v1.md),
+- Contrat de l'API v1 (prefixe `/v1`, camelCase, erreurs RFC 9457, prix decimal, UUID) : [ADR 0002](../docs/adr/0002-G4B-51-contrat-api-v1.md),
   et [Migration vers /v1](#migration-vers-v1) ci-dessous pour les clients existants
 
 ## 1) Contexte rapide
@@ -147,7 +147,8 @@ manquante, un entier invalide, un booleen malforme (`true`/`false`, `1`/`0`,
 | `PRIM_URL`             | `https://prim.iledefrance-mobilites.fr/marketplace/v2/navitia` | API Navitia de PRIM. `https` obligatoire en prod |
 | `OSRM_URL`             | `https://routing.openstreetmap.de` | Serveur OSRM (a pied, velo, voiture), un chemin par profil (`routed-foot`, `routed-bike`, `routed-car`). `https` obligatoire en prod |
 | `RATE_LIMIT_ROUTES_PER_HOUR` | `60`        | Calculs d'itineraire par client et par heure (compteur a part : chaque appel consomme le quota PRIM) |
-| `SESSION_TTL_HOURS`    | `12`              | Duree d'une session de connexion (cookie et base), sans prolongation |
+| `SESSION_TTL_HOURS`    | `8`               | Duree maximale d'une session de connexion (cookie et base), meme active |
+| `SESSION_IDLE_MINUTES` | `30`              | Session fermee apres ce temps sans requete |
 | `RATE_LIMIT_LOGIN_FAILURES_PER_ACCOUNT` | `5` | Echecs de connexion par compte en 15 min (puis `429`) |
 | `RATE_LIMIT_LOGIN_FAILURES_PER_CLIENT` | `30` | Echecs de connexion par client en 15 min, tous comptes confondus |
 | `RATE_LIMIT_SECRET`    | _(secret de dev)_ | Cle HMAC des compteurs par IP (aucune adresse retrouvable depuis la base). **Obligatoire en prod**, 32 caracteres au moins (`openssl rand -hex 32`) |
@@ -485,7 +486,11 @@ pas de regle de complexite, elle vaut a l'inscription), puis `LoginPolicy` :
 **Session en base** (`user_sessions`, `Model/Session/SessionDao`) : chaque connexion ouvre une session neuve
 (equivalent de `session_regenerate_id`) et ferme celle que le navigateur presentait deja. Jeton de 32 octets
 aleatoires (`Shared\SecureToken`, comme les liens de confirmation) dans le cookie `dayout_session` (`HttpOnly`,
-`SameSite=Lax`, `Secure` en prod, 12 h : `SESSION_TTL_HOURS`), dont seul le **SHA-256** est stocke. Pas de
+`SameSite=Lax` ; en prod `Secure` et nom `__Host-dayout_session`, que ni un sous-domaine ni une page HTTP ne peuvent
+poser : `Core\Http\SessionCookie`), dont seul le **SHA-256** est stocke. Fin de session : 8 h apres la connexion
+(`SESSION_TTL_HOURS`) ou 30 min sans requete (`SESSION_IDLE_MINUTES`, `last_seen_at` mis a jour au plus une fois par
+minute). `SessionService::closeAllOf` ferme toutes les sessions d'un compte (audit `auth.sessions_closed`) : a appeler
+au changement ou a la reinitialisation du mot de passe. Pas de
 `session_start()` (elle lit `$_COOKIE` et ecrit ses en-tetes, contre `Request` / `Response`), pas de JWT (il ne se
 revoque pas). Reponse `{ user: { id, firstName, role, creatorStatus }, csrfToken, expiresAt }` (`id` = UUID public),
 `Cache-Control: no-store`. Hash du seed (cout 10) remplace au cout 12 a la premiere connexion ; `last_login_at` ;
@@ -1564,7 +1569,7 @@ Ce qui sert a plusieurs ressources va dans `src/Model/Common/`, qui n'importe au
 
 ## Migration vers /v1
 
-Changement cassant du 2026-12-02 ([ADR 0002](../docs/adr/0002-contrat-api-v1.md)) : ce qui change pour un client
+Changement cassant du 2026-12-02 ([ADR 0002](../docs/adr/0002-G4B-51-contrat-api-v1.md)) : ce qui change pour un client
 (front, collections Postman, scripts).
 
 | Sujet | Avant | Depuis /v1 |

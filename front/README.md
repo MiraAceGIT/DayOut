@@ -498,7 +498,7 @@ Exemples : "Dim. 15 nov. 2026 · 9 h – 21 h" sur le detail,
 
 ### DTO : typedefs JSDoc
 
-Miroir de `back/src/Model/Dto` cote back, contrat `/v1` en camelCase (`docs/adr/0002-contrat-api-v1.md`). Le test `tests/contract.test.js` verifie champ par champ que typedefs et mappers suivent la spec OpenAPI du back.
+Miroir de `back/src/Model/Dto` cote back, contrat `/v1` en camelCase (`docs/adr/0002-G4B-51-contrat-api-v1.md`). Le test `tests/contract.test.js` verifie champ par champ que typedefs et mappers suivent la spec OpenAPI du back.
 **Typedefs JSDoc uniquement**, aucun code execute.
 
 ```js

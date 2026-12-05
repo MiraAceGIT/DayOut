@@ -45,7 +45,8 @@ final class Config
         public readonly string $primUrl = self::PRIM_URL_DEFAULT,
         public readonly int $rateLimitLoginFailuresPerAccount = 5,
         public readonly int $rateLimitLoginFailuresPerClient = 30,
-        public readonly int $sessionTtlHours = 12,
+        public readonly int $sessionTtlHours = 8,
+        public readonly int $sessionIdleMinutes = 30,
     ) {
     }
 
@@ -132,7 +133,8 @@ final class Config
             primUrl: self::httpUrl('PRIM_URL', self::PRIM_URL_DEFAULT),
             rateLimitLoginFailuresPerAccount: self::positiveInt('RATE_LIMIT_LOGIN_FAILURES_PER_ACCOUNT', 5),
             rateLimitLoginFailuresPerClient: self::positiveInt('RATE_LIMIT_LOGIN_FAILURES_PER_CLIENT', 30),
-            sessionTtlHours: self::positiveInt('SESSION_TTL_HOURS', 12),
+            sessionTtlHours: self::positiveInt('SESSION_TTL_HOURS', 8),
+            sessionIdleMinutes: self::positiveInt('SESSION_IDLE_MINUTES', 30),
         );
     }
 

@@ -1,5 +1,3 @@
-// Textes communs aux pages de compte (inscription, confirmation, connexion).
-
 export const DEMO_LINK_INTRO = "Mode démo (aucun e-mail n'est réellement envoyé) : ";
 export const DEMO_LINK_LABEL = "ouvrir le lien de confirmation";
 

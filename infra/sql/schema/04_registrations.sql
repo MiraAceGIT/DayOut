@@ -37,7 +37,6 @@ CREATE TABLE paid_event_clicks (
     ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Journal des variations du score de fiabilite (cf. 08_views.sql).
 CREATE TABLE attendance_events (
   id          CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   user_id     CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,

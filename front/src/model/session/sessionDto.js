@@ -8,7 +8,6 @@
  */
 
 /**
- * Ecole de l'utilisateur pour la session.
  * @typedef {object} SessionSchoolDto
  * @property {string} id
  * @property {string} shortName

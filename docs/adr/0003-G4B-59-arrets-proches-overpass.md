@@ -1,7 +1,7 @@
 # 0003 — Arrêts de transport proches via Overpass, côté serveur
 
 - **Date** : 2026-12-03
-- **Statut** : remplacée par [0004](0004-itineraires-cote-serveur.md) (arrêts proches retirés : l'itinéraire donne directement la ligne à prendre)
+- **Statut** : remplacée par [0004](0004-G4B-59-itineraires-cote-serveur.md) (arrêts proches retirés : l'itinéraire donne directement la ligne à prendre)
 - **Décidé via** : discussion (ticket D8 Transports)
 
 ## Contexte

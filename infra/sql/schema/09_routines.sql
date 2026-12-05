@@ -157,7 +157,6 @@ BEGIN
   RETURN EXISTS (SELECT 1 FROM users WHERE id = p_user_id AND role = 'admin');
 END $$
 
--- p_user_id NULL accepte (colonnes nullables).
 DROP PROCEDURE IF EXISTS sp_assert_admin $$
 CREATE PROCEDURE sp_assert_admin(IN p_user_id CHAR(36),
                                  IN p_errno SMALLINT UNSIGNED, IN p_message VARCHAR(128))
@@ -178,7 +177,6 @@ BEGIN
   END IF;
 END $$
 
--- Exactement une cible renseignee, celle correspondant a target_type.
 DROP PROCEDURE IF EXISTS sp_assert_report_target $$
 CREATE PROCEDURE sp_assert_report_target(IN p_type VARCHAR(16), IN p_event_id CHAR(36),
                                          IN p_user_id CHAR(36), IN p_message_id CHAR(36))

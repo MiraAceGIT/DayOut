@@ -12,7 +12,7 @@ final class ConfigTest extends TestCase
 {
     private const KEYS = ['DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'APP_DEBUG', 'APP_TIMEZONE', 'DOCS_ENABLED', 'APP_ENV', 'MAIL_DEMO', 'FRONT_URL', 'TRUSTED_PROXIES', 'RATE_LIMIT_REGISTRATIONS_PER_HOUR', 'RATE_LIMIT_SECRET',
         'DB_PASSWORD', 'CORS_ORIGIN', 'HEALTH_TOKEN', 'AUDIT_RETENTION_DAYS', 'RATE_LIMIT_PUBLIC_SEARCH_PER_HOUR', 'CACHE_PATH', 'OSRM_URL', 'PRIM_URL', 'IDFM_API_KEY', 'RATE_LIMIT_ROUTES_PER_HOUR',
-        'SESSION_TTL_HOURS', 'RATE_LIMIT_LOGIN_FAILURES_PER_ACCOUNT', 'RATE_LIMIT_LOGIN_FAILURES_PER_CLIENT'];
+        'SESSION_TTL_HOURS', 'SESSION_IDLE_MINUTES', 'RATE_LIMIT_LOGIN_FAILURES_PER_ACCOUNT', 'RATE_LIMIT_LOGIN_FAILURES_PER_CLIENT'];
 
     private const PROD_SECRET = '0123456789abcdef0123456789abcdef';
 
@@ -31,7 +31,7 @@ final class ConfigTest extends TestCase
             'DB_PASSWORD' => null, 'CORS_ORIGIN' => null, 'HEALTH_TOKEN' => null, 'AUDIT_RETENTION_DAYS' => null,
             'RATE_LIMIT_PUBLIC_SEARCH_PER_HOUR' => null, 'CACHE_PATH' => null, 'OSRM_URL' => null, 'PRIM_URL' => null, 'IDFM_API_KEY' => null,
             'RATE_LIMIT_ROUTES_PER_HOUR' => null,
-            'SESSION_TTL_HOURS' => null, 'RATE_LIMIT_LOGIN_FAILURES_PER_ACCOUNT' => null, 'RATE_LIMIT_LOGIN_FAILURES_PER_CLIENT' => null,
+            'SESSION_TTL_HOURS' => null, 'SESSION_IDLE_MINUTES' => null, 'RATE_LIMIT_LOGIN_FAILURES_PER_ACCOUNT' => null, 'RATE_LIMIT_LOGIN_FAILURES_PER_CLIENT' => null,
         ]);
     }
 
@@ -202,13 +202,18 @@ final class ConfigTest extends TestCase
     public function testSessionDurationAndLoginLimits(): void
     {
         $default = Config::fromEnv('/app');
-        $this->assertSame([12, 5, 30], [$default->sessionTtlHours, $default->rateLimitLoginFailuresPerAccount, $default->rateLimitLoginFailuresPerClient]);
+        $this->assertSame([8, 30, 5, 30], [$default->sessionTtlHours, $default->sessionIdleMinutes,
+            $default->rateLimitLoginFailuresPerAccount, $default->rateLimitLoginFailuresPerClient]);
 
-        self::env(['SESSION_TTL_HOURS' => '2', 'RATE_LIMIT_LOGIN_FAILURES_PER_ACCOUNT' => '3', 'RATE_LIMIT_LOGIN_FAILURES_PER_CLIENT' => '50']);
+        self::env(['SESSION_TTL_HOURS' => '2', 'SESSION_IDLE_MINUTES' => '15', 'RATE_LIMIT_LOGIN_FAILURES_PER_ACCOUNT' => '3',
+            'RATE_LIMIT_LOGIN_FAILURES_PER_CLIENT' => '50']);
         $config = Config::fromEnv('/app');
-        $this->assertSame([2, 3, 50], [$config->sessionTtlHours, $config->rateLimitLoginFailuresPerAccount, $config->rateLimitLoginFailuresPerClient]);
+        $this->assertSame([2, 15, 3, 50], [$config->sessionTtlHours, $config->sessionIdleMinutes,
+            $config->rateLimitLoginFailuresPerAccount, $config->rateLimitLoginFailuresPerClient]);
 
-        self::env(['SESSION_TTL_HOURS' => '0']);
-        $this->assertThrows(RuntimeException::class, fn () => Config::fromEnv('/app'));
+        foreach (['SESSION_TTL_HOURS', 'SESSION_IDLE_MINUTES'] as $name) {
+            self::env([$name => '0'] + ['SESSION_TTL_HOURS' => null, 'SESSION_IDLE_MINUTES' => null]);
+            $this->assertThrows(RuntimeException::class, fn () => Config::fromEnv('/app'), $name);
+        }
     }
 }

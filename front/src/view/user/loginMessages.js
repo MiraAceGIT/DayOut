@@ -1,4 +1,4 @@
-// Textes de la page de connexion. Codes des champs : model/domain/login.js ; codes de refus : API (POST /sessions).
+// Codes des champs : model/session/login.js ; codes de refus : API (POST /sessions).
 
 /** @type {Record<string, Record<string, string>>} */
 const FIELD_MESSAGES = {

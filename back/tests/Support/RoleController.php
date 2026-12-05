@@ -8,7 +8,6 @@ use App\Core\Http\RequireRole;
 use App\Core\Request;
 use App\Core\Response;
 
-/** Actions de test des decorateurs de role. */
 final class RoleController
 {
     #[RequireRole('admin')]

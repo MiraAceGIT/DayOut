@@ -1,6 +1,5 @@
 import { FRONT_ROOT, frontUrl } from "./config.js";
 
-/** Page de connexion (route /login, pages/user/login.html). */
 export const LOGIN_PATH = "login";
 
 // `next` est verifie a l'arrivee (safeNext) : la connexion ne renvoie jamais vers un autre site.

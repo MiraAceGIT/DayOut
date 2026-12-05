@@ -33,7 +33,6 @@ final class SeedIds
         return self::id('f8', $number);
     }
 
-    /** Numero d'un identifiant du seed, pour des assertions lisibles. */
     public static function numberOf(string $id): int
     {
         return (int) substr($id, -12);

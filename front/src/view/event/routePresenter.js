@@ -12,7 +12,6 @@ export const TRAVEL_MODE_LABELS = /** @type {Record<TravelMode, string>} */ ({
   walking: "À pied",
 });
 
-/** Noms d'icônes de view/components/icon. */
 export const TRAVEL_MODE_ICONS = /** @type {Record<TravelMode, string>} */ ({
   transit: "train-front",
   walking: "footprints",
@@ -55,7 +54,6 @@ export const ROUTE_LOADING_MESSAGE = "Calcul de l’itinéraire…";
 
 export const NO_ADDRESS_MESSAGE = "Itinéraire indisponible : l’adresse n’est pas renseignée.";
 
-/** Adresse du point quand elle est connue ; sinon un libellé générique. */
 /** @param {OriginKind} kind @param {string|null} [label] adresse, ou nom de l'école */
 export function originMessage(kind, label = null) {
   if (!label || kind === "none") return ORIGIN_MESSAGES[kind];
@@ -80,7 +78,6 @@ function formatClock(date) {
   return date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
 }
 
-/** Résumé : durée et, en transports, horaires et correspondances ; sinon la distance. */
 /** @param {Route} route */
 export function presentRoute(route) {
   if (route.mode !== "transit") {

@@ -161,7 +161,7 @@ triggers. Une modification de la définition d'une inscription active (après d�
 
 ## Identifiants (UUID)
 
-Toutes les clés primaires sont des UUID `CHAR(36)` ASCII ([ADR 0002](../docs/adr/0002-contrat-api-v1.md) §5),
+Toutes les clés primaires sont des UUID `CHAR(36)` ASCII ([ADR 0002](../docs/adr/0002-G4B-51-contrat-api-v1.md) §5),
 générés par l'application (`App\Shared\Uuid7::generate()`, v7 en minuscules) : aucune valeur par défaut en base, un
 `INSERT` sans `id` échoue. `seed.sql` fixe des UUID lisibles et stables d'un reset à l'autre (écoles `a0…`,
 catégories `b0…`, utilisateurs `c0…`, événements `d0…`, inscriptions `e0…`), repris dans `back/tests/Support/SeedIds.php`.

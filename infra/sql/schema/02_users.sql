@@ -85,16 +85,18 @@ CREATE TABLE user_interests (
 
 -- Sessions de connexion : seul le SHA-256 du jeton (cookie httpOnly) est stocke ; csrf_token exige en X-CSRF-Token.
 CREATE TABLE user_sessions (
-  id          CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  user_id     CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  token_hash  CHAR(64)     NOT NULL,
-  csrf_token  CHAR(64)     NOT NULL,
-  expires_at  DATETIME     NOT NULL,
-  created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  id           CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  user_id      CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  token_hash   CHAR(64)     NOT NULL,
+  csrf_token   CHAR(64)     NOT NULL,
+  expires_at   DATETIME     NOT NULL,
+  last_seen_at DATETIME     NOT NULL,
+  created_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   UNIQUE KEY uk_user_sessions_token (token_hash),
   KEY idx_user_sessions_user (user_id),
   KEY idx_user_sessions_expires (expires_at),
+  KEY idx_user_sessions_last_seen (last_seen_at),
   CONSTRAINT fk_user_sessions_user
     FOREIGN KEY (user_id) REFERENCES users(id)
     ON DELETE CASCADE ON UPDATE CASCADE
