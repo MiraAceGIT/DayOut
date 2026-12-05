@@ -10,7 +10,7 @@ export class ResultsList {
   }
 
   /** @param {import("../../../model/event/eventSearch.js").SearchItem[]} items
-   * @param {{ selectedId?: number|null, keyword?: string, onSelect?: (id: number) => void }} [options] */
+   * @param {{ selectedId?: string|null, keyword?: string, onSelect?: (id: string) => void }} [options] */
   render(items, { selectedId = null, keyword = "", onSelect } = {}) {
     this.listEl.replaceChildren(...items.map((item) => renderEventRow(item, {
       selected: item.event.id === selectedId,

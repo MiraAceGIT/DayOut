@@ -9,7 +9,7 @@
 
 /**
  * @typedef {object} EventDto
- * @property {number} id
+ * @property {string} id
  * @property {string} title
  * @property {string} slug
  * @property {string} description

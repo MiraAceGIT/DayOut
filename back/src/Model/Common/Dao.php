@@ -60,7 +60,8 @@ abstract class Dao
         if (!isset($row[static::PRIMARY_KEY])) {
             $row[static::PRIMARY_KEY] = Uuid7::generate();
         }
-        return $this->table()->insert($row);
+        $this->table()->insert($row);
+        return (string) $row[static::PRIMARY_KEY];
     }
 
     public function updateById(int|string $id, array $input, array $server = []): int

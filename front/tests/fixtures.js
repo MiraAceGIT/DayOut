@@ -8,7 +8,7 @@ export const creatorDto = (overrides = {}) => ({
 /** @returns {import("../src/model/event/eventDto.js").EventDto} */
 export function eventDto(overrides = {}) {
   return {
-    id: 1,
+    id: "1",
     title: "Soirée de rentrée",
     slug: "soiree-rentree",
     description: "DJ set",

@@ -6,6 +6,7 @@ namespace Tests\Unit\Model\User;
 use App\Core\ValidationException;
 use App\Model\User\Role;
 use App\Model\User\UserCreateDto;
+use Tests\Support\Ids;
 use Tests\TestCase;
 
 final class UserCreateDtoTest extends TestCase
@@ -15,7 +16,7 @@ final class UserCreateDtoTest extends TestCase
     {
         return $override + [
             'profile' => 'participant', 'firstName' => 'Lina', 'lastName' => 'Martin', 'email' => 'lina.martin@isep.fr',
-            'schoolId' => 1, 'password' => 'SoireeDayOut2026', 'termsAccepted' => true, 'interests' => ['soiree', 'sport'],
+            'schoolId' => Ids::of(1), 'password' => 'SoireeDayOut2026', 'termsAccepted' => true, 'interests' => ['soiree', 'sport'],
             'searchRadiusKm' => 5,
         ];
     }

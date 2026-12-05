@@ -9,7 +9,7 @@ use DateTimeImmutable;
 final readonly class EventSearchParams
 {
     /**
-     * @param list<int>|null    $ids
+     * @param list<string>|null $ids
      * @param list<string>|null $categories
      */
     public function __construct(

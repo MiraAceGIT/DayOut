@@ -9,6 +9,7 @@ use App\Core\Http\Kernel;
 use App\Core\HttpException;
 use App\Core\Request;
 use Tests\Support\AppRouter;
+use Tests\Support\Ids;
 use Tests\Support\TestContainer;
 use Tests\TestCase;
 
@@ -37,7 +38,7 @@ final class EventControllerTest extends TestCase
     public function testWriteRoutesRequireAuthentication(): void
     {
         $kernel = new Kernel(AppRouter::load(TestContainer::create(TestContainer::noDatabase())), new Config());
-        foreach ([['POST', '/v1/events'], ['PATCH', '/v1/events/1'], ['DELETE', '/v1/events/1']] as [$method, $path]) {
+        foreach ([['POST', '/v1/events'], ['PATCH', '/v1/events/' . Ids::of(1)], ['DELETE', '/v1/events/' . Ids::of(1)]] as [$method, $path]) {
             $response = $kernel->handle(new Request($method, $path, rawBody: '{"title":"x"}'));
             $this->assertSame(401, $response->status, "$method $path");
             $this->assertSame('UNAUTHORIZED', self::payload($response)['code']);
@@ -48,7 +49,7 @@ final class EventControllerTest extends TestCase
     public function testClientCannotForgeTheUserIdThroughTheQueryOrHeaders(): void
     {
         $kernel = new Kernel(AppRouter::load(TestContainer::create(TestContainer::noDatabase())), new Config());
-        $response = $kernel->handle(new Request('DELETE', '/v1/events/1', query: ['user_id' => 1], headers: ['user-id' => '1']));
+        $response = $kernel->handle(new Request('DELETE', '/v1/events/' . Ids::of(1), query: ['user_id' => Ids::of(1)], headers: ['user-id' => Ids::of(1)]));
         $this->assertSame(401, $response->status);
     }
 

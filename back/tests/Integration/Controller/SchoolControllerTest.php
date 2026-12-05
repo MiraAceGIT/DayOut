@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Tests\Integration\Controller;
 
 use Tests\HttpTestCase;
+use Tests\Support\SeedIds;
 
 final class SchoolControllerTest extends HttpTestCase
 {
@@ -18,8 +19,8 @@ final class SchoolControllerTest extends HttpTestCase
         $sorted = $names;
         sort($sorted, SORT_STRING | SORT_FLAG_CASE);
         $this->assertSame($sorted, $names);
-        $isep = array_values(array_filter($schools, static fn (array $s): bool => $s['id'] === 1))[0];
-        $this->assertSame(['id', 'name', 'shortName', 'emailDomain', 'city'], array_keys($isep));
+        $isep = array_values(array_filter($schools, static fn (array $s): bool => $s['id'] === SeedIds::school(1)))[0];
+        $this->assertSame(['id', 'name', 'shortName', 'emailDomain', 'city', 'latitude', 'longitude'], array_keys($isep));
         $this->assertSame('isep.fr', $isep['emailDomain']);
     }
 }

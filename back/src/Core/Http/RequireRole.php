@@ -29,7 +29,7 @@ final class RequireRole implements Middleware
 
     public function process(Request $request, callable $next): Response
     {
-        if (!is_int($request->attribute(RequireAuth::USER_ID))) {
+        if (!is_string($request->attribute(RequireAuth::USER_ID))) {
             throw HttpException::unauthorized();
         }
         $role = $request->attribute(RequireAuth::USER_ROLE);

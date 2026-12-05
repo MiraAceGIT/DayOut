@@ -6,7 +6,7 @@ namespace Tests\Unit\Model\Creator;
 use App\Core\ValidationException;
 use App\Model\Creator\CreatorFindQuery;
 use DateTimeImmutable;
-use Tests\Support\PublicIds;
+use Tests\Support\Ids;
 use Tests\TestCase;
 
 final class CreatorFindQueryTest extends TestCase
@@ -28,14 +28,14 @@ final class CreatorFindQueryTest extends TestCase
     public function testParsesAndCastsValues(): void
     {
         $query = CreatorFindQuery::fromQuery([
-            'q' => '  isep ', 'schoolId' => '1', 'hasUpcomingEvents' => 'true',
-            'ids' => PublicIds::of(3) . ', ' . strtoupper(PublicIds::of(2)) . ',,' . PublicIds::of(3),
+            'q' => '  isep ', 'schoolId' => Ids::of(1), 'hasUpcomingEvents' => 'true',
+            'ids' => Ids::of(3) . ', ' . strtoupper(Ids::of(2)) . ',,' . Ids::of(3),
             'sortBy' => 'createdAt', 'sortDir' => 'desc', 'limit' => '5', 'offset' => '10',
         ]);
 
         $this->assertSame('isep', $query->q);
-        $this->assertSame(1, $query->schoolId);
-        $this->assertSame([PublicIds::of(3), PublicIds::of(2)], $query->ids, 'public UUIDs, lowercased, without duplicates');
+        $this->assertSame(Ids::of(1), $query->schoolId);
+        $this->assertSame([Ids::of(3), Ids::of(2)], $query->ids, 'lowercased, without duplicates');
         $this->assertSame(true, $query->hasUpcomingEvents);
         $this->assertSame('createdAt', $query->page->sortBy);
         $this->assertSame('desc', $query->page->sortDir);
@@ -55,9 +55,10 @@ final class CreatorFindQueryTest extends TestCase
     public function testInvalidValuesAre422(): void
     {
         foreach ([
-            [['ids' => PublicIds::of(2) . ',abc'], 'ids'],
+            [['ids' => Ids::of(2) . ',abc'], 'ids'],
             [['ids' => '2,3'], 'ids'],
-            [['ids' => '3f2504e0-4f89-41d3-9a0c-0305e82c3301'], 'ids'],
+            [['ids' => '3f2504e0-4f89-41d3-9a0c-0305e82c330'], 'ids'],
+            [['ids' => '3f2504e0-4f89-41d3-9a0c-0305e82c330g'], 'ids'],
             [['sortBy' => 'display_name'], 'sortBy'],
             [['schoolId' => '0'], 'schoolId'],
             [['sortBy' => 'email'], 'sortBy'],

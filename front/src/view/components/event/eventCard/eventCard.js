@@ -9,7 +9,7 @@ import { renderCategoryPill, renderPlacesPill, renderPricePill } from "../../pil
 
 /**
  * @param {import("../../../../model/event/event.js").Event} event
- * @param {{ variant?: "grid"|"compact"|"popup", distanceKm?: number|null, selected?: boolean, keyword?: string, onSelect?: (id: number) => void }} [options]
+ * @param {{ variant?: "grid"|"compact"|"popup", distanceKm?: number|null, selected?: boolean, keyword?: string, onSelect?: (id: string) => void }} [options]
  */
 export function renderEventCard(event, { variant = "grid", distanceKm = null, selected = false, keyword = "", onSelect } = {}) {
   const compact = variant === "compact";

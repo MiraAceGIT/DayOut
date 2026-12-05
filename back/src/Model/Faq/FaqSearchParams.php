@@ -7,7 +7,7 @@ use App\Model\Common\PageRequest;
 
 final readonly class FaqSearchParams
 {
-    /** @param list<int>|null $ids */
+    /** @param list<string>|null $ids */
     public function __construct(
         public ?string $text = null,
         public ?array $ids = null,

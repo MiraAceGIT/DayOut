@@ -32,6 +32,7 @@ use App\Model\Session\VerificationLinkDto;
 use App\Shared\Uuid7;
 use ReflectionProperty;
 use Tests\Support\AppRouter;
+use Tests\Support\Ids;
 use Tests\TestCase;
 use Tests\Unit\Model\Event\EventMapperTest;
 
@@ -64,7 +65,7 @@ final class OpenApiContractTest extends TestCase
 
     private static function sample(string $path): string
     {
-        return (string) preg_replace('#\{[^}]+\}#', '1', $path);
+        return (string) preg_replace('#\{[^}]+\}#', Ids::of(1), $path);
     }
 
     public function testEveryRouteIsDocumentedAndEveryDocumentedRouteExists(): void
@@ -145,7 +146,7 @@ final class OpenApiContractTest extends TestCase
     public function testFaqSchemasMatchTheirDtos(): void
     {
         $schemas = $this->spec()['components']['schemas'];
-        $keys = array_keys((new FaqDto(1, 'Q', 'R', 0, true))->jsonSerialize());
+        $keys = array_keys((new FaqDto(Uuid7::generate(), 'Q', 'R', 0, true))->jsonSerialize());
         $this->assertSame($keys, array_keys($schemas['Faq']['properties']));
         $this->assertSame($keys, $schemas['Faq']['required']);
         $this->assertSame(array_keys(FaqCreateDto::RULES), array_keys($schemas['FaqCreate']['properties']));
@@ -172,7 +173,7 @@ final class OpenApiContractTest extends TestCase
         $this->assertSame($verification, array_keys($schemas['EmailVerification']['properties']));
         $this->assertSame($verification, $schemas['EmailVerification']['required']);
 
-        $school = array_keys((new SchoolDto(1, 'ISEP', null, 'isep.fr', null))->jsonSerialize());
+        $school = array_keys((new SchoolDto(Uuid7::generate(), 'ISEP', null, 'isep.fr', null))->jsonSerialize());
         $this->assertSame($school, array_keys($schemas['School']['properties']));
         $this->assertSame($school, $schemas['School']['required']);
     }

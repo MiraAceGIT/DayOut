@@ -36,7 +36,7 @@ export class HomeView {
       errorEl: root.querySelector("#home-suggestions-error"),
     });
     this.status = new LiveStatus(this.statusEl);
-    /** @type {(id: number) => void} */
+    /** @type {(id: string) => void} */
     this.onSelect = () => {};
   }
 
@@ -47,7 +47,7 @@ export class HomeView {
 
   /**
    * @param {{ onRadius: (km: number) => void, onFilter: (name: string, on: boolean) => void,
-   *   onCategory: (slug: string, on: boolean) => void, onSelect: (id: number) => void,
+   *   onCategory: (slug: string, on: boolean) => void, onSelect: (id: string) => void,
    *   onAddressInput: (text: string) => void, onAddressChoose: (item: AddressSuggestion) => void,
    *   onAddressCancel: () => void }} handlers
    * @param {AbortSignal} [signal]

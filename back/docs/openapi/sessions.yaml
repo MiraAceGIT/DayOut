@@ -114,7 +114,7 @@ components:
       required: [id, shortName, latitude, longitude]
       description: Ecole de l'utilisateur connecte avec les coordonnees pour le depart des itineraires
       properties:
-        id: { type: integer, minimum: 1 }
+        id: { type: string, format: uuid }
         shortName: { type: string, examples: [ISEP] }
         latitude: { type: [number, "null"], format: double, examples: [48.8243] }
         longitude: { type: [number, "null"], format: double, examples: [2.281] }
@@ -122,7 +122,7 @@ components:
       type: object
       required: [id, firstName, role, creatorStatus, school]
       properties:
-        id: { type: string, format: uuid, description: Identifiant public (UUID v7) }
+        id: { type: string, format: uuid }
         firstName: { type: string, examples: [BDE] }
         role: { type: string, enum: [participant, creator, admin] }
         creatorStatus:

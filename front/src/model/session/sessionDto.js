@@ -10,7 +10,7 @@
 /**
  * Ecole de l'utilisateur pour la session.
  * @typedef {object} SessionSchoolDto
- * @property {number} id
+ * @property {string} id
  * @property {string} shortName
  * @property {number|null} latitude
  * @property {number|null} longitude

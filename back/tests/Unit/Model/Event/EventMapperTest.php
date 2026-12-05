@@ -7,23 +7,24 @@ use App\Core\ValidationException;
 use App\Model\Event\EventCreateDto;
 use App\Model\Event\EventMapper;
 use App\Model\Event\EventUpdateDto;
+use Tests\Support\Ids;
 use Tests\TestCase;
 
 final class EventMapperTest extends TestCase
 {
-    public const CREATOR_PUBLIC_ID = '01a19467-efd0-7cb8-b5c0-682a6cd52880';
+    public const CREATOR_ID = '01a19467-efd0-7cb8-b5c0-682a6cd52880';
 
     public static function eventRow(array $overrides = []): array
     {
         return $overrides + [
-            'id' => 1, 'creator_id' => 2, 'title' => 'Soiree', 'slug' => 'soiree', 'description' => 'Desc',
+            'id' => Ids::of(1), 'creator_id' => self::CREATOR_ID, 'title' => 'Soiree', 'slug' => 'soiree', 'description' => 'Desc',
             'cover_image_url' => null, 'start_at' => '2026-11-07T20:00:00+00:00', 'end_at' => '2026-11-08T02:00:00+00:00',
             'venue_name' => 'Le Rex', 'address_line' => '5 bd Poissonniere', 'city' => 'Paris', 'postal_code' => '75002',
             'latitude' => 48.8689, 'longitude' => 2.341, 'capacity' => 250, 'registered_count' => 12,
             'price_cents' => 1500, 'currency' => 'EUR', 'is_paid' => true, 'external_ticket_url' => null,
-            'school_restricted' => true, 'restricted_school_id' => 1, 'status' => 'published',
+            'school_restricted' => true, 'restricted_school_id' => Ids::of(1), 'status' => 'published',
             'published_at' => '2026-10-01T09:00:00+00:00', 'created_at' => '2026-10-01T09:00:00+00:00',
-            'detail_creator_id' => 2, 'detail_creator_public_id' => self::CREATOR_PUBLIC_ID,
+            'detail_creator_id' => self::CREATOR_ID,
             'detail_first_name' => 'BDE', 'detail_last_name' => 'ISEP', 'detail_avatar_url' => null,
             'detail_bio' => null, 'detail_display_name' => 'BDE ISEP', 'detail_creator_description' => null,
             'detail_school_name' => 'Institut superieur', 'detail_school_short_name' => 'ISEP',
@@ -61,12 +62,12 @@ final class EventMapperTest extends TestCase
         $this->assertSame('0.05', $odd['price']['amount']);
     }
 
-    public function testCreatorIsExposedByItsPublicUuid(): void
+    public function testCreatorIsExposedByItsUuid(): void
     {
         $json = json_decode((string) json_encode(EventMapper::toDto(self::eventRow())), true);
 
         $this->assertSame([
-            'id' => self::CREATOR_PUBLIC_ID, 'displayName' => 'BDE ISEP', 'description' => null, 'avatarUrl' => null, 'schoolName' => 'ISEP',
+            'id' => self::CREATOR_ID, 'displayName' => 'BDE ISEP', 'description' => null, 'avatarUrl' => null, 'schoolName' => 'ISEP',
         ], $json['creator']);
         $this->assertArrayNotHasKey('creatorId', $json);
         $this->assertArrayNotHasKey('creator_id', $json);
@@ -84,11 +85,11 @@ final class EventMapperTest extends TestCase
     public function testToDtosAttachesEachEventItsCategories(): void
     {
         $dtos = EventMapper::toDtos([
-            5 => self::eventRow(['id' => 1]),
-            9 => self::eventRow(['id' => 2, 'categories' => [['slug' => 'sport', 'label' => 'Sport']]]),
+            5 => self::eventRow(['id' => Ids::of(1)]),
+            9 => self::eventRow(['id' => Ids::of(2), 'categories' => [['slug' => 'sport', 'label' => 'Sport']]]),
         ]);
 
-        $this->assertSame([1, 2], array_map(static fn ($dto): int => $dto->id, $dtos), 'list, row order kept');
+        $this->assertSame([Ids::of(1), Ids::of(2)], array_map(static fn ($dto): string => $dto->id, $dtos), 'list, row order kept');
         $this->assertSame([], $dtos[0]->categories, 'event without categories');
         $this->assertSame('sport', $dtos[1]->categories[0]->slug);
         $this->assertSame([], EventMapper::toDtos([]));
@@ -105,7 +106,7 @@ final class EventMapperTest extends TestCase
     public function testCreateDtoAppliesColumnDefaultsAndIgnoresServerFields(): void
     {
         $dto = EventCreateDto::fromArray(self::input([
-            'latitude' => '48.8689', 'id' => 99, 'creatorId' => 1, 'status' => 'published', 'registeredCount' => 500,
+            'latitude' => '48.8689', 'id' => Ids::of(99), 'creatorId' => Ids::of(1), 'status' => 'published', 'registeredCount' => 500,
         ]));
 
         $this->assertSame(48.8689, $dto->latitude, 'numeric string cast to float');
@@ -124,7 +125,7 @@ final class EventMapperTest extends TestCase
             'price.currency'     => [self::input(['price' => ['amount' => '10.00', 'currency' => 'EURO']]), 'Must be one of: EUR'],
             'slug'               => [self::input(['slug' => 'Soiree Rentree']), 'Must be lowercase letters, digits and single dashes'],
             'description'        => [self::input(['description' => str_repeat('a', 16001)]), 'Must be at most 16000 characters'],
-            'restrictedSchoolId' => [self::input(['restrictedSchoolId' => 4294967296]), 'Must be at most 4294967295'],
+            'restrictedSchoolId' => [self::input(['restrictedSchoolId' => 3]), 'Must be a valid UUID'],
             'capacity'           => [self::input(['capacity' => 0]), 'Must be at least 1'],
             'coverImageUrl'      => [self::input(['coverImageUrl' => 'javascript:alert(1)']), 'Must be a public https URL'],
             'isPaid'             => [self::input(['isPaid' => true]), 'Derived from price.amount (paid when greater than 0): do not send it'],
@@ -191,16 +192,16 @@ final class EventMapperTest extends TestCase
             $this->assertFalse(array_key_exists($key, $row), "toRow writes $key");
         }
 
-        $restricted = EventMapper::toRow(EventCreateDto::fromArray(self::input(['restrictedSchoolId' => 3,
+        $restricted = EventMapper::toRow(EventCreateDto::fromArray(self::input(['restrictedSchoolId' => Ids::of(3),
             'price' => ['amount' => '9.90', 'currency' => 'EUR']])));
         $this->assertSame(true, $restricted['school_restricted']);
-        $this->assertSame(3, $restricted['restricted_school_id']);
+        $this->assertSame(Ids::of(3), $restricted['restricted_school_id']);
         $this->assertSame([990, 'EUR', true], [$restricted['price_cents'], $restricted['currency'], $restricted['is_paid']]);
     }
 
     public function testUpdateDtoKeepsOnlySentFieldsAndDistinguishesNullFromAbsent(): void
     {
-        $dto = EventUpdateDto::fromArray(['title' => 'Nouveau titre', 'coverImageUrl' => null, 'id' => 99, 'creatorId' => 1]);
+        $dto = EventUpdateDto::fromArray(['title' => 'Nouveau titre', 'coverImageUrl' => null, 'id' => Ids::of(99), 'creatorId' => Ids::of(1)]);
 
         $this->assertSame(['title', 'coverImageUrl'], $dto->provided, 'server fields ignored');
         $this->assertSame('Nouveau titre', $dto->title);
@@ -230,8 +231,8 @@ final class EventMapperTest extends TestCase
 
     public function testUpdateRowConvertsDatesPriceAndKeepsSchoolRestrictionConsistent(): void
     {
-        $row = EventMapper::toUpdateRow(EventUpdateDto::fromArray(['startAt' => '2026-11-07T21:00:00+01:00', 'restrictedSchoolId' => 3]));
-        $this->assertSame(['start_at' => '2026-11-07 20:00:00', 'restricted_school_id' => 3, 'school_restricted' => true], $row);
+        $row = EventMapper::toUpdateRow(EventUpdateDto::fromArray(['startAt' => '2026-11-07T21:00:00+01:00', 'restrictedSchoolId' => Ids::of(3)]));
+        $this->assertSame(['start_at' => '2026-11-07 20:00:00', 'restricted_school_id' => Ids::of(3), 'school_restricted' => true], $row);
 
         $open = EventMapper::toUpdateRow(EventUpdateDto::fromArray(['restrictedSchoolId' => null]));
         $this->assertSame(['restricted_school_id' => null, 'school_restricted' => false], $open);

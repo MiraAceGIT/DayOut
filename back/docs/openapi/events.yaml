@@ -52,11 +52,11 @@ paths:
           schema: { type: string, examples: ["soiree,sport"] }
         - name: ids
           in: query
-          description: Identifiants d'evenements separes par des virgules, 50 au plus.
-          schema: { type: string, examples: ["1,4,7"] }
+          description: Identifiants d'evenements (UUID) separes par des virgules, 50 au plus.
+          schema: { type: string, examples: ["d0000000-0000-0000-0000-000000000001,d0000000-0000-0000-0000-000000000004"] }
         - name: creatorId
           in: query
-          description: Evenements d'un createur, par son identifiant public (UUID v7, `creator.id`). Un entier ou un UUID mal forme donne 422.
+          description: Evenements d'un createur, par son identifiant (UUID, `creator.id`). Un entier ou un UUID mal forme donne 422.
           schema: { type: string, format: uuid, examples: ["01a19467-efd0-7cb8-b5c0-682a6cd52880"] }
         - name: isFree
           in: query
@@ -156,8 +156,8 @@ paths:
         - name: id
           in: path
           required: true
-          description: Identifiant decimal positif sans zero initial, representable par un entier PHP. Toute valeur invalide donne 404.
-          schema: { type: integer, minimum: 1 }
+          description: Identifiant de l'evenement (UUID). Toute valeur invalide donne 404.
+          schema: { type: string, format: uuid }
       responses:
         "200":
           description: L'evenement
@@ -194,8 +194,8 @@ paths:
         - name: id
           in: path
           required: true
-          description: Identifiant de l'evenement. Toute valeur invalide donne 404.
-          schema: { type: integer, minimum: 1 }
+          description: Identifiant de l'evenement (UUID). Toute valeur invalide donne 404.
+          schema: { type: string, format: uuid }
       requestBody:
         required: true
         content:
@@ -248,8 +248,8 @@ paths:
         - name: id
           in: path
           required: true
-          description: Identifiant de l'evenement. Toute valeur invalide donne 404.
-          schema: { type: integer, minimum: 1 }
+          description: Identifiant de l'evenement (UUID). Toute valeur invalide donne 404.
+          schema: { type: string, format: uuid }
       responses:
         "204":
           description: Evenement supprime
@@ -426,7 +426,7 @@ components:
         capacity: { type: [integer, "null"], minimum: 1, maximum: 4294967295, description: null = illimitee }
         price: { $ref: "#/components/schemas/Money" }
         externalTicketUrl: { type: [string, "null"], format: uri, pattern: "^https://", maxLength: 255, description: "URL https publique de la billetterie : interdite si gratuit, obligatoire a la publication si payant" }
-        restrictedSchoolId: { type: [integer, "null"], minimum: 1, description: Reserve aux etudiants de cette ecole }
+        restrictedSchoolId: { type: [string, "null"], format: uuid, description: Reserve aux etudiants de cette ecole }
 
     EventUpdate:
       type: object
@@ -450,7 +450,7 @@ components:
         capacity: { type: [integer, "null"], minimum: 1, maximum: 4294967295, description: null = illimitee }
         price: { $ref: "#/components/schemas/Money" }
         externalTicketUrl: { type: [string, "null"], format: uri, pattern: "^https://", maxLength: 255, description: "URL https publique de la billetterie : interdite si gratuit, obligatoire a la publication si payant" }
-        restrictedSchoolId: { type: [integer, "null"], minimum: 1, description: Reserve aux etudiants de cette ecole }
+        restrictedSchoolId: { type: [string, "null"], format: uuid, description: Reserve aux etudiants de cette ecole }
         status:
           type: string
           enum: [published, cancelled]
@@ -460,7 +460,7 @@ components:
       type: object
       description: >-
         Profil public du createur. Nom et description du profil, ou nom et bio de l'utilisateur en secours.
-        `id` est l'identifiant public (UUID v7) ; l'identifiant interne n'est jamais expose.
+        `id` est l'identifiant (UUID) de l'utilisateur createur.
       required: [id, displayName, description, avatarUrl, schoolName]
       properties:
         id: { type: string, format: uuid, examples: ["01a19467-efd0-7cb8-b5c0-682a6cd52880"] }
@@ -504,7 +504,7 @@ components:
         - categories
         - creator
       properties:
-        id: { type: integer, examples: [1] }
+        id: { type: string, format: uuid, examples: ["d0000000-0000-0000-0000-000000000001"] }
         title: { type: string, examples: [Soiree de rentree ISEP 2026] }
         slug: { type: string, examples: [soiree-rentree-isep-2026] }
         description: { type: string }

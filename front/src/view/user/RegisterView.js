@@ -7,7 +7,7 @@ import {
 import { DEMO_LINK_INTRO, DEMO_LINK_LABEL, rateLimitedText } from "./userMessages.js";
 
 /** @typedef {import("../../model/user/registration.js").RegistrationValues} RegistrationValues */
-/** @typedef {{ id: number, name: string }} SchoolOption */
+/** @typedef {{ id: string, name: string }} SchoolOption */
 /** @typedef {{ slug: string, label: string }} CategoryOption */
 
 export class RegisterView {
@@ -137,9 +137,9 @@ export class RegisterView {
     this.strengthLabel.textContent = passwordStrengthLabel(level);
   }
 
-  /** @param {number} schoolId */
+  /** @param {string} schoolId */
   selectSchool(schoolId) {
-    this.school.value = String(schoolId);
+    this.school.value = schoolId;
     this.status.textContent = schoolDetectedText(this.school.selectedOptions[0]?.textContent ?? "");
   }
 

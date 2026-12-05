@@ -59,7 +59,7 @@ describe("controleur de detail", () => {
     await controller.start({ id: "1" });
     assert.equal(requestedId, "1");
     assert.equal(view.state, "event");
-    assert.equal(view.event.id, 1);
+    assert.equal(view.event.id, "1");
     assert.equal(view.busy, false);
   });
 

@@ -33,7 +33,7 @@ components:
       type: object
       required: [id, name, shortName, emailDomain, city, latitude, longitude]
       properties:
-        id: { type: integer, minimum: 1 }
+        id: { type: string, format: uuid }
         name: { type: string, examples: [EFREI Paris] }
         shortName: { type: [string, "null"], examples: [EFREI] }
         emailDomain: { type: string, examples: [efrei.net] }

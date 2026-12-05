@@ -25,16 +25,16 @@ final class ConnectionTest extends TestCase
         return $this->db->table('notes')->orderBy('id')->pluck('title');
     }
 
-    private static function insert(Connection $db, string $title): int
+    private static function insert(Connection $db, string $title): string
     {
         return $db->table('notes')->insert(['title' => $title]);
     }
 
     public function testTransactionCommitsAndReturnsTheCallbackValue(): void
     {
-        $id = $this->db->transaction(fn (Connection $db): int => self::insert($db, 'a'));
+        $id = $this->db->transaction(fn (Connection $db): string => self::insert($db, 'a'));
 
-        $this->assertSame(1, $id);
+        $this->assertSame('1', $id);
         $this->assertSame(['a'], $this->titles());
     }
 
@@ -59,7 +59,7 @@ final class ConnectionTest extends TestCase
             } catch (RuntimeException) {
                 // l'appelant decide de continuer sans le travail interne
             }
-            $db->transaction(fn (Connection $db): int => self::insert($db, 'after'));
+            $db->transaction(fn (Connection $db): string => self::insert($db, 'after'));
         });
 
         $this->assertSame(['outer', 'after'], $this->titles());
@@ -75,7 +75,7 @@ final class ConnectionTest extends TestCase
         }));
         $this->assertSame([], $this->titles());
 
-        $this->db->transaction(fn (Connection $db): int => self::insert($db, 'next'));
+        $this->db->transaction(fn (Connection $db): string => self::insert($db, 'next'));
         $this->assertSame(['next'], $this->titles(), 'depth reset after a failure');
     }
 }

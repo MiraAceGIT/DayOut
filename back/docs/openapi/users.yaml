@@ -53,7 +53,7 @@ components:
         firstName: { type: string, minLength: 1, maxLength: 80 }
         lastName: { type: string, minLength: 1, maxLength: 80 }
         email: { type: string, format: email, maxLength: 190, examples: [prenom.nom@isep.fr] }
-        schoolId: { type: integer, minimum: 1, description: "Ecole active (GET /v1/schools)" }
+        schoolId: { type: string, format: uuid, description: "Ecole active (GET /v1/schools)" }
         password: { type: string, format: password, minLength: 12, maxLength: 72, description: "72 octets au plus" }
         termsAccepted: { type: boolean, description: "Doit valoir true" }
         interests:

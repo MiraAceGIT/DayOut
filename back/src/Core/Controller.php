@@ -30,8 +30,7 @@ abstract class Controller
     protected function idParam(Request $request, string $notFoundMessage, string $name = 'id'): string
     {
         $raw = $request->param($name);
-        // UUID format: 8-4-4-4-12 hex characters
-        if ($raw === null || preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iD', $raw) !== 1) {
+        if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iD', $raw) !== 1) {
             throw HttpException::notFound($notFoundMessage);
         }
         return $raw;

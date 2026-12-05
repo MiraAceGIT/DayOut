@@ -20,10 +20,10 @@ final class RequireAuth implements Middleware
 
     public function process(Request $request, callable $next): Response
     {
-        if (!is_int($request->attribute(self::USER_ID))) {
+        if (!is_string($request->attribute(self::USER_ID))) {
             $request = $this->authenticator->authenticate($request);
         }
-        if (!is_int($request->attribute(self::USER_ID))) {
+        if (!is_string($request->attribute(self::USER_ID))) {
             throw HttpException::unauthorized();
         }
         return $next($request);

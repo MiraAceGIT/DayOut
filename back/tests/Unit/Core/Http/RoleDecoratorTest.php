@@ -11,6 +11,7 @@ use App\Core\Request;
 use App\Core\Router;
 use App\Model\User\Role;
 use ReflectionMethod;
+use Tests\Support\Ids;
 use Tests\Support\RoleController;
 use Tests\TestCase;
 
@@ -29,7 +30,7 @@ final class RoleDecoratorTest extends TestCase
             public function authenticate(Request $request): Request
             {
                 return $this->role === null ? $request
-                    : $request->withAttribute(RequireAuth::USER_ID, 7)->withAttribute(RequireAuth::USER_ROLE, $this->role);
+                    : $request->withAttribute(RequireAuth::USER_ID, Ids::of(7))->withAttribute(RequireAuth::USER_ROLE, $this->role);
             }
         });
         $router = new Router($container);

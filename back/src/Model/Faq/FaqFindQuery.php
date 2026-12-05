@@ -15,7 +15,7 @@ final readonly class FaqFindQuery
         'q' => 'string|max:100',
     ];
 
-    /** @param list<int>|null $ids */
+    /** @param list<string>|null $ids */
     public function __construct(
         public ?string $q = null,
         public ?array $ids = null,
@@ -36,7 +36,7 @@ final readonly class FaqFindQuery
 
         return new self(
             q:    self::text($clean['q'] ?? null),
-            ids:  self::parseIds('ids', $query['ids'] ?? null),
+            ids:  self::parseUuids('ids', $query['ids'] ?? null),
             page: self::page($clean, FaqDao::SORT_MAP),
         );
     }

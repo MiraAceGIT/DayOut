@@ -7,6 +7,7 @@ use App\Core\Http\DbErrorMapper;
 use App\Shared\Uuid7;
 use PDO;
 use PDOException;
+use Tests\Support\SeedIds;
 use Tests\Support\TestDatabase;
 use Tests\TestCase;
 
@@ -26,24 +27,26 @@ final class RegistrationRulesTest extends TestCase
         $this->pdo->rollBack();
     }
 
-    private function register(int $eventId, int $userId): void
+    private function register(int $event, int $user): void
     {
-        $this->pdo->prepare("INSERT INTO registrations (public_id, event_id, user_id, status, qr_code_hash) VALUES (?, ?, ?, 'registered', ?)")
-            ->execute([Uuid7::generate(), $eventId, $userId, bin2hex(random_bytes(32))]);
+        $this->pdo->prepare("INSERT INTO registrations (id, event_id, user_id, status, qr_code_hash) VALUES (?, ?, ?, 'registered', ?)")
+            ->execute([Uuid7::generate(), SeedIds::event($event), SeedIds::user($user), bin2hex(random_bytes(32))]);
     }
 
-    public function testRegistrationsHaveAMandatoryUniquePublicId(): void
+    public function testRegistrationsHaveAMandatoryUniqueId(): void
     {
-        $ids = ($this->pdo->query('SELECT public_id FROM registrations') ?: throw new \LogicException())->fetchAll(PDO::FETCH_COLUMN);
+        $ids = ($this->pdo->query('SELECT id FROM registrations') ?: throw new \LogicException())->fetchAll(PDO::FETCH_COLUMN);
         $this->assertTrue($ids !== [], 'seeded registrations');
-        $this->assertSame([], array_values(array_filter($ids, static fn (mixed $id): bool => !Uuid7::isValid($id))), 'valid UUID v7');
+        $uuid = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/D';
+        $this->assertSame([], array_values(array_filter($ids, static fn (mixed $id): bool => preg_match($uuid, (string) $id) !== 1)), 'UUIDs');
         $this->assertCount(count($ids), array_unique($ids));
 
-        $withoutId = fn () => $this->pdo->prepare("INSERT INTO registrations (event_id, user_id, status, qr_code_hash) VALUES (7, 9, 'registered', ?)")
-            ->execute([bin2hex(random_bytes(32))]);
-        $this->assertThrows(PDOException::class, $withoutId, 'no default public_id');
-        $duplicate = fn () => $this->pdo->prepare("INSERT INTO registrations (public_id, event_id, user_id, status, qr_code_hash) VALUES (?, 7, 9, 'registered', ?)")
-            ->execute([$ids[0], bin2hex(random_bytes(32))]);
+        [$event, $user] = [SeedIds::event(7), SeedIds::user(9)];
+        $withoutId = fn () => $this->pdo->prepare("INSERT INTO registrations (event_id, user_id, status, qr_code_hash) VALUES (?, ?, 'registered', ?)")
+            ->execute([$event, $user, bin2hex(random_bytes(32))]);
+        $this->assertThrows(PDOException::class, $withoutId, 'no default id');
+        $duplicate = fn () => $this->pdo->prepare("INSERT INTO registrations (id, event_id, user_id, status, qr_code_hash) VALUES (?, ?, ?, 'registered', ?)")
+            ->execute([$ids[0], $event, $user, bin2hex(random_bytes(32))]);
         $this->assertThrows(PDOException::class, $duplicate, 'unique');
     }
 
@@ -55,9 +58,11 @@ final class RegistrationRulesTest extends TestCase
         return [$http->status, $http->errorCode];
     }
 
-    private function registeredCount(int $eventId): int
+    private function registeredCount(int $event): int
     {
-        return (int) ($this->pdo->query("SELECT registered_count FROM events WHERE id = $eventId") ?: throw new \LogicException())->fetchColumn();
+        $statement = $this->pdo->prepare('SELECT registered_count FROM events WHERE id = ?');
+        $statement->execute([SeedIds::event($event)]);
+        return (int) $statement->fetchColumn();
     }
 
     public function testAVerifiedStudentRegistersToAFreeOpenEvent(): void
@@ -76,8 +81,8 @@ final class RegistrationRulesTest extends TestCase
     {
         $this->assertSame([403, 'EVENT_SCHOOL_RESTRICTED'], $this->refused(fn () => $this->register(1, 9)), 'EPITA student');
         $this->assertSame([403, 'EVENT_SCHOOL_RESTRICTED'], $this->refused(fn () => $this->register(1, 1)), 'account without school');
-        $this->pdo->exec("UPDATE registrations SET status = 'cancelled' WHERE event_id = 1 AND user_id = 6");
-        $this->pdo->exec("UPDATE registrations SET status = 'registered' WHERE event_id = 1 AND user_id = 6");
+        $this->pdo->exec("UPDATE registrations SET status = 'cancelled' WHERE event_id = '" . SeedIds::event(1) . "' AND user_id = '" . SeedIds::user(6) . "'");
+        $this->pdo->exec("UPDATE registrations SET status = 'registered' WHERE event_id = '" . SeedIds::event(1) . "' AND user_id = '" . SeedIds::user(6) . "'");
         $this->assertSame(4, $this->registeredCount(1));
     }
 
@@ -89,9 +94,9 @@ final class RegistrationRulesTest extends TestCase
 
     public function testReRegistrationIsCheckedAgain(): void
     {
-        $this->pdo->exec("UPDATE registrations SET status = 'cancelled' WHERE event_id = 5 AND user_id = 9");
-        $this->pdo->exec('UPDATE users SET email_verified = 0 WHERE id = 9');
+        $this->pdo->exec("UPDATE registrations SET status = 'cancelled' WHERE event_id = '" . SeedIds::event(5) . "' AND user_id = '" . SeedIds::user(9) . "'");
+        $this->pdo->exec("UPDATE users SET email_verified = 0 WHERE id = '" . SeedIds::user(9) . "'");
         $this->assertSame([403, 'EMAIL_NOT_VERIFIED'],
-            $this->refused(fn () => $this->pdo->exec("UPDATE registrations SET status = 'registered' WHERE event_id = 5 AND user_id = 9")));
+            $this->refused(fn () => $this->pdo->exec("UPDATE registrations SET status = 'registered' WHERE event_id = '" . SeedIds::event(5) . "' AND user_id = '" . SeedIds::user(9) . "'")));
     }
 }

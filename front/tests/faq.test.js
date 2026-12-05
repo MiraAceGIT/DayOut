@@ -9,8 +9,8 @@ const { toFaqEntry, toFaqDto } = await import("../src/model/faq/faqMapper.js");
 const { searchFaq } = await import("../src/model/faq/faqSearch.js");
 delete globalThis.window;
 
-const dto = { id: 3, question: "Qui peut s'inscrire ?", answer: "Les étudiants.", sortOrder: 1, active: true };
-const entry = { id: 3, question: "Qui peut s'inscrire ?", answer: "Les étudiants.", sortOrder: 1, active: true };
+const dto = { id: "3", question: "Qui peut s'inscrire ?", answer: "Les étudiants.", sortOrder: 1, active: true };
+const entry = { id: "3", question: "Qui peut s'inscrire ?", answer: "Les étudiants.", sortOrder: 1, active: true };
 const entries = [entry];
 
 function page(items, { offset = 0, hasMore = false, total = items.length } = {}) {
@@ -44,9 +44,9 @@ describe("FAQ : mapper", () => {
 
 describe("FAQ : filtre instantane", () => {
   const faq = [
-    { id: 1, question: "Comment créer un compte ?", answer: "Avec ton e-mail étudiant." },
-    { id: 2, question: "Qu'est-ce que le score de fiabilité ?", answer: "Un indicateur de présence." },
-    { id: 3, question: "Comment fonctionne le QR code ?", answer: "Il valide ta PRÉSENCE le jour J." },
+    { id: "1", question: "Comment créer un compte ?", answer: "Avec ton e-mail étudiant." },
+    { id: "2", question: "Qu'est-ce que le score de fiabilité ?", answer: "Un indicateur de présence." },
+    { id: "3", question: "Comment fonctionne le QR code ?", answer: "Il valide ta PRÉSENCE le jour J." },
   ];
 
   it("renvoie tout, dans l'ordre, sans saisie", () => {
@@ -56,13 +56,13 @@ describe("FAQ : filtre instantane", () => {
   });
 
   it("cherche dans la question et la reponse, sans casse ni accents", () => {
-    assert.deepEqual(searchFaq(faq, "FIABILITE").map(e => e.id), [2]);
-    assert.deepEqual(searchFaq(faq, "presence").map(e => e.id), [2, 3]);
-    assert.deepEqual(searchFaq(faq, "  qr ").map(e => e.id), [3]);
+    assert.deepEqual(searchFaq(faq, "FIABILITE").map(e => e.id), ["2"]);
+    assert.deepEqual(searchFaq(faq, "presence").map(e => e.id), ["2", "3"]);
+    assert.deepEqual(searchFaq(faq, "  qr ").map(e => e.id), ["3"]);
   });
 
   it("traite les caracteres speciaux comme du texte", () => {
-    assert.deepEqual(searchFaq(faq, "?").map(e => e.id), [1, 2, 3]);
+    assert.deepEqual(searchFaq(faq, "?").map(e => e.id), ["1", "2", "3"]);
     assert.deepEqual(searchFaq(faq, ".*"), []);
   });
 });
@@ -124,11 +124,11 @@ describe("FAQ : controleur", () => {
 
   it("filtre les questions chargees a chaque saisie, sans recharger", async () => {
     const view = viewStub();
-    const faq = [entry, { ...entry, id: 4, question: "Comment signaler ?", answer: "Bouton Signaler." }];
+    const faq = [entry, { ...entry, id: "4", question: "Comment signaler ?", answer: "Bouton Signaler." }];
     let calls = 0;
     await new FaqController({ view, loadFaq: async () => { calls++; return faq; } }).start();
     view.query("SIGNALER");
-    assert.deepEqual(view.entries.map(e => e.id), [4]);
+    assert.deepEqual(view.entries.map(e => e.id), ["4"]);
     assert.deepEqual(view.search, { query: "SIGNALER", total: 2 });
     view.query("");
     assert.deepEqual(view.entries, faq);

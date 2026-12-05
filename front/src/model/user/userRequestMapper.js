@@ -16,7 +16,7 @@ export function toUserCreateDto(values) {
     firstName: values.firstName.trim(),
     lastName: values.lastName.trim(),
     email: normalizeEmail(values.email),
-    schoolId: Number(values.schoolId),
+    schoolId: values.schoolId,
     password: values.password,
     termsAccepted: values.termsAccepted,
     interests: [...new Set(values.interests)],

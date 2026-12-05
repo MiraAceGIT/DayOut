@@ -7,7 +7,7 @@ const { ConfirmEmailController } = await import("../../src/controller/user/Confi
 const { ApiError } = await import("../../src/core/api.js");
 delete globalThis.window;
 
-const schools = [{ id: 1, name: "ISEP", shortName: "ISEP", emailDomain: "isep.fr", city: null }];
+const schools = [{ id: "1", name: "ISEP", shortName: "ISEP", emailDomain: "isep.fr", city: null, position: null }];
 const categories = [{ slug: "soiree", label: "Soirée" }];
 
 /** @param {Partial<import("../../src/model/user/registration.js").RegistrationValues>} [override]
@@ -60,7 +60,7 @@ describe("inscription : controleur", () => {
     const view = registerView(formValues({ email: "lina@isep.fr", schoolId: "" }));
     await started({ view });
     view.handlers.onInput("email");
-    assert.equal(view.selected, 1);
+    assert.equal(view.selected, "1");
     assert.equal(view.creatorSchool, "ISEP");
 
     view.selected = undefined;

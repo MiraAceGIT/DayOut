@@ -40,18 +40,16 @@ final class SessionControllerTest extends HttpTestCase
     public function testTheThreeRolesSignInAndOut(): void
     {
         foreach (['admin@dayout.local' => ['admin', SeedIds::ADMIN], 'bde.isep@isep.fr' => ['creator', SeedIds::BDE_ISEP],
-            'yovanne@isep.fr' => ['participant', null]] as $email => [$role, $publicId]) {
+            'yovanne@isep.fr' => ['participant', SeedIds::YOVANNE]] as $email => [$role, $id]) {
             $response = $this->login($email);
             $this->assertStatus(201, $response);
             $cookie = (string) $response->header('Set-Cookie');
             $this->assertSame(1, preg_match('/^dayout_session=[0-9a-f]{64}; Max-Age=43200; Path=\/; HttpOnly; SameSite=Lax$/', $cookie), $cookie);
             $this->assertSame(['no-store', '/v1/sessions/current'], [$response->header('Cache-Control'), $response->header('Location')]);
             $user = $response->json()['data']['user'];
-            $this->assertSame(['id', 'firstName', 'role', 'creatorStatus'], array_keys($user));
+            $this->assertSame(['id', 'firstName', 'role', 'creatorStatus', 'school'], array_keys($user));
             $this->assertSame($role, $user['role']);
-            if ($publicId !== null) {
-                $this->assertSame($publicId, $user['id'], 'public UUID, never the internal id');
-            }
+            $this->assertSame($id, $user['id']);
 
             $session = $this->signIn($email);
             $current = $this->get('/v1/sessions/current', ['Cookie' => $session['cookie']]);

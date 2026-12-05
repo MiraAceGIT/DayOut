@@ -16,8 +16,8 @@ const { ApiError } = await import("../../src/core/api.js");
 delete globalThis.window;
 
 const schools = [
-  { id: 1, name: "ISEP", shortName: "ISEP", emailDomain: "isep.fr", city: "Issy" },
-  { id: 2, name: "EPITA", shortName: "EPITA", emailDomain: "epita.fr", city: null },
+  { id: "1", name: "ISEP", shortName: "ISEP", emailDomain: "isep.fr", city: "Issy", position: null },
+  { id: "2", name: "EPITA", shortName: "EPITA", emailDomain: "epita.fr", city: null, position: null },
 ];
 
 /** @returns {import("../../src/model/user/registration.js").RegistrationValues} */
@@ -39,7 +39,7 @@ describe("inscription : regles du formulaire", () => {
   it("verifie le domaine de l'e-mail et sa coherence avec l'ecole choisie", () => {
     assert.equal(emailDomain("  Lina@ISEP.FR "), "isep.fr");
     assert.equal(emailDomain("sans-arobase"), "");
-    assert.equal(schoolForEmail(schools, "a@epita.fr")?.id, 2);
+    assert.equal(schoolForEmail(schools, "a@epita.fr")?.id, "2");
     assert.equal(schoolForEmail(schools, "a@gmail.com"), null);
     assert.equal(validateRegistration(values({ email: "lina@gmail.com" }), schools).email, "domain_not_allowed");
     assert.equal(validateRegistration(values({ email: "lina@epita.fr" }), schools).email, "school_mismatch");
@@ -86,7 +86,7 @@ describe("inscription : regles du formulaire", () => {
 describe("inscription : mappers", () => {
   it("construit le corps de POST /users sans la confirmation du mot de passe", () => {
     assert.deepEqual(toUserCreateDto(values({ email: " Lina.Martin@ISEP.fr ", interests: ["soiree", "soiree", "sport"] })), {
-      profile: "participant", firstName: "Lina", lastName: "Martin", email: "lina.martin@isep.fr", schoolId: 1,
+      profile: "participant", firstName: "Lina", lastName: "Martin", email: "lina.martin@isep.fr", schoolId: "1",
       password: "SoireeDayOut2026", termsAccepted: true, interests: ["soiree", "sport"], searchRadiusKm: 3,
       organizationName: null, individual: false, website: "",
     });
@@ -102,8 +102,10 @@ describe("inscription : mappers", () => {
       emailVerified: false, demoConfirmationUrl: null }), { email: "a@isep.fr", firstName: "A", role: "participant",
       creatorStatus: "pending", emailVerified: false, demoConfirmationUrl: null });
     assert.deepEqual(toEmailVerification({ emailVerified: true, creatorStatus: "pending" }), { emailVerified: true, creatorPending: true });
-    assert.deepEqual(toSchool({ id: 1, name: "ISEP", shortName: null, emailDomain: "ISEP.fr", city: null }),
-      { id: 1, name: "ISEP", shortName: null, emailDomain: "isep.fr", city: null });
+    const isep = "a0000000-0000-0000-0000-000000000001";
+    assert.deepEqual(toSchool({ id: isep, name: "ISEP", shortName: null, emailDomain: "ISEP.fr", city: null, latitude: 48.8243, longitude: 2.281 }),
+      { id: isep, name: "ISEP", shortName: null, emailDomain: "isep.fr", city: null, position: { lat: 48.8243, lng: 2.281 } });
+    assert.equal(toSchool({ id: isep, name: "ISEP", shortName: null, emailDomain: "isep.fr", city: null, latitude: null, longitude: null }).position, null);
   });
 
   it("renomme les champs refuses par le serveur comme le formulaire", () => {
@@ -153,7 +155,7 @@ describe("inscription : API", () => {
   it("charge les ecoles et les categories", async (t) => {
     t.mock.method(globalThis, "fetch", async (url) => {
       const path = new URL(url).pathname;
-      if (path === "/v1/schools") return Response.json({ data: [{ id: 1, name: "ISEP", shortName: "ISEP", emailDomain: "isep.fr", city: null }] });
+      if (path === "/v1/schools") return Response.json({ data: [{ id: "a0000000-0000-0000-0000-000000000001", name: "ISEP", shortName: "ISEP", emailDomain: "isep.fr", city: null, latitude: null, longitude: null }] });
       assert.equal(path, "/v1/categories");
       return Response.json({ data: [{ slug: "soiree", label: "Soirée" }] });
     });

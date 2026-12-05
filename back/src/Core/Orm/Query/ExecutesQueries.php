@@ -49,8 +49,8 @@ trait ExecutesQueries
             throw new InvalidArgumentException('Cannot insert an empty row');
         }
         $sql = Compiler::insert($this->parts->table, array_keys($data));
-        $this->connection()->insert($sql, array_values($data));
-        return (string) $data['id'];
+        $insertId = $this->connection()->insert($sql, array_values($data));
+        return (string) ($data['id'] ?? $insertId);
     }
 
     public function update(array $data): int

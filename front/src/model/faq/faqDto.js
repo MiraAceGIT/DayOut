@@ -1,6 +1,6 @@
 /**
  * @typedef {object} FaqDto
- * @property {number} id
+ * @property {string} id
  * @property {string} question
  * @property {string} answer
  * @property {number} sortOrder

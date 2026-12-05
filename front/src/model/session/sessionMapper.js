@@ -9,7 +9,7 @@ import { normalizeEmail } from "../user/registration.js";
 /**
  * Ecole de l'utilisateur connecte.
  * @typedef {object} SessionSchool
- * @property {number} id
+ * @property {string} id
  * @property {string} shortName
  * @property {{ lat: number, lng: number } | null} position
  */
@@ -41,7 +41,7 @@ function toSessionSchool(schoolDto) {
   if (!schoolDto || typeof schoolDto !== "object") return null;
   const hasPosition = typeof schoolDto.latitude === "number" && typeof schoolDto.longitude === "number";
   return {
-    id: Number(schoolDto.id),
+    id: String(schoolDto.id),
     shortName: String(schoolDto.shortName ?? ""),
     position: hasPosition ? { lat: /** @type {number} */ (schoolDto.latitude), lng: /** @type {number} */ (schoolDto.longitude) } : null,
   };

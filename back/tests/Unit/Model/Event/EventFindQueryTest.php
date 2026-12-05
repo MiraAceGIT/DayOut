@@ -6,7 +6,7 @@ namespace Tests\Unit\Model\Event;
 use App\Core\ValidationException;
 use App\Model\Event\EventFindQuery;
 use DateTimeImmutable;
-use Tests\Support\PublicIds;
+use Tests\Support\Ids;
 use Tests\TestCase;
 
 final class EventFindQueryTest extends TestCase
@@ -31,21 +31,24 @@ final class EventFindQueryTest extends TestCase
     public function testParsesCsvListsAndCastsScalars(): void
     {
         $query = EventFindQuery::fromQuery([
-            'ids' => '3, 1,,3', 'categories' => ['soiree', ' sport '], 'q' => '  jazz ', 'isFree' => 'true',
-            'available' => '1', 'creatorId' => strtoupper(PublicIds::of(7)), 'sortBy' => 'title', 'sortDir' => 'desc', 'limit' => '5',
+            'ids' => Ids::of(3) . ', ' . strtoupper(Ids::of(1)) . ',,' . Ids::of(3), 'categories' => ['soiree', ' sport '], 'q' => '  jazz ', 'isFree' => 'true',
+            'available' => '1', 'creatorId' => strtoupper(Ids::of(7)), 'sortBy' => 'title', 'sortDir' => 'desc', 'limit' => '5',
             'startFrom' => '2026-11-07T00:00:00Z',
         ]);
 
-        $this->assertSame([3, 1], $query->ids);
+        $this->assertSame([Ids::of(3), Ids::of(1)], $query->ids, 'lowercased, without duplicates');
         $this->assertSame(['soiree', 'sport'], $query->categories);
         $this->assertSame('jazz', $query->q);
         $this->assertSame(true, $query->isFree);
         $this->assertSame(true, $query->available);
-        $this->assertSame(PublicIds::of(7), $query->creatorId, 'public UUID, lowercased');
+        $this->assertSame(Ids::of(7), $query->creatorId, 'lowercased');
         $this->assertSame('title', $query->page->sortBy);
         $this->assertSame('desc', $query->page->sortDir);
         $this->assertSame(5, $query->page->limit);
         $this->assertSame('2026-11-07', $query->startFrom?->format('Y-m-d'));
+
+        $seeded = 'c0000000-0000-0000-0000-000000000002';
+        $this->assertSame($seeded, EventFindQuery::fromQuery(['creatorId' => $seeded])->creatorId, 'any UUID, not only v7');
     }
 
     public function testBlankValuesAreInactive(): void
@@ -59,8 +62,8 @@ final class EventFindQueryTest extends TestCase
     public function testInvalidValuesAre422(): void
     {
         foreach ([
-            [['ids' => '1,abc'], 'ids'],
-            [['ids' => '0'], 'ids'],
+            [['ids' => Ids::of(1) . ',abc'], 'ids'],
+            [['ids' => '1,3'], 'ids'],
             [['categories' => 'Soiree'], 'categories'],
             [['categories' => [['x']]], 'categories'],
             [['sortBy' => 'password'], 'sortBy'],
@@ -68,13 +71,14 @@ final class EventFindQueryTest extends TestCase
             [['sortBy' => 'price_cents'], 'sortBy'],
             [['creatorId' => '7'], 'creatorId'],
             [['creatorId' => 'abc'], 'creatorId'],
-            [['creatorId' => '3f2504e0-4f89-41d3-9a0c-0305e82c3301'], 'creatorId'],
-            [['creatorId' => [PublicIds::of(7)]], 'creatorId'],
+            [['creatorId' => '3f2504e0-4f89-41d3-9a0c-0305e82c330'], 'creatorId'],
+            [['creatorId' => '3f2504e0-4f89-41d3-9a0c-0305e82c330g'], 'creatorId'],
+            [['creatorId' => [Ids::of(7)]], 'creatorId'],
             [['sortDir' => 'up'], 'sortDir'],
             [['isFree' => 'yes'], 'isFree'],
             [['startTo' => '2026-11-07'], 'startTo'],
             [['startFrom' => '2026-11-09T00:00:00Z', 'startTo' => '2026-11-07T00:00:00Z'], 'startTo'],
-            [['ids' => implode(',', range(1, 51))], 'ids'],
+            [['ids' => Ids::csv(range(1, 51))], 'ids'],
             [['lat' => '91', 'lng' => '2', 'radius' => '3'], 'lat'],
             [['lat' => '48', 'lng' => '181', 'radius' => '3'], 'lng'],
             [['lat' => '48', 'lng' => '2', 'radius' => '0'], 'radius'],

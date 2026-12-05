@@ -10,7 +10,7 @@ const { visibleNavItems } = await import("../../src/view/layout/header/header.js
 delete globalThis.window;
 
 /** @type {import("../../src/model/session/sessionMapper.js").Session} */
-const session = { user: { id: "01a19467-ff70-7aaa-8aaa-000000000006", firstName: "Yovanne", role: "participant", creatorStatus: "none" }, csrfToken: "c", expiresAt: "" };
+const session = { user: { id: "01a19467-ff70-7aaa-8aaa-000000000006", firstName: "Yovanne", role: "participant", creatorStatus: "none", school: null }, csrfToken: "c", expiresAt: "" };
 
 function loginView(values = { email: "yovanne@isep.fr", password: "Password!2026" }) {
   return {

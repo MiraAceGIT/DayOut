@@ -29,7 +29,7 @@ final class RateLimitTest extends TestCase
     public function setUp(): void
     {
         $this->pdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-        $this->pdo->exec('CREATE TABLE rate_limit_hits (id INTEGER PRIMARY KEY, bucket TEXT, key_hash TEXT, hit_at TEXT)');
+        $this->pdo->exec('CREATE TABLE rate_limit_hits (id TEXT PRIMARY KEY, bucket TEXT, key_hash TEXT, hit_at TEXT)');
         $this->clock = new FixedClock();
         $this->limiter = new RateLimiter(new Connection($this->pdo), $this->clock, new Config());
     }

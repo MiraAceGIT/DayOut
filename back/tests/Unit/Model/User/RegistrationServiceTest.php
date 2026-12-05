@@ -28,7 +28,7 @@ use PDOStatement;
 use RuntimeException;
 use Tests\Support\FakeMailer;
 use Tests\Support\FixedClock;
-use Tests\Support\PublicIds;
+use Tests\Support\Ids;
 use Tests\Support\RacingPdo;
 use Tests\Support\TestContainer;
 use Tests\TestCase;
@@ -45,25 +45,24 @@ final class RegistrationServiceTest extends TestCase
     public function setUp(): void
     {
         $this->pdo = new RacingPdo('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
-        $this->pdo->exec("CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT UNIQUE, email_domain TEXT, password_hash TEXT,
-            first_name TEXT, last_name TEXT, school_id INTEGER, search_radius_km INTEGER DEFAULT 3, role TEXT DEFAULT 'participant',
+        $this->pdo->exec("CREATE TABLE users (id TEXT PRIMARY KEY, email TEXT UNIQUE, email_domain TEXT, password_hash TEXT,
+            first_name TEXT, last_name TEXT, school_id TEXT, search_radius_km INTEGER DEFAULT 3, role TEXT DEFAULT 'participant',
             creator_status TEXT DEFAULT 'none', email_verified INTEGER DEFAULT 0, email_verified_at TEXT, banned INTEGER DEFAULT 0)");
-        $this->pdo->exec('CREATE TABLE schools (id INTEGER PRIMARY KEY, name TEXT, short_name TEXT, email_domain TEXT UNIQUE, city TEXT, latitude REAL, longitude REAL, active INTEGER)');
-        $this->pdo->exec('CREATE TABLE categories (id INTEGER PRIMARY KEY, slug TEXT UNIQUE, label TEXT, icon TEXT, active INTEGER)');
+        $this->pdo->exec('CREATE TABLE schools (id TEXT PRIMARY KEY, name TEXT, short_name TEXT, email_domain TEXT UNIQUE, city TEXT, latitude REAL, longitude REAL, active INTEGER)');
+        $this->pdo->exec('CREATE TABLE categories (id TEXT PRIMARY KEY, slug TEXT UNIQUE, label TEXT, icon TEXT, active INTEGER)');
         // Cles etrangeres comme MariaDB : supprimer un compte supprime ses interets, sa demande createur et ses jetons.
         $this->pdo->exec('PRAGMA foreign_keys = ON');
-        $this->pdo->exec('CREATE TABLE user_interests (user_id INTEGER REFERENCES users(id) ON DELETE CASCADE, category_id INTEGER, PRIMARY KEY (user_id, category_id))');
-        $this->pdo->exec('CREATE TABLE creator_profiles (user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, display_name TEXT NOT NULL)');
-        $this->pdo->exec('CREATE TABLE email_verifications (id INTEGER PRIMARY KEY, user_id INTEGER REFERENCES users(id) ON DELETE CASCADE, token_hash TEXT UNIQUE,
+        $this->pdo->exec('CREATE TABLE user_interests (user_id TEXT REFERENCES users(id) ON DELETE CASCADE, category_id TEXT, PRIMARY KEY (user_id, category_id))');
+        $this->pdo->exec('CREATE TABLE creator_profiles (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, display_name TEXT NOT NULL)');
+        $this->pdo->exec('CREATE TABLE email_verifications (id TEXT PRIMARY KEY, user_id TEXT REFERENCES users(id) ON DELETE CASCADE, token_hash TEXT UNIQUE,
             expires_at TEXT, used_at TEXT)');
-        $this->pdo->exec('CREATE TABLE rate_limit_hits (id INTEGER PRIMARY KEY, bucket TEXT, key_hash TEXT, hit_at TEXT)');
-        $this->pdo->exec("INSERT INTO schools VALUES (1, 'ISEP', 'ISEP', 'isep.fr', 'Issy', 48.8243, 2.281, 1), (2, 'EPITA', 'EPITA', 'epita.fr', NULL, 48.8156, 2.363, 1),
-            (3, 'Fermee', NULL, 'fermee.fr', NULL, NULL, NULL, 0)");
-        $this->pdo->exec("INSERT INTO categories VALUES (1, 'soiree', 'Soiree', NULL, 1), (2, 'sport', 'Sport', NULL, 1),
-            (3, 'afterwork', 'Afterwork', NULL, 0), (4, 'culture', 'Culture', NULL, 1)");
+        $this->pdo->exec('CREATE TABLE rate_limit_hits (id TEXT PRIMARY KEY, bucket TEXT, key_hash TEXT, hit_at TEXT)');
+        $this->pdo->exec("INSERT INTO schools VALUES (uuid(1), 'ISEP', 'ISEP', 'isep.fr', 'Issy', 48.8243, 2.281, 1), (uuid(2), 'EPITA', 'EPITA', 'epita.fr', NULL, 48.8156, 2.363, 1),
+            (uuid(3), 'Fermee', NULL, 'fermee.fr', NULL, NULL, NULL, 0)");
+        $this->pdo->exec("INSERT INTO categories VALUES (uuid(1), 'soiree', 'Soiree', NULL, 1), (uuid(2), 'sport', 'Sport', NULL, 1),
+            (uuid(3), 'afterwork', 'Afterwork', NULL, 0), (uuid(4), 'culture', 'Culture', NULL, 1)");
         $this->pdo->exec("INSERT INTO users (id, email, email_domain, password_hash, first_name, last_name, school_id, email_verified)
-            VALUES (1, 'deja@isep.fr', 'isep.fr', 'x', 'Deja', 'Inscrit', 1, 1)");
-        PublicIds::addTo($this->pdo);
+            VALUES (uuid(1), 'deja@isep.fr', 'isep.fr', 'x', 'Deja', 'Inscrit', uuid(1), 1)");
 
         $this->mailer = new FakeMailer();
         $this->clock = new FixedClock();
@@ -96,9 +95,9 @@ final class RegistrationServiceTest extends TestCase
         return (int) $this->sql("SELECT COUNT(*) FROM $table")->fetchColumn();
     }
 
-    private function idOf(string $email): int
+    private function idOf(string $email): string
     {
-        return (int) $this->sql("SELECT id FROM users WHERE email = '$email'")->fetchColumn();
+        return (string) $this->sql("SELECT id FROM users WHERE email = '$email'")->fetchColumn();
     }
 
     public function testRegistersAnUnverifiedParticipantWithInterestsAndAHashedToken(): void
@@ -109,14 +108,14 @@ final class RegistrationServiceTest extends TestCase
         $this->assertSame(['email' => 'lina.martin@isep.fr', 'firstName' => 'Lina', 'role' => 'participant',
             'creatorStatus' => 'none', 'emailVerified' => false, 'demoConfirmationUrl' => null], $user->jsonSerialize());
 
-        $row = $this->sql("SELECT * FROM users WHERE id = $id")->fetch();
+        $row = $this->sql("SELECT * FROM users WHERE id = '$id'")->fetch();
         $this->assertSame('lina.martin@isep.fr', $row['email']);
         $this->assertSame('isep.fr', $row['email_domain']);
         $this->assertSame(7, (int) $row['search_radius_km']);
         $this->assertSame(0, (int) $row['email_verified']);
         $this->assertNotSame('SoireeDayOut2026', $row['password_hash']);
         $this->assertTrue(Password::verify('SoireeDayOut2026', $row['password_hash']), 'bcrypt hash of the password');
-        $this->assertSame([1, 2], array_map('intval', $this->sql("SELECT category_id FROM user_interests WHERE user_id = $id ORDER BY category_id")->fetchAll(PDO::FETCH_COLUMN)));
+        $this->assertSame([1, 2], array_map(Ids::numberOf(...), $this->sql("SELECT category_id FROM user_interests WHERE user_id = '$id' ORDER BY category_id")->fetchAll(PDO::FETCH_COLUMN)));
         $this->assertSame(0, $this->count('creator_profiles'));
 
         $this->assertCount(1, $this->mailer->sent);
@@ -126,7 +125,7 @@ final class RegistrationServiceTest extends TestCase
         $this->assertStringContains("https://front.dayout.test/confirm-email#token=$token", $mail['body'], 'token in the fragment, never sent to a server');
         $verification = $this->sql('SELECT * FROM email_verifications')->fetch();
         $this->assertSame(hash('sha256', $token), $verification['token_hash'], 'only the hash is stored');
-        $this->assertSame($id, (int) $verification['user_id']);
+        $this->assertSame($id, $verification['user_id']);
         $this->assertSame('2026-11-24 10:00:00', $verification['expires_at'], 'expires 24 h after the registration');
     }
 
@@ -137,7 +136,7 @@ final class RegistrationServiceTest extends TestCase
         $this->assertSame(CreatorStatus::Pending, $club->creatorStatus);
         $this->assertStringContains('administrateur', $this->mailer->sent[0]['body']);
 
-        $solo = $this->register(['profile' => 'creator', 'individual' => true, 'email' => 'eve.durand@epita.fr', 'schoolId' => 2,
+        $solo = $this->register(['profile' => 'creator', 'individual' => true, 'email' => 'eve.durand@epita.fr', 'schoolId' => Ids::of(2),
             'firstName' => 'Eve', 'lastName' => 'durand']);
         $profiles = $this->sql('SELECT user_id, display_name FROM creator_profiles ORDER BY user_id')->fetchAll(PDO::FETCH_KEY_PAIR);
         $this->assertSame([$this->idOf($club->email) => 'BDE ISEP', $this->idOf($solo->email) => 'Eve D.'], array_map('strval', $profiles));
@@ -148,10 +147,10 @@ final class RegistrationServiceTest extends TestCase
     {
         foreach ([
             [['email' => 'lina@gmail.com'], 'email'],
-            [['email' => 'lina@fermee.fr', 'schoolId' => 3], 'schoolId'],
+            [['email' => 'lina@fermee.fr', 'schoolId' => Ids::of(3)], 'schoolId'],
             [['email' => 'lina@fermee.fr'], 'email'],
             [['email' => 'lina@epita.fr'], 'email'],
-            [['schoolId' => 99], 'schoolId'],
+            [['schoolId' => Ids::of(99)], 'schoolId'],
             [['interests' => ['soiree', 'inconnue']], 'interests'],
             [['interests' => ['afterwork']], 'interests'],
         ] as [$input, $field]) {
@@ -228,19 +227,19 @@ final class RegistrationServiceTest extends TestCase
     {
         $this->register();
         $this->clock->advance('P9D');
-        $this->register(['email' => 'eve@epita.fr', 'schoolId' => 2]);
+        $this->register(['email' => 'eve@epita.fr', 'schoolId' => Ids::of(2)]);
         $this->assertSame(1, $this->count('email_verifications'), 'the 9-day-old link is gone, the new one stays');
 
         $this->clock->advance('PT1H');
-        $this->register(['email' => 'tom@epita.fr', 'schoolId' => 2]);
+        $this->register(['email' => 'tom@epita.fr', 'schoolId' => Ids::of(2)]);
         $this->assertSame(2, $this->count('email_verifications'), 'a link expired for less than a week is kept');
     }
 
     /** Deux onglets ou deux clics : l'autre inscription arrive entre nos verifications et notre ecriture. */
     public function testASimultaneousRegistrationWithTheSameEmailGetsTheSameAnswer(): void
     {
-        $this->pdo->beforeNextTransaction = "INSERT INTO users (email, email_domain, password_hash, first_name, last_name, school_id)
-            VALUES ('lina.martin@isep.fr', 'isep.fr', 'x', 'Lina', 'Martin', 1)";
+        $this->pdo->beforeNextTransaction = "INSERT INTO users (id, email, email_domain, password_hash, first_name, last_name, school_id)
+            VALUES (uuid(50), 'lina.martin@isep.fr', 'isep.fr', 'x', 'Lina', 'Martin', uuid(1))";
         $this->assertSame('lina.martin@isep.fr', $this->register()->email);
         $this->assertSame(2, $this->count('users'), 'only the other registration is kept');
         $this->assertSame([AccountExistsMail::SUBJECT], array_column($this->mailer->sent, 'subject'));
@@ -339,7 +338,7 @@ final class RegistrationServiceTest extends TestCase
     {
         $schools = array_map(static fn ($s): array => $s->jsonSerialize(), $this->container->get(SchoolService::class)->findActive());
         $this->assertSame(['EPITA', 'ISEP'], array_column($schools, 'name'));
-        $this->assertSame(['id' => 1, 'name' => 'ISEP', 'shortName' => 'ISEP', 'emailDomain' => 'isep.fr', 'city' => 'Issy', 'latitude' => 48.8243, 'longitude' => 2.281], $schools[1]);
+        $this->assertSame(['id' => Ids::of(1), 'name' => 'ISEP', 'shortName' => 'ISEP', 'emailDomain' => 'isep.fr', 'city' => 'Issy', 'latitude' => 48.8243, 'longitude' => 2.281], $schools[1]);
 
         $categories = array_map(static fn ($c): array => $c->jsonSerialize(), $this->container->get(CategoryService::class)->findActive());
         $this->assertSame(['culture', 'soiree', 'sport'], array_column($categories, 'slug'));

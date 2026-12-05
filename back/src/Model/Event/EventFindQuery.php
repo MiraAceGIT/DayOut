@@ -30,7 +30,7 @@ final readonly class EventFindQuery
     ];
 
     /**
-     * @param list<int>|null    $ids
+     * @param list<string>|null $ids
      * @param list<string>|null $categories
      */
     public function __construct(
@@ -81,7 +81,7 @@ final readonly class EventFindQuery
             startTo:    self::date($clean['startTo'] ?? null),
             q:          self::text($clean['q'] ?? null),
             city:       self::text($clean['city'] ?? null),
-            ids:        self::parseIds('ids', $query['ids'] ?? null),
+            ids:        self::parseUuids('ids', $query['ids'] ?? null),
             categories: self::parseSlugs('categories', $query['categories'] ?? null),
             creatorId:  $creatorId,
             isFree:     $clean['isFree'] ?? null,

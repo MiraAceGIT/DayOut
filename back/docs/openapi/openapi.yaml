@@ -13,8 +13,7 @@ info:
     `creatorId`...) ; les valeurs d'enumeration restent en minuscules (`published`, `draft`). Succes :
     `{ "data": ... }` ; liste paginee : `{ "data": { "items", "limit", "offset", "hasMore", "total" } }`.
     Dates en ISO 8601 UTC. Montants : `{ "amount": "15.00", "currency": "EUR" }` (chaine decimale, jamais un
-    flottant). Utilisateurs et createurs identifies par un UUID v7 ; evenements, FAQ, ecoles et categories par un
-    entier.
+    flottant). Tous les identifiants sont des UUID.
 
 
     Erreurs au format Problem Details (RFC 9457), `Content-Type: application/problem+json`, sans enveloppe
