@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Model\Session;
 
+use App\Core\Invariant;
 use App\Core\Validator;
 use App\Model\User\UserCreateDto;
 
@@ -19,6 +20,7 @@ final readonly class LoginDto
 
     public function __construct(public string $email, public string $password)
     {
+        Invariant::check($this, self::RULES);
     }
 
     public static function fromArray(array $json): self

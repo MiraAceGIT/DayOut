@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Model\Event;
 
+use App\Core\Invariant;
 use App\Core\ValidationException;
 use App\Core\Validator;
 use App\Model\Common\MoneyDto;
@@ -36,6 +37,12 @@ final readonly class EventUpdateDto
         public ?string $restrictedSchoolId = null,
         public ?string $status = null,
     ) {
+        $rules = array_diff_key(self::rules(), ['price' => 1]);
+        Invariant::that($this, $provided !== [] && array_diff($provided, array_keys(self::rules())) === [], 'provided',
+            'Must list at least one writable field');
+        Invariant::that($this, !in_array('status', $provided, true) || $provided === ['status'], 'status', 'Must be sent alone');
+        Invariant::check($this, array_intersect_key($rules, array_flip($provided)));
+        Invariant::that($this, in_array('price', $provided, true) === ($price !== null), 'price', 'Must match provided');
     }
 
     public static function fromArray(array $json): self

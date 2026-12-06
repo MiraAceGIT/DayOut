@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Model\Route;
 
+use App\Core\Invariant;
 use DateTimeImmutable;
 use DateTimeInterface;
 use JsonSerializable;
@@ -19,6 +20,9 @@ final readonly class RouteDto implements JsonSerializable
         public int $transfers,
         public array $sections,
     ) {
+        Invariant::check($this, ['durationSeconds' => 'int|min:0', 'distanceMeters' => 'nullable|int|min:0', 'transfers' => 'int|min:0']);
+        Invariant::that($this, $arrivalAt >= $departureAt, 'arrivalAt', 'Must not be before departureAt');
+        Invariant::listOf($this, 'sections', $sections, RouteSectionDto::class);
     }
 
     /** @return array<string, mixed> */

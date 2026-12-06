@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Model\Session;
 
+use App\Core\Invariant;
 use App\Model\Creator\CreatorStatus;
 use App\Model\User\Role;
 use JsonSerializable;
@@ -17,6 +18,7 @@ final readonly class SessionUserDto implements JsonSerializable
         public CreatorStatus $creatorStatus,
         public ?SessionSchoolDto $school = null,
     ) {
+        Invariant::check($this, ['id' => 'uuid', 'firstName' => 'required|string']);
     }
 
     /** @return array{id: string, firstName: string, role: string, creatorStatus: string, school: ?SessionSchoolDto} */

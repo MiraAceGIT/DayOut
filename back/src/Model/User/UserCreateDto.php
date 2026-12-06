@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Model\User;
 
+use App\Core\Invariant;
 use App\Core\ValidationException;
 use App\Core\Validator;
 
@@ -48,6 +49,14 @@ final readonly class UserCreateDto
         public bool $individual = false,
         public bool $botTrapFilled = false,
     ) {
+        Invariant::check($this, array_intersect_key(self::RULES, array_flip([
+            'firstName', 'lastName', 'email', 'schoolId', 'password', 'interests', 'searchRadiusKm', 'organizationName', 'individual',
+        ])));
+        Invariant::that($this, !in_array('', $interests, true), 'interests', 'Must not contain an empty slug');
+        Invariant::that($this, $profile === Role::Creator || (!$individual && $organizationName === null),
+            'organizationName', 'Only a creator account has an organization');
+        Invariant::that($this, $profile !== Role::Creator || $individual || ($organizationName ?? '') !== '',
+            'organizationName', 'Required for a creator account that is not an individual');
     }
 
     public static function fromArray(array $json): self

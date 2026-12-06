@@ -3,9 +3,11 @@ declare(strict_types=1);
 
 namespace App\Model\Event;
 
+use App\Core\Invariant;
 use App\Core\ValidationException;
 use App\Core\Validator;
 use App\Model\Common\MoneyDto;
+use App\Shared\Geo;
 
 final readonly class EventCreateDto
 {
@@ -20,8 +22,8 @@ final readonly class EventCreateDto
         'addressLine'        => 'nullable|string|max:200',
         'city'               => 'nullable|string|max:80',
         'postalCode'         => 'nullable|string|max:20',
-        'latitude'           => 'nullable|number|min:-90|max:90',
-        'longitude'          => 'nullable|number|min:-180|max:180',
+        'latitude'           => 'nullable|' . Geo::LATITUDE_RULE,
+        'longitude'          => 'nullable|' . Geo::LONGITUDE_RULE,
         'capacity'           => 'nullable|int|min:1|max:' . Validator::INT_UNSIGNED_MAX,
         'price'              => 'array',
         'externalTicketUrl'  => 'nullable|url|max:255',
@@ -48,6 +50,9 @@ final readonly class EventCreateDto
         public ?string $externalTicketUrl = null,
         public ?string $restrictedSchoolId = null,
     ) {
+        Invariant::check($this, array_diff_key(self::RULES, ['price' => 1]));
+        Invariant::that($this, strtotime($endAt) > strtotime($startAt), 'endAt', 'Must be after startAt');
+        Invariant::that($this, $price->isPositive() || $externalTicketUrl === null, 'externalTicketUrl', 'Must be empty for a free event');
     }
 
     public static function fromArray(array $json): self

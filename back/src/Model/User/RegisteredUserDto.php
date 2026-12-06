@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Model\User;
 
+use App\Core\Invariant;
 use App\Model\Creator\CreatorStatus;
 use JsonSerializable;
 
@@ -17,6 +18,11 @@ final readonly class RegisteredUserDto implements JsonSerializable
         public bool $emailVerified,
         public ?string $demoConfirmationUrl = null,
     ) {
+        Invariant::check($this, [
+            'email'               => 'email',
+            'firstName'           => 'required|string',
+            'demoConfirmationUrl' => 'nullable|filled|string',
+        ]);
     }
 
     /** @return array{email: string, firstName: string, role: string, creatorStatus: string,

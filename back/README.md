@@ -571,6 +571,18 @@ Voir *Gestion des erreurs* (section 13) et [`infra/README.md`](../infra/README.m
 
 ## 9) DTO & validation
 
+**Un DTO n'existe jamais dans un etat invalide.** Deux niveaux, chacun a sa place :
+
+| Ou | Quoi | Echec |
+| -- | ---- | ----- |
+| `fromArray()` (DTO d'ecriture) | Ce que le client envoie : presence, types, formats, bornes (`Validator::check`) | `422 VALIDATION_ERROR`, erreur par champ |
+| Constructeur (tous les DTO) | Les invariants de l'objet, quel que soit le chemin qui le construit (`Core\Invariant`) : ids UUID, dates ISO, bornes, enumerations, listes typees, coherence entre champs | `LogicException` : bug ou donnee corrompue, `500` journalise (champs cites, jamais les valeurs) |
+
+Les invariants reprennent les regles du `Validator` (une seule syntaxe) : `Invariant::check($this, [...])`,
+`Invariant::that($this, $condition, 'champ', 'message')`, `Invariant::listOf(...)`, `Invariant::path(...)`. Les DTO de
+sortie verifient la forme (pas les longueurs de colonne, deja garanties par la base). Bornes des coordonnees :
+`Geo::LATITUDE_RULE` / `Geo::LONGITUDE_RULE`. Tests : `tests/Unit/Model/Common/DtoInvariantsTest.php`.
+
 ### DTO de sortie (immuable)
 
 ```php

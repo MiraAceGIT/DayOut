@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Model\Common;
 
+use App\Core\Invariant;
 use App\Core\ValidationException;
 use App\Core\Validator;
 use JsonSerializable;
@@ -19,6 +20,10 @@ final readonly class MoneyDto implements JsonSerializable
         public int $cents,
         public string $currency = self::CURRENCY,
     ) {
+        Invariant::check($this, [
+            'cents'    => 'int|min:0|max:' . Validator::INT_UNSIGNED_MAX,
+            'currency' => 'in:' . implode(',', self::CURRENCIES),
+        ]);
     }
 
     public static function fromCents(int $cents, string $currency = self::CURRENCY): self

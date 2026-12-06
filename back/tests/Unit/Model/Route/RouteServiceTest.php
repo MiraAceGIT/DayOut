@@ -21,6 +21,7 @@ final class RouteServiceTest extends TestCase
     private const CONCERT = '01a19467-0000-7000-8000-000000000001';
 
     private const NO_PLACE = '01a19467-0000-7000-8000-000000000002';
+    private const CREATOR = '01a19467-0000-7000-8000-0000000000c1';
 
     private FakeHttp $http;
 
@@ -44,10 +45,10 @@ final class RouteServiceTest extends TestCase
         $pdo->exec('CREATE TABLE schools (id TEXT PRIMARY KEY, name TEXT, short_name TEXT)');
         $pdo->exec('CREATE TABLE categories (id TEXT PRIMARY KEY, slug TEXT, label TEXT, active INTEGER)');
         $pdo->exec('CREATE TABLE event_categories (event_id TEXT, category_id TEXT, PRIMARY KEY(event_id, category_id))');
-        $pdo->exec("INSERT INTO users VALUES ('u', 'Camille', 'Martin', NULL, NULL, NULL, 0)");
+        $pdo->exec("INSERT INTO users VALUES ('" . self::CREATOR . "', 'Camille', 'Martin', NULL, NULL, NULL, 0)");
         $pdo->exec("INSERT INTO events (id, creator_id, title, slug, description, start_at, end_at, status, latitude, longitude) VALUES
-            ('" . self::CONCERT . "', 'u', 'Concert', 'concert', 'd', '2026-12-15 18:00:00', '2026-12-15 23:00:00', 'published', 48.853, 2.3499),
-            ('" . self::NO_PLACE . "', 'u', 'Sans lieu', 'sans-lieu', 'd', '2026-12-15 18:00:00', '2026-12-15 23:00:00', 'published', NULL, NULL)");
+            ('" . self::CONCERT . "', '" . self::CREATOR . "', 'Concert', 'concert', 'd', '2026-12-15 18:00:00', '2026-12-15 23:00:00', 'published', 48.853, 2.3499),
+            ('" . self::NO_PLACE . "', '" . self::CREATOR . "', 'Sans lieu', 'sans-lieu', 'd', '2026-12-15 18:00:00', '2026-12-15 23:00:00', 'published', NULL, NULL)");
 
         $this->http = new FakeHttp();
         $this->clock = new FixedClock('2026-12-05 12:00:00');
