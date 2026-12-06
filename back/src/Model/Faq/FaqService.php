@@ -23,6 +23,14 @@ final class FaqService
         return PageDto::of(FaqMapper::toDtos($rows), $params->page, $total);
     }
 
+    /** @return list<FaqDto> */
+    public function findAll(string $userId): array
+    {
+        $this->assertCanManageFaq($userId);
+
+        return FaqMapper::toDtos($this->faq->findAllOrdered());
+    }
+
     public function findOne(string $id): FaqDto
     {
         return FaqMapper::toDto($this->faq->findVisibleById($id) ?? throw FaqException::notFound($id));

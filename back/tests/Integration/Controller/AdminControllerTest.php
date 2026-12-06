@@ -9,19 +9,10 @@ use Tests\Support\SeedIds;
 /** Comptes du seed (infra/sql/seed.sql), mot de passe commun Password!2026. */
 final class AdminControllerTest extends HttpTestCase
 {
-    /** @return array<string, string> en-tete Bearer (pas de CSRF hors cookie) */
-    private function signIn(string $email): array
-    {
-        $response = $this->post('/v1/sessions', ['email' => $email, 'password' => 'Password!2026']);
-        $this->assertStatus(201, $response);
-        preg_match('/session=([0-9a-f]{64});/', (string) $response->header('Set-Cookie'), $match);
-        return ['Authorization' => 'Bearer ' . $match[1]];
-    }
-
     public function testOnlyAdminsReachTheBackOffice(): void
     {
         $this->assertError(401, 'UNAUTHORIZED', $this->get('/v1/admin/users'));
-        $participant = $this->signIn('yovanne@isep.fr');
+        $participant = $this->signInAs('yovanne@isep.fr');
         foreach ([['GET', '/v1/admin/stats'], ['GET', '/v1/admin/users'], ['DELETE', '/v1/admin/users/' . SeedIds::BDE_ISEP]] as [$method, $path]) {
             $this->assertError(403, 'ROLE_REQUIRED', $this->request($method, $path, null, $participant));
         }
@@ -29,7 +20,7 @@ final class AdminControllerTest extends HttpTestCase
 
     public function testAdminReadsStatsAndUsers(): void
     {
-        $admin = $this->signIn('admin@dayout.local');
+        $admin = $this->signInAs('admin@dayout.local');
         $stats = $this->get('/v1/admin/stats', $admin);
         $this->assertStatus(200, $stats);
         $this->assertSame(['usersByRole', 'events', 'pendingReports'], array_keys($stats->json()['data']));
@@ -43,7 +34,7 @@ final class AdminControllerTest extends HttpTestCase
 
     public function testOwnAccountAndReferencedAccountsAreProtected(): void
     {
-        $admin = $this->signIn('admin@dayout.local');
+        $admin = $this->signInAs('admin@dayout.local');
         $this->assertError(403, 'OWN_ACCOUNT', $this->request('PATCH', '/v1/admin/users/' . SeedIds::ADMIN, ['role' => 'participant'], $admin));
         $this->assertError(403, 'OWN_ACCOUNT', $this->request('DELETE', '/v1/admin/users/' . SeedIds::ADMIN, null, $admin));
         $this->assertError(409, 'CONFLICT', $this->request('DELETE', '/v1/admin/users/' . SeedIds::BDE_ISEP, null, $admin)); // createur avec evenements
@@ -52,8 +43,8 @@ final class AdminControllerTest extends HttpTestCase
 
     public function testSuspendedUserIsSignedOutAndCannotSignIn(): void
     {
-        $admin = $this->signIn('admin@dayout.local');
-        $leo = $this->signIn('leo.martin@isep.fr');
+        $admin = $this->signInAs('admin@dayout.local');
+        $leo = $this->signInAs('leo.martin@isep.fr');
         $id = $this->get('/v1/sessions/current', $leo)->json()['data']['user']['id'];
         try {
             $this->assertStatus(200, $this->request('PATCH', "/v1/admin/users/$id", ['suspended' => true], $admin));
