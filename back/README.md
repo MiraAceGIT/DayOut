@@ -7,6 +7,7 @@
 - Spec OpenAPI interactive (Swagger UI) : `http://localhost:8000/docs` en dev (`DOCS_ENABLED=true`)
 - Contrat de l'API v1 (prefixe `/v1`, camelCase, erreurs RFC 9457, prix decimal, UUID) : [ADR 0002](../docs/adr/0002-G4B-51-contrat-api-v1.md),
   et [Migration vers /v1](#migration-vers-v1) ci-dessous pour les clients existants
+- Organisation du code (MVC, modele par fonctionnalite, regles de dependance) : [ADR 0006](../docs/adr/0006-organisation-mvc-et-features.md)
 
 ## 1) Contexte rapide
 
