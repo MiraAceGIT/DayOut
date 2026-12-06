@@ -11,6 +11,7 @@ import { toEmailVerification, toRegisteredUser } from "../src/model/user/userMap
 import { toUserCreateDto } from "../src/model/user/userRequestMapper.js";
 import { toRoute, toRouteSection } from "../src/model/route/routeMapper.js";
 import { toLoginCreateDto, toSession } from "../src/model/session/sessionMapper.js";
+import { toPlanning, toPlanningCreateDto, toPlanningLeg, toPlanningSummary, toTravelTime } from "../src/model/planning/planningMapper.js";
 
 const BACK = fileURLToPath(new URL("../../back/", import.meta.url));
 const MODEL_DIR = new URL("../src/model/", import.meta.url);
@@ -30,7 +31,7 @@ function loadSpec() {
 function typedefProperties(file, name) {
   const source = readFileSync(new URL(file, MODEL_DIR), "utf8");
   const block = source.match(new RegExp(`@typedef \\{object\\} ${name}\\b([\\s\\S]*?)\\*/`))?.[1] ?? "";
-  return [...block.matchAll(/@property \{[^}]+\} (\w+)/g)].map((m) => m[1]);
+  return [...block.matchAll(/@property \{[^}]+\} \[?(\w+)/g)].map((m) => m[1]);
 }
 
 function sample(schema) {
@@ -137,6 +138,28 @@ describe("contrat avec la spec OpenAPI du back", { skip }, () => {
     assert.deepEqual(Object.keys(session).filter((f) => !readSession.has(f)), [], "Session : champs ignores par toSession");
 
     assert.deepEqual(typedefProperties("session/sessionDto.js", "VerificationLinkDto"), Object.keys(schemas.VerificationLink.properties));
+  });
+
+  it("les plannings suivent leurs schemas, et les mappers lisent chaque champ", () => {
+    /** @type {Array<[string, string, (dto: any) => unknown, object]>} */
+    const cases = [
+      ["PlanningSummaryDto", "PlanningSummary", toPlanningSummary, {}],
+      ["PlanningDto", "Planning", toPlanning, { events: [], legs: [] }],
+      ["PlanningLegDto", "PlanningLeg", toPlanningLeg, { travel: null, status: "ok" }],
+      ["TravelTimeDto", "TravelTime", toTravelTime, { mode: "walking", source: "routing" }],
+    ];
+    for (const [name, schema, mapper, overrides] of cases) {
+      const fields = Object.keys(schemas[schema].properties);
+      assert.deepEqual(typedefProperties("planning/planningDto.js", name), fields, name);
+      const dto = { ...Object.fromEntries(fields.map((f) => [f, sample(schemas[schema].properties[f])])), ...overrides };
+      const read = keysReadBy(mapper, dto);
+      assert.deepEqual(fields.filter((f) => !read.has(f)), [], `${name} : champs ignores par le mapper`);
+    }
+    assert.deepEqual(typedefProperties("planning/planningDto.js", "PlanningPageDto"), Object.keys(schemas.PlanningPage.properties));
+    assert.deepEqual(typedefProperties("planning/planningDto.js", "PlanningUpdateDto"), Object.keys(schemas.PlanningUpdate.properties));
+    const create = Object.keys(schemas.PlanningCreate.properties);
+    assert.deepEqual(typedefProperties("planning/planningDto.js", "PlanningCreateDto"), create);
+    assert.deepEqual(Object.keys(toPlanningCreateDto({ name: " Samedi ", day: "2027-01-16" })), create);
   });
 
   it("toEventDto renvoie exactement les champs du schema Event", () => {

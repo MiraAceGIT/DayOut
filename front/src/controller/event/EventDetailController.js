@@ -9,12 +9,14 @@ import { RoutePlannerController } from "./RoutePlannerController.js";
 export class EventDetailController {
   /** @param {{ view?: Pick<EventDetailView, "isReady" | "bind" | "showLoading" | "endLoading" | "showEvent" | "showNotFound" | "showError">
    *   & import("./RoutePlannerController.js").RoutePlannerView,
-   * loadEvent?: typeof fetchEvent, routePlanner?: RoutePlannerController }
+   * loadEvent?: typeof fetchEvent, routePlanner?: RoutePlannerController,
+   * planningPicker?: Pick<import("./PlanningPickerController.js").PlanningPickerController, "bind" | "show"> | null }
    * & Omit<ConstructorParameters<typeof RoutePlannerController>[0], "view">} [options] */
-  constructor({ view = new EventDetailView(), loadEvent = fetchEvent, routePlanner, ...plannerOptions } = {}) {
+  constructor({ view = new EventDetailView(), loadEvent = fetchEvent, routePlanner, planningPicker = null, ...plannerOptions } = {}) {
     this.view = view;
     this.loadEvent = loadEvent;
     this.routePlanner = routePlanner ?? new RoutePlannerController({ view, ...plannerOptions });
+    this.planningPicker = planningPicker;
     this.loader = new PageLoader(view);
     /** @type {string|null} */
     this.id = null;
@@ -29,6 +31,7 @@ export class EventDetailController {
     this.id = id || null;
     this.view.bind({ onRetry: () => this.load() }, signal);
     this.routePlanner.bind(signal);
+    this.planningPicker?.bind(signal);
     if (this.id === null) {
       this.view.showNotFound();
       this.view.endLoading();
@@ -54,5 +57,6 @@ export class EventDetailController {
   showEvent(event) {
     this.view.showEvent(event);
     void this.routePlanner.show(event);
+    this.planningPicker?.show(event);
   }
 }

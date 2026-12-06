@@ -25,6 +25,7 @@ pas de build, pas de npm : modules ES natifs servis tels quels.
 - `/confirm-email?token=...` (`pages/user/confirm-email.html`) : confirmation de l'adresse par le lien recu
 
 - `/login` (`pages/user/login.html`) : connexion, session, header selon le role et garde des pages (SCRUM-42)
+- `/planning?id=...` (`pages/planning.html`) : planning d'une journee, trajets et conflits d'horaire (G4B-60, connecte)
 
 Les inscriptions aux evenements et l'admin sont en cours.
 
@@ -154,6 +155,7 @@ Ouvrir `index.html` directement par `file://` **ne marchera pas**.
 - **`/event?id=1`** (`pages/event/event.html`) : detail dynamique via `GET /v1/events/1`, d'apres l'ecran 02 des maquettes. Le header et le footer utilisent le gabarit partage. Bloc « Y aller » (`RoutePlannerController`) : choix du mode (transports, voiture, velo, a pied), itineraire calcule par l'API (`GET /v1/events/{id}/routes`, PRIM en transports, OSRM sinon) et trace sur la mini-carte, une section par couleur de ligne. En transports, les etapes (ligne, direction, arrets) ; sinon la duree et la distance. Depart = point deja choisi sur l'accueil s'il y en a un ; sinon position de l'appareil, cherchee au chargement sauf si la geolocalisation a ete refusee, avec l'ecole de l'utilisateur connecte en attendant (echec silencieux, « Utiliser ma position » pour reessayer). L'adresse du depart est affichee (IGN, position arrondie a ~10 m). Un seul lien « Ouvrir dans Google Maps » pour le mode choisi. Les textes (erreurs `ROUTE_NOT_FOUND`, `ROUTE_UNAVAILABLE`…) sont dans `view/event/routePresenter.js`. Les blocs meteo/discussion restent reserves et les actions desactivees.
 - **`/register`** (`pages/user/register.html`) : inscription (voir *Inscription* en section 7)
 - **`/confirm-email?token=...`** (`pages/user/confirm-email.html`) : page ouverte par le lien du mail de confirmation
+- **`/planning?id=...`** (`pages/planning.html`, `access: "user"`) : voir *Planning d'une journee* en section 7
 
 ---
 
@@ -357,6 +359,23 @@ shared/          -> shared/ uniquement (utilitaires purs)
 - Dev local : le cookie `SameSite=Lax` n'est envoye que si front et API sont sur le meme site (`localhost` avec
   `localhost`, ou `127.0.0.1` avec `127.0.0.1`).
 
+### Planning d'une journee (`pages/planning.html`, G4B-60)
+
+- **Ajout** depuis la page evenement, bloc « Ta journee, organisee » (`PlanningPickerController` +
+  `view/event/planningPicker/`) : visiteur -> lien de connexion (`?next=`) ; connecte -> plannings du jour de
+  l'evenement (`eventDays` : une soiree qui finit apres minuit propose les deux jours ; un planning complet est grise),
+  ou un nouveau planning (nom propose, jour). `POST /v1/plannings` puis `PUT /v1/plannings/{id}/events/{eventId}`
+  (idempotent). Le message de reussite previent d'un conflit et pointe vers `/planning?id=`.
+- **Page** (`PlanningController`, `view/planning/`) : selecteur de planning (le prochain par defaut, l'`id` suit dans
+  l'URL), deroule chronologique numerote, trajet entre deux evenements (duree, distance, marge, statut `ok` / `tight`
+  / `late` / `overlap` / `unknown`), conflits en rouge et comptes dans un badge, carte Leaflet (`PlanningMap` :
+  marqueurs numerotes, itineraire en trait plein, estimation en pointilles). Actions : mode de transport (`PATCH`),
+  retirer un evenement, supprimer le planning (confirmation).
+- **Deux temps** : `GET /v1/plannings/{id}` repond tout de suite avec des durees estimees (vol d'oiseau), puis
+  `GET /v1/plannings/{id}/legs` les remplace par les itineraires (PRIM, OSRM) ; en cas d'echec, les estimations restent
+  et la page le dit. L'ordre, les trajets et les conflits sont calcules par le serveur (ADR 0005) : le front ne fait que
+  les afficher. Textes dans `view/planning/planningPresenter.js`.
+
 ### Composants reutilisables (`src/view/components/`)
 
 | Composant     | Role                                                                 |
@@ -437,6 +456,7 @@ HTTP 200 et affiche l'ecran 404 en JavaScript ; l'API renvoie bien le statut HTT
 - **`address/ileDeFranceOutline.js`** : contour de la region (genere, resolution ~300 m)
 - **`event/eventFilters.js`** : un predicat par critere (gratuit, places, categories, week-end, texte), `USER_FILTERS`, `matchesCriteria`, `weekendRange`
 - **`event/eventSearch.js`** : `searchEvents` — a venir + criteres + distance/rayon + tri + comptes ; typedef `SearchItem` (`{ event, distanceKm }`)
+- **`planning/planning.js`** : typedefs `Planning`, `PlanningLeg`, `TravelTime` ; `parisDay`, `eventDays`, `planningsForEvent`, `isFull`, `conflictCount`, `isRouted`, `defaultPlanning` (journee = heure de Paris, comme le serveur)
 - **`event/eventSuggestions.js`** : `suggestEvents` — selection publique de trois evenements a venir non complets, issue du meme chargement que l'accueil
 - **`user/registration.js`** : regles du formulaire d'inscription, miroir de `UserCreateDto` (back) : `normalizeEmail` (seule normalisation de l'e-mail, reprise par le mapper), `emailDomain`, `schoolForEmail`,
   `passwordIssue`, `passwordStrength` (0-4, pour la jauge), `validateRegistration(values, schools)` -> `{ champ: code }`
