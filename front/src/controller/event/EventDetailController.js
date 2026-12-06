@@ -1,18 +1,21 @@
 import { isApiError } from "../../core/errors.js";
 import { fetchEvent } from "../../model/event/eventService.js";
-import { EventDetailView } from "../../view/event/EventDetailView.js";
 import { PageLoader } from "../PageLoader.js";
 import { RoutePlannerController } from "./RoutePlannerController.js";
 
 /** @typedef {import("../../model/event/event.js").Event} Event */
 
+/** @typedef {Pick<import("../../view/event/EventDetailView.js").EventDetailView,
+ *   "isReady" | "bind" | "showLoading" | "endLoading" | "showEvent" | "showNotFound" | "showError"
+ * >} EventDetailViewPort */
+
 export class EventDetailController {
-  /** @param {{ view?: Pick<EventDetailView, "isReady" | "bind" | "showLoading" | "endLoading" | "showEvent" | "showNotFound" | "showError">
+  /** @param {{ view: EventDetailViewPort
    *   & import("./RoutePlannerController.js").RoutePlannerView,
    * loadEvent?: typeof fetchEvent, routePlanner?: RoutePlannerController,
    * planningPicker?: Pick<import("./PlanningPickerController.js").PlanningPickerController, "bind" | "show"> | null }
-   * & Omit<ConstructorParameters<typeof RoutePlannerController>[0], "view">} [options] */
-  constructor({ view = new EventDetailView(), loadEvent = fetchEvent, routePlanner, planningPicker = null, ...plannerOptions } = {}) {
+   * & Omit<ConstructorParameters<typeof RoutePlannerController>[0], "view">} options */
+  constructor({ view, loadEvent = fetchEvent, routePlanner, planningPicker = null, ...plannerOptions }) {
     this.view = view;
     this.loadEvent = loadEvent;
     this.routePlanner = routePlanner ?? new RoutePlannerController({ view, ...plannerOptions });

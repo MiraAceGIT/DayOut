@@ -8,31 +8,36 @@ import { normalizePageLimit } from "../model/common/pageQueryMapper.js";
 import { reverseGeocode as reverseGeocodeIgn, searchAddresses as searchAddressesInArea } from "../model/address/addressService.js";
 import { fetchUpcomingEvents } from "../model/event/eventService.js";
 import { MapSearch } from "../model/mapSearch/MapSearch.js";
-import { SearchBox } from "../view/components/searchBox/searchBox.js";
-import { HomeView } from "../view/home/HomeView.js";
-import { MapView } from "../view/home/map/MapView.js";
 import { LatestTask } from "../shared/LatestTask.js";
 import { AddressLookup } from "./AddressLookup.js";
 import { OriginPicker } from "./OriginPicker.js";
 
 const RADIUS_RELOAD_DELAY_MS = 220;
 
-export const homeSession = originSession;
+/** @typedef {import("../view/home/HomeView.js").HomeView} HomeView */
+/** @typedef {import("../view/home/map/MapView.js").MapView} MapView */
+/** @typedef {import("../view/components/searchBox/searchBox.js").SearchBox} SearchBox */
 
 export class HomeController {
+  /**
+   * @param {{ view: HomeView, map: MapView, searchBox: SearchBox, state?: MapSearch,
+   *   loadEvents?: typeof fetchUpcomingEvents, getPosition?: typeof currentPosition,
+   *   searchAddresses?: typeof searchAddressesInArea, reverseGeocode?: typeof reverseGeocodeIgn, limit?: number,
+   *   session?: typeof originSession, radiusReloadDelayMs?: number }} options
+   */
   constructor({
-    view = new HomeView(),
-    map = new MapView(),
-    searchBox = new SearchBox(),
+    view,
+    map,
+    searchBox,
     state = new MapSearch(),
     loadEvents = fetchUpcomingEvents,
     getPosition = currentPosition,
     searchAddresses = searchAddressesInArea,
     reverseGeocode = reverseGeocodeIgn,
     limit = MAX_PAGE_LIMIT,
-    session = homeSession,
+    session = originSession,
     radiusReloadDelayMs = RADIUS_RELOAD_DELAY_MS,
-  } = {}) {
+  }) {
     this.view = view;
     this.map = map;
     this.searchBox = searchBox;

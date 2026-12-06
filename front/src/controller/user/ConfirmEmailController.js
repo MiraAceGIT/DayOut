@@ -1,6 +1,5 @@
 import { isApiError } from "../../core/errors.js";
 import { confirmEmail, retryAfterSeconds } from "../../model/user/userService.js";
-import { ConfirmEmailView } from "../../view/user/ConfirmEmailView.js";
 import { PageLoader } from "../PageLoader.js";
 import { ownValue } from "../../shared/lookup.js";
 
@@ -11,10 +10,14 @@ const OUTCOME_BY_CODE = /** @type {const} */ ({
   VERIFICATION_TOKEN_USED: "used",
 });
 
+/** @typedef {Pick<import("../../view/user/ConfirmEmailView.js").ConfirmEmailView,
+ *   "isReady" | "bind" | "showLoading" | "endLoading" | "showError" | "showRateLimited" | "showOutcome"
+ * >} ConfirmEmailViewPort */
+
 export class ConfirmEmailController {
-  /** @param {{ view?: Pick<ConfirmEmailView, "isReady" | "bind" | "showLoading" | "endLoading" | "showError" | "showRateLimited" | "showOutcome">,
-   * confirm?: typeof confirmEmail }} [options] */
-  constructor({ view = new ConfirmEmailView(), confirm = confirmEmail } = {}) {
+  /** @param {{ view: ConfirmEmailViewPort,
+   * confirm?: typeof confirmEmail }} options */
+  constructor({ view, confirm = confirmEmail }) {
     this.view = view;
     this.confirm = confirm;
     this.loader = new PageLoader(view);

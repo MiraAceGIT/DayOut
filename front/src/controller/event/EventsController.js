@@ -1,13 +1,16 @@
 import { MAX_PAGE_OFFSET } from "../../core/apiLimits.js";
 import { normalizePageLimit } from "../../model/common/pageQueryMapper.js";
 import { fetchUpcomingEventPage } from "../../model/event/eventService.js";
-import { EventsView } from "../../view/event/EventsView.js";
 import { PageLoader } from "../PageLoader.js";
 
+/** @typedef {Pick<import("../../view/event/EventsView.js").EventsView,
+ *   "isReady" | "bind" | "showLoading" | "endLoading" | "appendEvents" | "showPagination" | "showError"
+ * >} EventsViewPort */
+
 export class EventsController {
-  /** @param {{ view?: Pick<EventsView, "isReady" | "bind" | "showLoading" | "endLoading" | "appendEvents" | "showPagination" | "showError">,
-   * loadEvents?: typeof fetchUpcomingEventPage, limit?: number }} [options] */
-  constructor({ view = new EventsView(), loadEvents = fetchUpcomingEventPage, limit = 20 } = {}) {
+  /** @param {{ view: EventsViewPort,
+   * loadEvents?: typeof fetchUpcomingEventPage, limit?: number }} options */
+  constructor({ view, loadEvents = fetchUpcomingEventPage, limit = 20 }) {
     this.view = view;
     this.loadEvents = loadEvents;
     this.loader = new PageLoader(view);

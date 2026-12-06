@@ -3,7 +3,8 @@ import { beforeEach, describe, it } from "node:test";
 import { event } from "./fixtures.js";
 
 globalThis.window = /** @type {Window & typeof globalThis} */ ({});
-const { HomeController, homeSession } = await import("../src/controller/HomeController.js");
+const { HomeController } = await import("../src/controller/HomeController.js");
+const { originSession: homeSession } = await import("../src/model/address/originSession.js");
 const { ApiError } = await import("../src/core/api.js");
 delete globalThis.window;
 
