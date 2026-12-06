@@ -4,8 +4,8 @@ declare(strict_types=1);
 namespace App\Model\Route;
 
 use App\Core\Config;
-use App\Core\Http\Client\HttpClient;
-use App\Core\Http\Client\HttpClientException;
+use App\Core\HttpClient\HttpClient;
+use App\Core\HttpClient\HttpClientException;
 
 /** Calculateur PRIM (Île-de-France Mobilités, API Navitia) : authentification, délai et erreurs en un seul endroit. */
 final class PrimClient

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace App\Core\Http\Client;
+namespace App\Core\HttpClient;
 
 final readonly class HttpResponse
 {

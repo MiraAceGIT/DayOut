@@ -6,7 +6,7 @@ namespace Tests\Unit\Model\Route;
 use App\Core\Cache\FileCache;
 use App\Core\Clock;
 use App\Core\Config;
-use App\Core\Http\Client\HttpClient;
+use App\Core\HttpClient\HttpClient;
 use App\Core\Orm\Connection;
 use App\Model\Route\RouteException;
 use App\Model\Route\RouteQuery;

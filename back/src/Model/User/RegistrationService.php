@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace App\Model\User;
 
 use App\Core\Config;
-use App\Core\Http\RateLimiter;
+use App\Core\RateLimiter;
 use App\Core\Log\Log;
 use App\Core\Mail\Mailer;
 use App\Core\Orm\Connection;

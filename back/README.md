@@ -224,10 +224,12 @@ back/
 │   └── .htaccess       ← rewrite + blocage des fichiers sensibles
 ├── src/
 │   ├── Core/           ← infrastructure : Config, Env, Container, Clock (SystemClock), Router, RouteCompiler, Request, Response, Controller,
-│   │                     Database, Validator, HttpException, BusinessException, ErrorKind
+│   │                     Database, Validator, HttpException, BusinessException, ErrorKind, Invariant,
+│   │                     RateLimiter (compteurs en base, HMAC de la cle : sert au middleware comme au metier)
 │   │   ├── Http/       ← Kernel, Middleware, ExceptionRenderer, DbErrorMapper,
-│   │   │                 Cors, SecurityHeaders, RateLimit + RateLimiter (limitation de debit par IP),
+│   │   │                 Cors, SecurityHeaders, RateLimit (middleware de limitation de debit par IP),
 │   │   │                 Authenticator (interface) + Authenticate / RequireAuth / RequireRole (decorateur), SessionCookie
+│   │   ├── HttpClient/ ← appels HTTP sortants : HttpClient (interface) + StreamHttpClient (OSRM, PRIM)
 │   │   ├── Log/        ← journalisation (error / info / audit) + ErrorHandler
 │   │   ├── Mail/       ← Mailer (interface commune des mails) + LogMailer (mails ecrits dans mail-AAAA-MM-JJ.log)
 │   │   └── Orm/        ← moteur ORM maison (Connection, Caster, QueryBuilder, Compiler, Grammar)
@@ -454,7 +456,7 @@ demarrage. Un vrai envoi (SMTP) = une autre classe qui implemente `Mailer`, decl
 le mail part aujourd'hui dans la transaction (un echec annule l'inscription), ce qui est instantane avec `LogMailer` :
 avec SMTP, passer par une table d'envoi (outbox) pour ne pas garder la transaction ouverte pendant l'envoi reseau.
 
-**Limitation de debit** (`Core\Http\RateLimit` + `RateLimiter`) : middleware generique par client, compteur en base
+**Limitation de debit** (`Core\Http\RateLimit` + `Core\RateLimiter`) : middleware generique par client, compteur en base
 (`rate_limit_hits`, cle en HMAC-SHA256 avec `RATE_LIMIT_SECRET`, purge a chaque ajout). Une sous-classe par usage dans `src/Controller/Middleware/`
 (constantes `BUCKET`, `WINDOW_SECONDS` ; seuil `maxHits()` lu dans la Config ; `key()` : le client par defaut ;
 `keepsHit()` : ce qui reste compte, tout par defaut, les reussites pour l'inscription, les echecs pour la connexion

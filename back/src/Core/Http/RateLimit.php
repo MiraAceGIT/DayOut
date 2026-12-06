@@ -6,6 +6,7 @@ namespace App\Core\Http;
 use App\Core\Config;
 use App\Core\HttpException;
 use App\Core\Log\Log;
+use App\Core\RateLimiter;
 use App\Core\Request;
 use App\Core\Response;
 use Throwable;

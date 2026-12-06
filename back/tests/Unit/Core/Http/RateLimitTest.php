@@ -10,7 +10,7 @@ use App\Controller\Middleware\RegistrationRateLimit;
 use App\Core\Config;
 use App\Core\Http\ClientIp;
 use App\Core\Http\RateLimit;
-use App\Core\Http\RateLimiter;
+use App\Core\RateLimiter;
 use App\Core\HttpException;
 use App\Core\Orm\Connection;
 use App\Core\Request;

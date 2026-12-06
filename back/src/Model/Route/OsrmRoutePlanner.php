@@ -5,8 +5,8 @@ namespace App\Model\Route;
 
 use App\Core\Clock;
 use App\Core\Config;
-use App\Core\Http\Client\HttpClient;
-use App\Core\Http\Client\HttpClientException;
+use App\Core\HttpClient\HttpClient;
+use App\Core\HttpClient\HttpClientException;
 use DateTimeImmutable;
 
 /** À pied, à vélo, en voiture : OSRM (un serveur par profil sur routing.openstreetmap.de). */

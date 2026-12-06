@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace App\Core\Http;
+namespace App\Core;
 
 use App\Core\Clock;
 use App\Core\Config;

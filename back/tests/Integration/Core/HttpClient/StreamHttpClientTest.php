@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace Tests\Integration\Core\Http;
+namespace Tests\Integration\Core\HttpClient;
 
-use App\Core\Http\Client\HttpClientException;
-use App\Core\Http\Client\StreamHttpClient;
+use App\Core\HttpClient\HttpClientException;
+use App\Core\HttpClient\StreamHttpClient;
 use Tests\TestCase;
 
 /** Contre le serveur de test : vraie pile HTTP de PHP, sans réseau externe. */

@@ -3,9 +3,9 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Model\Route;
 
-use App\Core\Http\Client\HttpClient;
-use App\Core\Http\Client\HttpClientException;
-use App\Core\Http\Client\HttpResponse;
+use App\Core\HttpClient\HttpClient;
+use App\Core\HttpClient\HttpClientException;
+use App\Core\HttpClient\HttpResponse;
 
 final class FakeHttp implements HttpClient
 {

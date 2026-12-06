@@ -6,7 +6,7 @@ namespace Tests\Unit\Model\Planning;
 use App\Core\Cache\FileCache;
 use App\Core\Clock;
 use App\Core\Config;
-use App\Core\Http\Client\HttpClient;
+use App\Core\HttpClient\HttpClient;
 use App\Core\Orm\Connection;
 use App\Model\Common\PageRequest;
 use App\Model\Event\EventDto;
