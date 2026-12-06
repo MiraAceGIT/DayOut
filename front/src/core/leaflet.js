@@ -1,9 +1,11 @@
+import { frontUrl } from "./config.js";
+
 const LEAFLET_JS = {
-  url: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
+  url: frontUrl("assets/vendor/leaflet/leaflet.js").href,
   integrity: "sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=",
 };
 const LEAFLET_CSS = {
-  url: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
+  url: frontUrl("assets/vendor/leaflet/leaflet.css").href,
   integrity: "sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=",
 };
 
@@ -16,7 +18,6 @@ function addStylesheet() {
   link.rel = "stylesheet";
   link.href = LEAFLET_CSS.url;
   link.integrity = LEAFLET_CSS.integrity;
-  link.crossOrigin = "";
   document.head.append(link);
 }
 
@@ -28,7 +29,6 @@ export function loadLeaflet() {
     const script = document.createElement("script");
     script.src = LEAFLET_JS.url;
     script.integrity = LEAFLET_JS.integrity;
-    script.crossOrigin = "";
     script.onload = () => resolve(window.L ?? null);
     script.onerror = () => {
       script.remove();

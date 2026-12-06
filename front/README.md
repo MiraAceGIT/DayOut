@@ -172,6 +172,7 @@ front/
 │   ├── forbidden.html            ← page 403 (garde des pages)
 │   └── user/                     ← register.html (inscription), confirm-email.html (lien du mail), login.html (connexion)
 ├── assets/
+│   ├── vendor/leaflet/           ← Leaflet 1.9.4 (licence BSD-2), servi par le site : la CSP n'autorise aucun script tiers
 │   ├── img/dayout-logo-light.svg ← logo (blanc + orange, pour fond violet nuit)
 │   └── css/                      ← CSS global (sans JS proprietaire)
 │       ├── main.css              ← point d'entree unique (@import)
@@ -288,7 +289,7 @@ shared/          -> shared/ uniquement (utilitaires purs)
 - Deux recherches distinctes : la barre du header filtre les **evenements** (titre, salle, ville, categorie) ; l'adresse se tape dans la carte du point.
 - Recherche du header : formulaire GET vers `index.html?q=` ; sur la carte, elle filtre en direct sans rechargement.
 - Onglet "Pour toi" : trois suggestions publiques d'evenements a venir avec des places, triees par date parmi les donnees deja chargees. Le texte distingue cette selection des futures recommandations personnalisees. Le chargement et les erreurs sont affiches dans les deux onglets, sans requete API supplementaire pour les suggestions.
-- **Leaflet 1.9.4** charge **a la demande** par `src/core/leaflet.js` (script UMD + CSS depuis unpkg, versions epinglees avec `integrity`/SRI), seulement sur l'accueil et le detail d'un evenement. La liste se charge en parallele ; la carte reprend l'etat courant quand elle est prete. Si Leaflet ne charge pas (hors ligne, bloque), un message s'affiche et la liste reste utilisable.
+- **Leaflet 1.9.4** charge **a la demande** par `src/core/leaflet.js` (script UMD + CSS servis par le site depuis `assets/vendor/leaflet/`, avec `integrity`/SRI : aucun script tiers), seulement sur l'accueil et le detail d'un evenement. La liste se charge en parallele ; la carte reprend l'etat courant quand elle est prete. Si Leaflet ne charge pas (hors ligne, bloque), un message s'affiche et la liste reste utilisable.
 - Le **point choisi** est garde en memoire pendant la session (`model/address/originSession.js`, rien dans le stockage du navigateur) et partage avec la page evenement : revenir sur la carte le reprend sans relancer la geolocalisation. La position de l'appareil (automatique ou "Me localiser") est nommee par l'adresse la plus proche. La position part arrondie : ~100 m vers l'API (`eventRequestMapper`), ~10 m pour nommer un point, ~1 km pour orienter la recherche d'adresse ; delai max 5 s vers l'IGN.
 - **Categories** : `view/components/category/category.js` rattache les slugs charte (`soiree`, `sport`, `conference`, `culture`, `tech`, `forum-entreprises`) a leur couleur ; les autres slugs (`concert`, `gaming`, `bde`, `exterieur`, `gastronomie`) sont gris et regroupes sous "Autres" dans la legende. Couleur d'un evenement = sa premiere categorie de la charte, sinon sa premiere categorie.
 
@@ -1054,7 +1055,7 @@ avec lui, partir de `/` et naviguer par les liens.
 - [ ] `config.local.js` genere avec l'URL de l'API prod
 - [ ] Toute adresse qui n'est pas un fichier renvoie `index.html` (voir ci-dessus)
 - [ ] Dans `index.html`, remplacer `http://localhost:8000` par l'URL de l'API prod dans le `connect-src` de la balise CSP
-- [ ] Headers `Content-Security-Policy` configures aussi sur le serveur HTTP (meme valeur que la balise meta, plus `frame-ancestors 'none'` qu'une balise meta ne peut pas porter : `default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' https://unpkg.com; font-src 'self'; img-src 'self' data: https:; connect-src 'self' <API_URL> https://data.geopf.fr; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`). `unpkg.com` sert Leaflet (JS, CSS et images de ses controles), `https:` couvre les tuiles OpenStreetMap et les couvertures, `data.geopf.fr` la recherche d'adresse
+- [ ] Headers `Content-Security-Policy` configures aussi sur le serveur HTTP (meme valeur que la balise meta, plus `frame-ancestors 'none'` qu'une balise meta ne peut pas porter : `default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: https:; connect-src 'self' <API_URL> https://data.geopf.fr; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`). `https:` couvre les tuiles OpenStreetMap et les couvertures, `data.geopf.fr` la recherche d'adresse
 - [ ] `Strict-Transport-Security` (HSTS) par le serveur HTTP
 - [ ] Compression (gzip / brotli) sur `*.js`, `*.css`, `*.svg`, `*.html`
 - [ ] Cache long sur `assets/img/` (immutables) ; `Cache-Control: no-cache` (revalidation a chaque chargement, via ETag) sur `*.html`, `*.css` et `src/*.js` : les modules ES ne sont pas versionnes, un cache "court" pourrait melanger des modules de deux deploiements
@@ -1089,14 +1090,13 @@ Puis redemarrer `php -S` cote back. Localhost et 127.0.0.1 **sont des origines d
 
 ### `window.L is undefined` / "Carte indisponible"
 
-Leaflet n'a pas pu etre charge depuis unpkg. Causes :
+Leaflet n'a pas pu etre charge depuis `assets/vendor/leaflet/`. Causes :
 
-1. Pas de connexion internet / CDN bloque
-2. SRI casse (version changee sans recalcul du hash) : recalculer avec
+1. Fichiers absents du deploiement (`assets/vendor/` oublie)
+2. SRI casse (fichier change sans recalcul du hash) : recalculer avec
    ```bash
-   curl -sL https://unpkg.com/leaflet@1.9.4/dist/leaflet.js | openssl dgst -sha384 -binary | openssl base64 -A
+   openssl dgst -sha256 -binary assets/vendor/leaflet/leaflet.js | openssl base64 -A
    ```
-3. CSP du serveur trop stricte : autoriser `https://unpkg.com` dans `script-src` **et** `style-src`
 
 La liste des evenements reste fonctionnelle meme sans la carte.
 

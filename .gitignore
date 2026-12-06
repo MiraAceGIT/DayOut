@@ -32,7 +32,7 @@ yarn-error.log*
 pnpm-debug.log*
 
 # ─────────────── Back (PHP / Python / autres) ───────────────
-vendor/
+/back/vendor/
 __pycache__/
 *.py[cod]
 *.egg-info/
