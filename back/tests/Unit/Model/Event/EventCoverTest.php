@@ -29,8 +29,8 @@ final class EventCoverTest extends TestCase
     {
         $cover = new EventCover($this->dir);
         $url = $cover->store((string) base64_decode(self::PNG));
-        $this->assertSame(1, preg_match('#^/uploads/events/[0-9a-f]{32}\.png$#', $url));
-        $this->assertTrue(is_file($this->dir . '/' . basename($url)));
+        $this->assertSame(1, preg_match('#^/uploads/events/[0-9a-f]{32}\.webp$#', $url), 're-encoded as WebP');
+        $this->assertSame(IMAGETYPE_WEBP, getimagesize($this->dir . '/' . basename($url))[2] ?? null);
 
         $cover->delete($url);
         $this->assertFalse(is_file($this->dir . '/' . basename($url)));
@@ -43,6 +43,30 @@ final class EventCoverTest extends TestCase
             $this->assertThrows(ValidationException::class, fn () => $cover->store($bytes));
         }
         $this->assertSame([], glob("$this->dir/*") ?: []);
+    }
+
+    public function testDropsMetadataAndRefusesHugeImages(): void
+    {
+        $cover = new EventCover($this->dir);
+        $jpeg = $this->jpeg(8, 8);
+        $tagged = substr($jpeg, 0, 2) . "\xFF\xE1\x00\x12Exif\x00\x00GPS-SECRET" . substr($jpeg, 2);
+        $url = $cover->store($tagged);
+        $this->assertFalse(str_contains((string) file_get_contents($this->dir . '/' . basename($url)), 'GPS-SECRET'), 'metadata dropped');
+
+        $side = EventCover::MAX_SIDE + 1;
+        $this->assertThrows(ValidationException::class, fn () => $cover->store($this->jpeg($side, 1)));
+    }
+
+    /**
+     * @param positive-int $width
+     * @param positive-int $height
+     */
+    private function jpeg(int $width, int $height): string
+    {
+        $image = imagecreatetruecolor($width, $height) ?: throw new \LogicException();
+        ob_start();
+        imagejpeg($image);
+        return (string) ob_get_clean();
     }
 
     public function testOnlyDeletesItsOwnFiles(): void

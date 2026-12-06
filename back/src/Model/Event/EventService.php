@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Model\Event;
 
 use App\Core\Log\Log;
+use App\Core\Orm\Connection;
 use App\Core\ValidationException;
 use App\Model\Category\CategoryDao;
 use App\Model\Common\PageDto;
@@ -21,7 +22,14 @@ final class EventService
         private readonly CategoryDao $categories,
         private readonly EventCategoryDao $eventCategories,
         private readonly EventCover $cover,
+        private readonly Connection $connection,
     ) {
+    }
+
+    /** Un event, brouillon compris, pour son createur ou un admin (formulaire de modification). */
+    public function findMineById(string $id, string $userId): EventDto
+    {
+        return $this->findForWrite($this->ownedEvent($id, $userId)->id);
     }
 
     /**
@@ -55,8 +63,11 @@ final class EventService
         $this->policy->assertCanManage($userId);
         $this->policy->assertOwnSchool($dto->restrictedSchoolId, $userId);
         $categoryIds = $this->categoryIds($dto->categories);
-        $id = $this->events->create(EventMapper::toRow($dto), ['creator_id' => $userId, 'status' => EventStatus::Draft->value]);
-        $this->eventCategories->replaceFor($id, $categoryIds);
+        $id = $this->connection->transaction(function () use ($dto, $userId, $categoryIds): string {
+            $id = $this->events->create(EventMapper::toRow($dto), ['creator_id' => $userId, 'status' => EventStatus::Draft->value]);
+            $this->eventCategories->replaceFor($id, $categoryIds);
+            return $id;
+        });
         Log::audit('event.create', 'event', $id, 'success', ['user_id' => $userId]);
 
         return $this->findForWrite($id);
@@ -74,21 +85,27 @@ final class EventService
         }
         $categoryIds = $dto->categories === null ? null : $this->categoryIds($dto->categories);
         $row = EventMapper::toUpdateRow($dto);
+        $previousCover = $dto->has('coverImageUrl') ? $this->coverOf($id) : null;
 
-        // Si l'event a change entre la lecture et l'ecriture, on relit pour renvoyer l'erreur precise.
-        for ($attempt = 1; ; $attempt++) {
-            EventDomainService::checkUpdate($event, $dto);
-            $noRegistration = EventDomainService::needsNoRegistration($dto);
-            if ($row === [] || $this->events->updateIfUnchanged($event, $row, $noRegistration, $dto->capacity)) {
-                break;
+        $this->connection->transaction(function () use ($event, $id, $dto, $row, $categoryIds, $userId): void {
+            // Si l'event a change entre la lecture et l'ecriture, on relit pour renvoyer l'erreur precise.
+            for ($attempt = 1; ; $attempt++) {
+                EventDomainService::checkUpdate($event, $dto);
+                $noRegistration = EventDomainService::needsNoRegistration($dto);
+                if ($row === [] || $this->events->updateIfUnchanged($event, $row, $noRegistration, $dto->capacity)) {
+                    break;
+                }
+                if ($attempt === self::UPDATE_ATTEMPTS) {
+                    throw EventException::invalidStatus($id, $event->status->value, 'update');
+                }
+                $event = $this->ownedEvent($id, $userId);
             }
-            if ($attempt === self::UPDATE_ATTEMPTS) {
-                throw EventException::invalidStatus($id, $event->status->value, 'update');
+            if ($categoryIds !== null) {
+                $this->eventCategories->replaceFor($id, $categoryIds);
             }
-            $event = $this->ownedEvent($id, $userId);
-        }
-        if ($categoryIds !== null) {
-            $this->eventCategories->replaceFor($id, $categoryIds);
+        });
+        if ($previousCover !== $dto->coverImageUrl) {
+            $this->cover->delete($previousCover);
         }
         Log::audit('event.update', 'event', $id, 'success', ['user_id' => $userId, 'fields' => $dto->provided]);
 
@@ -102,7 +119,7 @@ final class EventService
         if (!$event->status->isEditable()) {
             throw EventException::invalidStatus($id, $event->status->value, 'update');
         }
-        $previous = $this->events->findForWriteById($id)['cover_image_url'] ?? null;
+        $previous = $this->coverOf($id);
         $this->events->updateById($id, ['cover_image_url' => $this->cover->store($bytes)]);
         $this->cover->delete($previous);
         Log::audit('event.cover', 'event', $id, 'success', ['user_id' => $userId]);
@@ -113,9 +130,11 @@ final class EventService
     public function delete(string $id, string $userId): void
     {
         $event = $this->ownedEvent($id, $userId);
+        $cover = $this->coverOf($id);
         if (!$event->status->isDeletable() || $this->events->deleteDraft($id) === 0) {
             throw EventException::invalidStatus($id, $event->status->value, 'delete');
         }
+        $this->cover->delete($cover);
         Log::audit('event.delete', 'event', $id, 'success', ['user_id' => $userId]);
     }
 
@@ -126,6 +145,9 @@ final class EventService
         if ($to === EventStatus::Published) {
             $now = new DateTimeImmutable();
             EventDomainService::checkPublishable($event, $now);
+            if (!$this->eventCategories->hasAny($event->id)) {
+                throw ValidationException::field('categories', 'At least one category is required to publish');
+            }
             $server = ['published_at' => $now];
         }
 
@@ -155,6 +177,11 @@ final class EventService
             throw ValidationException::field('categories', 'Unknown category');
         }
         return array_values($ids);
+    }
+
+    private function coverOf(string $id): ?string
+    {
+        return $this->events->findForWriteById($id)['cover_image_url'] ?? null;
     }
 
     private function findForWrite(string $id): EventDto

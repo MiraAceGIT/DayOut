@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="DayOut : trouve les événements étudiants inter-écoles autour de toi, sur la carte.">
   <meta name="theme-color" content="#241238">
-  <!-- connect-src : URL de l'API a remplacer au deploiement. frame-ancestors est ignore en meta : en-tete HTTP. -->
+  <!-- connect-src et img-src (images envoyees) : URL de l'API a remplacer au deploiement. frame-ancestors est ignore en meta : en-tete HTTP. -->
   <meta http-equiv="Content-Security-Policy"
         content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' https://unpkg.com; font-src 'self'; img-src 'self' data: https: http://localhost:8000; connect-src 'self' http://localhost:8000 https://data.geopf.fr https://unpkg.com; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">

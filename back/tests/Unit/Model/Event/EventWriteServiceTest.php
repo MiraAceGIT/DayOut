@@ -260,6 +260,7 @@ final class EventWriteServiceTest extends TestCase
         ])), self::OWNER);
         $this->assertSame('draft', $draft->status);
         $this->assertThrows(EventException::class, fn () => $this->service->findOne($draft->id), 'draft hidden');
+        $this->pdo->exec("INSERT INTO event_categories VALUES ('{$draft->id}', uuid(80))"); // publier exige une categorie
 
         $published = $this->service->update($draft->id, EventUpdateDto::fromArray(['status' => 'published']), self::OWNER);
         $this->assertSame('published', $published->status);
@@ -303,6 +304,7 @@ final class EventWriteServiceTest extends TestCase
         $draft = $this->service->create(EventCreateDto::fromArray(self::body([
             'price' => ['amount' => '10.00', 'currency' => 'EUR'], 'startAt' => '2030-05-01T18:00:00Z', 'endAt' => '2030-05-01T23:00:00Z',
         ])), self::OWNER);
+        $this->pdo->exec("INSERT INTO event_categories VALUES ('{$draft->id}', uuid(80))"); // publier exige une categorie
         $publish = fn () => $this->service->update($draft->id, EventUpdateDto::fromArray(['status' => 'published']), self::OWNER);
         $this->assertSame(['externalTicketUrl' => 'Required for a paid event'], $this->assertThrows(ValidationException::class, $publish)->errors);
 

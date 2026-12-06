@@ -8,6 +8,7 @@ use App\Core\Http\RequireRole;
 use App\Core\Request;
 use App\Core\Response;
 use App\Model\Common\PageRequest;
+use App\Model\Event\EventCover;
 use App\Model\Event\EventCreateDto;
 use App\Model\Event\EventFindQuery;
 use App\Model\Event\EventService;
@@ -32,6 +33,13 @@ final class EventController extends Controller
         $id = $this->eventId($request);
 
         return $this->ok($this->events->findOne($id));
+    }
+
+    /** Formulaire de modification : un event, brouillon compris, pour son createur ou un admin. */
+    #[RequireRole(Role::Creator->value)]
+    public function findMineById(Request $request): Response
+    {
+        return $this->ok($this->events->findMineById($this->eventId($request), $this->userId($request)));
     }
 
     /** Page « Mes evenements » : les plus recents d'abord. */
@@ -70,7 +78,7 @@ final class EventController extends Controller
     #[RequireRole(Role::Creator->value)]
     public function updateCover(Request $request): Response
     {
-        return $this->ok($this->events->setCover($this->eventId($request), $request->body(), $this->userId($request)));
+        return $this->ok($this->events->setCover($this->eventId($request), $request->body(EventCover::MEDIA_TYPES), $this->userId($request)));
     }
 
     #[RequireRole(Role::Creator->value)]

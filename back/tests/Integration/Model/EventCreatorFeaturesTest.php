@@ -95,6 +95,9 @@ final class EventCreatorFeaturesTest extends TestCase
             $this->assertNotSame($first, $second);
             $this->assertSame([basename($second)], array_map('basename', glob("$dir/*") ?: []), 'previous image removed');
             $this->assertThrows(EventException::class, fn () => $service->setCover($id, $png, SeedIds::ORGA_EPITA));
+
+            $service->delete($id, SeedIds::BDE_ISEP);
+            $this->assertSame([], glob("$dir/*") ?: [], 'a deleted draft leaves no image behind');
         } finally {
             array_map('unlink', glob("$dir/*") ?: []);
             @rmdir($dir);
@@ -111,7 +114,18 @@ final class EventCreatorFeaturesTest extends TestCase
             $this->service->findMine(SeedIds::ORGA_EPITA, new PageRequest(limit: 100))->items), 'id', 'id'));
 
         $this->assertSame('Par admin', $this->service->update($draft, EventUpdateDto::fromArray(['title' => 'Par admin']), SeedIds::ADMIN)->title);
+        $this->assertSame($draft, $this->service->findMineById($draft, SeedIds::ADMIN)->id, 'the edit form reads any event for an admin');
+        $this->assertThrows(EventException::class, fn () => $this->service->findMineById($draft, SeedIds::ORGA_EPITA));
         $this->service->delete($draft, SeedIds::ADMIN);
         $this->assertThrows(EventException::class, fn () => $this->service->delete($draft, SeedIds::ADMIN));
+    }
+
+    public function testPublishingNeedsACategory(): void
+    {
+        $publish = EventUpdateDto::fromArray(['status' => 'published']);
+        $bare = $this->create();
+        $error = $this->assertThrows(ValidationException::class, fn () => $this->service->update($bare, $publish, SeedIds::BDE_ISEP));
+        $this->assertSame(['categories'], array_keys($error->errors));
+        $this->assertSame('published', $this->service->update($this->create(['categories' => ['sport']]), $publish, SeedIds::BDE_ISEP)->status);
     }
 }

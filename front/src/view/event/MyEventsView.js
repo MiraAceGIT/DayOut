@@ -55,7 +55,7 @@ export class MyEventsView {
       h("div", {},
         h("h3", {}, event.title),
         h("p", {}, `${formatEventWhen(event.startAt, event.endAt, { withYear: true })} · ${STATUS_LABELS[event.status] ?? event.status}`),
-        h("a", { href: link("/event-registrations", { id: event.id }) }, `${event.registeredCount}${places} inscrit${event.registeredCount > 1 ? "s" : ""}`)),
+        h("p", {}, `${event.registeredCount}${places} inscrit${event.registeredCount > 1 ? "s" : ""}`)),
       h("div", { class: "my-events__actions" },
         event.status === "published" ? h("a", { class: "button button--secondary button--small", href: link("/event", { id: event.id }) }, "Voir") : null,
         editable ? h("a", { class: "button button--secondary button--small", href: link("/event-form", { id: event.id }) }, "Modifier") : null,

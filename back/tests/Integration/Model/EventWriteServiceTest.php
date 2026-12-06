@@ -88,7 +88,7 @@ final class EventWriteServiceTest extends TestCase
 
     public function testDraftLifecycle(): void
     {
-        $draft = $this->service->create(self::body(['restrictedSchoolId' => SeedIds::school(1)]), self::CREATOR);
+        $draft = $this->service->create(self::body(['restrictedSchoolId' => SeedIds::school(1), 'categories' => ['soiree']]), self::CREATOR);
         $this->assertSame('draft', $draft->status);
         $this->assertSame(true, $draft->schoolRestricted, 'trg_events_bi keeps school_restricted consistent');
 

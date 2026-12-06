@@ -64,7 +64,7 @@ describe("formulaire d'evenement : corps envoye a l'API", () => {
 function formViewStub() {
   return {
     isReady: true, errors: null, error: "", shown: false,
-    bind({ onSubmit }) { this.submit = onSubmit; }, async showForm() { this.shown = true; }, fill() {},
+    bind({ onSubmit }) { this.submit = onSubmit; }, async showForm() { this.shown = true; }, fill(e) { this.filled = e; },
     showLoading() {}, endLoading() {}, setBusy() {}, clearErrors() { this.errors = null; },
     showFieldErrors(errors) { this.errors = errors; }, showError(message) { this.error = message; },
     showAddressSuggestions() {},
@@ -79,7 +79,7 @@ describe("formulaire d'evenement : controleur", () => {
     const ctrl = new EventFormController({
       view, id: null, schoolId: null, go: (href) => { went = href; },
       api: {
-        fetchCategories: async () => [{ slug: "soiree", label: "Soirée" }], fetchMine: async () => [],
+        fetchCategories: async () => [{ slug: "soiree", label: "Soirée" }], fetchEvent: async () => null,
         save: async (id, body) => { calls.push(["save", id, body.slug ? "slug" : "no-slug"]); return event({ id: "e1" }); },
         uploadCover: async (id) => { calls.push(["cover", id]); return event(); },
         searchAddresses: async () => [],
@@ -92,12 +92,25 @@ describe("formulaire d'evenement : controleur", () => {
     assert.match(went, /my-events$/);
   });
 
+  it("modifie : lit l'evenement par son id, meme hors des 100 premiers ou s'il est a un autre (admin)", async () => {
+    const view = formViewStub();
+    const asked = [];
+    const ctrl = new EventFormController({
+      view, id: "e42", schoolId: null, go: () => {},
+      api: { fetchCategories: async () => [], fetchEvent: async (id) => { asked.push(id); return event({ id }); },
+        save: async () => event(), uploadCover: async () => event(), searchAddresses: async () => [] },
+    });
+    await ctrl.start();
+    assert.deepEqual(asked, ["e42"]);
+    assert.equal(view.filled.id, "e42");
+  });
+
   it("affiche les erreurs du navigateur puis celles du serveur sous les champs", async () => {
     const view = formViewStub();
     const refused = new ApiError("invalid", { status: 422, code: "VALIDATION_ERROR", details: { restrictedSchoolId: "Must be your own school" } });
     const ctrl = new EventFormController({
       view, id: null, schoolId: "s1", go: () => {},
-      api: { fetchCategories: async () => [], fetchMine: async () => [], save: async () => { throw refused; },
+      api: { fetchCategories: async () => [], fetchEvent: async () => null, save: async () => { throw refused; },
         uploadCover: async () => event(), searchAddresses: async () => [] },
     });
     await ctrl.submit(values({ title: "" }));

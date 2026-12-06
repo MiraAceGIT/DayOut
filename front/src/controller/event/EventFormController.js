@@ -3,7 +3,7 @@ import { routeUrl } from "../../core/routes.js";
 import { searchAddresses } from "../../model/address/addressService.js";
 import { fetchCategories } from "../../model/category/categoryService.js";
 import { bodyOfEvent, changedFields, toEventBody, toSlug, validateEventForm } from "../../model/event/eventForm.js";
-import { fetchMyEvents, saveEvent, uploadEventCover } from "../../model/event/eventWriteService.js";
+import { fetchMyEvent, saveEvent, uploadEventCover } from "../../model/event/eventWriteService.js";
 import { currentSession } from "../../model/session/SessionStore.js";
 import { LatestTask } from "../../shared/LatestTask.js";
 import { PageLoader } from "../PageLoader.js";
@@ -18,12 +18,12 @@ export class EventFormController {
   /**
    * @param {{ view: Pick<import("../../view/event/EventFormView.js").EventFormView, "isReady" | "bind" | "showForm" | "fill" | "showLoading"
    *     | "endLoading" | "showError" | "showAddressSuggestions" | "setBusy" | "clearErrors" | "showFieldErrors">, id: string|null,
-   *   api?: { fetchCategories: typeof fetchCategories, fetchMine: typeof fetchMyEvents, save: typeof saveEvent,
+   *   api?: { fetchCategories: typeof fetchCategories, fetchEvent: typeof fetchMyEvent, save: typeof saveEvent,
    *     uploadCover: typeof uploadEventCover, searchAddresses: typeof searchAddresses },
    *   schoolId?: string|null, go?: (href: string) => void }} options
    */
   constructor({ view, id, schoolId = currentSession.user?.school?.id ?? null, go = (href) => location.assign(href),
-    api = { fetchCategories, fetchMine: fetchMyEvents, save: saveEvent, uploadCover: uploadEventCover, searchAddresses } }) {
+    api = { fetchCategories, fetchEvent: fetchMyEvent, save: saveEvent, uploadCover: uploadEventCover, searchAddresses } }) {
     this.view = view;
     this.id = id;
     this.schoolId = schoolId;
@@ -43,14 +43,13 @@ export class EventFormController {
     signal?.addEventListener("abort", () => { clearTimeout(this.addressTimer); this.addressTask.cancel(); });
     this.view.bind({ onSubmit: (values) => this.submit(values), onAddressInput: (text) => this.searchAddress(text) }, signal);
     await new PageLoader(this.view, { signal }).run(async (s) => {
-      const [categories, mine] = await Promise.all([
+      const [categories, event] = await Promise.all([
         this.api.fetchCategories({ signal: s }),
-        this.id === null ? [] : this.api.fetchMine({ signal: s }),
+        this.id === null ? null : this.api.fetchEvent(this.id, { signal: s }),
       ]);
-      return { categories, event: mine.find((e) => e.id === this.id) ?? null };
+      return { categories, event };
     }, {
       onSuccess: ({ categories, event }) => {
-        if (this.id !== null && !event) return this.view.showError("Événement introuvable parmi les tiens.");
         this.original = event;
         this.view.showForm(categories, this.schoolId !== null);
         if (event) this.view.fill(event);

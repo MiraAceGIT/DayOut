@@ -15,6 +15,11 @@ export async function fetchMyEvents({ signal } = {}) {
   return toEvents(page.items);
 }
 
+/** Un de mes evenements, brouillon compris (un admin lit aussi ceux des autres). @param {string} id @param {{ signal?: AbortSignal }} [options] */
+export async function fetchMyEvent(id, { signal } = {}) {
+  return toEvent(await api.get(`/events/mine/${encodeURIComponent(id)}`, { signal }));
+}
+
 /** Creation (brouillon) si `id` est null, sinon modification. @param {string|null} id @param {Record<string, unknown>} body */
 export async function saveEvent(id, body) {
   return toEvent(id === null ? await api.post("/events", body) : await api.patch(toEventPath(id), body));

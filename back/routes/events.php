@@ -11,6 +11,7 @@ use App\Core\Http\RequireAuth;
 
 $router->get('/events',          [EventController::class, 'findMany'], [PublicSearchRateLimit::class]);
 $router->get('/events/mine',     [EventController::class, 'findMine'], [RequireAuth::class]);
+$router->get('/events/mine/{id:[0-9a-f-]{36}}', [EventController::class, 'findMineById'], [RequireAuth::class]);
 $router->get('/events/{id:[0-9a-f-]{36}}', [EventController::class, 'findOne']);
 $router->get('/events/{id:[0-9a-f-]{36}}/routes', [RouteController::class, 'findToEvent'], [RouteRateLimit::class]);
 $router->post('/events',            [EventController::class, 'create'], [RequireAuth::class]);
