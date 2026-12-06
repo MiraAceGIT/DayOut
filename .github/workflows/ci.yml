@@ -93,6 +93,12 @@ jobs:
       - name: Verification des types (JSDoc, tsc)
         run: bash front/tools/typecheck.sh
 
+      - name: Lint (ESLint, JS et HTML)
+        run: bash front/tools/lint.sh
+
+      - name: Tests de bout en bout (Playwright, Chromium)
+        run: bash front/tools/e2e.sh
+
   security:
     name: Securite (secrets, dependances, SAST)
     runs-on: ubuntu-24.04

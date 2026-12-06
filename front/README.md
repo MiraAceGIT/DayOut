@@ -51,18 +51,19 @@ Les inscriptions aux evenements et l'admin sont en cours.
 | ------------ | -------- | ------------------------------------------------- |
 | **Navigateur moderne** | ES2022+  | Modules ES natifs, fetch, async iterator |
 | **PHP**      | >= 8.2   | Uniquement pour servir les fichiers statiques (`php -S`) |
-| **Node.js**  | >= 22    | Tests (`node:test`) et types (`tsc`)              |
+| **Node.js**  | >= 22    | Tests (`node:test`), types (`tsc`), lint, bout en bout |
 
-### Dependances runtime (chargees par CDN avec SRI)
+### Dependances runtime (servies par le site)
 
-- **Leaflet 1.9.4** (UMD + CSS), epingle avec `integrity` ; tuiles **OpenStreetMap**
+- **Leaflet 1.9.4** (UMD + CSS) dans `assets/vendor/leaflet/`, charge avec `integrity` ; tuiles **OpenStreetMap**
 - **Polices auto-hebergees** (`assets/fonts/`, licence OFL) : Figtree (400-700), Fredoka (600-700) ; aucun appel a Google Fonts
 
 Aucune dependance npm installee localement : `node --test` fonctionne sans `node_modules`.
 
 ### Dependances dev (CI + types)
 
-- TypeScript (uniquement pour verifier les JSDoc, installe par `tools/typecheck.sh` dans `tools/.cache/`, ignore par git)
+- Installes par `tools/*.sh` dans `tools/.cache/` (ignore par git), versions epinglees dans chaque script : TypeScript
+  (`typecheck.sh`, verification des JSDoc), ESLint + @html-eslint (`lint.sh`), Playwright et Chromium (`e2e.sh`)
 
 ---
 
@@ -97,7 +98,7 @@ doit etre autorise par `CORS_ORIGIN` dans `back/.env` (par defaut `http://localh
 ### Fichiers ignores (.gitignore)
 
 - `src/config.local.js` (surcharge locale optionnelle)
-- `tools/.cache/` (TypeScript installe par `typecheck.sh`)
+- `tools/.cache/` (outils installes par `tools/*.sh`, resultats des tests de bout en bout)
 
 ---
 
@@ -137,11 +138,7 @@ Dans `src/types/globals.d.ts` (scripts classiques UMD, pour la verification JSDo
 
 ## 5) Lancement en local
 
-### Serveur PHP integre (recommande)
-
-```bash
-php -S localhost:5500 -t front
-```
+Commande : etape 4 de l'installation (`php -S localhost:5500 -t front`).
 
 ### Pourquoi pas `file://` ?
 
@@ -204,9 +201,11 @@ front/
 │   │   ├── layout/header/        ← renderHeader()
 │   │   ├── layout/footer/        ← renderFooter()
 │   │   ├── components/           ← category, cover, logo, icon, pill, tabs, liveStatus, searchBox ;
+│   │   │   ├── map/              ← baseMap : carte Leaflet commune (tuiles, attribution, destruction)
 │   │   │   └── event/            ← eventCard, eventMeta, eventRow, eventPopup
 │   │   ├── home/                 ← HomeView, homeMessages, PointCard, FilterChips, ResultsList, MapView (LeafletMap + MapLegend + MapStatus)
-│   │   ├── event/                ← liste (EventsView, eventsMessages) et detail (EventDetailView, eventDetailPresenter)
+│   │   ├── event/                ← liste (EventsView, eventsMessages), detail (EventDetailView, eventDetailPresenter),
+│   │   │                           « Y aller » (RoutePlannerView, routePresenter), PlanningPickerView
 │   │   ├── faq/                  ← FaqView, faqMessages
 │   │   └── user/                 ← RegisterView, registerMessages, ConfirmEmailView, confirmEmailMessages, user.css
 │   ├── controller/               ← C : mediateurs minces (Home, Faq ; event/ : Events, EventDetail ; user/ : Register, ConfirmEmail) ;
@@ -214,9 +213,11 @@ front/
 │   ├── pages/                    ← points d'entree minces (un par page HTML), appeles par le routeur ; event/ : event, events ;
 │   │                               user/ : register, confirmEmail
 │   └── types/globals.d.ts        ← declarations globales (DAYOUT_CONFIG, Leaflet)
-├── tests/                        ← node:test, aucune dependance npm ; event/, user/ : tests de ces ressources
-├── tools/typecheck.sh            ← installe TypeScript dans .cache/ et verifie les JSDoc
-├── jsconfig.json                 ← verification JSDoc de src/ (VS Code + tsc en CI) ; tests/jsconfig.json pour les tests
+├── tests/                        ← node:test, aucune dependance npm ; event/, user/ : tests de ces ressources ;
+│                                   e2e/ : Playwright (vrai navigateur, API simulee)
+├── tools/                        ← typecheck.sh (tsc), lint.sh (ESLint), e2e.sh (Playwright) : installent leur outil dans .cache/
+├── eslint.config.mjs             ← regles ESLint (JS) et @html-eslint (pages HTML)
+├── jsconfig.json                 ← verification JSDoc stricte de src/ (VS Code + tsc en CI) ; tests/jsconfig.json pour les tests
 └── README.md
 ```
 
@@ -254,7 +255,8 @@ transverses (points d'entree, demarrage, infrastructure, utilitaires).
 app/             -> pages/ (appRoutes.js), core/, shared/dom.js, view/layout/,
                     controller/session/AppSessionController.js (session au demarrage, garde, deconnexion)
 pages/           -> controller/, view/ (views de la page, construites avec `root`)
-controller/      -> model/ (services, etat, regles pures, normalizePageLimit), view/, core/ (sauf api.js), shared/LatestTask.js
+controller/      -> model/ (services, etat, regles pures, normalizePageLimit), core/ (sauf api.js), shared/LatestTask.js ;
+                    la view est recue de pages/ (seul son type est importe, en JSDoc)
 model/<ressource>/ -> model/<ressource>/, autres ressources de model/, model/common/, core/api.js (services),
                     core/apiLimits.js, shared/geo.js, shared/text.js, shared/signal.js
 model/common/    -> core/apiLimits.js uniquement (aucune ressource)
@@ -264,10 +266,10 @@ shared/          -> shared/ uniquement (utilitaires purs)
 ```
 
 - Seul `app/appRoutes.js` importe `pages/` ; pas de dependance circulaire
-- Une view n'importe **ni** `model/` **ni** `core/api.js` (un `import()` de type JSDoc est permis) ; un model n'importe **ni** `view/` **ni** `controller/` **ni** `shared/dom.js` ; `model/common/` n'importe aucune ressource (verifie par `tests/architecture.test.js`)
+- Une view n'importe **ni** `model/`, **ni** `core/api.js`, **ni** un controleur (un `import()` de type JSDoc est permis) ; un controleur n'importe **ni** `view/` **ni** `pages/` ; un model n'importe **ni** `view/` **ni** `controller/` **ni** `shared/dom.js` ; `model/common/` n'importe aucune ressource ; pas de boucle entre ressources de `model/` (verifie par `tests/architecture.test.js`)
 - Les plafonds de l'API (`limit`, `offset`, longueur de `q`) ne sont ecrits que dans `core/apiLimits.js`
 - Ce dont une view a besoin cote metier est un **champ de l'objet normalise** (`event.remainingPlaces`, `event.availability`) ou lui est **passe par le controleur**
-- Leaflet n'est lu que dans `view/home/map/LeafletMap.js`
+- Leaflet n'est lu que par les cartes de `view/` (`LeafletMap`, `EventMiniMap`, `PlanningMap`), creees par `view/components/map/baseMap.js`
 
 ---
 
@@ -578,8 +580,8 @@ front/tools/typecheck.sh
 ```
 
 - `jsconfig.json` active la verification JSDoc (VS Code en direct, `tsc` en CI)
-- Perimetre : tout `src/` (routeur, pages, views comprises) avec `strictNullChecks` : un element du DOM ou un champ qui peut manquer doit etre teste ou explicitement type (les views typent leurs elements non nuls, garantis par `isReady`)
-- Les tests ont leur config (`tests/jsconfig.json`, sans `strictNullChecks` : leurs assertions garantissent deja les valeurs)
+- Perimetre : tout `src/` (routeur, pages, views comprises) en mode `strict` : chaque parametre est type, et un element du DOM ou un champ qui peut manquer doit etre teste ou explicitement type (les views typent leurs elements non nuls, garantis par `isReady`)
+- Les tests ont leur config (`tests/jsconfig.json`, sans `strictNullChecks` ni `noImplicitAny` : leurs assertions garantissent les valeurs et leurs doublures sont des objets partiels)
 - `tools/typecheck.sh` installe TypeScript (version epinglee) dans `tools/.cache/` (ignore par git)
 
 ---
@@ -695,9 +697,15 @@ api.del(path, { signal, timeout })
 
 ```js
 // src/controller/event/EventDetailController.js (extrait)
+/** @typedef {Pick<import("../../view/event/EventDetailView.js").EventDetailView,
+ *   "isReady" | "bind" | "showLoading" | "endLoading" | "showEvent" | "showNotFound" | "showError"
+ * >} EventDetailViewPort */
+
 export class EventDetailController {
-    constructor({ view = new EventDetailView(), loadEvent = fetchEvent } = {}) {
+    // La view est toujours recue (pages/) : le controleur ne connait que son port, des doubles suffisent en test.
+    constructor({ view, routePlanner, loadEvent = fetchEvent, planningPicker = null }) {
         this.view = view;
+        this.routePlanner = routePlanner;
         this.loadEvent = loadEvent;
         this.loader = new PageLoader(view);
     }
@@ -725,12 +733,12 @@ export class EventDetailController {
 
 ```js
 // src/pages/event/event.js : appele par le routeur (app/appRoutes.js) une fois pages/event/event.html affiche
-import { EventDetailController } from "../../controller/event/EventDetailController.js";
-import { EventDetailView } from "../../view/event/EventDetailView.js";
-
 export function mountEvent({ root, signal, params }) {
     const ids = params.getAll("id");
-    return new EventDetailController({ view: new EventDetailView(root) })
+    const view = new EventDetailView(root);
+    const routePlanner = new RoutePlannerController({ view: new RoutePlannerView(root, view.miniMap) });
+    const planningPicker = new PlanningPickerController({ view: new PlanningPickerView(root) });
+    return new EventDetailController({ view, routePlanner, planningPicker })
         .start({ id: ids.length === 1 ? ids[0] : null, signal });
 }
 ```
@@ -864,8 +872,11 @@ tests/
 ├── viewMessages.test.js     ← textes de statut et presenter de la page detail
 ├── homeSearchController.test.js, faq.test.js ← controleurs avec doubles de view
 ├── contract.test.js         ← contrat avec la spec OpenAPI du back
-├── architecture.test.js     ← regles de dependances (core/shared, model, model/common, view)
-└── fixtures.js              ← eventDto(), event() : donnees communes
+├── architecture.test.js     ← regles de dependances (core/shared, model, model/common, view, controleurs, boucles)
+├── csp.test.js              ← CSP de index.html sans script tiers, identique a l'en-tete du serveur (checklist)
+├── fixtures.js              ← eventDto(), event() : donnees communes
+└── e2e/                     ← Playwright (tools/e2e.sh) : accueil et carte, detail, connexion -> page protegee ;
+                               fakeApi.js simule l'API dans le navigateur, server.mjs sert le front comme nginx
 ```
 
 ### Perimetre
@@ -903,15 +914,17 @@ test("week-end filter includes Saturday 23h59", () => {
 
 ## 16) Qualite & style
 
-### Types JSDoc
+### Lint
 
 ```bash
-front/tools/typecheck.sh
+front/tools/lint.sh          # --fix pour corriger ce qui peut l'etre
 ```
 
-- Installe TypeScript (version epinglee) dans `tools/.cache/` au premier lancement
-- Verifie les JSDoc de tout `src/` (`strictNullChecks`) puis des tests (`tests/jsconfig.json`)
-- Globales (`DAYOUT_CONFIG`, `L`) declarees dans `src/types/globals.d.ts`
+- ESLint (`eslint.config.mjs`) : regles recommandees, plus `eqeqeq`, `prefer-const`, `no-shadow`, `no-param-reassign`,
+  `prefer-template`, pas de `console.log`
+- @html-eslint sur `index.html` et `pages/` : `lang`, `title`, `alt`, `type` des boutons, labels des champs, ids uniques,
+  pas de style en ligne ni de `tabindex` positif
+- Aucun avertissement accepte (`--max-warnings 0`), comme en CI
 
 ### Conventions de nommage
 
@@ -972,13 +985,6 @@ front/tools/typecheck.sh
 
 ## 18) Commandes utiles (dev)
 
-### Servir le front
-
-```bash
-php -S localhost:5500 -t front
-# XAMPP sous Windows : C:\xampp\php\php.exe -S localhost:5500 -t front
-```
-
 ### Tests
 
 ```bash
@@ -986,12 +992,9 @@ cd front
 node --test "tests/**/*.test.js"                  # tout
 node --test tests/event/eventMapper.test.js             # un fichier
 REQUIRE_CONTRACT=1 node --test tests/contract.test.js   # force l'echec si PHP manque
-```
-
-### Types JSDoc
-
-```bash
-front/tools/typecheck.sh
+front/tools/typecheck.sh                                # types JSDoc (strict)
+front/tools/lint.sh                                     # ESLint (JS et HTML)
+front/tools/e2e.sh                                      # bout en bout (Chromium), --headed pour voir le navigateur
 ```
 
 ### Debug client API
