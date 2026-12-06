@@ -37,8 +37,8 @@ function controller(view, overrides = {}) {
 describe("back-office FAQ", () => {
   it("lit toutes les questions, masquees comprises", async (t) => {
     t.mock.method(globalThis, "fetch", async (url) => {
-      assert.equal(new URL(url).pathname, "/v1/faq/all");
-      return Response.json({ data: entries });
+      assert.equal(new URL(url).pathname, "/v1/admin/faq");
+      return Response.json({ data: { items: entries } });
     });
     assert.deepEqual((await fetchAllFaq()).map((e) => e.active), [true, false]);
   });
@@ -48,7 +48,8 @@ describe("back-office FAQ", () => {
     const { ctrl, calls } = controller(view);
     await ctrl.start();
     assert.deepEqual(view.form, { entry: null, nextOrder: 5 });
-    await view.submit({ question: "Q3", answer: "R3", sortOrder: 5, active: true });
+    const input = { question: "Q3", answer: "R3", sortOrder: 5, active: true };
+    await Promise.all([view.submit(input), view.submit(input)]);
     assert.deepEqual(calls, [["save", null, { question: "Q3", answer: "R3", sortOrder: 5, active: true }]]);
     assert.equal(view.shown, 2);
   });

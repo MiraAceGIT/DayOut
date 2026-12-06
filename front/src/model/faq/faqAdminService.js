@@ -6,9 +6,9 @@ import { toFaqEntries, toFaqEntry } from "./faqMapper.js";
 
 /** Back-office : toutes les questions, masquees comprises, dans l'ordre d'affichage. @param {{ signal?: AbortSignal }} [options] */
 export async function fetchAllFaq({ signal } = {}) {
-  const entries = await api.get("/faq/all", { signal });
-  if (!Array.isArray(entries)) throw new TypeError("Invalid FAQ response");
-  return toFaqEntries(entries);
+  const list = await api.get("/admin/faq", { signal });
+  if (!Array.isArray(list?.items)) throw new TypeError("Invalid FAQ response");
+  return toFaqEntries(list.items);
 }
 
 /** Creation si `id` est null, sinon modification. @param {string|null} id @param {Partial<FaqInput>} input @returns {Promise<FaqEntry>} */

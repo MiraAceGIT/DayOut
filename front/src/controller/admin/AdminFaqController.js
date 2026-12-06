@@ -20,6 +20,7 @@ export class AdminFaqController {
     this.entries = [];
     /** @type {FaqEntry | null} */
     this.editing = null;
+    this.saving = false;
   }
 
   /** @param {{ signal?: AbortSignal }} [options] */
@@ -51,17 +52,20 @@ export class AdminFaqController {
     this.view.editForm(entry, Math.max(0, ...this.entries.map((e) => e.sortOrder)) + 1);
   }
 
-  /** @param {FaqInput} input */
+  /** Un double clic n'envoie qu'une fois (`saving`). @param {FaqInput} input */
   async submit(input) {
+    if (this.saving) return;
+    this.saving = true;
     try {
       await this.api.save(this.editing?.id ?? null, input);
+      this.editing = null;
+      await this.load();
     } catch (error) {
       if (isApiError(error) && error.isValidation && error.details) this.view.showFieldErrors(/** @type {Record<string, string>} */ (error.details));
       else this.view.showError(messageFor(error));
-      return;
+    } finally {
+      this.saving = false;
     }
-    this.editing = null;
-    await this.load();
   }
 
   /** Confirmation (si demandee), action, puis relecture. @param {string|null} question @param {() => Promise<unknown>} action */

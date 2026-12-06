@@ -75,7 +75,7 @@ paths:
         "422": { $ref: "#/components/responses/ValidationError" }
         "500": { $ref: "#/components/responses/InternalError" }
 
-  /v1/faq/all:
+  /v1/admin/faq:
     get:
       tags: [faq]
       summary: Toutes les questions (back-office)
@@ -93,8 +93,12 @@ paths:
                 required: [data]
                 properties:
                   data:
-                    type: array
-                    items: { $ref: "#/components/schemas/Faq" }
+                    type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: "#/components/schemas/Faq" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/FaqForbidden" }
         "500": { $ref: "#/components/responses/InternalError" }
