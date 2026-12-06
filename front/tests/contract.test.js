@@ -19,7 +19,7 @@ const MODEL_DIR = new URL("../src/model/", import.meta.url);
 function loadSpec() {
   const php = [process.env.PHP, "php", "C:/xampp/php/php.exe"].filter(Boolean)
     .find((bin) => bin === "php" || existsSync(bin));
-  const code = 'require "src/Shared/Yaml.php"; require "src/Docs/OpenApiSpec.php"; echo json_encode(App\\Docs\\OpenApiSpec::load("docs/openapi"));';
+  const code = 'require "vendor/autoload.php"; echo json_encode(App\\Docs\\OpenApiSpec::load("docs/openapi"));';
   try {
     return JSON.parse(execFileSync(php, ["-r", code], { cwd: BACK, encoding: "utf8" }));
   } catch (error) {

@@ -58,10 +58,10 @@ d'auth (base) sont prets pour la suite.
 ```json
 "require": {
     "php": "^8.2",
-    "ext-pdo": "*",
     "ext-json": "*",
     "ext-mbstring": "*",
-    "firebase/php-jwt": "^7.2"
+    "ext-pdo": "*",
+    "symfony/yaml": "^7.4"
 },
 "require-dev": {
     "phpstan/phpstan": "2.1.17"
@@ -232,7 +232,7 @@ back/
 │   │   ├── Mail/       ← Mailer (interface commune des mails) + LogMailer (mails ecrits dans mail-AAAA-MM-JJ.log)
 │   │   └── Orm/        ← moteur ORM maison (Connection, Caster, QueryBuilder, Compiler, Grammar)
 │   ├── Shared/         ← petits utilitaires purs, sans dependance a Core ni Model :
-│   │                     Password, Yaml (lecteur YAML minimal)
+│   │                     Password, SecureToken, Uuid7, Geo
 │   ├── Model/          ← M, un dossier par fonctionnalite : tout ce qui concerne une ressource est au meme endroit
 │   │   ├── Event/      ← EventService (cas d'usage), EventPolicy (droits), EventDomainService (regles pures),
 │   │   │                 EventDao + EventSearchParams + EventRecord + BoundingBox (acces donnees), EventFindQuery
@@ -1068,7 +1068,7 @@ le resultat en JSON, relu a chaque appel. OpenAPI **3.1.0** : `type: [string, "n
 out » appelle la meme origine.
 
 Le YAML doit rester **strictement valide** pour un parseur standard : quoter toute valeur qui contient `": "` (ex.
-`description: "Defaut : maintenant"`). `App\Shared\Yaml` le refuse aussi, avec fichier et ligne. Verifier a la main :
+`description: "Defaut : maintenant"`). `symfony/yaml` le refuse aussi, avec fichier et ligne. Verifier a la main :
 
 ```bash
 for f in back/docs/openapi/*.yaml; do python -c "import yaml,sys; yaml.safe_load(open(sys.argv[1],encoding='utf-8'))" "$f" || echo "KO $f"; done
@@ -1257,7 +1257,7 @@ tests/
 │   │   ├── User/               ← RegistrationServiceTest, UserCreateDtoTest
 │   │   ├── Creator/  Faq/  Category/
 │   │   └── Common/             ← DaoTest
-│   └── Shared/                 ← YamlTest
+│   └── Shared/                 ← Uuid7Test
 ├── Integration/                ← vraies requetes HTTP
 │   ├── Controller/             ← EventControllerTest, HealthControllerTest, DocsControllerTest, UserControllerTest,
 │   │                             EmailVerificationControllerTest (jeton lu dans mail-*.log), School/CategoryControllerTest
@@ -1553,7 +1553,7 @@ La spec OpenAPI et le code ont divergue. Causes frequentes :
 
 - Route ajoutee dans `routes/<ressource>.php` sans entree dans `docs/openapi/<ressource>.yaml`
 - Champ ajoute a un DTO sans update du schema YAML, ou parametre de requete ajoute a une `XxxFindQuery` sans entree YAML
-- Valeur YAML non quotee qui contient `": "` (refusee par `App\Shared\Yaml` comme par PyYAML)
+- Valeur YAML non quotee qui contient `": "` (refusee par `symfony/yaml` comme par PyYAML)
 - Fichier de routes sans fichier YAML correspondant
 
 Verifier `tests/Unit/Docs/OpenApiContractTest.php` : il indique exactement ce qui manque.

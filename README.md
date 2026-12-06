@@ -39,7 +39,7 @@ accueillir les middlewares d'auth et les routes protegees).
 ## 2) Stack
 
 - **Front** : HTML / CSS / JS vanilla (modules ES natifs, pas de build, pas de npm)
-- **Back**  : PHP 8.2+ vanilla (Composer uniquement pour autoload PSR-4 + `firebase/php-jwt`)
+- **Back**  : PHP 8.2+ vanilla (Composer : autoload PSR-4 et `symfony/yaml` pour lire la spec OpenAPI)
 - **BDD**   : MariaDB 10.11+ (fournie par XAMPP en local)
 - **Carto** : Leaflet 1.9.4 (UMD + SRI) sur tuiles OpenStreetMap
 

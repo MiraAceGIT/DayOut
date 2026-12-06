@@ -367,10 +367,10 @@ final class OpenApiContractTest extends TestCase
         $this->assertSame(['sortOrder', 'question', 'createdAt'], $sortBy('/v1/faq'));
     }
 
-    public function testEverySpecFileIsReadByTheStrictParser(): void
+    public function testEverySpecFileParsesToAMapping(): void
     {
         foreach (glob(self::SPEC_DIR . '/*.yaml') ?: [] as $file) {
-            $this->assertTrue(is_array(\App\Shared\Yaml::parseFile($file)), basename($file));
+            $this->assertNotSame([], OpenApiSpec::parseFile($file), basename($file));
         }
     }
 
