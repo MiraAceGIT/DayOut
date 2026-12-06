@@ -28,5 +28,5 @@ if [ "$TEST_DB_NAME" = "${DEV_DB:-dayout}" ]; then
 fi
 
 echo "Remise a zero de la base '$TEST_DB_NAME'..."
-../infra/sql/reset_db.sh --yes "$TEST_DB_NAME" > /dev/null
+../infra/sql/reset_db.sh --yes --no-demo "$TEST_DB_NAME" > /dev/null
 exec "$PHP" tests/run.php "$@"

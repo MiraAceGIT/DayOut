@@ -167,16 +167,6 @@ BEGIN
   END IF;
 END $$
 
-DROP PROCEDURE IF EXISTS sp_assert_planning_item $$
-CREATE PROCEDURE sp_assert_planning_item(IN p_event_id CHAR(36), IN p_title VARCHAR(180))
-  DETERMINISTIC NO SQL
-BEGIN
-  IF p_event_id IS NULL AND p_title IS NULL THEN
-    SIGNAL SQLSTATE '45000'
-      SET MYSQL_ERRNO = 50501, MESSAGE_TEXT = 'planning_items requires event_id or title';
-  END IF;
-END $$
-
 DROP PROCEDURE IF EXISTS sp_assert_report_target $$
 CREATE PROCEDURE sp_assert_report_target(IN p_type VARCHAR(16), IN p_event_id CHAR(36),
                                          IN p_user_id CHAR(36), IN p_message_id CHAR(36))

@@ -37,7 +37,7 @@ Puis :
 
 > Le fichier généré remplit aussi le journal `schema_migrations` : `migrate.sh` et `reset_db.sh` reconnaissent la base.
 
-Résultat attendu : 23 tables + 1 vue créées, 14 fonctions/procédures (`09_routines.sql`) et 22 triggers métier installés.
+Résultat attendu : 23 tables + 1 vue créées, 13 fonctions/procédures (`09_routines.sql`) et 20 triggers métier installés.
 
 ### 3. Importer le jeu de données (`seed.sql`)
 
@@ -89,9 +89,11 @@ Pour repartir d'une base propre (seed modifié, base locale incohérente...), de
 ./infra/sql/reset_db.sh dayout_test    # une autre base (utilisée par back/tests/run.sh)
 ./infra/sql/reset_db.sh --yes          # sans confirmation
 ./infra/sql/reset_db.sh --no-seed      # schéma seul
+./infra/sql/reset_db.sh --no-demo      # sans seed_demo.sql (utilisé par back/tests/run.sh)
 ```
 
-Le script supprime et recrée la base, la monte à jour avec `migrate.sh` (`schema/`), joue `seed.sql`, et
+Le script supprime et recrée la base, la monte à jour avec `migrate.sh` (`schema/`), joue `seed.sql` puis
+`seed_demo.sql` (une journée complète pour le planning, voir plus bas), et
 affiche les comptages attendus. Connexion lue dans `back/.env` (`DB_HOST`, `DB_PORT`,
 `DB_USER`, `DB_PASSWORD`). Client : `mysql` du PATH, sinon `C:\xampp\mysql\bin\mysql.exe`
 (ou `MYSQL=/chemin/mysql`). MySQL doit être démarré dans XAMPP.
@@ -183,8 +185,8 @@ rendu public en silence un événement réservé à l'école (et laissé `school
 ## Codes d'erreur des triggers
 
 Chaque règle métier lève `SIGNAL SQLSTATE '45000'` avec un `MYSQL_ERRNO` dédié (plage 50001-50999,
-par domaine : 501xx users, 502xx events, 503xx registrations, 504xx rôles admin, 505xx planning /
-modération). Côté PHP, `PDOException::getCode()` vaut `'45000'` pour toutes : lire le code dans
+par domaine : 501xx users, 502xx events, 503xx registrations, 504xx rôles admin, 505xx modération ;
+50501 libre depuis G4B-60, la règle du planning étant portée par le service PHP). Côté PHP, `PDOException::getCode()` vaut `'45000'` pour toutes : lire le code dans
 `$e->errorInfo[1]` (et le message dans `$e->errorInfo[2]`).
 
 | errno | message | trigger(s) | HTTP suggéré |
@@ -204,7 +206,6 @@ modération). Côté PHP, `PDOException::getCode()` vaut `'45000'` pour toutes :
 | 50402 | `absence_corrections.reviewed_by must reference a user with role=admin` | `trg_absence_corr_bi`, `trg_absence_corr_bu` | 403 |
 | 50403 | `creator_profiles.reviewed_by must reference a user with role=admin` | `trg_creator_profiles_bi`, `trg_creator_profiles_bu` | 403 |
 | 50404 | `contact_messages.handled_by must reference a user with role=admin` | `trg_contact_msg_bi`, `trg_contact_msg_bu` | 403 |
-| 50501 | `planning_items requires event_id or title` | `trg_planning_items_bi`, `trg_planning_items_bu` | 422 |
 | 50502 | `reports target_*_id does not match target_type` | `trg_reports_bi`, `trg_reports_bu` | 422 |
 
 Les règles sont écrites dans `09_routines.sql` (procédures `sp_assert_*`, `sp_lock_event_seat`), les
@@ -246,6 +247,13 @@ VALUES ('Nom complet', 'Alias', 'domaine-email.fr', 'Ville', 1);
 
 Pour le seed initial, éditer directement `infra/sql/seed.sql` (section 1).
 
+## Données de démonstration (`seed_demo.sql`)
+
+Jouées par `reset_db.sh` après `seed.sql`, sauf avec `--no-demo` : les tests d'intégration comptent les lignes du seed
+et n'en dépendent pas. Elles ajoutent le samedi **2027-01-16** au planning de `yovanne@isep.fr` (« Samedi inter-écoles ») :
+4 événements (République → Cité U → La Défense → Bercy), dont un trajet trop long pour arriver à l'heure et deux
+événements qui se chevauchent, pour voir les deux sortes de conflit sur la page *Mon planning*.
+
 ## Connexion depuis l'application PHP
 
 Dans la config PHP (fichier `.env` ou équivalent du back) :
@@ -272,7 +280,7 @@ infra/
     │   ├── 02_users.sql                  ← users, email_verifications, creator_profiles, user_interests, user_sessions
     │   ├── 03_events.sql                 ← events, event_categories
     │   ├── 04_registrations.sql          ← registrations, paid_event_clicks, attendance_events, absence_corrections
-    │   ├── 05_planning.sql               ← plannings, planning_items, suggestion_dismissals
+    │   ├── 05_planning.sql               ← plannings, planning_events, suggestion_dismissals
     │   ├── 06_moderation.sql             ← event_messages, reports, report_actions
     │   ├── 07_support.sql                ← faq_entries, legal_pages, contact_messages, rate_limit_hits
     │   ├── 08_views.sql                  ← v_user_reliability

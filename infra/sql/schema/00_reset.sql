@@ -16,7 +16,8 @@ DROP TABLE IF EXISTS report_actions;
 DROP TABLE IF EXISTS reports;
 DROP TABLE IF EXISTS event_messages;
 DROP TABLE IF EXISTS suggestion_dismissals;
-DROP TABLE IF EXISTS planning_items;
+DROP TABLE IF EXISTS planning_events;
+DROP TABLE IF EXISTS planning_items; -- remplacee par planning_events (G4B-60), encore presente sur les bases de dev
 DROP TABLE IF EXISTS plannings;
 DROP TABLE IF EXISTS absence_corrections;
 DROP TABLE IF EXISTS attendance_events;
