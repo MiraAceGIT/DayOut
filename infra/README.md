@@ -37,7 +37,7 @@ Puis :
 
 > Le fichier généré remplit aussi le journal `schema_migrations` : `migrate.sh` et `reset_db.sh` reconnaissent la base.
 
-Résultat attendu : 23 tables + 1 vue créées, 13 fonctions/procédures (`09_routines.sql`) et 20 triggers métier installés.
+Résultat attendu : 23 tables + 1 vue créées, 14 fonctions/procédures (`09_routines.sql`) et 21 triggers métier installés.
 
 ### 3. Importer le jeu de données (`seed.sql`)
 
@@ -185,8 +185,7 @@ rendu public en silence un événement réservé à l'école (et laissé `school
 ## Codes d'erreur des triggers
 
 Chaque règle métier lève `SIGNAL SQLSTATE '45000'` avec un `MYSQL_ERRNO` dédié (plage 50001-50999,
-par domaine : 501xx users, 502xx events, 503xx registrations, 504xx rôles admin, 505xx modération ;
-50501 libre depuis G4B-60, la règle du planning étant portée par le service PHP). Côté PHP, `PDOException::getCode()` vaut `'45000'` pour toutes : lire le code dans
+par domaine : 501xx users, 502xx events, 503xx registrations, 504xx rôles admin, 505xx planning et modération). Côté PHP, `PDOException::getCode()` vaut `'45000'` pour toutes : lire le code dans
 `$e->errorInfo[1]` (et le message dans `$e->errorInfo[2]`).
 
 | errno | message | trigger(s) | HTTP suggéré |
@@ -206,6 +205,7 @@ par domaine : 501xx users, 502xx events, 503xx registrations, 504xx rôles admin
 | 50402 | `absence_corrections.reviewed_by must reference a user with role=admin` | `trg_absence_corr_bi`, `trg_absence_corr_bu` | 403 |
 | 50403 | `creator_profiles.reviewed_by must reference a user with role=admin` | `trg_creator_profiles_bi`, `trg_creator_profiles_bu` | 403 |
 | 50404 | `contact_messages.handled_by must reference a user with role=admin` | `trg_contact_msg_bi`, `trg_contact_msg_bu` | 403 |
+| 50501 | `Planning is full` (8 événements) | `trg_planning_events_bi` | 409 |
 | 50502 | `reports target_*_id does not match target_type` | `trg_reports_bi`, `trg_reports_bu` | 422 |
 
 Les règles sont écrites dans `09_routines.sql` (procédures `sp_assert_*`, `sp_lock_event_seat`), les
@@ -289,7 +289,8 @@ infra/
     │   ├── 11_triggers_events.sql        ← restriction école, capacité ≥ inscrits
     │   ├── 12_triggers_registrations.sql ← contrôles d'inscription + registered_count
     │   ├── 13_triggers_admin_roles.sql   ← FK vers users réservées aux admins
-    │   └── 14_triggers_fk_checks.sql     ← règles impossibles en CHECK sur une FK (MariaDB #1901)
+    │   ├── 14_triggers_fk_checks.sql     ← règles impossibles en CHECK sur une FK (MariaDB #1901)
+    │   └── 15_triggers_planning.sql      ← 8 événements au plus par planning, même en ajouts simultanés
     ├── migrations/       ← vide ; servira après le premier déploiement
     ├── migrate.sh        ← joue schema/ sur une base vide, puis les migrations manquantes (journal schema_migrations)
     ├── build_schema.sh   ← concatène schema/ + migrations/ → dist/schema.sql (phpMyAdmin)

@@ -46,6 +46,7 @@ DROP PROCEDURE IF EXISTS sp_registered_count_add;
 DROP FUNCTION  IF EXISTS fn_is_admin;
 DROP PROCEDURE IF EXISTS sp_assert_admin;
 DROP PROCEDURE IF EXISTS sp_assert_planning_item;
+DROP PROCEDURE IF EXISTS sp_assert_planning_room;
 DROP PROCEDURE IF EXISTS sp_assert_report_target;
 
 SET FOREIGN_KEY_CHECKS = 1;

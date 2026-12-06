@@ -1154,6 +1154,7 @@ Les triggers SQL utilisent `SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50xxx` ; `
 | 50306         | 403  | `EVENT_SCHOOL_RESTRICTED`    |
 | 50307         | 409  | `EVENT_EXTERNAL_TICKETING`   |
 | 50401 - 50404 | 403  | `ADMIN_REQUIRED`             |
+| 50501         | 409  | `PLANNING_FULL`              |
 | 50502         | 422  | `INVALID_REPORT_TARGET`      |
 | autre 50xxx   | 409  | `BUSINESS_RULE_VIOLATION`    |
 

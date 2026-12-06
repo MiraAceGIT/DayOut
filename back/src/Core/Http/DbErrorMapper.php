@@ -25,6 +25,7 @@ final class DbErrorMapper
         50402 => [403, 'ADMIN_REQUIRED'],
         50403 => [403, 'ADMIN_REQUIRED'],
         50404 => [403, 'ADMIN_REQUIRED'],
+        50501 => [409, 'PLANNING_FULL'],
         50502 => [422, 'INVALID_REPORT_TARGET'],
     ];
 
