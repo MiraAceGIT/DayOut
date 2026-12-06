@@ -3,9 +3,11 @@ declare(strict_types=1);
 
 namespace App\Model\Faq;
 
+use App\Core\Invariant;
 use App\Core\Validator;
 use App\Model\Common\PageRequest;
 use App\Model\Common\ParsesQueryString;
+use App\Model\Common\SearchInvariants;
 
 final readonly class FaqFindQuery
 {
@@ -21,6 +23,9 @@ final readonly class FaqFindQuery
         public ?array $ids = null,
         public PageRequest $page = new PageRequest(),
     ) {
+        Invariant::check($this, self::filterInvariants(self::FILTERS));
+        SearchInvariants::ids($this, 'ids', $ids);
+        SearchInvariants::sort($this, $page, FaqDao::SORT_MAP);
     }
 
     /** @return array<string, string> */

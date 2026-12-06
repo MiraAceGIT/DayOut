@@ -583,6 +583,12 @@ Les invariants reprennent les regles du `Validator` (une seule syntaxe) : `Invar
 sortie verifient la forme (pas les longueurs de colonne, deja garanties par la base). Bornes des coordonnees :
 `Geo::LATITUDE_RULE` / `Geo::LONGITUDE_RULE`. Tests : `tests/Unit/Model/Common/DtoInvariantsTest.php`.
 
+Meme regle pour les objets de requete : `PageRequest` (bornes de pagination), les `*FindQuery` (sortie de `fromQuery`)
+et les `*SearchParams` (ce que les DAO recoivent) verifient leurs filtres, et `Model\Common\SearchInvariants` porte
+les regles partagees : listes d'UUID en minuscules (colonnes `ascii_bin`), sans doublon, 50 au plus ; slugs ; cle de tri
+connue de la ressource ; periode dans l'ordre ; zone de recherche complete (centre + rayon) ou absente. `RouteQuery`
+garantit que la position de depart est arrondie a ~10 m. Tests : `tests/Unit/Model/Common/QueryInvariantsTest.php`.
+
 ### DTO de sortie (immuable)
 
 ```php
