@@ -12,7 +12,6 @@ import { toPlanning, toPlanningCreateDto, toPlanningLegs, toPlanningSummary } fr
 const planningPath = (id) => `/plannings/${encodeURIComponent(id)}`;
 
 /**
- * Tous mes plannings (le plafond d'une page suffit : quelques plannings par étudiant).
  * @param {RequestOptions} [options]
  * @returns {Promise<PlanningSummary[]>}
  */
@@ -22,12 +21,12 @@ export async function fetchPlannings({ signal } = {}) {
   return page.items.map(toPlanningSummary);
 }
 
-/** Trajets estimés à vol d'oiseau. @param {string} id @param {RequestOptions} [options] @returns {Promise<Planning>} */
+/** @param {string} id @param {RequestOptions} [options] @returns {Promise<Planning>} */
 export async function fetchPlanning(id, { signal } = {}) {
   return toPlanning(await api.get(planningPath(id), { signal }));
 }
 
-/** Trajets par itinéraire (OSRM, PRIM). @param {string} id @param {RequestOptions} [options] @returns {Promise<PlanningLeg[]>} */
+/** @param {string} id @param {RequestOptions} [options] @returns {Promise<PlanningLeg[]>} */
 export async function fetchPlanningLegs(id, { signal } = {}) {
   return toPlanningLegs(await api.get(`${planningPath(id)}/legs`, { signal }));
 }
@@ -47,7 +46,7 @@ export async function deletePlanning(id, { signal } = {}) {
   await api.del(planningPath(id), { signal });
 }
 
-/** Idempotent. @param {string} id @param {string} eventId @param {RequestOptions} [options] @returns {Promise<Planning>} */
+/** @param {string} id @param {string} eventId @param {RequestOptions} [options] @returns {Promise<Planning>} */
 export async function addEventToPlanning(id, eventId, { signal } = {}) {
   return toPlanning(await api.put(`${planningPath(id)}/events/${encodeURIComponent(eventId)}`, undefined, { signal }));
 }

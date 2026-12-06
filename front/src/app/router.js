@@ -20,7 +20,6 @@ import { formNavigation, guardedRoute, linkNavigation, withParam } from "./navig
  */
 
 /**
- * `accessFor` : garde des pages protegees ; "login" -> connexion (retour ensuite via ?next=), "forbidden" -> page 403.
  * @param {{ routes: Route[], notFound: Route, root: HTMLElement|null, onChange: (path: string) => void,
  *   forbidden?: Route, accessFor?: (route: Route) => "allow" | "login" | "forbidden", loginUrl?: () => string }} options
  */

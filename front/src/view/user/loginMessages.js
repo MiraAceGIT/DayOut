@@ -1,5 +1,3 @@
-// Codes des champs : model/session/login.js ; codes de refus : API (POST /sessions).
-
 /** @type {Record<string, Record<string, string>>} */
 const FIELD_MESSAGES = {
   email: {

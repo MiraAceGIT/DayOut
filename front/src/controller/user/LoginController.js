@@ -45,7 +45,6 @@ export class LoginController {
     this.view.bind({ onSubmit: () => this.submit(), onResend: () => this.sendNewLink() }, signal);
   }
 
-  /** Verifie les champs dans le navigateur ; false (erreurs affichees) s'ils sont vides ou mal formes. */
   checked() {
     const errors = validateLogin(this.view.readValues());
     if (Object.keys(errors).length === 0) return true;
@@ -67,7 +66,6 @@ export class LoginController {
     });
   }
 
-  /** Bouton propose apres EMAIL_NOT_VERIFIED : meme e-mail et mot de passe, un nouveau lien part. */
   async sendNewLink() {
     if (this.sender.busy || this.resender.busy || !this.checked()) return;
     const values = this.view.readValues();
@@ -111,10 +109,7 @@ export class LoginController {
     return false;
   }
 
-  /**
-   * Envoi par PageLoader : un a la fois, message d'erreur, rien apres le depart de la page.
-   * @param {AbortSignal|undefined} signal @param {{ resending?: boolean }} [options]
-   */
+  /** @param {AbortSignal|undefined} signal @param {{ resending?: boolean }} [options] */
   senderFor(signal, { resending = false } = {}) {
     const view = this.view;
     return new PageLoader({

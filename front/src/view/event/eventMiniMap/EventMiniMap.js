@@ -69,7 +69,6 @@ export class EventMiniMap {
   }
 
   /**
-   * Un tracé par section : couleur de la ligne en transports, pointillés pour la marche.
    * Gardé si la carte n'est pas encore prête : show() le dessine.
    * @param {RouteSegment[]} segments
    * @param {{ lat: number, lng: number }} origin

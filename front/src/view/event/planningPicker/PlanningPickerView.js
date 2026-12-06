@@ -9,7 +9,6 @@ import { addedMessage, defaultPlanningName, formatShortDay, PICKER_ERROR_MESSAGE
 
 const NEW_PLANNING = "new";
 
-/** Bloc « Ta journée, organisée » de la page événement : choisir un planning existant du même jour ou en créer un. */
 export class PlanningPickerView {
   /** @param {HTMLElement} root */
   constructor(root) {

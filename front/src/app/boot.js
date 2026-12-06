@@ -23,7 +23,6 @@ const header = renderHeader({
 renderFooter();
 appSession.subscribe((user) => header.setUser(user, canAccess));
 
-// Le jeton CSRF de la session part sur chaque ecriture (X-CSRF-Token) ; le jeton de session, lui, reste dans le cookie.
 setCsrfTokenProvider(() => appSession.csrfToken);
 setUnauthorizedHandler(() => {
   appSession.forget();

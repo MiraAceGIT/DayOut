@@ -20,7 +20,6 @@ export function pickerErrorKind(error) {
   return "failed";
 }
 
-/** « Ajouter à mon planning » : un planning existant du jour de l'événement, ou un nouveau. */
 export class PlanningPickerController {
   /** @param {{ view: PlanningPickerViewPort, loadPlannings?: typeof fetchPlannings, create?: typeof createPlanning,
    *   addEvent?: typeof addEventToPlanning, sessionStore?: typeof currentSession }} options */

@@ -8,7 +8,6 @@ import { toLoginCreateDto, toSession, toVerificationLink } from "./sessionMapper
 const CURRENT_SESSION_TIMEOUT_MS = 3000;
 
 /**
- * GET /v1/sessions/current : la session du cookie, ou null pour un visiteur (jamais 401).
  * @param {{ signal?: AbortSignal }} [options]
  * @returns {Promise<Session|null>}
  */
@@ -17,7 +16,6 @@ export async function fetchCurrentSession({ signal } = {}) {
 }
 
 /**
- * POST /v1/sessions : le navigateur garde le cookie de session. 401, 403, 422 et 429 arrivent en ApiError.
  * @param {LoginValues} values
  * @param {{ signal?: AbortSignal }} [options]
  * @returns {Promise<Session>}
@@ -28,13 +26,11 @@ export async function signIn(values, { signal } = {}) {
   return session;
 }
 
-/** DELETE /v1/sessions/current (X-CSRF-Token ajoute par api.js). */
 export async function signOut() {
   await api.del("/sessions/current");
 }
 
 /**
- * POST /v1/verification-links : nouveau lien de confirmation, avec le mot de passe saisi.
  * @param {LoginValues} values
  * @param {{ signal?: AbortSignal }} [options]
  */

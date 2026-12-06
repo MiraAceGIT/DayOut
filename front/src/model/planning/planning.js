@@ -15,7 +15,6 @@ import { MAX_PLANNING_EVENTS } from "../../core/apiLimits.js";
  */
 
 /**
- * Trajet entre deux événements consécutifs (non annulés), calculé par le serveur.
  * @typedef {object} PlanningLeg
  * @property {string} fromEventId
  * @property {string} toEventId
@@ -108,7 +107,6 @@ export function isRouted(planning) {
 }
 
 /**
- * Le planning à ouvrir par défaut : le prochain à venir, sinon le plus récent.
  * @param {PlanningSummary[]} plannings
  * @param {string} today - YYYY-MM-DD
  * @returns {PlanningSummary|null}

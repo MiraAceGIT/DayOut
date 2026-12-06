@@ -118,7 +118,7 @@ export class PlanningView {
     this.showLegs(planning, conflicts);
   }
 
-  /** Redessine ce qui dépend des trajets : déroulé, bilan des conflits, carte. @param {Planning} planning @param {number} conflicts */
+  /** @param {Planning} planning @param {number} conflicts */
   showLegs(planning, conflicts) {
     this.summary.textContent = planningSummaryText(planning, conflicts);
     this.conflicts.textContent = conflictBadge(conflicts);

@@ -163,10 +163,7 @@ export class PlanningController {
     await this.openDefault();
   }
 
-  /**
-   * Une écriture à la fois ; l'erreur s'affiche sous le planning, qui reste affiché.
-   * @template T @param {() => Promise<T>} task @returns {Promise<T|null>}
-   */
+  /** @template T @param {() => Promise<T>} task @returns {Promise<T|null>} */
   async write(task) {
     if (this.busy) return null;
     this.busy = true;

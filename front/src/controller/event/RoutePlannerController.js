@@ -24,11 +24,7 @@ export function routeErrorKind(error) {
   return "failed";
 }
 
-/**
- * Bloc « Y aller » : mode de transport, point de départ et itinéraire calculé par l'API.
- * Départ : le point déjà choisi dans la session (accueil), sinon la position de l'appareil (sauf refus),
- * avec l'école de l'utilisateur connecté en attendant.
- */
+/** Départ : le point choisi dans la session, sinon la position de l'appareil (sauf refus), l'école en attendant. */
 export class RoutePlannerController {
   /** @param {{ view: RoutePlannerView, loadRoute?: typeof fetchRoute, getPosition?: typeof currentPosition,
    *   canLocate?: typeof geolocationNotDenied, reverseGeocode?: typeof reverseGeocodeIgn,
@@ -126,7 +122,6 @@ export class RoutePlannerController {
     await Promise.all([this.calculate(), this.nameOrigin(point)]);
   }
 
-  /** Adresse la plus proche (IGN, position arrondie à ~10 m), affichée et gardée pour les autres pages. */
   /** @param {OriginPoint} point */
   async nameOrigin(point) {
     const task = this.namings.start();

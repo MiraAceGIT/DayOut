@@ -32,7 +32,6 @@ export class LoginView {
   bind({ onSubmit, onResend }, signal) {
     this.register.href = routeUrl("/register");
     this.password.after(passwordToggle(this.password));
-    // Une erreur de champ disparait des qu'on corrige la saisie ; elle revient a l'envoi si besoin.
     this.form.addEventListener("input", () => clearFieldErrors(this.form), { signal });
     this.form.addEventListener("submit", (e) => {
       e.preventDefault();
@@ -70,7 +69,7 @@ export class LoginView {
     this.status.textContent = "";
   }
 
-  /** Panne ou erreur inattendue : la saisie reste en place. @param {string} message */
+  /** @param {string} message */
   showError(message) {
     this.showMessage(message, { resend: false });
   }

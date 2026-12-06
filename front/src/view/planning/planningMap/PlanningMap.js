@@ -22,7 +22,6 @@ const CONFLICT_COLOR = "#bf2b3b";
  * @property {boolean} conflict
  */
 
-/** Parcours de la journée : marqueurs numérotés, itinéraire en trait plein, estimation à vol d'oiseau en pointillés. */
 export class PlanningMap {
   /** @param {HTMLElement|null} containerEl @param {typeof window.L} [L] */
   constructor(containerEl, L = window.L) {

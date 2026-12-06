@@ -7,8 +7,6 @@ import { mountConfirmEmail } from "../pages/user/confirmEmail.js";
 import { mountLogin } from "../pages/user/login.js";
 import { mountPlanning } from "../pages/planning.js";
 
-// `access` (facultatif) : "user" (connecte), "creator" (createur ou admin), "admin". Visiteur -> /login?next=,
-// role insuffisant -> page 403. A poser sur chaque page protegee (profil, back-office, creation d'evenement...).
 /** @type {import("./router.js").Route[]} */
 export const ROUTES = [
   { path: "/faq",           file: "pages/faq.html",                mount: mountFaq },
