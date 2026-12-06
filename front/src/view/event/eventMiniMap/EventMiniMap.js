@@ -2,11 +2,7 @@ import { loadLeaflet } from "../../../core/leaflet.js";
 import { categoryClass, colorCategoryOf } from "../../components/category/category.js";
 import { pinIcon } from "../../components/icon/icon.js";
 import { h } from "../../../shared/dom.js";
-
-const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
-// Inseree en HTML par Leaflet : attribution OSM obligatoire (licence). Aucune donnee variable n'y entre.
-const ATTRIBUTION = '<a href="https://leafletjs.com">Leaflet</a> · © '
-  + '<a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a>';
+import { createMap, removeMap } from "../../components/map/baseMap.js";
 
 const DEFAULT_ZOOM = 15;
 const PIN_SIZE = 40;
@@ -53,10 +49,8 @@ export class EventMiniMap {
     // Supprimer la carte precedente : Leaflet refuse d'initialiser deux fois sur le meme conteneur.
     this.destroy();
 
-    const map = L.map(containerEl, { zoomControl: true, attributionControl: true, scrollWheelZoom: false });
-    map.attributionControl.setPrefix(false);
+    const map = createMap(L, containerEl, { zoomControl: true, scrollWheelZoom: false });
     map.setView([lat, lng], DEFAULT_ZOOM);
-    L.tileLayer(TILE_URL, { maxZoom: 19, noWrap: true, attribution: ATTRIBUTION }).addTo(map);
 
     const icon = L.divIcon({
       className: ["map-pin", categoryClass(colorCategoryOf(event))].filter(Boolean).join(" "),
@@ -133,9 +127,7 @@ export class EventMiniMap {
   destroy() {
     this.ticket += 1;
     if (!this.map) return;
-    // Leaflet 1.9 plante s'il finit un zoom anime sur une carte detruite (_onZoomTransitionEnd).
-    this.map._animatingZoom = false;
-    this.map.remove();
+    removeMap(this.map);
     this.map = null;
     this.marker = null;
     this.routeLayer = null;

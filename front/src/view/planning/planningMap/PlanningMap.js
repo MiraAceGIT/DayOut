@@ -1,9 +1,5 @@
 import { loadLeaflet } from "../../../core/leaflet.js";
-
-const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
-// Inseree en HTML par Leaflet : attribution OSM obligatoire (licence). Aucune donnee variable n'y entre.
-const ATTRIBUTION = '<a href="https://leafletjs.com">Leaflet</a> · © '
-  + '<a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a>';
+import { createMap, removeMap } from "../../components/map/baseMap.js";
 
 const MARKER_SIZE = 32;
 const SINGLE_STOP_ZOOM = 14;
@@ -59,11 +55,7 @@ export class PlanningMap {
 
   ensureMap() {
     if (this.map) return;
-    const L = /** @type {any} */ (this.L);
-    const map = L.map(this.containerEl, { zoomControl: true, attributionControl: true, scrollWheelZoom: false });
-    map.attributionControl.setPrefix(false);
-    L.tileLayer(TILE_URL, { maxZoom: 19, noWrap: true, attribution: ATTRIBUTION }).addTo(map);
-    this.map = map;
+    this.map = createMap(this.L, /** @type {HTMLElement} */ (this.containerEl), { zoomControl: true, scrollWheelZoom: false });
   }
 
   draw() {
@@ -104,9 +96,7 @@ export class PlanningMap {
   destroy() {
     this.ticket += 1;
     if (!this.map) return;
-    // Leaflet 1.9 plante s'il finit un zoom anime sur une carte detruite (_onZoomTransitionEnd).
-    this.map._animatingZoom = false;
-    this.map.remove();
+    removeMap(this.map);
     this.map = null;
     this.layer = null;
   }

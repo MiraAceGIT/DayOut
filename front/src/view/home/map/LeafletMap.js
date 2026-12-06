@@ -2,11 +2,7 @@ import { h } from "../../../shared/dom.js";
 import { categoryClass, colorCategoryOf } from "../../components/category/category.js";
 import { renderEventPopup } from "../../components/event/eventPopup/eventPopup.js";
 import { icon, pinIcon } from "../../components/icon/icon.js";
-
-const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
-// Inseree en HTML par Leaflet : aucune donnee ne doit y entrer.
-const ATTRIBUTION = '<a href="https://leafletjs.com">Leaflet</a> · © '
-  + '<a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a>';
+import { createMap, removeMap } from "../../components/map/baseMap.js";
 
 // Le SVG de Leaflet ne lit pas les variables CSS.
 function token(name) {
@@ -39,15 +35,12 @@ export class LeafletMap {
     const bounds = L.latLngBounds([area.south, area.west], [area.north, area.east]).pad(0.2);
 
     // Vue initiale avant les couches : sans elle, circle.getBounds() echoue.
-    this.map = L.map(this.containerEl, {
+    this.map = createMap(L, this.containerEl, {
       zoomControl: false,
-      attributionControl: true,
       maxBounds: bounds,
       maxBoundsViscosity: 1,
       minZoom: 9,
     }).setView([origin.lat, origin.lng], 14);
-    this.map.attributionControl.setPrefix(false);
-    L.tileLayer(TILE_URL, { maxZoom: 19, noWrap: true, attribution: ATTRIBUTION }).addTo(this.map);
     L.control.zoom({ position: "topright", zoomInTitle: "Zoomer", zoomOutTitle: "Dézoomer" }).addTo(this.map);
     this.addLocateControl();
 
@@ -144,9 +137,7 @@ export class LeafletMap {
 
   destroy() {
     if (!this.map) return;
-    // Leaflet 1.9 plante s'il finit un zoom anime sur une carte detruite (_onZoomTransitionEnd).
-    this.map._animatingZoom = false;
-    this.map.remove();
+    removeMap(this.map);
     this.map = null;
   }
 
