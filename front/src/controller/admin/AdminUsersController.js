@@ -1,6 +1,7 @@
 import { isApiError, messageFor } from "../../core/errors.js";
 import { deleteAdminUser, fetchAdminUsers, updateAdminUser } from "../../model/admin/adminService.js";
 import { fetchSchools } from "../../model/school/schoolService.js";
+import { currentSession } from "../../model/session/SessionStore.js";
 import { adminRefusal, ROLE_LABELS } from "../../view/admin/adminMessages.js";
 import { PageLoader } from "../PageLoader.js";
 
@@ -11,11 +12,14 @@ import { PageLoader } from "../PageLoader.js";
 export class AdminUsersController {
   /**
    * @param {{ view: import("../../view/admin/AdminUsersView.js").AdminUsersView, params: URLSearchParams,
-   *   api?: { fetchUsers: typeof fetchAdminUsers, updateUser: typeof updateAdminUser, deleteUser: typeof deleteAdminUser, fetchSchools: typeof fetchSchools } }} options
+   *   api?: { fetchUsers: typeof fetchAdminUsers, updateUser: typeof updateAdminUser, deleteUser: typeof deleteAdminUser, fetchSchools: typeof fetchSchools },
+   *   selfId?: string|null }} options
    */
-  constructor({ view, params, api = { fetchUsers: fetchAdminUsers, updateUser: updateAdminUser, deleteUser: deleteAdminUser, fetchSchools } }) {
+  constructor({ view, params, api = { fetchUsers: fetchAdminUsers, updateUser: updateAdminUser, deleteUser: deleteAdminUser, fetchSchools },
+    selfId = currentSession.user?.id ?? null }) {
     this.view = view;
     this.params = params;
+    this.selfId = selfId;
     this.api = api;
     /** @type {AbortSignal | undefined} */
     this.signal = undefined;
@@ -40,7 +44,7 @@ export class AdminUsersController {
         onRole: (user, role) => this.changeRole(user, role),
         onSuspend: (user) => this.toggleSuspended(user),
         onDelete: (user) => this.remove(user),
-      }),
+      }, this.selfId),
     });
   }
 

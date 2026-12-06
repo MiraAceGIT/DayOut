@@ -25,7 +25,7 @@ final class AdminServiceTest extends TestCase
         $this->pdo = Ids::sqlite();
         $this->pdo->exec('CREATE TABLE schools (id TEXT PRIMARY KEY, name TEXT, short_name TEXT)');
         $this->pdo->exec('CREATE TABLE users (id TEXT PRIMARY KEY, first_name TEXT, last_name TEXT, email TEXT, school_id TEXT,
-            role TEXT, banned INTEGER DEFAULT 0, created_at TEXT)');
+            role TEXT, creator_status TEXT DEFAULT \'none\', banned INTEGER DEFAULT 0, created_at TEXT)');
         $this->pdo->exec('CREATE TABLE user_sessions (id TEXT PRIMARY KEY, user_id TEXT)');
         $this->pdo->exec('CREATE TABLE events (id TEXT PRIMARY KEY)');
         $this->pdo->exec('CREATE TABLE reports (id TEXT PRIMARY KEY, status TEXT)');
@@ -89,8 +89,18 @@ final class AdminServiceTest extends TestCase
         $back = $this->service->updateUser(Ids::of(3), AdminUserUpdateDto::fromArray(['suspended' => false, 'role' => 'creator']), Ids::of(1));
         $this->assertFalse($back->suspended);
         $this->assertSame('creator', $back->role);
+        $this->assertSame('approved', $this->creatorStatus(3), 'promoted creators can publish');
+        $this->service->updateUser(Ids::of(3), AdminUserUpdateDto::fromArray(['role' => 'participant']), Ids::of(1));
+        $this->assertSame('none', $this->creatorStatus(3), 'a later promotion is a new decision');
         $this->assertThrows(ValidationException::class, fn () => AdminUserUpdateDto::fromArray(['email' => 'x@y.fr']));
         $this->assertThrows(ValidationException::class, fn () => AdminUserUpdateDto::fromArray(['role' => null]));
+    }
+
+    private function creatorStatus(int $user): string
+    {
+        $statement = $this->pdo->prepare('SELECT creator_status FROM users WHERE id = ?');
+        $statement->execute([Ids::of($user)]);
+        return (string) $statement->fetchColumn();
     }
 
     public function testAdminCannotChangeOrDeleteOwnAccount(): void

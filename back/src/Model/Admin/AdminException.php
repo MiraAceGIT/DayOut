@@ -23,4 +23,9 @@ final class AdminException extends BusinessException
     {
         return new self(ErrorKind::Forbidden, 'OWN_ACCOUNT', 'Administrators cannot change or delete their own account here');
     }
+
+    public static function lastAdmin(): self
+    {
+        return new self(ErrorKind::Conflict, 'LAST_ADMIN', 'At least one active administrator must remain');
+    }
 }

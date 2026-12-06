@@ -48,9 +48,10 @@ export class AdminUsersView {
     this.table.setAttribute("aria-busy", "false");
   }
 
-  /** @param {AdminUserPage} page @param {URLSearchParams} params @param {RowHandlers} handlers */
-  showUsers(page, params, handlers) {
-    this.rows.replaceChildren(...page.items.map((user) => this.row(user, handlers)));
+  /** Ligne de l'admin connecte (`selfId`) sans actions : le serveur les refuse (OWN_ACCOUNT).
+   * @param {AdminUserPage} page @param {URLSearchParams} params @param {RowHandlers} handlers @param {string|null} selfId */
+  showUsers(page, params, handlers, selfId) {
+    this.rows.replaceChildren(...page.items.map((user) => this.row(user, handlers, user.id === selfId)));
     this.status.textContent = usersRange(page.offset, page.items.length, page.total);
     const link = (/** @type {number} */ offset, /** @type {string} */ label) => {
       const url = new URL(routeUrl("/admin/users"));
@@ -58,14 +59,13 @@ export class AdminUsersView {
       url.searchParams.set("offset", String(offset));
       return h("a", { class: "button button--secondary button--small", href: url.href }, label);
     };
-    this.pages.replaceChildren(
+    this.pages.replaceChildren(h("span", {},
       page.offset > 0 ? link(Math.max(0, page.offset - page.limit), "Précédent") : null,
-      page.hasMore ? link(page.offset + page.limit, "Suivant") : null,
-    );
+      page.hasMore ? link(page.offset + page.limit, "Suivant") : null));
   }
 
-  /** @param {AdminUser} user @param {RowHandlers} handlers */
-  row(user, { onRole, onSuspend, onDelete }) {
+  /** @param {AdminUser} user @param {RowHandlers} handlers @param {boolean} self */
+  row(user, { onRole, onSuspend, onDelete }, self) {
     const name = `${user.firstName} ${user.lastName}`;
     const role = h("select", { class: "input", "aria-label": `Rôle de ${name}` },
       Object.entries(ROLE_LABELS).map(([value, label]) => h("option", { value, selected: value === user.role }, label)));
@@ -75,13 +75,13 @@ export class AdminUsersView {
       h("td", {}, name),
       h("td", {}, user.email),
       h("td", {}, user.schoolName ?? "—"),
-      h("td", {}, role),
+      h("td", {}, self ? ROLE_LABELS[user.role] : role),
       h("td", {}, user.suspended ? "Suspendu" : "Actif"),
       h("td", {}, formatDate(user.createdAt, { options: { dateStyle: "medium" } })),
-      h("td", { class: "admin-table__actions" },
+      h("td", { class: "admin-table__actions" }, self ? "Ton compte" : [
         h("button", { class: "button button--secondary button--small", type: "button", onClick: () => onSuspend(user) },
           user.suspended ? "Réactiver" : "Suspendre"),
-        h("button", { class: "button button--secondary button--small", type: "button", onClick: () => onDelete(user) }, "Supprimer")),
+        h("button", { class: "button button--secondary button--small", type: "button", onClick: () => onDelete(user) }, "Supprimer")]),
     );
   }
 
