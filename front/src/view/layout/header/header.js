@@ -50,7 +50,7 @@ export function renderHeader({ onSignOut = () => {} } = {}) {
   const menu = h("div", {
     class: "site-header__menu",
     id: MENU_ID,
-    onclick: (e) => {
+    onclick: (/** @type {MouseEvent} */ e) => {
       if (e.target instanceof Element && e.target.closest("a")) burger.setAttribute("aria-expanded", "false");
     },
   },

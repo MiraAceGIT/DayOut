@@ -68,6 +68,7 @@ export class EventDetailView {
     this.stateTitle.focus();
   }
 
+  /** @param {string} message */
   showError(message) {
     this.detail.hidden = true;
     this.state.hidden = false;
@@ -84,6 +85,7 @@ export class EventDetailView {
   /** @param {import("./eventDetailPresenter.js").Event} event */
   showEvent(event) {
     const view = presentEventDetail(event);
+    /** @param {string} selector @param {string} value */
     const text = (selector, value) => {
       for (const el of this.root.querySelectorAll(selector)) el.textContent = value;
     };

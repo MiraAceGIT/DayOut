@@ -7,6 +7,7 @@ export function isApiError(err) {
   return err instanceof Error && err.name === "ApiError";
 }
 
+/** @param {import("./api.js").ApiError} err */
 function baseMessage(err) {
   switch (err.type) {
     case "network":
@@ -32,6 +33,7 @@ function baseMessage(err) {
   return "La requête n'a pas pu aboutir. Réessayez plus tard.";
 }
 
+/** @param {unknown} err */
 export function messageFor(err) {
   if (!isApiError(err)) {
     return "Une erreur inattendue est survenue. Réessayez plus tard.";

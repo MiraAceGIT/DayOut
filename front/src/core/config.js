@@ -8,6 +8,7 @@ export const API_BASE_URL = (
 
 export const FRONT_ROOT = new URL("../../", import.meta.url);
 
+/** @param {string} path */
 export function frontUrl(path) {
   return new URL(path, FRONT_ROOT);
 }

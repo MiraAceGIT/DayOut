@@ -125,15 +125,12 @@ export class RoutePlannerController {
   /** @param {OriginPoint} point */
   async nameOrigin(point) {
     const task = this.namings.start();
-    try {
-      const label = await this.reverseGeocode(point, { signal: task.signal });
-      if (!label || !task.isCurrent() || this.origin !== point) return;
-      const named = { ...point, label };
-      this.origin = named;
-      if (this.session.origin === point) this.session.origin = named;
-      this.showOrigin();
-    } catch {
-    }
+    const label = await this.reverseGeocode(point, { signal: task.signal }).catch(() => null);
+    if (!label || !task.isCurrent() || this.origin !== point) return;
+    const named = { ...point, label };
+    this.origin = named;
+    if (this.session.origin === point) this.session.origin = named;
+    this.showOrigin();
   }
 
   /** @param {OriginPoint|null} origin @param {OriginKind} kind */

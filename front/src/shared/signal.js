@@ -1,4 +1,6 @@
+/** @param {AbortSignal|undefined} callerSignal @param {number} timeoutMs @returns {AbortSignal|undefined} */
 export function buildSignal(callerSignal, timeoutMs) {
+  /** @type {AbortSignal[]} */
   const signals = [];
   if (callerSignal) signals.push(callerSignal);
   if (timeoutMs > 0) {

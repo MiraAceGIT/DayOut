@@ -11,13 +11,17 @@ export const DEFAULT_TIMEOUT_MS = 10000;
 
 const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
+/** @type {() => string | null | Promise<string | null>} */
 let csrfTokenProvider = () => null;
+/** @type {((error: ApiError) => void) | null} */
 let unauthorizedHandler = null;
 
+/** @param {() => string | null | Promise<string | null>} fn */
 export function setCsrfTokenProvider(fn) {
   csrfTokenProvider = typeof fn === "function" ? fn : () => null;
 }
 
+/** @param {((error: ApiError) => void) | null} fn */
 export function setUnauthorizedHandler(fn) {
   unauthorizedHandler = typeof fn === "function" ? fn : null;
 }
@@ -50,6 +54,7 @@ export class ApiError extends Error {
   }
 }
 
+/** @param {unknown} value @param {string} fallback @returns {string} */
 function stringOr(value, fallback) {
   return typeof value === "string" && value !== "" ? value : fallback;
 }
@@ -100,6 +105,7 @@ async function apiFetch(path, {
   timeout = DEFAULT_TIMEOUT_MS,
 } = {}) {
   const hasBody = body !== undefined && body !== null;
+  /** @type {Record<string, string>} */
   const finalHeaders = {
     Accept: "application/json",
     ...(hasBody ? { "Content-Type": "application/json" } : {}),
@@ -191,10 +197,12 @@ async function apiFetch(path, {
   return Object.prototype.hasOwnProperty.call(payload, "data") ? payload.data : payload;
 }
 
+/** @typedef {{ headers?: Record<string, string>, signal?: AbortSignal, timeout?: number }} RequestOptions */
+
 export const api = {
-  get:   (path, options)       => apiFetch(path, { ...options, method: "GET" }),
-  post:  (path, body, options) => apiFetch(path, { ...options, method: "POST",   body }),
-  put:   (path, body, options) => apiFetch(path, { ...options, method: "PUT",    body }),
-  patch: (path, body, options) => apiFetch(path, { ...options, method: "PATCH",  body }),
-  del:   (path, options)       => apiFetch(path, { ...options, method: "DELETE" }),
+  get:   (/** @type {string} */ path, /** @type {RequestOptions} */ options = {})       => apiFetch(path, { ...options, method: "GET" }),
+  post:  (/** @type {string} */ path, /** @type {unknown} */ body, /** @type {RequestOptions} */ options = {}) => apiFetch(path, { ...options, method: "POST",   body }),
+  put:   (/** @type {string} */ path, /** @type {unknown} */ body, /** @type {RequestOptions} */ options = {}) => apiFetch(path, { ...options, method: "PUT",    body }),
+  patch: (/** @type {string} */ path, /** @type {unknown} */ body, /** @type {RequestOptions} */ options = {}) => apiFetch(path, { ...options, method: "PATCH",  body }),
+  del:   (/** @type {string} */ path, /** @type {RequestOptions} */ options = {})       => apiFetch(path, { ...options, method: "DELETE" }),
 };

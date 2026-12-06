@@ -2,6 +2,7 @@ import { searchEvents } from "./eventSearch.js";
 
 export const SUGGESTIONS_LIMIT = 3;
 
+/** @param {import("./event.js").Event[]} events @param {{ now?: Date, limit?: number }} [options] */
 export function suggestEvents(events, { now = new Date(), limit = SUGGESTIONS_LIMIT } = {}) {
   return searchEvents(events, { now, available: true }).items
     .slice(0, Math.max(0, limit))

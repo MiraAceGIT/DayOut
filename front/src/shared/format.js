@@ -1,6 +1,7 @@
 const LOCALE = "fr-FR";
 export const EVENT_TIME_ZONE = "Europe/Paris";
 
+/** @param {Date|string|number|null|undefined} value @returns {Date|null} */
 function toDate(value) {
   if (value === null || value === undefined || value === "") return null;
   const date = value instanceof Date ? value : new Date(value);
@@ -20,6 +21,7 @@ export function formatDate(value, {
   return date ? date.toLocaleString(locale, { timeZone: EVENT_TIME_ZONE, ...options }) : fallback;
 }
 
+/** @param {Date|string|number|null|undefined} value @param {{ locale?: string, timeZone?: string, withYear?: boolean }} [options] */
 export function formatDay(value, { locale = LOCALE, timeZone = EVENT_TIME_ZONE, withYear = false } = {}) {
   const date = toDate(value);
   if (!date) return "";
@@ -30,6 +32,7 @@ export function formatDay(value, { locale = LOCALE, timeZone = EVENT_TIME_ZONE, 
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+/** @param {Date|string|number|null|undefined} value @param {{ timeZone?: string }} [options] */
 export function formatHour(value, { timeZone = EVENT_TIME_ZONE } = {}) {
   const date = toDate(value);
   if (!date) return "";
@@ -41,6 +44,11 @@ export function formatHour(value, { timeZone = EVENT_TIME_ZONE } = {}) {
   return minute === "00" ? `${hour} h` : `${hour} h ${minute}`;
 }
 
+/**
+ * @param {Date|string|number|null|undefined} startAt
+ * @param {Date|string|number|null|undefined} endAt
+ * @param {{ withEnd?: boolean, withYear?: boolean, timeZone?: string }} [options]
+ */
 export function formatEventWhen(startAt, endAt, { withEnd = false, withYear = false, timeZone = EVENT_TIME_ZONE } = {}) {
   const start = toDate(startAt);
   if (!start) return "";
@@ -63,12 +71,17 @@ export function formatRemainingPlaces(remaining) {
   return `${pluralize(remaining, "place")} restante${remaining > 1 ? "s" : ""}`;
 }
 
+/** @param {number} km @param {{ locale?: string }} [options] */
 export function formatDistance(km, { locale = LOCALE } = {}) {
   if (!Number.isFinite(km)) return "";
   const digits = km < 10 ? 1 : 0;
   return `${km.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits })} km`;
 }
 
+/**
+ * @param {number|string|null|undefined} cents
+ * @param {{ isPaid?: boolean, currency?: string, freeLabel?: string, fallback?: string, locale?: string }} [options]
+ */
 export function formatPrice(cents, {
   isPaid = true,
   currency = "EUR",
@@ -92,11 +105,13 @@ export function formatPrice(cents, {
   }
 }
 
+/** @param {number} n @param {string} word */
 export function pluralize(n, word) {
   return `${n} ${word}${n > 1 ? "s" : ""}`;
 }
 
+/** @param {{ lat: number, lng: number }} point @param {{ locale?: string }} [options] */
 export function formatCoordinates({ lat, lng }, { locale = LOCALE } = {}) {
-  const coord = (n) => n.toLocaleString(locale, { maximumFractionDigits: 4 });
+  const coord = (/** @type {number} */ n) => n.toLocaleString(locale, { maximumFractionDigits: 4 });
   return `${coord(lat)} ; ${coord(lng)}`;
 }

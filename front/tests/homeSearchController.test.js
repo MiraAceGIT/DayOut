@@ -28,7 +28,7 @@ describe("HomeController : recherche par mot-cle", () => {
   it("n'affiche pas d'erreur quand on quitte la carte pendant le chargement", async () => {
     const { view, map, searchBox } = stubs();
     const page = new AbortController();
-    const loadEvents = ({ signal }) => new Promise((_, reject) => {
+    const loadEvents = (/** @type {{ signal?: AbortSignal }} */ { signal }) => new Promise((_, reject) => {
       signal.addEventListener("abort", () => reject(new ApiError("Requete annulee", { type: "abort" })));
     });
     const controller = new HomeController({ view, map, searchBox, loadEvents });
@@ -67,7 +67,7 @@ describe("HomeController : recherche par mot-cle", () => {
   it("ne garde que le resultat de la recherche la plus recente", async () => {
     const { view, map, searchBox } = stubs();
     const resolvers = [];
-    const loadEvents = ({ signal }) => new Promise((resolve, reject) => {
+    const loadEvents = (/** @type {{ signal?: AbortSignal }} */ { signal }) => new Promise((resolve, reject) => {
       signal.addEventListener("abort", () => reject(new ApiError("Requete annulee", { type: "abort" })));
       resolvers.push(resolve);
     });

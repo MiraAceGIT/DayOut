@@ -2,8 +2,10 @@ import { h } from "./dom.js";
 import { foldAccents as fold } from "./text.js";
 
 // origin[i] : indice, dans le texte d'origine, du caractere replie i.
+/** @param {string[]} chars */
 function foldWithOrigin(chars) {
   let folded = "";
+  /** @type {number[]} */
   const origin = [];
   chars.forEach((char, index) => {
     const part = fold(char);
@@ -40,10 +42,12 @@ export function splitMatches(text, keyword) {
   return segments;
 }
 
+/** @param {string|null|undefined} text @param {string|null|undefined} keyword */
 export function highlight(text, keyword) {
   return splitMatches(text, keyword).map((s) => (s.match ? h("mark", { class: "highlight" }, s.text) : s.text));
 }
 
+/** @param {string|null|undefined} text @param {string|null|undefined} keyword @param {{ before?: number, length?: number }} [options] */
 export function excerptAround(text, keyword, { before = 40, length = 140 } = {}) {
   const segments = splitMatches(text, keyword);
   const first = segments.findIndex((s) => s.match);

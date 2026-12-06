@@ -5,6 +5,7 @@ const URL_ATTRS = new Set(["href", "src", "action", "formaction", "poster", "cit
 const SAFE_PROTOCOLS = new Set(["http:", "https:"]);
 
 // new URL() normalise comme le navigateur : `java\tscript:` est bien bloque.
+/** @param {unknown} value */
 export function isSafeUrl(value) {
   try {
     return SAFE_PROTOCOLS.has(new URL(String(value), document.baseURI).protocol);
@@ -13,6 +14,7 @@ export function isSafeUrl(value) {
   }
 }
 
+/** @param {HTMLElement} el @param {string} name @param {unknown} value */
 function setProp(el, name, value) {
   if (value === null || value === undefined || value === false) return;
   const lower = name.toLowerCase();
@@ -33,7 +35,7 @@ function setProp(el, name, value) {
   }
   if (lower.startsWith("on")) {
     if (typeof value === "function") {
-      el.addEventListener(lower.slice(2), value);
+      el.addEventListener(lower.slice(2), /** @type {EventListener} */ (value));
     } else {
       console.warn(`h(): handler "${name}" ignore (fonction attendue).`);
     }
@@ -46,6 +48,7 @@ function setProp(el, name, value) {
   el.setAttribute(name, value === true ? "" : String(value));
 }
 
+/** @param {Element} el @param {unknown[]} children */
 function appendChildren(el, children) {
   for (const child of children) {
     if (child === null || child === undefined || child === false || child === true) continue;
@@ -59,6 +62,7 @@ function appendChildren(el, children) {
   }
 }
 
+/** @param {string} tag @param {Record<string, unknown>|null} [props] @param {...unknown} children @returns {HTMLElement} */
 export function h(tag, props = {}, ...children) {
   const el = document.createElement(tag);
   for (const [name, value] of Object.entries(props ?? {})) setProp(el, name, value);

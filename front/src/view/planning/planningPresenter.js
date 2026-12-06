@@ -65,7 +65,7 @@ export function planningOptionLabel(planning) {
 export function planningSummaryText(planning, conflicts) {
   const events = planning.events.length === 0 ? "Aucun événement" : pluralize(planning.events.length, "événement");
   if (planning.events.length < 2) return events;
-  return `${events} · ${conflicts === 0 ? "aucun conflit d’horaire" : pluralize(conflicts, "conflit") + " d’horaire"}`;
+  return `${events} · ${conflicts === 0 ? "aucun conflit d’horaire" : `${pluralize(conflicts, "conflit")} d’horaire`}`;
 }
 
 /** @param {number} conflicts */

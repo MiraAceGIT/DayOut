@@ -34,11 +34,11 @@ export function presentEventDetail(event) {
     places: formatRemainingPlaces(event.remainingPlaces),
     availability: event.availability || "unlimited",
     practicalSummary: [
-      unlimited ? "Capacité illimitée" : pluralize(event.capacity, "place"),
+      unlimited ? "Capacité illimitée" : pluralize(/** @type {number} */ (event.capacity), "place"),
       event.schoolRestricted ? "Accès réservé à une école" : "Ouvert à toutes les écoles",
     ].join(" · "),
     price: formatPrice(event.priceCents, { isPaid: event.isPaid, currency: event.currency }),
-    registrations: `${pluralize(event.registeredCount, "inscrit")}${unlimited ? " · Capacité illimitée" : ` sur ${pluralize(event.capacity, "place")}`}`,
+    registrations: `${pluralize(event.registeredCount, "inscrit")}${unlimited ? " · Capacité illimitée" : ` sur ${pluralize(/** @type {number} */ (event.capacity), "place")}`}`,
     capacity: event.capacity === null ? null : {
       max: event.capacity,
       value: event.registeredCount,

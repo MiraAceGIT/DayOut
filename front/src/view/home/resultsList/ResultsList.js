@@ -1,10 +1,12 @@
 import { renderEventRow } from "../../components/event/eventRow/eventRow.js";
 
 export class ResultsList {
+  /** @param {HTMLElement} listEl */
   constructor(listEl) {
     this.listEl = listEl;
   }
 
+  /** @param {boolean} busy */
   setBusy(busy) {
     this.listEl.setAttribute("aria-busy", String(busy));
   }
@@ -23,8 +25,9 @@ export class ResultsList {
     this.listEl.replaceChildren();
   }
 
+  /** @param {string|null} id @param {{ scroll?: boolean }} [options] */
   markSelected(id, { scroll = false } = {}) {
-    for (const btn of this.listEl.querySelectorAll(".event-card__select")) {
+    for (const btn of /** @type {NodeListOf<HTMLElement>} */ (this.listEl.querySelectorAll(".event-card__select"))) {
       const selected = btn.dataset.eventId === String(id);
       if (selected) {
         btn.setAttribute("aria-current", "true");

@@ -1,5 +1,11 @@
 import { pluralize } from "../../shared/format.js";
 
+/**
+ * @typedef {{ items: import("../../model/event/eventSearch.js").SearchItem[], inCircle: number, withoutPosition: number,
+ *   loadedCap?: number, keyword?: string, total?: number }} SearchSummary
+ */
+
+/** @param {Omit<SearchSummary, "items"> & { items: readonly unknown[] }} summary */
 export function resultsMessage({ items, inCircle, withoutPosition, loadedCap = 0, keyword = "", total = 0 }) {
   if (keyword && total === 0) {
     return `Aucun résultat pour « ${keyword} ». Élargis ta recherche : essaie un mot plus court, une autre orthographe ou le nom d'une catégorie.`;

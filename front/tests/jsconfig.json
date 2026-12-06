@@ -1,11 +1,14 @@
 {
   // Sans strictNullChecks : les assertions des tests garantissent deja les valeurs.
+  // Sans noImplicitAny : les doublures de test sont des objets partiels, typer leurs parametres n'apporte rien.
   "extends": "../jsconfig.json",
   "compilerOptions": {
-    "strictNullChecks": false
+    "strictNullChecks": false,
+    "noImplicitAny": false
   },
   "include": [
     "../src/**/*.d.ts",
     "**/*.js"
-  ]
+  ],
+  "exclude": ["e2e"]
 }

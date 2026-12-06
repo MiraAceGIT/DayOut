@@ -5,17 +5,30 @@ import { icon, pinIcon } from "../../components/icon/icon.js";
 import { createMap, removeMap } from "../../components/map/baseMap.js";
 
 // Le SVG de Leaflet ne lit pas les variables CSS.
+/** @param {string} name */
 function token(name) {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
+
+/**
+ * @typedef {object} MapInitOptions
+ * @property {{ lat: number, lng: number }} origin
+ * @property {number} radiusKm
+ * @property {typeof import("../../../model/address/coverageArea.js").COVERAGE_AREA} area
+ * @property {{ onPick: (point: { lat: number, lng: number }) => void, onSelect: (id: string) => void, onLocate: () => void }} handlers
+ * @property {AbortSignal} [signal]
+ */
 
 export class LeafletMap {
   /** @param {HTMLElement|null} containerEl @param {any} [L] */
   constructor(containerEl, L = window.L) {
     this.containerEl = containerEl;
     this.L = L;
+    /** @type {any} */
     this.map = null;
+    /** @type {Map<string, { marker: any, item: import("../../../model/event/eventSearch.js").SearchItem }>} */
     this.markers = new Map();
+    /** @type {string|null} */
     this.selectedId = null;
   }
 
@@ -23,6 +36,7 @@ export class LeafletMap {
     return Boolean(this.L && this.map);
   }
 
+  /** @param {MapInitOptions} options */
   init({ origin, radiusKm, area, handlers, signal }) {
     if (!this.containerEl) return "absent";
     if (!this.L) {
@@ -81,14 +95,14 @@ export class LeafletMap {
     this.markerLayer = L.layerGroup().addTo(this.map);
     this.map.fitBounds(this.circle.getBounds(), { padding: [24, 24] });
 
-    this.originMarker.on("drag", (e) => this.circle.setLatLng(e.target.getLatLng()));
-    this.originMarker.on("dragend", (e) => {
+    this.originMarker.on("drag", (/** @type {any} */ e) => this.circle.setLatLng(e.target.getLatLng()));
+    this.originMarker.on("dragend", (/** @type {any} */ e) => {
       const { lat, lng } = e.target.getLatLng();
       handlers.onPick({ lat, lng });
       this.originMarker.setLatLng(this.originLatLng);
       this.circle.setLatLng(this.originLatLng);
     });
-    this.containerEl.addEventListener("keydown", (e) => {
+    this.containerEl.addEventListener("keydown", (/** @type {KeyboardEvent} */ e) => {
       if (e.key !== "Enter" || e.target !== this.containerEl) return;
       const c = this.map.getCenter();
       handlers.onPick({ lat: c.lat, lng: c.lng });
@@ -96,6 +110,7 @@ export class LeafletMap {
     return "ready";
   }
 
+  /** @param {ReadonlyArray<ReadonlyArray<number>>} outline */
   addAreaMask(outline) {
     const L = this.L;
     const brand = token("--color-brand");
@@ -117,7 +132,7 @@ export class LeafletMap {
 
   addLocateControl() {
     const L = this.L;
-    const onLocate = () => this.handlers.onLocate();
+    const onLocate = () => /** @type {MapInitOptions["handlers"]} */ (this.handlers).onLocate();
     const Locate = L.Control.extend({
       onAdd() {
         const button = h("button", {
@@ -141,6 +156,7 @@ export class LeafletMap {
     this.map = null;
   }
 
+  /** @param {{ lat: number, lng: number }} point @param {number} radiusKm */
   setOrigin(point, radiusKm) {
     if (!this.isAvailable) return;
     const latlng = this.L.latLng(point.lat, point.lng);
@@ -153,12 +169,14 @@ export class LeafletMap {
     }
   }
 
+  /** @param {number} radiusKm */
   setRadius(radiusKm) {
     if (!this.isAvailable) return;
     this.circle.setRadius(radiusKm * 1000);
     this.map.fitBounds(this.circle.getBounds(), { padding: [24, 24] });
   }
 
+  /** @param {import("../../../model/event/eventSearch.js").SearchItem} item @param {boolean} selected */
   pinFor(item, selected) {
     const size = selected ? 44 : 34;
     return this.L.divIcon({
@@ -172,6 +190,7 @@ export class LeafletMap {
   }
 
   // clearLayers ferme la bulle ouverte : on la rouvre.
+  /** @param {import("../../../model/event/eventSearch.js").SearchItem[]} items @param {string|null} [selectedId] */
   showEvents(items, selectedId = null) {
     if (!this.isAvailable) return;
     const wasOpen = this.markers.get(String(selectedId))?.marker.isPopupOpen() ?? false;
@@ -191,13 +210,14 @@ export class LeafletMap {
       marker.bindPopup(() => renderEventPopup(item), {
         maxWidth: 320, autoPanPaddingTopLeft: [24, 72], autoPanPaddingBottomRight: [24, 24],
       });
-      marker.on("click", () => this.handlers.onSelect(event.id));
+      marker.on("click", () => /** @type {MapInitOptions["handlers"]} */ (this.handlers).onSelect(event.id));
       marker.addTo(this.markerLayer);
       this.markers.set(String(event.id), { marker, item });
     }
     if (selectedId !== null) this.select(selectedId, { openPopup: wasOpen });
   }
 
+  /** @param {string|null} id @param {{ openPopup?: boolean }} [options] */
   select(id, { openPopup = true } = {}) {
     if (!this.isAvailable) return;
     const previous = this.markers.get(String(this.selectedId));

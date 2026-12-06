@@ -55,7 +55,7 @@ describe("inscription : regles du formulaire", () => {
     assert.equal(passwordIssue("Presque12ok"), "too_short", "11 caracteres");
     assert.equal(passwordIssue("sansmajuscule1"), "missing_uppercase");
     assert.equal(passwordIssue("SansChiffreIci"), "missing_digit");
-    assert.equal(passwordIssue("é".repeat(37) + "A1"), "too_long", "72 octets, comme bcrypt cote serveur");
+    assert.equal(passwordIssue(`${"é".repeat(37)}A1`), "too_long", "72 octets, comme bcrypt cote serveur");
     assert.equal(passwordIssue("Été2026xxxxx"), null, "majuscule accentuee, 12 caracteres");
     assert.equal(validateRegistration(values({ passwordConfirm: "Soiree2027" }), schools).passwordConfirm, "mismatch");
     assert.equal(validateRegistration(values({ passwordConfirm: "" }), schools).passwordConfirm, "required");

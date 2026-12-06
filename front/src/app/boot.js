@@ -8,6 +8,7 @@ import { ROUTES, NOT_FOUND, FORBIDDEN } from "./appRoutes.js";
 import { startRouter } from "./router.js";
 
 const appSession = new AppSessionController();
+/** @param {import("../model/session/access.js").Access | undefined} access */
 const canAccess = (access) => appSession.accessFor(access) === "allow";
 
 const header = renderHeader({

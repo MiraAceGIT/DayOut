@@ -158,6 +158,7 @@ export class HomeController {
     this.map.showEvents(result.items, this.state.selectedId);
   }
 
+  /** @param {string} query */
   search(query) {
     const keyword = cleanKeyword(query);
     if (keyword === this.keyword && this.state.isReady) return Promise.resolve();
@@ -166,6 +167,7 @@ export class HomeController {
     return this.load();
   }
 
+  /** @param {number} km */
   setRadius(km) {
     this.state.setRadius(km);
     this.view.setRadius(km);
@@ -194,22 +196,26 @@ export class HomeController {
     }
   }
 
+  /** @param {string} name @param {boolean} on */
   setFlag(name, on) {
     this.state.setFlag(name, on);
     this.render();
   }
 
+  /** @param {string} slug @param {boolean} on */
   toggleCategory(slug, on) {
     this.state.toggleCategory(slug, on);
     this.render();
   }
 
+  /** @param {string} id @param {{ from: string }} options */
   select(id, { from }) {
     this.state.select(id);
     this.view.markSelected(id, { scroll: from === "map" });
     this.map.select(id, { openPopup: true });
   }
 
+  /** @param {{ lat: number, lng: number, label?: string, source?: string }} point */
   applyOrigin(point) {
     const origin = this.state.setOrigin(point);
     this.session.origin = origin;
@@ -221,15 +227,13 @@ export class HomeController {
     else void this.nameOrigin(origin);
   }
 
+  /** @param {import("../model/mapSearch/MapSearch.js").Origin} origin */
   async nameOrigin(origin) {
     const task = this.namings.start();
-    try {
-      const label = await this.reverseGeocode(origin, { signal: task.signal });
-      if (!label || !task.isCurrent() || this.state.criteria.origin !== origin) return;
-      const named = this.state.setOrigin({ ...origin, label });
-      this.session.origin = named;
-      this.view.setOrigin(named);
-    } catch {
-    }
+    const label = await this.reverseGeocode(origin, { signal: task.signal }).catch(() => null);
+    if (!label || !task.isCurrent() || this.state.criteria.origin !== origin) return;
+    const named = this.state.setOrigin({ ...origin, label });
+    this.session.origin = named;
+    this.view.setOrigin(named);
   }
 }

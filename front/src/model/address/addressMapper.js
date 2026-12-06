@@ -1,9 +1,11 @@
 /** @typedef {{ label: string, lat: number, lng: number }} AddressSuggestion */
 
+/** @param {unknown} value @returns {unknown} */
 function first(value) {
   return Array.isArray(value) ? value[0] : value;
 }
 
+/** @param {any} [properties] */
 function labelOf(properties = {}) {
   if (typeof properties.label === "string" && properties.label.trim() !== "") return properties.label.trim();
   const name = first(properties.toponym) ?? first(properties.name);
@@ -13,7 +15,7 @@ function labelOf(properties = {}) {
   return [name.trim(), [postcode, city].filter(Boolean).join(" ")].filter(Boolean).join(", ");
 }
 
-/** @returns {AddressSuggestion | null} */
+/** @param {any} feature @returns {AddressSuggestion | null} */
 export function toAddressSuggestion(feature) {
   const [lng, lat] = feature?.geometry?.coordinates ?? [];
   const label = labelOf(feature?.properties);
@@ -21,9 +23,11 @@ export function toAddressSuggestion(feature) {
   return { label, lat, lng };
 }
 
-/** @returns {AddressSuggestion[]} */
+/** @param {any} collection @returns {AddressSuggestion[]} */
 export function toAddressSuggestions(collection) {
+  /** @type {Set<string>} */
   const seen = new Set();
+  /** @type {AddressSuggestion[]} */
   const suggestions = [];
   for (const feature of Array.isArray(collection?.features) ? collection.features : []) {
     const suggestion = toAddressSuggestion(feature);

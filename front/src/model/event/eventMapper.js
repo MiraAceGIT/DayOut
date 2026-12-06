@@ -7,6 +7,7 @@ import { toPrice, toPriceDto } from "../common/priceMapper.js";
 /** @typedef {import("./event.js").Event} Event */
 
 // null et non 0 : 0 est une vraie coordonnee.
+/** @param {unknown} value @returns {number|null} */
 function toCoordinate(value) {
   if (value === null || value === undefined || value === "") return null;
   const n = Number(value);

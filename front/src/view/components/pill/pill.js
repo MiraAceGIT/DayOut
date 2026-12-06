@@ -3,6 +3,7 @@ import { formatPrice, formatRemainingPlaces } from "../../../shared/format.js";
 import { highlight } from "../../../shared/highlight.js";
 import { categoryClass, renderCategoryDot } from "../category/category.js";
 
+/** @param {import("../../../model/event/event.js").Category | null | undefined} category @param {{ keyword?: string }} [options] */
 export function renderCategoryPill(category, { keyword = "" } = {}) {
   if (!category) return null;
   return h("span", { class: ["pill", categoryClass(category)] },
@@ -11,6 +12,7 @@ export function renderCategoryPill(category, { keyword = "" } = {}) {
   );
 }
 
+/** @param {Pick<import("../../../model/event/event.js").Event, "isPaid" | "priceCents" | "currency">} event */
 export function renderPricePill(event) {
   if (event.isPaid === false) {
     return h("span", { class: "pill pill--success" }, "Gratuit");
@@ -19,6 +21,7 @@ export function renderPricePill(event) {
   return h("span", { class: "pill pill--price" }, price ? `Payant · ${price}` : "Payant");
 }
 
+/** @param {Pick<import("../../../model/event/event.js").Event, "availability" | "remainingPlaces">} event @param {{ showPlenty?: boolean }} [options] */
 export function renderPlacesPill(event, { showPlenty = false } = {}) {
   switch (event.availability) {
     case "full":
