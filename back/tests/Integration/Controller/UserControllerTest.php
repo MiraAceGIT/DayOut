@@ -14,7 +14,6 @@ final class UserControllerTest extends HttpTestCase
 {
     use ReadsConfirmationMail;
 
-    /** Corps valide ; l'e-mail est unique a chaque appel (la base de test n'est remise a zero qu'une fois par campagne). */
     public static function body(array $override = []): array
     {
         return $override + [

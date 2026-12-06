@@ -100,7 +100,6 @@ final class SessionControllerTest extends HttpTestCase
         $this->assertStatus(201, $this->login('ines.rousseau@epita.fr')); // les autres comptes se connectent toujours
     }
 
-    /** Les ecritures existantes marchent pour un compte connecte ; le decorateur de role filtre avant le controleur. */
     public function testWritesFollowTheSignedInRole(): void
     {
         $admin = $this->signIn('admin@dayout.local');

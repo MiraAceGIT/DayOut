@@ -11,7 +11,6 @@ trait ParsesQueryString
     private const UUID_PATTERN = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/D';
 
     /**
-     * Regles des filtres texte et scalaires, appliquees aux proprietes : un filtre absent vaut null, un texte jamais vide.
      * @param array<string, string> $filters
      * @return array<string, string>
      */

@@ -8,7 +8,6 @@ use App\Model\User\CreatorStatus;
 use App\Model\User\Role;
 use JsonSerializable;
 
-/** Compte connecte tel que le front l'affiche : identifiant public (UUID), ni e-mail ni donnee sensible. */
 final readonly class SessionUserDto implements JsonSerializable
 {
     public function __construct(

@@ -17,7 +17,6 @@ use Tests\Support\TestContainer;
 use Tests\Support\TestDatabase;
 use Tests\TestCase;
 
-/** Ecritures contre MariaDB (triggers, CHECK, cles etrangeres) ; chaque test est annule par rollback. */
 final class EventWriteServiceTest extends TestCase
 {
     private const CREATOR = SeedIds::BDE_ISEP;
@@ -134,7 +133,6 @@ final class EventWriteServiceTest extends TestCase
         $this->pdo->exec("UPDATE events SET title = 'Autre titre' WHERE id = '$event'");
     }
 
-    /** MariaDB compte 0 ligne modifiee si rien ne change : ce n'est pas un conflit. */
     public function testAnUpdateWithIdenticalValuesSucceeds(): void
     {
         $event = (string) $this->scalar("SELECT id FROM events WHERE creator_id = '" . self::CREATOR . "' AND status = 'published' ORDER BY id LIMIT 1");

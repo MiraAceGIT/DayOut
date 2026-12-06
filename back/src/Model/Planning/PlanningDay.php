@@ -7,7 +7,6 @@ use DateTimeImmutable;
 use DateTimeZone;
 use LogicException;
 
-/** Journee d'un planning, de minuit a minuit heure de Paris : les evenements sont en Ile-de-France. */
 final readonly class PlanningDay
 {
     public const TIMEZONE = 'Europe/Paris';
@@ -27,7 +26,6 @@ final readonly class PlanningDay
         return new self($date, $start, $start->modify('+1 day'));
     }
 
-    /** Un evenement de plusieurs jours compte pour chacun de ses jours. */
     public function overlaps(string $startAt, string $endAt): bool
     {
         return new DateTimeImmutable($startAt) < $this->end && new DateTimeImmutable($endAt) > $this->start;

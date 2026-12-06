@@ -48,7 +48,6 @@ final class ResponseTest extends TestCase
         $this->assertSame('cancelled', $payload['currentStatus'], 'a non reserved extension is kept');
     }
 
-    /** La spec annonce latitude / longitude en number double : 48.0 ne doit pas sortir en entier 48. */
     public function testFloatsKeepTheirDecimalPointInJson(): void
     {
         $body = Response::json(['latitude' => 48.0, 'capacity' => 250])->jsonBody();

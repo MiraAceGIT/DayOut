@@ -6,7 +6,6 @@ namespace Tests\Unit\Model\Event;
 use App\Model\Event\BoundingBox;
 use Tests\TestCase;
 
-/** Pre-filtre de la recherche par rayon : la boite ne doit jamais exclure un point que Haversine garderait. */
 final class BoundingBoxTest extends TestCase
 {
     /** Point a $distanceKm de ($lat, $lng) dans la direction $bearing (degres), sur la sphere de Haversine. */

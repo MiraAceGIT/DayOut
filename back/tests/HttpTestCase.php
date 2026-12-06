@@ -7,7 +7,6 @@ use RuntimeException;
 
 abstract class HttpTestCase extends TestCase
 {
-    /** Origine autorisee par le serveur de test (CORS_ORIGIN). */
     public const ALLOWED_ORIGIN = 'http://front.test';
 
     protected function get(string $path, array $headers = []): TestResponse

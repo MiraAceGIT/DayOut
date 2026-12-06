@@ -6,7 +6,6 @@ namespace App\Core\Cache;
 use App\Core\Clock;
 use App\Core\Log\Log;
 
-/** Repertoire vide : cache desactive. */
 final class FileCache
 {
     public function __construct(private readonly string $directory, private readonly Clock $clock)

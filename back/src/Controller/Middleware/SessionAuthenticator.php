@@ -13,11 +13,7 @@ use App\Core\Request;
 use App\Model\Session\SessionService;
 use App\Shared\SecureToken;
 
-/**
- * Authentification par session (choisie dans config/container.php). Jeton du cookie de session, ou
- * `Authorization: Bearer <jeton>` (Swagger, outils). CSRF : une ecriture authentifiee par le cookie doit porter
- * `X-CSRF-Token` egal au jeton CSRF de la session, car le navigateur envoie le cookie tout seul ; inutile en Bearer.
- */
+/** CSRF exige seulement avec le cookie : le navigateur l'envoie tout seul, pas un en-tete Bearer. */
 final class SessionAuthenticator implements Authenticator
 {
     public const SESSION = 'session';
@@ -55,7 +51,6 @@ final class SessionAuthenticator implements Authenticator
             ->withAttribute(self::SESSION, $found->session);
     }
 
-    /** Jeton presente par la requete (Bearer, sinon cookie), qu'il soit encore valable ou non. */
     public function tokenOf(Request $request): ?string
     {
         return self::bearerToken($request) ?? $this->cookie->read($request);

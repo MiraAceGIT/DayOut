@@ -320,7 +320,6 @@ final class EventWriteServiceTest extends TestCase
         $this->assertSame([false, null], [$nowFree->isPaid(), $nowFree->externalTicketUrl]);
     }
 
-    /** Annule par une autre requete entre la lecture et l'ecriture : l'ecriture conditionnelle le voit. */
     public function testAnEventCancelledDuringTheUpdateIsNotModified(): void
     {
         $this->pdo->beforeNextUpdate = "UPDATE events SET status = 'cancelled' WHERE id = uuid(10)";
@@ -330,7 +329,6 @@ final class EventWriteServiceTest extends TestCase
         $this->assertSame(['Soiree'], $this->column('SELECT title FROM events WHERE id = uuid(10)'));
     }
 
-    /** Inscription concurrente : la capacite verifiee avant (4 inscrits) ne suffit plus apres (5). */
     public function testARegistrationDuringTheUpdateKeepsTheCapacityAboveTheCount(): void
     {
         $this->pdo->beforeNextUpdate = 'UPDATE events SET registered_count = 5 WHERE id = uuid(11)';
@@ -339,7 +337,6 @@ final class EventWriteServiceTest extends TestCase
         $this->assertSame(['capacity' => 'Must be at least 5 (current registrations)'], $e->errors);
         $this->assertSame([null], $this->column('SELECT capacity FROM events WHERE id = uuid(11)'));
 
-        // Premiere inscription pendant un changement de date : la date est figee entre-temps.
         $this->pdo->beforeNextUpdate = 'UPDATE events SET registered_count = 1 WHERE id = uuid(10)';
         $locked = $this->assertThrows(EventException::class,
             fn () => $this->service->update(Ids::of(10), EventUpdateDto::fromArray(['startAt' => '2026-11-07T21:00:00Z']), self::OWNER));

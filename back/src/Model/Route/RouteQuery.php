@@ -12,7 +12,6 @@ final readonly class RouteQuery
     /** ~10 m : assez pour l'itinéraire, sans transmettre la position exacte de l'utilisateur. */
     public const ORIGIN_DECIMALS = 4;
 
-    /** `from` est deja arrondi : la position exacte de l'utilisateur ne sort jamais de cet objet (cache, logs, fournisseurs). */
     public function __construct(public TravelMode $mode, public GeoPoint $from)
     {
         Invariant::that($this, $from == $from->rounded(self::ORIGIN_DECIMALS), 'from',

@@ -7,10 +7,6 @@ use App\Core\HttpException;
 use App\Core\Request;
 use App\Core\Response;
 
-/**
- * Middleware de route, apres RequireAuth : `[RequireAuth::class, new RequireRole(Role::Admin->value)]`. Le role est
- * verifie avant controleur et service. Un admin passe partout ; autre role : `403 ROLE_REQUIRED` (membre `roles`).
- */
 final class RequireRole implements Middleware
 {
     // Le Core n'importe pas le Model : valeur de Role::Admin.

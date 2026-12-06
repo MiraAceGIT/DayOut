@@ -8,7 +8,6 @@ use App\Model\User\UserDao;
 use App\Shared\Uuid7;
 use DateTimeImmutable;
 
-/** Table `user_sessions` : seul le SHA-256 du jeton du cookie est stocke. */
 final class SessionDao extends Dao
 {
     protected const TABLE = 'user_sessions';

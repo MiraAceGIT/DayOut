@@ -16,7 +16,6 @@ final class VerificationLinkController extends Controller
     {
     }
 
-    /** 201 : un nouveau lien est cree et envoye par mail (dans la reponse seulement en mode demo). */
     public function create(Request $request): Response
     {
         return $this->ok($this->links->resend(LoginDto::fromArray($request->json())), 201)

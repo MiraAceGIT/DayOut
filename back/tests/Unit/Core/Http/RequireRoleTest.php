@@ -16,10 +16,8 @@ use Tests\Support\EchoController;
 use Tests\Support\Ids;
 use Tests\TestCase;
 
-/** RequireRole, declare dans la route apres RequireAuth : le role est verifie avant le controleur. */
 final class RequireRoleTest extends TestCase
 {
-    /** Authentification simulee : $role fait office de session (null = visiteur). */
     private static function container(?string $role): Container
     {
         $container = new Container();
@@ -72,7 +70,6 @@ final class RequireRoleTest extends TestCase
         $this->assertSame(['ROLE_REQUIRED', ['roles' => ['admin']]], [$error->errorCode, $error->details]);
     }
 
-    /** Refus avant le controleur : aucun service ni base n'est construit pour un role insuffisant. */
     public function testApplicationWritesDeclareTheirRole(): void
     {
         $id = Ids::of(1);

@@ -9,10 +9,6 @@ use App\Core\ErrorKind;
 use App\Core\Log\Log;
 use App\Model\Route\RouteException;
 
-/**
- * Après FAILURE_THRESHOLD pannes d'un fournisseur en WINDOW_SECONDS, on ne l'appelle plus pendant OPEN_SECONDS :
- * les visiteurs ont un 503 immédiat au lieu d'attendre le délai réseau, et le quota PRIM n'est pas gaspillé.
- */
 final class CircuitBreaker
 {
     private const FAILURE_THRESHOLD = 3;

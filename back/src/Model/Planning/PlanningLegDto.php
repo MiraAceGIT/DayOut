@@ -7,7 +7,6 @@ use App\Core\Validation\Invariant;
 use App\Model\Route\TravelTime\TravelTime;
 use JsonSerializable;
 
-/** Trajet entre deux evenements consecutifs du planning. */
 final readonly class PlanningLegDto implements JsonSerializable
 {
     public function __construct(

@@ -9,7 +9,6 @@ use App\Model\Route\RouteSectionDto;
 use App\Model\Route\RouteService;
 use App\Model\Route\TravelMode;
 
-/** Calculateur d'itineraire (OSRM, PRIM) ; l'estimation a vol d'oiseau prend le relais s'il echoue ou n'a pas de trajet. */
 final class RoutedTravelTimer implements TravelTimer
 {
     public function __construct(

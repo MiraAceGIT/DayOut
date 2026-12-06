@@ -78,7 +78,7 @@ final class EventDomainServiceTest extends TestCase
     public function testTicketUrlFollowsThePrice(): void
     {
         EventDomainService::checkTicketUrl(true, 'https://billetterie.example/x', true);
-        EventDomainService::checkTicketUrl(true, null, false); // brouillon : encore incomplet
+        EventDomainService::checkTicketUrl(true, null, false);
         EventDomainService::checkTicketUrl(false, null, true);
 
         $free = $this->assertThrows(ValidationException::class, fn () => EventDomainService::checkTicketUrl(false, 'https://b.example', false));

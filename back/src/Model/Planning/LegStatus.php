@@ -6,13 +6,9 @@ namespace App\Model\Planning;
 enum LegStatus: string
 {
     case Ok = 'ok';
-    /** Arrivee a l'heure, mais avec moins de TIGHT_MARGIN_SECONDS de marge. */
     case Tight = 'tight';
-    /** Le trajet dure plus longtemps que le temps libre entre les deux evenements. */
     case Late = 'late';
-    /** Le suivant commence avant la fin du precedent. */
     case Overlap = 'overlap';
-    /** Un des deux lieux n'a pas de coordonnees : trajet inconnu. */
     case Unknown = 'unknown';
 
     public const TIGHT_MARGIN_SECONDS = 600;

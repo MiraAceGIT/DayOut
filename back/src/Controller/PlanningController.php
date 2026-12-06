@@ -12,7 +12,6 @@ use App\Model\Planning\PlanningFindQuery;
 use App\Model\Planning\PlanningService;
 use App\Model\Planning\PlanningUpdateDto;
 
-/** Plannings de l'utilisateur connecte : celui d'un autre repond 404, comme s'il n'existait pas. */
 final class PlanningController extends Controller
 {
     public function __construct(private readonly PlanningService $plannings)

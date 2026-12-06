@@ -348,7 +348,6 @@ final class EventControllerTest extends HttpTestCase
         }
     }
 
-    /** Remplit le compteur d'un client directement en base plutot que d'envoyer 300 requetes. */
     public function testPublicSearchIsRateLimitedPerClient(): void
     {
         $pdo = TestDatabase::pdo();

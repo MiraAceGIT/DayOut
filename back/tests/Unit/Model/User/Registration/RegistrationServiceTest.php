@@ -235,7 +235,6 @@ final class RegistrationServiceTest extends TestCase
         $this->assertSame(2, $this->count('email_verifications'), 'a link expired for less than a week is kept');
     }
 
-    /** Deux onglets ou deux clics : l'autre inscription arrive entre nos verifications et notre ecriture. */
     public function testASimultaneousRegistrationWithTheSameEmailGetsTheSameAnswer(): void
     {
         $this->pdo->beforeNextTransaction = "INSERT INTO users (id, email, email_domain, password_hash, first_name, last_name, school_id)

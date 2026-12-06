@@ -7,10 +7,6 @@ use App\Core\Validation\Invariant;
 use App\Shared\Geo;
 use JsonSerializable;
 
-/**
- * Ecole de l'utilisateur pour la session : nom court et coordonnees pour le depart des itineraires.
- * @see SessionUserDto::$school
- */
 final readonly class SessionSchoolDto implements JsonSerializable
 {
     public function __construct(

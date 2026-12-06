@@ -32,7 +32,6 @@ final readonly class LoginDto
         return new self($clean['email'], $clean['password']);
     }
 
-    /** Adresse comme en base : sans espaces autour, en minuscules (partage avec LoginRateLimit). */
     public static function normalizeEmail(string $email): string
     {
         return mb_strtolower(trim($email));

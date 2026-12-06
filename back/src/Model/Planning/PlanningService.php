@@ -34,16 +34,12 @@ final class PlanningService
         return PageDto::of(PlanningMapper::toSummaryDtos($rows), $page, $total);
     }
 
-    /** Trajets estimes a vol d'oiseau : reponse immediate, sans appel externe. */
     public function findOne(string $id, string $userId): PlanningDto
     {
         return $this->detail($this->owned($id, $userId));
     }
 
-    /**
-     * Trajets par le calculateur d'itineraire (OSRM, PRIM), estimation pour ceux qu'il ne sait pas calculer.
-     * @return list<PlanningLegDto>
-     */
+    /** @return list<PlanningLegDto> */
     public function findLegs(string $id, string $userId): array
     {
         $planning = $this->owned($id, $userId);
@@ -76,7 +72,6 @@ final class PlanningService
         Log::audit('planning.delete', 'planning', $id, 'success', ['user_id' => $userId]);
     }
 
-    /** Idempotent : un evenement deja present renvoie le planning tel quel. */
     public function addEvent(string $id, string $eventId, string $userId): PlanningDto
     {
         $planning = $this->owned($id, $userId);

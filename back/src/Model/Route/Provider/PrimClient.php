@@ -8,12 +8,10 @@ use App\Core\HttpClient\HttpClient;
 use App\Core\HttpClient\HttpClientException;
 use App\Model\Route\RouteException;
 
-/** Calculateur PRIM (Île-de-France Mobilités, API Navitia) : authentification, délai et erreurs en un seul endroit. */
 final class PrimClient
 {
     private const TIMEOUT_SECONDS = 8.0;
 
-    /** Erreurs Navitia qui veulent dire « pas de trajet », pas « service en panne ». */
     private const NO_ROUTE_ERRORS = ['no_solution', 'no_origin', 'no_destination', 'no_origin_nor_destination', 'date_out_of_bounds'];
 
     public function __construct(

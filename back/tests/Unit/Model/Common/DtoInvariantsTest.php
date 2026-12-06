@@ -40,10 +40,6 @@ use DateTimeImmutable;
 use LogicException;
 use Tests\TestCase;
 
-/**
- * Chaque DTO refuse d'exister dans un etat invalide, meme construit a la main (sans fromArray). Un cas valide par DTO
- * verifie que les invariants ne bloquent pas les donnees normales.
- */
 final class DtoInvariantsTest extends TestCase
 {
     private const ID = '01a19467-0000-7000-8000-000000000001';

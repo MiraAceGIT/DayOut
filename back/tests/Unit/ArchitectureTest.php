@@ -88,7 +88,6 @@ final class ArchitectureTest extends TestCase
                 continue;
             }
             foreach ($this->usesIn("Model/$feature") as [$file, $use]) {
-                // Sous-namespace compris : App\Model\User\Registration\X appartient a la fonctionnalite User.
                 if (preg_match('/^App\\\\Model\\\\(\w+)\\\\(?:\w+\\\\)*(\w+)$/', $use, $m) === 1 && $m[1] !== $feature && $m[1] !== 'Common') {
                     $uses[$feature][] = [$file, $m[1], $m[2]];
                 }

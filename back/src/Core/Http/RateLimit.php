@@ -11,10 +11,6 @@ use App\Core\Request;
 use App\Core\Response;
 use Throwable;
 
-/**
- * Au-dela de maxHits() requetes comptees dans WINDOW_SECONDS pour une meme cle (le client par defaut) : 429.
- * keepsHit() choisit ce qui reste compte : tout (defaut), les reussites (inscription) ou les echecs (connexion).
- */
 abstract class RateLimit implements Middleware
 {
     protected const BUCKET = '';
@@ -35,7 +31,6 @@ abstract class RateLimit implements Middleware
         return $this->clientIp->keyOf($request);
     }
 
-    /** $response null : la requete a leve une exception. */
     protected function keepsHit(?Response $response): bool
     {
         return true;

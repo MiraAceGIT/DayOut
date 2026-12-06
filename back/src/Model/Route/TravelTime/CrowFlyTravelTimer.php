@@ -7,13 +7,10 @@ use App\Model\Route\GeoPoint;
 use App\Model\Route\TravelMode;
 use App\Shared\Geo;
 
-/** Estimation sans appel externe : distance a vol d'oiseau allongee d'un detour moyen, vitesse moyenne du mode. */
 final class CrowFlyTravelTimer implements TravelTimer
 {
-    /** Rapport moyen distance par la rue / vol d'oiseau en ville. */
     private const DETOUR_FACTOR = 1.3;
 
-    /** En deca, meme lieu : aucun trajet. */
     private const SAME_PLACE_METERS = 100;
 
     /** [vitesse moyenne en m/s, temps fixe en s : attente, stationnement, prise du velo]. */

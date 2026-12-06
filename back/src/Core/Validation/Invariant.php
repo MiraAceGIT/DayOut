@@ -5,12 +5,6 @@ namespace App\Core\Validation;
 
 use LogicException;
 
-/**
- * Un DTO verifie ses invariants dans son constructeur : il n'existe jamais dans un etat invalide, quel que soit le
- * chemin qui le construit. Une violation est un bug ou une donnee corrompue (500, journalisee), pas une erreur du
- * client : celles-la sont levees avant, en 422, par fromArray. Les messages citent les champs, jamais les valeurs
- * (ni e-mail ni mot de passe dans les logs).
- */
 final class Invariant
 {
     /** @param array<string, string> $rules regles du Validator, appliquees aux proprietes publiques de l'objet */
@@ -42,10 +36,7 @@ final class Invariant
         }
     }
 
-    /**
-     * Trace [latitude, longitude] d'un itineraire.
-     * @param array<mixed> $path
-     */
+    /** @param array<mixed> $path */
     public static function path(object $dto, string $field, array $path): void
     {
         self::that($dto, array_is_list($path), $field, 'Must be a list');

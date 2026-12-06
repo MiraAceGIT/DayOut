@@ -16,7 +16,6 @@ use DateTimeZone;
 
 final class RouteService
 {
-    /** Assez pour qu'un rechargement ou un changement d'onglet ne repaie pas un appel PRIM. */
     private const CACHE_TTL_SECONDS = 180;
 
     /** En deçà, viser l'heure de début donnerait un départ déjà passé : on part maintenant. */
@@ -68,7 +67,6 @@ final class RouteService
         return $route;
     }
 
-    /** Arriver pour le début de l'événement ; si PRIM n'a pas encore ses horaires, partir maintenant. */
     private function planTransit(GeoPoint $from, GeoPoint $to, ?DateTimeImmutable $arriveBy): RouteDto
     {
         try {

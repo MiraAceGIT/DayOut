@@ -8,7 +8,6 @@ use App\Core\Validation\ValidationException;
 use App\Core\Validation\Validator;
 use DateTimeImmutable;
 
-/** Invariants partages par les requetes de recherche (FindQuery) et les parametres qu'elles donnent aux DAO (SearchParams). */
 final class SearchInvariants
 {
     public const MAX_LIST_ITEMS = 50;
@@ -43,17 +42,13 @@ final class SearchInvariants
         Invariant::that($dto, $from === null || $to === null || $to > $from, $field, 'Must be after the start of the period');
     }
 
-    /** Zone de recherche : centre et rayon ensemble, ou rien. */
     public static function area(object $dto, ?float $latitude, ?float $longitude, ?float $radiusKm, string $field): void
     {
         $given = count(array_filter([$latitude, $longitude, $radiusKm], static fn (?float $v): bool => $v !== null));
         Invariant::that($dto, $given === 0 || $given === 3, $field, 'Requires latitude, longitude and radius together');
     }
 
-    /**
-     * Absente (null), ou liste non vide de valeurs distinctes qui respectent la regle.
-     * @param array<mixed>|null $values
-     */
+    /** @param array<mixed>|null $values */
     private static function values(object $dto, string $field, ?array $values, string $rule): void
     {
         if ($values === null) {

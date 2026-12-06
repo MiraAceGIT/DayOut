@@ -7,7 +7,6 @@ use App\Core\HttpClient\HttpClientException;
 use App\Core\HttpClient\StreamHttpClient;
 use Tests\TestCase;
 
-/** Contre le serveur de test : vraie pile HTTP de PHP, sans réseau externe. */
 final class StreamHttpClientTest extends TestCase
 {
     private static function url(string $path): string

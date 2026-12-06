@@ -7,7 +7,6 @@ use App\Core\Orm\Query\QueryBuilder;
 use App\Model\Common\Dao;
 use App\Model\Common\PageRequest;
 
-/** Toutes les lectures filtrent sur le proprietaire : le planning d'un autre n'existe pas pour l'appelant. */
 final class PlanningDao extends Dao
 {
     protected const TABLE = 'plannings';

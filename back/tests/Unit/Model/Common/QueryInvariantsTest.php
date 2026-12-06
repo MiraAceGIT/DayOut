@@ -18,7 +18,6 @@ use DateTimeImmutable;
 use LogicException;
 use Tests\TestCase;
 
-/** Requetes de recherche et parametres des DAO : jamais invalides, meme construits a la main (sans fromQuery). */
 final class QueryInvariantsTest extends TestCase
 {
     private const ID = '01a19467-0000-7000-8000-000000000001';

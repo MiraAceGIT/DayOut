@@ -6,7 +6,6 @@ namespace App\Model\Session;
 use App\Core\Validation\Invariant;
 use JsonSerializable;
 
-/** `csrfToken` : a renvoyer en X-CSRF-Token sur chaque ecriture ; le jeton de session reste dans le cookie httpOnly. */
 final readonly class SessionDto implements JsonSerializable
 {
     public function __construct(

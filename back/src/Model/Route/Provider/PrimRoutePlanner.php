@@ -13,7 +13,6 @@ use App\Model\Route\TravelMode;
 use DateTimeImmutable;
 use DateTimeZone;
 
-/** Itinéraire en transports en commun (endpoint /journeys de Navitia) traduit dans le modèle de DayOut. */
 final class PrimRoutePlanner implements RoutePlanner
 {
     private const NAVITIA_TIMEZONE = 'Europe/Paris';
@@ -101,7 +100,6 @@ final class PrimRoutePlanner implements RoutePlanner
         ]);
     }
 
-    /** `physical_mode` affiché par Navitia : « Métro », « RER », « Train Transilien », « Tramway », « Bus »… */
     private static function transitMode(string $physicalMode): ?TransitMode
     {
         $mode = mb_strtolower($physicalMode);

@@ -117,11 +117,7 @@ final class Response
         return $this->payload;
     }
 
-    /**
-     * JSON_PRESERVE_ZERO_FRACTION : un float reste un float (48.0 et non 48), comme annonce par la spec.
-     *
-     * @throws JsonException
-     */
+    /** @throws JsonException */
     public function jsonBody(): ?string
     {
         return $this->payload === null ? null : json_encode(

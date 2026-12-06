@@ -15,7 +15,6 @@ use App\Model\Route\SectionType;
 use App\Model\Route\TravelMode;
 use DateTimeImmutable;
 
-/** À pied, à vélo, en voiture : OSRM (un serveur par profil sur routing.openstreetmap.de). */
 final class OsrmRoutePlanner implements RoutePlanner
 {
     private const TIMEOUT_SECONDS = 6.0;
