@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\User;
 
-use App\Model\Creator\CreatorStatus;
 
 final class UserMapper
 {

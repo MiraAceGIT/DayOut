@@ -3,11 +3,12 @@ declare(strict_types=1);
 
 namespace App\Model\Event;
 
-use App\Model\Category\CategoryMapper;
+use App\Model\Category\CategoryDto;
 use App\Model\Common\MoneyDto;
-use App\Model\Creator\CreatorMapper;
+use App\Model\Creator\CreatorDto;
 use DateTimeImmutable;
 use DateTimeZone;
+use LogicException;
 
 final class EventMapper
 {
@@ -32,7 +33,8 @@ final class EventMapper
         'restrictedSchoolId' => ['restricted_school_id', 'school_restricted'],
     ];
 
-    public static function toDto(array $row): EventDto
+    /** @param list<CategoryDto> $categories */
+    public static function toDto(array $row, CreatorDto $creator, array $categories): EventDto
     {
         return new EventDto(
             id: $row['id'],
@@ -54,15 +56,27 @@ final class EventMapper
             externalTicketUrl: $row['external_ticket_url'],
             schoolRestricted: $row['school_restricted'],
             status: $row['status'],
-            categories: CategoryMapper::toDtos($row['categories'] ?? []),
-            creator: CreatorMapper::toDto($row),
+            categories: $categories,
+            creator: $creator,
         );
     }
 
-    /** @return list<EventDto> */
-    public static function toDtos(array $rows): array
+    /**
+     * @param array<int, array<string, mixed>> $rows
+     * @param array<string, CreatorDto> $creators par id
+     * @param array<string, list<CategoryDto>> $categories par evenement
+     * @return list<EventDto>
+     */
+    public static function toDtos(array $rows, array $creators, array $categories): array
     {
-        return array_map(self::toDto(...), array_values($rows));
+        return array_map(
+            static fn (array $row): EventDto => self::toDto(
+                $row,
+                $creators[$row['creator_id']] ?? throw new LogicException("Creator {$row['creator_id']} of event {$row['id']} not found"),
+                $categories[$row['id']] ?? [],
+            ),
+            array_values($rows),
+        );
     }
 
     /** @return array<string, mixed> */

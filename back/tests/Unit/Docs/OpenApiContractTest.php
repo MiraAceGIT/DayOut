@@ -11,7 +11,7 @@ use App\Model\Common\PageDto;
 use App\Model\Common\PageRequest;
 use App\Model\Creator\CreatorDto;
 use App\Model\Creator\CreatorFindQuery;
-use App\Model\Creator\CreatorStatus;
+use App\Model\User\CreatorStatus;
 use App\Model\Event\EventCreateDto;
 use App\Model\Event\EventFindQuery;
 use App\Model\Event\EventMapper;
@@ -108,7 +108,7 @@ final class OpenApiContractTest extends TestCase
     public function testEventSchemaMatchesEventDto(): void
     {
         $schema = $this->spec()['components']['schemas']['Event'];
-        $dtoKeys = array_keys(EventMapper::toDto(EventMapperTest::eventRow())->jsonSerialize());
+        $dtoKeys = array_keys(EventMapper::toDto(EventMapperTest::eventRow(), EventMapperTest::creator(), [])->jsonSerialize());
 
         $this->assertSame($dtoKeys, array_keys($schema['properties']), 'properties, in DTO order');
         $this->assertSame($dtoKeys, $schema['required'], 'every field is always present (null allowed)');

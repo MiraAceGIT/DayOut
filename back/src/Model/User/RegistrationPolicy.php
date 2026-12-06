@@ -5,14 +5,14 @@ namespace App\Model\User;
 
 use App\Core\Clock;
 use App\Core\ValidationException;
-use App\Model\Category\CategoryDao;
-use App\Model\School\SchoolDao;
+use App\Model\Category\CategoryService;
+use App\Model\School\SchoolService;
 
 final class RegistrationPolicy
 {
     public function __construct(
-        private readonly SchoolDao $schools,
-        private readonly CategoryDao $categories,
+        private readonly SchoolService $schools,
+        private readonly CategoryService $categories,
         private readonly UserDao $users,
         private readonly EmailVerificationDao $verifications,
         private readonly Clock $clock,
@@ -21,13 +21,13 @@ final class RegistrationPolicy
 
     public function assertSchoolMatchesEmail(UserCreateDto $dto): void
     {
-        $school = $this->schools->findActiveById($dto->schoolId)
+        $schoolDomain = $this->schools->emailDomainOfActive($dto->schoolId)
             ?? throw ValidationException::field('schoolId', 'Unknown or inactive school');
         $domain = self::domainOf($dto->email);
-        if (!$this->schools->activeDomainExists($domain)) {
+        if (!$this->schools->isAllowedEmailDomain($domain)) {
             throw ValidationException::field('email', 'This email domain does not belong to an allowed school');
         }
-        if ($school['email_domain'] !== $domain) {
+        if ($schoolDomain !== $domain) {
             throw ValidationException::field('email', 'This email does not match the selected school');
         }
     }

@@ -8,7 +8,6 @@ use App\Core\Config;
 use App\Core\Log\Log;
 use App\Core\Mail\Mailer;
 use App\Core\Orm\Connection;
-use App\Model\Creator\CreatorStatus;
 use DateInterval;
 
 final class EmailConfirmationService

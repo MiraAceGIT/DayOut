@@ -239,11 +239,12 @@ back/
 │   │   ├── Event/      ← EventService (cas d'usage), EventPolicy (droits), EventDomainService (regles pures),
 │   │   │                 EventDao + EventSearchParams + EventRecord + BoundingBox (acces donnees), EventFindQuery
 │   │   │                 (query string), EventDto/EventCreateDto/EventUpdateDto (contrat JSON), EventMapper,
-│   │   │                 EventAssembler (relations en une requete chacune), EventStatus, EventException
-│   │   ├── User/       ← inscription (RegistrationService, RegistrationPolicy), confirmation d'e-mail
-│   │   │                 (EmailConfirmationService, ConfirmationTokenIssuer, mails), UserDao (isAdmin, canPublish), Role
+│   │   │                 EventAssembler (createurs et categories via leurs services), EventStatus, EventException
+│   │   ├── User/       ← comptes : inscription (RegistrationService, RegistrationPolicy, CreatorProfileDao),
+│   │   │                 confirmation d'e-mail (EmailConfirmationService, ConfirmationTokenIssuer, mails),
+│   │   │                 UserService (isAdmin, canPublish, pour les autres features), Role, CreatorStatus
 │   │   ├── Session/    ← connexion (SessionService, LoginPolicy, SessionDao, LoginDto, SessionDto, AuthException)
-│   │   ├── Creator/    ← createurs publics et demandes createur (CreatorDao, CreatorProfileDao, CreatorStatus...)
+│   │   ├── Creator/    ← annuaire public des createurs (CreatorService, CreatorDao, CreatorMapper)
 │   │   ├── Faq/  Category/  School/
 │   │   └── Common/     ← partage par toutes les fonctionnalites : Dao (base), PageRequest, PageDto, MoneyDto,
 │   │                     ParsesQueryString ; n'importe aucune fonctionnalite (verifie par ArchitectureTest)
@@ -259,6 +260,19 @@ back/
 ├── composer.json       ← autoload PSR-4 : App\ -> src/, Tests\ -> tests/
 └── README.md
 ```
+
+**Dependances entre fonctionnalites : un seul sens, sans boucle.**
+
+```text
+Planning -> Route -> Event -> Creator -> User -> Category, School
+Faq -> User          Session -> User
+```
+
+Une fonctionnalite utilise le **service**, les DTO et les enums d'une autre, jamais son DAO : le DAO reste un detail
+interne (ex. `EventAssembler` passe par `CreatorService` et `CategoryService`). Seule exception, **Session -> User** :
+la session est l'etat connecte d'un compte, `SessionDao` lit le compte dans la meme requete que la session et
+`VerificationLinkService` ecrit dans la meme transaction que la confirmation d'e-mail. `ArchitectureTest` verifie
+ces regles ; une nouvelle dependance qui cree une boucle le fait echouer.
 
 ### Patrons d'architecture
 
@@ -1252,7 +1266,7 @@ tests/
 │   │   ├── Log/                ← ContextSanitizerTest, ErrorHandlerTest (processus a part)
 │   │   └── Orm/                ← CasterTest, ConnectionTest (transactions), Query/QueryBuilderTest
 │   ├── Docs/                   ← OpenApiSpecTest, OpenApiContractTest
-│   ├── ArchitectureTest        ← sens des dependances (Core/Shared -> rien de l'appli, Common -> aucune fonctionnalite)
+│   ├── ArchitectureTest        ← sens des dependances : couches, fonctionnalites sans boucle, DAO prive a sa fonctionnalite
 │   ├── Model/                  ← meme decoupage que src/Model
 │   │   ├── Event/              ← EventServiceTest, EventDomainServiceTest (regles pures), EventMapperTest, BoundingBoxTest...
 │   │   ├── Session/            ← SessionServiceTest (connexion, cookie, CSRF, renvoi du lien)

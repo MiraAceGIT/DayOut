@@ -6,7 +6,7 @@ namespace App\Model\Session;
 use App\Core\Config;
 use App\Core\Log\Log;
 use App\Core\Orm\Connection;
-use App\Model\Creator\CreatorStatus;
+use App\Model\User\CreatorStatus;
 use App\Model\User\EmailConfirmationService;
 use App\Model\User\EmailVerificationDao;
 

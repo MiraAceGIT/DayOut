@@ -7,7 +7,7 @@ use App\Model\Category\CategoryDto;
 use App\Model\Common\MoneyDto;
 use App\Model\Common\PageDto;
 use App\Model\Creator\CreatorDto;
-use App\Model\Creator\CreatorStatus;
+use App\Model\User\CreatorStatus;
 use App\Model\Event\EventCreateDto;
 use App\Model\Event\EventDto;
 use App\Model\Event\EventUpdateDto;

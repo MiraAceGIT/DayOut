@@ -14,7 +14,7 @@ use App\Core\Orm\Connection;
 use App\Core\Request;
 use App\Core\ValidationException;
 use App\Model\Category\CategoryService;
-use App\Model\Creator\CreatorStatus;
+use App\Model\User\CreatorStatus;
 use App\Model\School\SchoolService;
 use App\Model\User\AccountExistsMail;
 use App\Model\User\EmailConfirmationService;

@@ -5,7 +5,6 @@ namespace App\Model\User;
 
 use App\Core\Orm\Query\QueryBuilder;
 use App\Model\Common\Dao;
-use App\Model\Creator\CreatorStatus;
 use DateTimeImmutable;
 
 final class UserDao extends Dao

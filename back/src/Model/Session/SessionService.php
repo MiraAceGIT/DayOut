@@ -6,7 +6,7 @@ namespace App\Model\Session;
 use App\Core\Clock;
 use App\Core\Config;
 use App\Core\Log\Log;
-use App\Model\Creator\CreatorStatus;
+use App\Model\User\CreatorStatus;
 use App\Model\User\Role;
 use App\Model\User\UserDao;
 use App\Shared\Password;

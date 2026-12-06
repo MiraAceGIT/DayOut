@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace App\Model\User;
 
 use App\Core\Invariant;
-use App\Model\Creator\CreatorStatus;
 use JsonSerializable;
 
 /** Sans `id` : la meme reponse sert aux adresses deja prises et aux robots (anti-enumeration). */

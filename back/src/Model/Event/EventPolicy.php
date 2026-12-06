@@ -3,11 +3,11 @@ declare(strict_types=1);
 
 namespace App\Model\Event;
 
-use App\Model\User\UserDao;
+use App\Model\User\UserService;
 
 final class EventPolicy
 {
-    public function __construct(private readonly UserDao $users)
+    public function __construct(private readonly UserService $users)
     {
     }
 

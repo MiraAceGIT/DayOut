@@ -3,15 +3,14 @@ declare(strict_types=1);
 
 namespace App\Model\Event;
 
-use App\Model\Category\CategoryDao;
-use App\Model\Creator\CreatorDao;
-use LogicException;
+use App\Model\Category\CategoryService;
+use App\Model\Creator\CreatorService;
 
 final class EventAssembler
 {
     public function __construct(
-        private readonly CategoryDao $categories,
-        private readonly CreatorDao $creators,
+        private readonly CategoryService $categories,
+        private readonly CreatorService $creators,
     ) {
     }
 
@@ -27,33 +26,10 @@ final class EventAssembler
      */
     public function toDtos(array $rows): array
     {
-        return EventMapper::toDtos($this->withCreators($this->withCategories($rows)));
-    }
-
-    /**
-     * @param array<int, array<string, mixed>> $rows
-     * @return list<array<string, mixed>>
-     */
-    private function withCategories(array $rows): array
-    {
-        $byEvent = $this->categories->listActiveByEvent(array_column($rows, 'id'));
-        return array_map(
-            static fn (array $row): array => $row + ['categories' => $byEvent[$row['id']] ?? []],
-            array_values($rows)
-        );
-    }
-
-    /**
-     * @param list<array<string, mixed>> $rows
-     * @return list<array<string, mixed>>
-     */
-    private function withCreators(array $rows): array
-    {
-        $byId = $this->creators->listPublicByIds(array_column($rows, 'creator_id'));
-        return array_map(
-            static fn (array $row): array => $row + ($byId[$row['creator_id']]
-                ?? throw new LogicException("Creator {$row['creator_id']} of event {$row['id']} not found")),
-            $rows
+        return EventMapper::toDtos(
+            $rows,
+            $this->creators->findPublicByIds(array_column($rows, 'creator_id')),
+            $this->categories->findActiveByEvent(array_column($rows, 'id')),
         );
     }
 }

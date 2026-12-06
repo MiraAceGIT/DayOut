@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace App\Model\Session;
 
 use App\Core\Invariant;
-use App\Model\Creator\CreatorStatus;
+use App\Model\User\CreatorStatus;
 use App\Model\User\Role;
 use JsonSerializable;
 
