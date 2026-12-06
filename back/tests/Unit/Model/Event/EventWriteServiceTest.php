@@ -40,7 +40,7 @@ final class EventWriteServiceTest extends TestCase
             start_at TEXT, end_at TEXT, venue_name TEXT, address_line TEXT, city TEXT, postal_code TEXT,
             latitude REAL, longitude REAL, capacity INTEGER, registered_count INTEGER DEFAULT 0,
             price_cents INTEGER DEFAULT 0, currency TEXT DEFAULT "EUR", is_paid INTEGER DEFAULT 0,
-            external_ticket_url TEXT, school_restricted INTEGER DEFAULT 0, restricted_school_id TEXT,
+            external_ticket_url TEXT, school_restricted INTEGER DEFAULT 0, restricted_school_id TEXT, is_outdoor INTEGER DEFAULT 0,
             status TEXT DEFAULT "draft", published_at TEXT, created_at TEXT)');
         $pdo->exec('CREATE TABLE users (id TEXT PRIMARY KEY, first_name TEXT, last_name TEXT, school_id TEXT,
             avatar_url TEXT, bio TEXT, role TEXT, creator_status TEXT, banned INTEGER DEFAULT 0, email_verified INTEGER DEFAULT 1)');
@@ -260,6 +260,7 @@ final class EventWriteServiceTest extends TestCase
         ])), self::OWNER);
         $this->assertSame('draft', $draft->status);
         $this->assertThrows(EventException::class, fn () => $this->service->findOne($draft->id), 'draft hidden');
+        $this->pdo->exec("INSERT INTO event_categories VALUES ('{$draft->id}', uuid(80))"); // publier exige une categorie
 
         $published = $this->service->update($draft->id, EventUpdateDto::fromArray(['status' => 'published']), self::OWNER);
         $this->assertSame('published', $published->status);
@@ -303,6 +304,7 @@ final class EventWriteServiceTest extends TestCase
         $draft = $this->service->create(EventCreateDto::fromArray(self::body([
             'price' => ['amount' => '10.00', 'currency' => 'EUR'], 'startAt' => '2030-05-01T18:00:00Z', 'endAt' => '2030-05-01T23:00:00Z',
         ])), self::OWNER);
+        $this->pdo->exec("INSERT INTO event_categories VALUES ('{$draft->id}', uuid(80))"); // publier exige une categorie
         $publish = fn () => $this->service->update($draft->id, EventUpdateDto::fromArray(['status' => 'published']), self::OWNER);
         $this->assertSame(['externalTicketUrl' => 'Required for a paid event'], $this->assertThrows(ValidationException::class, $publish)->errors);
 

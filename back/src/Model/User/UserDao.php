@@ -84,6 +84,12 @@ final class UserDao extends Dao
         );
     }
 
+    public function schoolIdOf(string $id): ?string
+    {
+        $schoolId = $this->table()->where('id', $id)->value('school_id');
+        return $schoolId === null ? null : (string) $schoolId;
+    }
+
     public function isAdmin(string $id): bool
     {
         return $this->active($id)->where('role', Role::Admin->value)->exists();

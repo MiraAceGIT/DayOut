@@ -11,7 +11,7 @@ final readonly class EventCreateDto
 {
     public const RULES = [
         'title'              => 'required|string|max:180',
-        'slug'               => 'required|string|slug|max:200',
+        'slug'               => 'string|slug|max:200',
         'description'        => 'required|string|max:16000',
         'coverImageUrl'      => 'nullable|url|max:255',
         'startAt'            => 'required|datetime',
@@ -26,13 +26,17 @@ final readonly class EventCreateDto
         'price'              => 'array',
         'externalTicketUrl'  => 'nullable|url|max:255',
         'restrictedSchoolId' => 'nullable|uuid',
+        'isOutdoor'          => 'bool',
+        'categories'         => 'array|max:' . self::MAX_CATEGORIES,
     ];
+
+    public const MAX_CATEGORIES = 5;
 
     public const DERIVED_FIELDS = ['isPaid' => 'Derived from price.amount (paid when greater than 0): do not send it'];
 
     public function __construct(
         public string $title,
-        public string $slug,
+        public ?string $slug,
         public string $description,
         public string $startAt,
         public string $endAt,
@@ -47,6 +51,9 @@ final readonly class EventCreateDto
         public MoneyDto $price = new MoneyDto(0),
         public ?string $externalTicketUrl = null,
         public ?string $restrictedSchoolId = null,
+        public bool $isOutdoor = false,
+        /** @var list<string> slugs */
+        public array $categories = [],
     ) {
     }
 
@@ -60,7 +67,7 @@ final readonly class EventCreateDto
 
         return new self(
             title: $v['title'],
-            slug: $v['slug'],
+            slug: $v['slug'] ?? null,
             description: $v['description'],
             startAt: $v['startAt'],
             endAt: $v['endAt'],
@@ -75,7 +82,20 @@ final readonly class EventCreateDto
             price: $price,
             externalTicketUrl: $v['externalTicketUrl'] ?? null,
             restrictedSchoolId: $v['restrictedSchoolId'] ?? null,
+            isOutdoor: $v['isOutdoor'] ?? false,
+            categories: self::categorySlugs($v['categories'] ?? []),
         );
+    }
+
+    /** @return list<string> */
+    public static function categorySlugs(array $values): array
+    {
+        foreach ($values as $slug) {
+            if (!is_string($slug) || preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $slug) !== 1) {
+                throw ValidationException::field('categories', 'Must be a list of category slugs');
+            }
+        }
+        return array_values(array_unique($values));
     }
 
     public function isPaid(): bool

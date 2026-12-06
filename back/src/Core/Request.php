@@ -10,6 +10,9 @@ final class Request
 {
     public const REMOTE_ADDR = 'remote_addr';
 
+    /** Taille maximale d'un corps de requete (image de couverture comprise). */
+    public const MAX_BODY_BYTES = 2 * 1024 * 1024;
+
     private ?array $json = null;
 
     /**
@@ -51,7 +54,8 @@ final class Request
             ),
             $_GET,
             $headers,
-            (string) file_get_contents('php://input'),
+            // Lu dans la limite (+1 octet pour reperer un depassement) : post_max_size ne borne pas un PUT.
+            (string) file_get_contents('php://input', false, null, 0, self::MAX_BODY_BYTES + 1),
             [],
             [self::REMOTE_ADDR => (string) ($_SERVER['REMOTE_ADDR'] ?? '')],
         );
@@ -78,6 +82,15 @@ final class Request
             throw HttpException::badRequest('JSON body must be an object or array');
         }
         return $this->json = $data;
+    }
+
+    /** Corps brut d'un envoi de fichier, 415 hors des types acceptes ; le JSON passe par json(). @param list<string> $types */
+    public function body(array $types): string
+    {
+        if (!in_array(strtolower(trim(explode(';', $this->header('content-type') ?? '')[0])), $types, true)) {
+            throw HttpException::unsupportedMediaType();
+        }
+        return $this->rawBody;
     }
 
     /** @return array<string, mixed> */
