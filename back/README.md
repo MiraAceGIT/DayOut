@@ -142,6 +142,7 @@ manquante, un entier invalide, un booleen malforme (`true`/`false`, `1`/`0`,
 | `RATE_LIMIT_EMAIL_VERIFICATIONS_PER_HOUR` | `30` | Essais de confirmation par client et par heure |
 | `RATE_LIMIT_PUBLIC_SEARCH_PER_HOUR` | `300` | Recherches publiques (`GET /v1/events` et `GET /v1/creators`, compteur commun) par client et par heure |
 | `HEALTH_TOKEN`         | _(vide)_          | Optionnel. `GET /health` avec `X-Health-Token: <jeton>` renvoie aussi l'etat de la base ; vide = jamais. 32 caracteres au moins en prod |
+| `UPLOAD_PATH`          | `public/uploads/events` | Images de couverture envoyees (re-encodees en WebP). Relatif a `back/` ou absolu ; servi sous `/uploads/events/`. En prod : voir « Images envoyees » |
 | `CACHE_PATH`           | `storage/cache`   | Cache fichier (itineraires 3 min, etat des fournisseurs). Relatif a `back/` ou absolu ; a rendre inscriptible par PHP |
 | `IDFM_API_KEY`         | _(vide)_          | Cle PRIM (« Calculateur IDFM - Acces generique v2 ») pour les itineraires en transports en commun. Vide = mode `transit` en 503. **Obligatoire en prod** |
 | `PRIM_URL`             | `https://prim.iledefrance-mobilites.fr/marketplace/v2/navitia` | API Navitia de PRIM. `https` obligatoire en prod |
@@ -1432,7 +1433,13 @@ MAIL_DEMO=false
 TRUSTED_PROXIES=127.0.0.1
 RATE_LIMIT_SECRET=<openssl-rand-hex-32>
 HEALTH_TOKEN=<openssl-rand-hex-32>   # optionnel : supervision de la base via /health
+UPLOAD_PATH=/var/lib/dayout/uploads/events
 ```
+
+**Images envoyees** : `UPLOAD_PATH` hors du code (volume persistant, sinon les images sont perdues au
+redeploiement), inscriptible par PHP. Le serveur web sert ce dossier sous `/uploads/events/` en fichiers statiques :
+aucune execution de script dedans, `X-Content-Type-Options: nosniff` et `Content-Type: image/webp`. Les fichiers
+sont deja re-encodes et renommes par l'API (`EventCover`).
 
 L'API **refuse de demarrer** en `APP_ENV=prod` si `DB_USER=root`, `DB_PASSWORD` vide, `DOCS_ENABLED=true`,
 `FRONT_URL` ou une origine de `CORS_ORIGIN` en `http`, `MAIL_DEMO=true`, `RATE_LIMIT_SECRET` absent ou trop court,

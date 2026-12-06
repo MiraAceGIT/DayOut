@@ -131,6 +131,12 @@ final class EventDao extends Dao
         return $this->paginate($this->query()->where('creator_id', $creatorId), $page, self::SORT_MAP);
     }
 
+    /** Slugs deja pris : `$base` et ses variantes `$base-N` (le slug ne contient ni `%` ni `_`). @return list<string> */
+    public function slugsLike(string $base): array
+    {
+        return array_map('strval', $this->table()->whereRaw('slug = ? OR slug LIKE ?', [$base, "$base-%"])->pluck('slug'));
+    }
+
     public function findForWriteById(string $id): ?array
     {
         return $this->query()->where('id', $id)->first();

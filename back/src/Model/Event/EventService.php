@@ -64,7 +64,12 @@ final class EventService
         $this->policy->assertOwnSchool($dto->restrictedSchoolId, $userId);
         $categoryIds = $this->categoryIds($dto->categories);
         $id = $this->connection->transaction(function () use ($dto, $userId, $categoryIds): string {
-            $id = $this->events->create(EventMapper::toRow($dto), ['creator_id' => $userId, 'status' => EventStatus::Draft->value]);
+            $row = EventMapper::toRow($dto);
+            if ($row['slug'] === null) { // genere ici : deux creations simultanees du meme titre -> 409 par la cle unique
+                $base = EventSlug::base($dto->title);
+                $row['slug'] = EventSlug::firstFree($base, $this->events->slugsLike($base));
+            }
+            $id = $this->events->create($row, ['creator_id' => $userId, 'status' => EventStatus::Draft->value]);
             $this->eventCategories->replaceFor($id, $categoryIds);
             return $id;
         });

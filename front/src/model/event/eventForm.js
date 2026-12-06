@@ -64,13 +64,6 @@ export function validateEventForm(v, { now = new Date() } = {}) {
   return errors;
 }
 
-/** Slug unique a partir du titre (accents retires, suffixe aleatoire). @param {string} title */
-export function toSlug(title) {
-  const base = title.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 180) || "evenement";
-  return `${base}-${crypto.getRandomValues(new Uint32Array(1))[0].toString(36)}`;
-}
-
 /**
  * Corps de l'API (EventCreate) ; `schoolId` = ecole du createur pour « reserve a mon ecole ».
  * @param {EventFormValues} v @param {string|null} schoolId

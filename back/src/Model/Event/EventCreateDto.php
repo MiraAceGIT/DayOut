@@ -11,7 +11,7 @@ final readonly class EventCreateDto
 {
     public const RULES = [
         'title'              => 'required|string|max:180',
-        'slug'               => 'required|string|slug|max:200',
+        'slug'               => 'string|slug|max:200',
         'description'        => 'required|string|max:16000',
         'coverImageUrl'      => 'nullable|url|max:255',
         'startAt'            => 'required|datetime',
@@ -36,7 +36,7 @@ final readonly class EventCreateDto
 
     public function __construct(
         public string $title,
-        public string $slug,
+        public ?string $slug,
         public string $description,
         public string $startAt,
         public string $endAt,
@@ -67,7 +67,7 @@ final readonly class EventCreateDto
 
         return new self(
             title: $v['title'],
-            slug: $v['slug'],
+            slug: $v['slug'] ?? null,
             description: $v['description'],
             startAt: $v['startAt'],
             endAt: $v['endAt'],

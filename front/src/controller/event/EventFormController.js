@@ -2,7 +2,7 @@ import { isApiError, messageFor } from "../../core/errors.js";
 import { routeUrl } from "../../core/routes.js";
 import { searchAddresses } from "../../model/address/addressService.js";
 import { fetchCategories } from "../../model/category/categoryService.js";
-import { bodyOfEvent, changedFields, toEventBody, toSlug, validateEventForm } from "../../model/event/eventForm.js";
+import { bodyOfEvent, changedFields, toEventBody, validateEventForm } from "../../model/event/eventForm.js";
 import { fetchMyEvent, saveEvent, uploadEventCover } from "../../model/event/eventWriteService.js";
 import { currentSession } from "../../model/session/SessionStore.js";
 import { LatestTask } from "../../shared/LatestTask.js";
@@ -79,7 +79,7 @@ export class EventFormController {
     if (Object.keys(errors).length > 0) return this.view.showFieldErrors(errors);
 
     const full = toEventBody(values, this.schoolId);
-    const body = this.original ? changedFields(full, bodyOfEvent(this.original, this.schoolId)) : { ...full, slug: toSlug(values.title) };
+    const body = this.original ? changedFields(full, bodyOfEvent(this.original, this.schoolId)) : full; // slug genere par le serveur
     this.saving = true;
     this.view.setBusy(true);
     try {

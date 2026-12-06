@@ -504,8 +504,9 @@ components:
       type: object
       description: >-
         EventCreateDto. Sans `price`, l'evenement est gratuit (0.00 EUR). `isPaid` n'est pas accepte : il vaut
-        `price.amount > 0`.
-      required: [title, slug, description, startAt, endAt]
+        `price.amount > 0`. Sans `slug`, le serveur le genere depuis le titre (`soiree-de-rentree`, puis `-2`, `-3`...
+        s'il est pris) ; un `slug` envoye deja pris donne 409.
+      required: [title, description, startAt, endAt]
       properties:
         title: { type: string, maxLength: 180, examples: [Soiree de rentree] }
         slug: { type: string, maxLength: 200, pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$", examples: [soiree-de-rentree] }

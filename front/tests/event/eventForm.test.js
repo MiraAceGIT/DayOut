@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { event } from "../fixtures.js";
 
 globalThis.window = /** @type {Window & typeof globalThis} */ ({});
-const { validateEventForm, toEventBody, changedFields, bodyOfEvent, toSlug } = await import("../../src/model/event/eventForm.js");
+const { validateEventForm, toEventBody, changedFields, bodyOfEvent } = await import("../../src/model/event/eventForm.js");
 const { EventFormController } = await import("../../src/controller/event/EventFormController.js");
 const { MyEventsController } = await import("../../src/controller/event/MyEventsController.js");
 const { ApiError } = await import("../../src/core/api.js");
@@ -43,7 +43,6 @@ describe("formulaire d'evenement : corps envoye a l'API", () => {
     assert.equal(body.price.amount, "12.50");
     assert.equal(body.restrictedSchoolId, "school-1");
     assert.match(String(body.startAt), /Z$/);
-    assert.match(toSlug("Soirée d'été !"), /^soiree-d-ete-[a-z0-9]+$/);
   });
 
   it("en modification, n'envoie que ce qui a change", () => {
@@ -72,7 +71,7 @@ function formViewStub() {
 }
 
 describe("formulaire d'evenement : controleur", () => {
-  it("cree un brouillon avec un slug, envoie l'image puis revient a Mes evenements", async () => {
+  it("cree un brouillon (slug laisse au serveur), envoie l'image puis revient a Mes evenements", async () => {
     const calls = [];
     const view = formViewStub();
     let went = "";
@@ -88,7 +87,7 @@ describe("formulaire d'evenement : controleur", () => {
     await ctrl.start();
     assert.equal(view.shown, true);
     await ctrl.submit(values({ cover: /** @type {File} */ ({ type: "image/png", size: 10 }) }));
-    assert.deepEqual(calls, [["save", null, "slug"], ["cover", "e1"]]);
+    assert.deepEqual(calls, [["save", null, "no-slug"], ["cover", "e1"]]);
     assert.match(went, /my-events$/);
   });
 

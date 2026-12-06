@@ -10,6 +10,7 @@ use App\Model\Event\EventCover;
 use App\Model\Event\EventCreateDto;
 use App\Model\Event\EventException;
 use App\Model\Event\EventService;
+use App\Model\Event\EventSlug;
 use App\Model\Event\EventUpdateDto;
 use PDO;
 use Tests\Support\SeedIds;
@@ -127,5 +128,15 @@ final class EventCreatorFeaturesTest extends TestCase
         $error = $this->assertThrows(ValidationException::class, fn () => $this->service->update($bare, $publish, SeedIds::BDE_ISEP));
         $this->assertSame(['categories'], array_keys($error->errors));
         $this->assertSame('published', $this->service->update($this->create(['categories' => ['sport']]), $publish, SeedIds::BDE_ISEP)->status);
+    }
+
+    public function testTheServerGeneratesAFreeSlugFromTheTitle(): void
+    {
+        $title = 'Soirée test slug ' . bin2hex(random_bytes(3));
+        $body = ['title' => $title, 'description' => 'd', 'startAt' => '2030-05-01T18:00:00Z', 'endAt' => '2030-05-01T23:00:00Z'];
+        $first = $this->service->create(EventCreateDto::fromArray($body), SeedIds::BDE_ISEP)->slug;
+        $second = $this->service->create(EventCreateDto::fromArray($body), SeedIds::BDE_ISEP)->slug;
+        $this->assertSame(EventSlug::base($title), $first);
+        $this->assertSame("$first-2", $second);
     }
 }
