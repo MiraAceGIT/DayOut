@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace App\Model\Faq;
 
-use App\Core\Invariant;
+use App\Core\Validation\Invariant;
 use JsonSerializable;
 
 final readonly class FaqDto implements JsonSerializable

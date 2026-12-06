@@ -17,7 +17,7 @@ use App\Model\Planning\PlanningException;
 use App\Model\Planning\PlanningLegDto;
 use App\Model\Planning\PlanningService;
 use App\Model\Planning\PlanningUpdateDto;
-use App\Model\Route\TravelSource;
+use App\Model\Route\TravelTime\TravelSource;
 use PDO;
 use Tests\Support\FixedClock;
 use Tests\Support\Ids;

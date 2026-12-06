@@ -5,7 +5,7 @@ namespace Tests\Integration\Model;
 
 use App\Core\Http\DbErrorMapper;
 use App\Core\Orm\Connection;
-use App\Core\ValidationException;
+use App\Core\Validation\ValidationException;
 use App\Model\Event\EventCreateDto;
 use App\Model\Event\EventException;
 use App\Model\Event\EventService;

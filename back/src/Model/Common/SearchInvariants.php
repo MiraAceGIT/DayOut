@@ -3,9 +3,9 @@ declare(strict_types=1);
 
 namespace App\Model\Common;
 
-use App\Core\Invariant;
-use App\Core\ValidationException;
-use App\Core\Validator;
+use App\Core\Validation\Invariant;
+use App\Core\Validation\ValidationException;
+use App\Core\Validation\Validator;
 use DateTimeImmutable;
 
 /** Invariants partages par les requetes de recherche (FindQuery) et les parametres qu'elles donnent aux DAO (SearchParams). */

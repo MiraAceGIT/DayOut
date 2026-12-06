@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace App\Model\Creator;
 
-use App\Core\Invariant;
+use App\Core\Validation\Invariant;
 use JsonSerializable;
 
 final readonly class CreatorDto implements JsonSerializable

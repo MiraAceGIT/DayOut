@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Model\Creator;
 
-use App\Core\ValidationException;
+use App\Core\Validation\ValidationException;
 use App\Model\Creator\CreatorFindQuery;
 use DateTimeImmutable;
 use Tests\Support\Ids;

@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace App\Model\Route;
 
-use App\Core\Invariant;
+use App\Core\Validation\Invariant;
 use JsonSerializable;
 
 final readonly class RouteSectionDto implements JsonSerializable

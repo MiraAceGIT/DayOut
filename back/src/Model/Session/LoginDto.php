@@ -3,9 +3,9 @@ declare(strict_types=1);
 
 namespace App\Model\Session;
 
-use App\Core\Invariant;
-use App\Core\Validator;
-use App\Model\User\UserCreateDto;
+use App\Core\Validation\Invariant;
+use App\Core\Validation\Validator;
+use App\Model\User\Registration\UserCreateDto;
 
 /**
  * Corps de POST /v1/sessions et POST /v1/verification-links. Pas de regle de complexite : elle vaut a l'inscription,

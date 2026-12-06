@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace App\Model\Creator;
 
-use App\Core\Invariant;
+use App\Core\Validation\Invariant;
 use App\Model\Common\PageRequest;
 use App\Model\Common\SearchInvariants;
 use DateTimeImmutable;

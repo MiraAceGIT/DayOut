@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace App\Model\Event;
 
-use App\Core\Invariant;
+use App\Core\Validation\Invariant;
 use App\Model\Category\CategoryDto;
 use App\Model\Common\MoneyDto;
 use App\Model\Creator\CreatorDto;

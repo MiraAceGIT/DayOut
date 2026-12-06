@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 namespace App\Model\Planning;
 
-use App\Core\Invariant;
-use App\Model\Route\TravelTime;
+use App\Core\Validation\Invariant;
+use App\Model\Route\TravelTime\TravelTime;
 use JsonSerializable;
 
 /** Trajet entre deux evenements consecutifs du planning. */

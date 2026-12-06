@@ -9,7 +9,7 @@ use App\Core\Http\ExceptionRenderer;
 use App\Core\HttpException;
 use App\Core\Log\Log;
 use App\Core\Response;
-use App\Core\ValidationException;
+use App\Core\Validation\ValidationException;
 use PDOException;
 use Tests\TestCase;
 

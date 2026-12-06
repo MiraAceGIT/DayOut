@@ -8,9 +8,9 @@ use App\Model\Common\PageDto;
 use App\Model\Common\PageRequest;
 use App\Model\Event\EventDto;
 use App\Model\Event\EventService;
-use App\Model\Route\CrowFlyTravelTimer;
-use App\Model\Route\RoutedTravelTimer;
 use App\Model\Route\TravelMode;
+use App\Model\Route\TravelTime\CrowFlyTravelTimer;
+use App\Model\Route\TravelTime\RoutedTravelTimer;
 
 final class PlanningService
 {

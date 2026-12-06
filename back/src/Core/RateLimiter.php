@@ -3,8 +3,6 @@ declare(strict_types=1);
 
 namespace App\Core;
 
-use App\Core\Clock;
-use App\Core\Config;
 use App\Core\Orm\Connection;
 use App\Shared\Uuid7;
 use DateInterval;

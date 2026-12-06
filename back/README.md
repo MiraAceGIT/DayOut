@@ -225,8 +225,9 @@ back/
 │   └── .htaccess       ← rewrite + blocage des fichiers sensibles
 ├── src/
 │   ├── Core/           ← infrastructure : Config, Env, Container, Clock (SystemClock), Router, RouteCompiler, Request, Response, Controller,
-│   │                     Database, Validator, HttpException, BusinessException, ErrorKind, Invariant,
+│   │                     Database, HttpException, BusinessException, ErrorKind,
 │   │                     RateLimiter (compteurs en base, HMAC de la cle : sert au middleware comme au metier)
+│   │   ├── Validation/ ← Validator (regles d'entree), ValidationException (422), Invariant (etat d'un DTO, sinon 500)
 │   │   ├── Http/       ← Kernel, Middleware, ExceptionRenderer, DbErrorMapper,
 │   │   │                 Cors, SecurityHeaders, RateLimit (middleware de limitation de debit par IP),
 │   │   │                 Authenticator (interface) + Authenticate / RequireAuth / RequireRole (middlewares de route), SessionCookie
@@ -241,9 +242,18 @@ back/
 │   │   │                 EventDao + EventSearchParams + EventRecord + BoundingBox (acces donnees), EventFindQuery
 │   │   │                 (query string), EventDto/EventCreateDto/EventUpdateDto (contrat JSON), EventMapper,
 │   │   │                 EventAssembler (createurs et categories via leurs services), EventStatus, EventException
-│   │   ├── User/       ← comptes : inscription (RegistrationService, RegistrationPolicy, CreatorProfileDao),
-│   │   │                 confirmation d'e-mail (EmailConfirmationService, ConfirmationTokenIssuer, mails),
-│   │   │                 UserService (isAdmin, canPublish, pour les autres features), Role, CreatorStatus
+│   │   ├── User/       ← comptes : UserDao, UserService (isAdmin, canPublish, pour les autres features), Role, CreatorStatus
+│   │   │   ├── Registration/      ← inscription : RegistrationService, RegistrationPolicy, UserCreateDto,
+│   │   │   │                        RegisteredUserDto, UserMapper, UserInterestDao, CreatorProfileDao, AccountExistsMail
+│   │   │   └── EmailConfirmation/ ← lien de confirmation : EmailConfirmationService, ConfirmationTokenIssuer,
+│   │   │                            EmailVerificationDao/Dto, ConfirmationMail, EmailConfirmationException
+│   │   ├── Route/      ← itineraire vers un evenement : RouteService, RouteDto, RouteQuery, GeoPoint, TravelMode
+│   │   │   ├── Provider/   ← fournisseurs : RoutePlanner (interface), OsrmRoutePlanner, PrimRoutePlanner, PrimClient,
+│   │   │   │                 CircuitBreaker
+│   │   │   └── TravelTime/ ← duree d'un trajet : TravelTimer (interface), CrowFlyTravelTimer (estimation),
+│   │   │                     RoutedTravelTimer (itineraire), TravelTime, TravelSource
+│   │   ├── Planning/   ← journee planifiee : PlanningService, PlanningSchedule (ordre, trajets, conflits), PlanningDay,
+│   │   │                 LegStatus, PlanningDao, PlanningEventDao, DTO
 │   │   ├── Session/    ← connexion (SessionService, LoginPolicy, SessionDao, LoginDto, SessionDto, AuthException)
 │   │   ├── Creator/    ← annuaire public des createurs (CreatorService, CreatorDao, CreatorMapper)
 │   │   ├── Faq/  Category/  School/
@@ -325,7 +335,7 @@ ces regles ; une nouvelle dependance qui cree une boucle le fait echouer.
 #### Exceptions
 
 - **`HttpException`** (Core) : reservee a la couche HTTP (routeur, `Request`, middlewares)
-- **`ValidationException`** (Core) : levee par `Validator`, mappers et DAO -> 422 avec `errors[] = { field, message }`
+- **`ValidationException`** (`Core\Validation`) : levee par `Validator` et les DTO d'ecriture -> 422 avec `errors[] = { field, message }`
 - **`BusinessException`** (Core, heritee par les `XxxException` de chaque fonctionnalite) : regle metier levee par un service ; une classe par ressource, un cas par factory nommee ; `ErrorKind` fixe le statut (`NotFound` 404, `Forbidden` 403, `Conflict` 409, `Gone` 410, `Invalid` 422)
 
 ### Flux d'une requete
@@ -393,13 +403,13 @@ unique. Chaque classe a un role :
 
 | Classe | Role |
 | --- | --- |
-| `User/UserCreateDto` | corps de `POST /v1/users` : normalisation (e-mail en minuscules, espaces), regles simples et regles multi-champs (meme modele que les autres DTO d'ecriture) |
-| `User/RegistrationPolicy` | ecole et domaine de l'e-mail, adresse deja prise ou compte a remplacer, slugs des centres d'interet |
-| `User/RegistrationService` | ecrit le compte (avec son `public_id` UUID v7, `Shared\Uuid7`), ses interets et la demande createur dans **une transaction**, puis demande le lien |
-| `User/EmailConfirmationService` | envoie le lien (jeton + mail) et confirme l'adresse (`POST /v1/email-verifications`) |
-| `User/ConfirmationTokenIssuer` | jeton (32 octets, 64 hex), son SHA-256, expiration 24 h ; reutilisable (mot de passe oublie) |
-| `Creator/CreatorDisplayName` | nom public de la demande : l'association, ou « Prenom N. » a titre individuel |
-| `User/ConfirmationMail` | sujet et texte du mail de confirmation (hors du service qui l'envoie) |
+| `User/Registration/UserCreateDto` | corps de `POST /v1/users` : normalisation (e-mail en minuscules, espaces), regles simples et regles multi-champs (meme modele que les autres DTO d'ecriture) |
+| `User/Registration/RegistrationPolicy` | ecole et domaine de l'e-mail, adresse deja prise ou compte a remplacer, slugs des centres d'interet |
+| `User/Registration/RegistrationService` | ecrit le compte (avec son `public_id` UUID v7, `Shared\Uuid7`), ses interets et la demande createur dans **une transaction**, puis demande le lien |
+| `User/EmailConfirmation/EmailConfirmationService` | envoie le lien (jeton + mail) et confirme l'adresse (`POST /v1/email-verifications`) |
+| `User/EmailConfirmation/ConfirmationTokenIssuer` | jeton (32 octets, 64 hex), son SHA-256, expiration 24 h ; reutilisable (mot de passe oublie) |
+| `User/Registration/CreatorDisplayName` | nom public de la demande : l'association, ou « Prenom N. » a titre individuel |
+| `User/EmailConfirmation/ConfirmationMail` | sujet et texte du mail de confirmation (hors du service qui l'envoie) |
 | `Core\Clock` | heure courante injectee (`SystemClock`, horloge fixe en test) : expirations testees sans SQL |
 
 | Methode | Route | Comportement |
@@ -425,7 +435,7 @@ Regles de `POST /v1/users` (toutes reverifiees par le serveur, meme si le front 
   `trg_users_bi_whitelist` (`50101`, `422 EMAIL_DOMAIN_NOT_ALLOWED`) reste le dernier filet.
 - Adresse deja utilisee, par un compte confirme ou par un compte non confirme dont le lien est encore valable (24 h) :
   **meme `201`**, mais aucun compte n'est cree ni remplace ; le proprietaire de l'adresse recoit le mail
-  `Model/User/AccountExistsMail` (« tu as deja un compte », sans rien de ce qui a ete saisi), au plus un par adresse et
+  `Model/User/Registration/AccountExistsMail` (« tu as deja un compte », sans rien de ce qui a ete saisi), au plus un par adresse et
   par heure (`RateLimiter`, bucket `account_exists_mail`, adresse en HMAC). Le mot de passe est quand meme hache (bcrypt) :
   le temps de reponse ne trahit pas l'adresse. Toute la saisie est validee **avant** de regarder si l'adresse a un compte
   (une `422` n'en depend jamais). Audit : `user.register` `denied` (`reason: email_taken`). Compte non confirme dont le
@@ -446,7 +456,7 @@ Regles de `POST /v1/users` (toutes reverifiees par le serveur, meme si le front 
 - Lien `FRONT_URL/confirm-email#token=...` : jeton dans le **fragment**, que le navigateur n'envoie jamais au serveur
   (absent des logs d'acces, du `Referer` et des proxies ; la page front le lit en JS). Seul le SHA-256 du jeton est stocke (`email_verifications`), valable 24 h,
   usage unique. Les jetons expires depuis plus de 7 jours sont purges apres chaque inscription, hors de sa transaction
-  (pas de cron). Texte du mail : `Model/User/ConfirmationMail`.
+  (pas de cron). Texte du mail : `Model/User/EmailConfirmation/ConfirmationMail`.
 - 201 sans en-tete `Location` : aucune route `GET /v1/users/{id}` n'existe (le profil est SCRUM-43).
 - Audit : `user.register`, `user.email_verified` (sans e-mail, mot de passe ni jeton).
 
@@ -797,7 +807,7 @@ $id = $users->create($data, ['password_hash' => Password::hash($password)]);
 $users->updateById($id, ['first_name' => 'B']);  // nb de lignes modifiees
 $users->deleteById($id);
 
-// Body vide ou sans champ FILLABLE -> ValidationException 422
+// Rien d'ecrivable -> LogicException : le *UpdateDto a deja refuse un body vide (422)
 
 // Requete libre (sans FILLABLE ni casts)
 $this->table()->where('event_id', 4)->update(['status' => 'cancelled']);
@@ -1260,7 +1270,8 @@ Les tests suivent l'arborescence de `src/` : le test de `src/Core/Http/Kernel.ph
 tests/
 ├── Unit/                       ← classe testee directement, sans serveur ni MariaDB
 │   ├── Controller/             ← DocsControllerTest
-│   ├── Core/                   ← ConfigTest, ContainerTest, EnvTest, RequestTest, ResponseTest, RouterTest, ValidatorTest
+│   ├── Core/                   ← ConfigTest, ContainerTest, EnvTest, RequestTest, ResponseTest, RouterTest
+│   │   ├── Validation/         ← ValidatorTest, InvariantTest
 │   │   ├── Http/               ← KernelTest, ExceptionRendererTest, RateLimitTest
 │   │   ├── Mail/               ← LogMailerTest (contenu jamais journalise en production)
 │   │   ├── Log/                ← ContextSanitizerTest, ErrorHandlerTest (processus a part)
@@ -1270,7 +1281,9 @@ tests/
 │   ├── Model/                  ← meme decoupage que src/Model
 │   │   ├── Event/              ← EventServiceTest, EventDomainServiceTest (regles pures), EventMapperTest, BoundingBoxTest...
 │   │   ├── Session/            ← SessionServiceTest (connexion, cookie, CSRF, renvoi du lien)
-│   │   ├── User/               ← RegistrationServiceTest, UserCreateDtoTest
+│   │   ├── User/Registration/  ← RegistrationServiceTest (inscription et confirmation), UserCreateDtoTest
+│   │   ├── Route/              ← RouteServiceTest, RouteQueryTest ; Provider/ (OSRM, PRIM, CircuitBreaker), TravelTime/
+│   │   ├── Planning/           ← PlanningServiceTest, PlanningDayTest, LegStatusTest, PlanningInputTest
 │   │   ├── Creator/  Faq/  Category/
 │   │   └── Common/             ← DaoTest
 │   └── Shared/                 ← Uuid7Test
@@ -1278,7 +1291,8 @@ tests/
 │   ├── Controller/             ← EventControllerTest, HealthControllerTest, DocsControllerTest, UserControllerTest,
 │   │                             EmailVerificationControllerTest (jeton lu dans mail-*.log), School/CategoryControllerTest
 │   ├── Core/                   ← RouterTest, Http/{Kernel,Cors,ExceptionRenderer}Test, Log/AccessLogTest
-│   └── Model/                  ← EventWriteServiceTest (triggers, CHECK), RegistrationRulesTest (regles d'inscription en base)
+│   └── Model/                  ← EventWriteServiceTest (triggers, CHECK), RegistrationRulesTest (regles d'inscription en base),
+│                                 PlanningRulesTest (8 evenements au plus)
 ├── Support/                    ← doublures partagees (EchoController, AppRouter, TestContainer, FakeMailer, FixedClock, ReadsConfirmationMail)
 ├── fixtures/                   ← scripts lances dans un processus a part
 └── TestCase.php, HttpTestCase.php, run.php, run.sh

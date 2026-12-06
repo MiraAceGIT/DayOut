@@ -15,6 +15,7 @@ use PDO;
 use Tests\Support\FixedClock;
 use Tests\Support\TestContainer;
 use Tests\TestCase;
+use Tests\Unit\Model\Route\Provider\PrimRoutePlannerTest;
 
 final class RouteServiceTest extends TestCase
 {

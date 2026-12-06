@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Model\Planning;
 
-use App\Core\ValidationException;
+use App\Core\Validation\ValidationException;
 use App\Model\Planning\PlanningCreateDto;
 use App\Model\Planning\PlanningUpdateDto;
 use App\Model\Route\TravelMode;

@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace App\Model\Session;
 
-use App\Core\Invariant;
+use App\Core\Validation\Invariant;
 use App\Model\User\CreatorStatus;
 use App\Model\User\Role;
 use JsonSerializable;

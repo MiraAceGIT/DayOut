@@ -7,7 +7,7 @@ use App\Model\Event\EventDto;
 use App\Model\Event\EventStatus;
 use App\Model\Route\GeoPoint;
 use App\Model\Route\TravelMode;
-use App\Model\Route\TravelTimer;
+use App\Model\Route\TravelTime\TravelTimer;
 use DateTimeImmutable;
 
 /** Deroule de la journee : ordre des evenements, trajets entre deux evenements consecutifs et conflits d'horaire. */

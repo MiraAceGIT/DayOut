@@ -7,8 +7,8 @@ use App\Core\Config;
 use App\Core\Log\Log;
 use App\Core\Orm\Connection;
 use App\Model\User\CreatorStatus;
-use App\Model\User\EmailConfirmationService;
-use App\Model\User\EmailVerificationDao;
+use App\Model\User\EmailConfirmation\EmailConfirmationService;
+use App\Model\User\EmailConfirmation\EmailVerificationDao;
 
 /**
  * Nouveau lien de confirmation, propose quand la connexion repond EMAIL_NOT_VERIFIED. Parcours de connexion (memes

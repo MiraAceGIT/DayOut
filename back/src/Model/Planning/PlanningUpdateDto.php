@@ -3,9 +3,9 @@ declare(strict_types=1);
 
 namespace App\Model\Planning;
 
-use App\Core\Invariant;
-use App\Core\ValidationException;
-use App\Core\Validator;
+use App\Core\Validation\Invariant;
+use App\Core\Validation\ValidationException;
+use App\Core\Validation\Validator;
 use App\Model\Route\TravelMode;
 
 /** Le jour ne change pas : les evenements deja ajoutes ne seraient plus forcement ce jour-la. */

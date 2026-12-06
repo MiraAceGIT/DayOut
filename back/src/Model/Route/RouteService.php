@@ -8,6 +8,9 @@ use App\Core\Clock;
 use App\Core\ErrorKind;
 use App\Core\Log\Log;
 use App\Model\Event\EventService;
+use App\Model\Route\Provider\CircuitBreaker;
+use App\Model\Route\Provider\OsrmRoutePlanner;
+use App\Model\Route\Provider\PrimRoutePlanner;
 use DateTimeImmutable;
 use DateTimeZone;
 

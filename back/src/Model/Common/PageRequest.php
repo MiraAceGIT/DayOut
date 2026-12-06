@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace App\Model\Common;
 
-use App\Core\Invariant;
+use App\Core\Validation\Invariant;
 
 final readonly class PageRequest
 {

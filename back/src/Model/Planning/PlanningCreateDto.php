@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 namespace App\Model\Planning;
 
-use App\Core\Invariant;
-use App\Core\Validator;
+use App\Core\Validation\Invariant;
+use App\Core\Validation\Validator;
 use App\Model\Route\TravelMode;
 
 final readonly class PlanningCreateDto

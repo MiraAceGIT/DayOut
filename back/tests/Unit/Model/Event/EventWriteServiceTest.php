@@ -8,7 +8,7 @@ use App\Core\Http\RequireAuth;
 use App\Core\Orm\Connection;
 use App\Core\Request;
 use App\Core\Response;
-use App\Core\ValidationException;
+use App\Core\Validation\ValidationException;
 use App\Model\Event\EventCreateDto;
 use App\Model\Event\EventException;
 use App\Model\Event\EventService;

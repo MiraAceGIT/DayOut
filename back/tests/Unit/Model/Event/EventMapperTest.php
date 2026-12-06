@@ -3,15 +3,15 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Model\Event;
 
-use App\Core\ValidationException;
+use App\Core\Validation\ValidationException;
 use App\Model\Category\CategoryDto;
 use App\Model\Creator\CreatorDto;
 use App\Model\Event\EventCreateDto;
 use App\Model\Event\EventDto;
 use App\Model\Event\EventMapper;
 use App\Model\Event\EventUpdateDto;
-use Tests\Support\Ids;
 use LogicException;
+use Tests\Support\Ids;
 use Tests\TestCase;
 
 final class EventMapperTest extends TestCase
