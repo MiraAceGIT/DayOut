@@ -123,6 +123,19 @@ final class EventDao extends Dao
         return $this->published()->where('id', $id)->first();
     }
 
+    /**
+     * Annules et archives compris : un planning garde la trace d'une sortie annulee ou passee.
+     * @param list<string> $ids
+     * @return array<int, array<string, mixed>>
+     */
+    public function findManyListedByIds(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        return $this->withoutBannedCreator($this->query()->whereIn('id', $ids)->where('status', '<>', EventStatus::Draft->value))->get();
+    }
+
     public function findForWriteById(string $id): ?array
     {
         return $this->query()->where('id', $id)->first();
@@ -162,8 +175,11 @@ final class EventDao extends Dao
 
     private function published(): QueryBuilder
     {
-        return $this->query()
-            ->where('status', EventStatus::Published->value)
-            ->whereRaw('NOT EXISTS (SELECT 1 FROM users AS banned_creator WHERE banned_creator.id = events.creator_id AND banned_creator.banned = 1)');
+        return $this->withoutBannedCreator($this->query()->where('status', EventStatus::Published->value));
+    }
+
+    private function withoutBannedCreator(QueryBuilder $query): QueryBuilder
+    {
+        return $query->whereRaw('NOT EXISTS (SELECT 1 FROM users AS banned_creator WHERE banned_creator.id = events.creator_id AND banned_creator.banned = 1)');
     }
 }

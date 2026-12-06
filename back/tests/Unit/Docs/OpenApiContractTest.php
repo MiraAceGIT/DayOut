@@ -20,6 +20,16 @@ use App\Model\Faq\FaqCreateDto;
 use App\Model\Faq\FaqDto;
 use App\Model\Faq\FaqFindQuery;
 use App\Model\Faq\FaqUpdateDto;
+use App\Model\Planning\LegStatus;
+use App\Model\Planning\PlanningCreateDto;
+use App\Model\Planning\PlanningDto;
+use App\Model\Planning\PlanningFindQuery;
+use App\Model\Planning\PlanningLegDto;
+use App\Model\Planning\PlanningSummaryDto;
+use App\Model\Planning\PlanningUpdateDto;
+use App\Model\Route\TravelMode;
+use App\Model\Route\TravelSource;
+use App\Model\Route\TravelTime;
 use App\Model\School\SchoolDto;
 use App\Model\Session\LoginDto;
 use App\Model\Session\SessionDto;
@@ -196,6 +206,44 @@ final class OpenApiContractTest extends TestCase
         $this->assertSame($link, array_keys($schemas['VerificationLink']['properties']));
     }
 
+    public function testPlanningSchemasMatchTheirDtos(): void
+    {
+        $schemas = $this->spec()['components']['schemas'];
+        $travel = new TravelTime(TravelMode::Transit, 60, 100, TravelSource::Estimate);
+        $leg = new PlanningLegDto(Uuid7::generate(), Uuid7::generate(), 600, $travel, LegStatus::Ok);
+        $dtos = [
+            'PlanningSummary' => new PlanningSummaryDto(Uuid7::generate(), 'Samedi', '2027-01-16', TravelMode::Transit, 0),
+            'Planning'        => new PlanningDto(Uuid7::generate(), 'Samedi', '2027-01-16', TravelMode::Transit, [], []),
+            'PlanningLeg'     => $leg,
+            'TravelTime'      => $travel,
+        ];
+        foreach ($dtos as $name => $dto) {
+            $keys = array_keys($dto->jsonSerialize());
+            $this->assertSame($keys, array_keys($schemas[$name]['properties']), $name);
+            $this->assertSame($keys, $schemas[$name]['required'], $name);
+        }
+        $this->assertSame(array_column(LegStatus::cases(), 'value'), $schemas['PlanningLeg']['properties']['status']['enum']);
+        $this->assertSame(array_column(TravelSource::cases(), 'value'), $schemas['TravelTime']['properties']['source']['enum']);
+
+        $this->assertSame(array_keys(PlanningCreateDto::rules()), array_keys($schemas['PlanningCreate']['properties']));
+        $this->assertSame(['name', 'day'], $schemas['PlanningCreate']['required']);
+        $this->assertSame(array_keys(PlanningUpdateDto::rules()), array_keys($schemas['PlanningUpdate']['properties']));
+        $this->assertArrayNotHasKey('required', $schemas['PlanningUpdate']);
+    }
+
+    public function testEveryPlanningOperationRequiresTheBearerToken(): void
+    {
+        foreach ($this->spec()['paths'] as $path => $operations) {
+            if (!str_starts_with((string) $path, '/v1/plannings')) {
+                continue;
+            }
+            foreach ($operations as $method => $operation) {
+                $this->assertSame([['bearerAuth' => []]], $operation['security'], "$method $path");
+                $this->assertArrayHasKey('401', $operation['responses'], "$method $path");
+            }
+        }
+    }
+
     public function testRegistrationRoutesArePublic(): void
     {
         $paths = $this->spec()['paths'];
@@ -301,6 +349,7 @@ final class OpenApiContractTest extends TestCase
             '/v1/events'   => [...array_keys(EventFindQuery::rules()), 'ids', 'categories', 'creatorId'],
             '/v1/creators' => [...array_keys(CreatorFindQuery::rules()), 'ids'],
             '/v1/faq'      => [...array_keys(FaqFindQuery::rules()), 'ids'],
+            '/v1/plannings' => array_keys(PlanningFindQuery::rules()),
         ];
         foreach ($cases as $path => $expected) {
             $documented = array_map(static fn (array $p): string => $p['name'], $paths[$path]['get']['parameters']);

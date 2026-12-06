@@ -31,6 +31,15 @@ final class EventService
         return $this->assembler->toDto($this->events->findPublishedById($id) ?? throw EventException::notFound($id));
     }
 
+    /**
+     * @param list<string> $ids
+     * @return list<EventDto> evenements visibles hors brouillons, dans un ordre quelconque
+     */
+    public function findManyListed(array $ids): array
+    {
+        return $this->assembler->toDtos($this->events->findManyListedByIds($ids));
+    }
+
     public function create(EventCreateDto $dto, string $userId): EventDto
     {
         $this->policy->assertCanManage($userId);

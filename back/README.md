@@ -461,7 +461,7 @@ avec SMTP, passer par une table d'envoi (outbox) pour ne pas garder la transacti
 via `LoginFailureRateLimit`), declaree sur sa route. La requete est comptee **avant** d'etre traitee, puis retiree du
 compte si elle depasse la limite ou ne doit pas compter : une rafale de requetes paralleles ne passe pas. Seuils dans `.env`
 (`RATE_LIMIT_*_PER_HOUR`) : un campus derriere une seule IP publique (NAT) partage les limites, a relever si besoin.
-Itineraires : `RouteRateLimit` sur `GET /v1/events/{id}/routes` (60 par heure par defaut).
+Itineraires : `RouteRateLimit` sur `GET /v1/events/{id}/routes` et `GET /v1/plannings/{id}/legs` (un compteur commun, 60 par heure par defaut).
 Recherche publique : `PublicSearchRateLimit` sur `GET /v1/events` et `GET /v1/creators` (un compteur commun, 300 par heure
 par defaut, genereux car la carte recharge a chaque deplacement). `GET /health` n'en a pas : le compteur est en base,
 et `/health` doit repondre meme base indisponible.
@@ -553,6 +553,7 @@ final class UserDao extends Dao
   status (`draft` / `published`), published_at, created_at
 - **categories** : id, slug, label, active
 - **event_categories** : association N<->N (events <-> categories)
+- **plannings** : id, user_id, name, day (journee a Paris), travel_mode ; **planning_events** : planning_id, event_id, added_at (ordre = horaires des evenements, ADR 0005)
 - **registrations** : id, public_id (UUID v7, pret pour le QR code, pas encore expose), user_id, event_id, status (`registered` / `cancelled` / `attended` / `no_show`)
 
 ### Regles metier gerees par triggers SQL
@@ -850,6 +851,14 @@ $items   = array_map(fn ($e) => $e + ['categories' => $byEvent[$e['id']] ?? []],
 | GET     | `/v1/sessions/current` | —                                            | `Session`, ou `null` pour un visiteur (jamais `401`) | — |
 | DELETE  | `/v1/sessions/current` | — ; `X-CSRF-Token` avec le cookie            | `204` + cookie efface (idempotent)    | `403 CSRF_TOKEN_INVALID` |
 | POST    | `/v1/verification-links` | — ; body `{ email, password }` ; public    | `201` `{ demoConfirmationUrl }` (nouveau lien par mail) | `401`, `403 ACCOUNT_SUSPENDED`, `409 EMAIL_ALREADY_VERIFIED`, `415`, `422`, `429` |
+| GET     | `/v1/plannings`      | `sortBy` (`day`, `name`, `createdAt`), `sortDir`, `limit`, `offset` ; **auth** | `{ items: PlanningSummary[], limit, offset, hasMore, total }` (les miens) | `401`, `422` |
+| POST    | `/v1/plannings`      | — ; body `{ name, day, travelMode? }` ; **auth** | `201` `Planning`                    | `401`, `403 CSRF_TOKEN_INVALID`, `415`, `422` |
+| GET     | `/v1/plannings/{id}` | — ; **auth**                                   | `Planning` : evenements dans l'ordre chronologique, `legs` estimes (vol d'oiseau) | `401`, `404 PLANNING_NOT_FOUND` (aussi celui d'un autre) |
+| GET     | `/v1/plannings/{id}/legs` | — ; **auth** ; `RouteRateLimit`           | `PlanningLeg[]` par itineraire (PRIM / OSRM), estimation si le calcul echoue | `401`, `404`, `429` |
+| PATCH   | `/v1/plannings/{id}` | — ; body `{ name?, travelMode? }` ; **auth**   | `Planning`                            | `401`, `403`, `404`, `415`, `422` |
+| DELETE  | `/v1/plannings/{id}` | — ; **auth**                                   | `204`                                 | `401`, `403`, `404` |
+| PUT     | `/v1/plannings/{id}/events/{eventId}` | — ; **auth** ; idempotent      | `Planning`                            | `401`, `403`, `404 PLANNING_NOT_FOUND` / `EVENT_NOT_FOUND`, `409 PLANNING_FULL` (8 max), `422 PLANNING_EVENT_OUTSIDE_DAY` |
+| DELETE  | `/v1/plannings/{id}/events/{eventId}` | — ; **auth**                   | `Planning`                            | `401`, `403`, `404 PLANNING_NOT_FOUND` / `PLANNING_EVENT_NOT_FOUND` |
 | GET     | `/v1/schools`        | —                                              | `School[]` (actives, par nom), cache 1 h | —                                                  |
 | GET     | `/v1/categories`     | —                                              | `Category[]` (actives, par libelle), cache 1 h | —                                            |
 | GET     | `/v1/faq`, `/v1/faq/{id}` (+ POST, PATCH, DELETE) | voir [FAQ](#faq) | `{ items: Faq[], limit, offset, hasMore, total }` / `Faq` | `404 FAQ_NOT_FOUND`, `401`, `403`, `422` |
@@ -1129,7 +1138,6 @@ Les triggers SQL utilisent `SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50xxx` ; `
 | 50306         | 403  | `EVENT_SCHOOL_RESTRICTED`    |
 | 50307         | 409  | `EVENT_EXTERNAL_TICKETING`   |
 | 50401 - 50404 | 403  | `ADMIN_REQUIRED`             |
-| 50501         | 422  | `INVALID_PLANNING_ITEM`      |
 | 50502         | 422  | `INVALID_REPORT_TARGET`      |
 | autre 50xxx   | 409  | `BUSINESS_RULE_VIOLATION`    |
 
@@ -1155,12 +1163,12 @@ Chaque erreur SQL traduite est journalisee en `info` (`Database rule violated`, 
 | 400 | Bad Request | `BAD_REQUEST` (JSON invalide) | — |
 | 401 | Unauthorized | `UNAUTHORIZED`, `INVALID_CREDENTIALS` (+ en-tete `WWW-Authenticate: Bearer`) | — |
 | 403 | Forbidden | `ROLE_REQUIRED`, `CSRF_TOKEN_INVALID`, `ACCOUNT_SUSPENDED`, `EMAIL_NOT_VERIFIED`, `CREATOR_REQUIRED`, `EVENT_FORBIDDEN`, `FAQ_ADMIN_REQUIRED`, codes triggers (`USER_BANNED`...) | `id`, `roles` |
-| 404 | Not Found | `NOT_FOUND` (route, id invalide), `EVENT_NOT_FOUND`, `FAQ_NOT_FOUND` | `path` (route), `id` |
+| 404 | Not Found | `NOT_FOUND` (route, id invalide), `EVENT_NOT_FOUND`, `FAQ_NOT_FOUND`, `PLANNING_NOT_FOUND`, `PLANNING_EVENT_NOT_FOUND` | `path` (route), `id` |
 | 405 | Method Not Allowed | `METHOD_NOT_ALLOWED` (+ en-tete `Allow`) | — |
-| 409 | Conflict | `CONFLICT`, `EMAIL_ALREADY_VERIFIED`, `EVENT_INVALID_STATUS`, `EVENT_FIELDS_LOCKED`, codes triggers (`EVENT_FULL`...) | `id`, `currentStatus`, `action`, `fields` |
+| 409 | Conflict | `CONFLICT`, `EMAIL_ALREADY_VERIFIED`, `EVENT_INVALID_STATUS`, `EVENT_FIELDS_LOCKED`, `PLANNING_FULL`, codes triggers (`EVENT_FULL`...) | `id`, `currentStatus`, `action`, `fields`, `max` |
 | 410 | Gone | `VERIFICATION_TOKEN_USED`, `VERIFICATION_TOKEN_EXPIRED` | — |
 | 415 | Unsupported Media Type | `UNSUPPORTED_MEDIA_TYPE` | — |
-| 422 | Unprocessable Content | `VALIDATION_ERROR` (avec `errors[]`), `VERIFICATION_TOKEN_INVALID`, codes triggers (`EMAIL_DOMAIN_NOT_ALLOWED`...) | `errors` |
+| 422 | Unprocessable Content | `VALIDATION_ERROR` (avec `errors[]`), `VERIFICATION_TOKEN_INVALID`, `PLANNING_EVENT_OUTSIDE_DAY`, codes triggers (`EMAIL_DOMAIN_NOT_ALLOWED`...) | `errors` |
 | 429 | Too Many Requests | `TOO_MANY_REQUESTS` (+ en-tete `Retry-After`) | `retryAfter` (secondes) |
 | 500 | Internal Server Error | `INTERNAL_ERROR`, `ENCODING_ERROR` | — |
 
@@ -1196,6 +1204,9 @@ Contient :
 - 14 utilisateurs
 - 10 evenements
 - 13 inscriptions (aucune sur les events payants 3 et 4 : billetterie externe)
+
+`seed_demo.sql` (joue par `reset_db.sh`, jamais par les tests : `--no-demo`) ajoute une journee de planning complete,
+le samedi 2027-01-16 (voir `infra/README.md`).
 
 Les donnees sont **datees par rapport au 2026-10-19** : les tests d'integration qui listent
 des events passent `from=2026-10-19T00:00:00Z` pour ne pas dependre du jour du test.
