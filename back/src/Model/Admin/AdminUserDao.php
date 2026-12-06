@@ -6,14 +6,12 @@ namespace App\Model\Admin;
 use App\Core\Orm\Query\QueryBuilder;
 use App\Model\Common\Dao;
 
-/** Comptes vus du back-office : tous les utilisateurs, suspendus compris. */
+/** Comptes vus du back-office, en lecture seule (les ecritures passent par UserDao) : tous les utilisateurs, suspendus compris. */
 final class AdminUserDao extends Dao
 {
     protected const TABLE = 'users';
 
     protected const COLUMNS = ['users.id', 'users.first_name', 'users.last_name', 'users.email', 'users.role', 'users.banned', 'users.created_at'];
-
-    protected const FILLABLE = ['role', 'banned'];
 
     protected const CASTS = ['id' => 'string', 'banned' => 'bool', 'created_at' => 'datetime'];
 

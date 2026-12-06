@@ -76,8 +76,9 @@ paths:
       tags: [admin]
       summary: Changer le role ou suspendre / reactiver
       description: >-
-        Seuls les champs fournis changent. Suspendre ferme toutes les sessions du compte. Un admin ne peut pas
-        modifier son propre compte (`OWN_ACCOUNT`). Retrograder un admin dont le domaine n'est pas autorise
+        Seuls les champs fournis changent. Suspendre ferme toutes les sessions du compte. Passer un compte en
+        `creator` le valide comme createur (et un autre role retire ce statut). Un admin ne peut pas
+        modifier son propre compte (`OWN_ACCOUNT`) et il reste toujours un admin actif (409 `LAST_ADMIN`). Retrograder un admin dont le domaine n'est pas autorise
         donne `EMAIL_DOMAIN_NOT_ALLOWED`.
       operationId: updateAdminUser
       security:
@@ -102,6 +103,11 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/AdminForbidden" }
         "404": { $ref: "#/components/responses/AdminUserNotFound" }
+        "409":
+          description: Plus aucun admin actif ne resterait (`LAST_ADMIN`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
         "415": { $ref: "#/components/responses/UnsupportedMediaType" }
         "422": { $ref: "#/components/responses/ValidationError" }
         "500": { $ref: "#/components/responses/InternalError" }
@@ -123,7 +129,7 @@ paths:
         "403": { $ref: "#/components/responses/AdminForbidden" }
         "404": { $ref: "#/components/responses/AdminUserNotFound" }
         "409":
-          description: Compte encore reference (`CONFLICT`)
+          description: Compte encore reference (`CONFLICT`) ou dernier admin actif (`LAST_ADMIN`)
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }

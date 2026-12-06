@@ -18,7 +18,7 @@ function viewStub(answer = true) {
   return {
     isReady: true, shown: 0, error: "", questions: [],
     showFilters() {}, showSchools() {}, showLoading() { this.error = ""; }, endLoading() {},
-    showUsers(_page, _params, handlers) { this.shown += 1; this.handlers = handlers; },
+    showUsers(_page, _params, handlers, selfId) { this.shown += 1; this.handlers = handlers; this.selfId = selfId; },
     confirm(question) { this.questions.push(question); return answer; },
     showError(message) { this.error = message; },
   };
@@ -33,7 +33,7 @@ function controller(view, overrides = {}) {
     deleteUser: async (id) => { calls.push(["delete", id]); },
     ...overrides,
   };
-  return { calls, ctrl: new AdminUsersController({ view, params: new URLSearchParams("q=lea&role="), api }) };
+  return { calls, ctrl: new AdminUsersController({ view, params: new URLSearchParams("q=lea&role="), api, selfId: "me" }) };
 }
 
 describe("back-office : API utilisateurs", () => {
@@ -68,6 +68,7 @@ describe("back-office : actions sur un utilisateur", () => {
     assert.equal(view.questions.length, 3);
     assert.match(view.questions[2], /irréversible/);
     assert.equal(view.shown, 4);
+    assert.equal(view.selfId, "me", "la vue masque les actions sur le compte connecte");
   });
 
   it("n'agit pas sans confirmation, mais relit pour remettre le role affiche", async () => {
