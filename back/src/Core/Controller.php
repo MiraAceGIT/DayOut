@@ -30,7 +30,7 @@ abstract class Controller
     protected function idParam(Request $request, string $notFoundMessage, string $name = 'id'): string
     {
         $raw = $request->param($name);
-        if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iD', $raw) !== 1) {
+        if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/D', $raw) !== 1) {
             throw HttpException::notFound($notFoundMessage);
         }
         return $raw;

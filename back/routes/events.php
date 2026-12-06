@@ -6,12 +6,14 @@ use App\Controller\Middleware\PublicSearchRateLimit;
 use App\Controller\Middleware\RouteRateLimit;
 use App\Controller\RouteController;
 use App\Core\Http\RequireAuth;
+use App\Core\Http\RequireRole;
+use App\Model\User\Role;
 
 /** @var \App\Core\Router $router */
 
 $router->get('/events',          [EventController::class, 'findMany'], [PublicSearchRateLimit::class]);
 $router->get('/events/{id:[0-9a-f-]{36}}', [EventController::class, 'findOne']);
 $router->get('/events/{id:[0-9a-f-]{36}}/routes', [RouteController::class, 'findToEvent'], [RouteRateLimit::class]);
-$router->post('/events',            [EventController::class, 'create'], [RequireAuth::class]);
-$router->patch('/events/{id:[0-9a-f-]{36}}',  [EventController::class, 'update'], [RequireAuth::class]);
-$router->delete('/events/{id:[0-9a-f-]{36}}', [EventController::class, 'delete'], [RequireAuth::class]);
+$router->post('/events',            [EventController::class, 'create'], [RequireAuth::class, new RequireRole(Role::Creator->value)]);
+$router->patch('/events/{id:[0-9a-f-]{36}}',  [EventController::class, 'update'], [RequireAuth::class, new RequireRole(Role::Creator->value)]);
+$router->delete('/events/{id:[0-9a-f-]{36}}', [EventController::class, 'delete'], [RequireAuth::class, new RequireRole(Role::Creator->value)]);

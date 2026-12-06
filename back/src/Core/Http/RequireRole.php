@@ -6,14 +6,11 @@ namespace App\Core\Http;
 use App\Core\HttpException;
 use App\Core\Request;
 use App\Core\Response;
-use Attribute;
 
 /**
- * Decorateur de role sur l'action d'un controleur : `#[RequireRole(Role::Admin->value)]`. Le Router le lit avant
- * l'action et le fait preceder de RequireAuth : le role est verifie au prealable, avant controleur et service.
- * Un admin passe partout ; autre role : `403 ROLE_REQUIRED` (membre `roles`).
+ * Middleware de route, apres RequireAuth : `[RequireAuth::class, new RequireRole(Role::Admin->value)]`. Le role est
+ * verifie avant controleur et service. Un admin passe partout ; autre role : `403 ROLE_REQUIRED` (membre `roles`).
  */
-#[Attribute(Attribute::TARGET_METHOD)]
 final class RequireRole implements Middleware
 {
     // Le Core n'importe pas le Model : valeur de Role::Admin.

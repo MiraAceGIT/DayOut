@@ -7,7 +7,6 @@ use App\Core\Orm\Caster;
 use App\Core\Orm\Connection;
 use App\Core\Orm\Query\QueryBuilder;
 use App\Core\Orm\Rows;
-use App\Core\ValidationException;
 use App\Shared\Uuid7;
 use LogicException;
 
@@ -126,7 +125,7 @@ abstract class Dao
         }
         $row = array_merge(array_intersect_key($input, array_flip(static::FILLABLE)), $server);
         if ($row === []) {
-            throw ValidationException::field('body', 'No writable field (allowed: ' . implode(', ', static::FILLABLE) . ')');
+            throw new LogicException(static::class . ': no writable field (the *UpdateDto must refuse an empty body)');
         }
         return $row;
     }

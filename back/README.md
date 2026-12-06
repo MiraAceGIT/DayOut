@@ -228,7 +228,7 @@ back/
 │   │                     RateLimiter (compteurs en base, HMAC de la cle : sert au middleware comme au metier)
 │   │   ├── Http/       ← Kernel, Middleware, ExceptionRenderer, DbErrorMapper,
 │   │   │                 Cors, SecurityHeaders, RateLimit (middleware de limitation de debit par IP),
-│   │   │                 Authenticator (interface) + Authenticate / RequireAuth / RequireRole (decorateur), SessionCookie
+│   │   │                 Authenticator (interface) + Authenticate / RequireAuth / RequireRole (middlewares de route), SessionCookie
 │   │   ├── HttpClient/ ← appels HTTP sortants : HttpClient (interface) + StreamHttpClient (OSRM, PRIM)
 │   │   ├── Log/        ← journalisation (error / info / audit) + ErrorHandler
 │   │   ├── Mail/       ← Mailer (interface commune des mails) + LogMailer (mails ecrits dans mail-AAAA-MM-JJ.log)
@@ -370,8 +370,8 @@ La liste accepte `q` (question ou reponse, 100 caracteres maximum), `ids`
 La reponse utilise `data: { items, limit, offset, hasMore, total }` comme `/v1/events`.
 Le front FAQ charge les pages successives pour afficher toutes les questions.
 
-Les ecritures portent le decorateur `#[RequireRole(Role::Admin->value)]` : sans session `401`, autre role
-`403 ROLE_REQUIRED`, avant le controleur. Le service reverifie en base que l'administrateur n'est pas banni
+Les routes d'ecriture portent `[RequireAuth::class, new RequireRole(Role::Admin->value)]` : sans session `401`, autre
+role `403 ROLE_REQUIRED`, avant le controleur. Le service reverifie en base que l'administrateur n'est pas banni
 (`403 FAQ_ADMIN_REQUIRED`). Elles acceptent `question`
 (255 caracteres), `answer` (16000 caracteres), `sortOrder` (entier non negatif,
 defaut 0) et `active` (booleen, defaut true). Les textes vides et `null` sont refuses.
@@ -440,7 +440,7 @@ Regles de `POST /v1/users` (toutes reverifiees par le serveur, meme si le front 
   reussies. `Retry-After` donne l'attente reelle avant qu'une place se libere (pas toute la fenetre).
 - Mot de passe hache par `Shared\Password` (bcrypt, cost 12), jamais stocke ni journalise en clair.
 - Compte cree `role = participant`, `email_verified = 0`. Un createur a `creator_status = pending` et une ligne
-  `creator_profiles` : il ne peut pas publier tant qu'un admin n'a pas valide sa demande (`User::canPublish`).
+  `creator_profiles` : il ne peut pas publier tant qu'un admin n'a pas valide sa demande (`UserService::canPublish`).
   **La liste des demandes a valider (SCRUM-45) doit ne garder que les comptes `email_verified = 1`.**
 - Lien `FRONT_URL/confirm-email#token=...` : jeton dans le **fragment**, que le navigateur n'envoie jamais au serveur
   (absent des logs d'acces, du `Referer` et des proxies ; la page front le lit en JS). Seul le SHA-256 du jeton est stocke (`email_verifications`), valable 24 h,
@@ -497,7 +497,7 @@ pas de regle de complexite, elle vaut a l'inscription), puis `LoginPolicy` :
   inconnue : bcrypt est quand meme verifie sur un hash factice, la duree ne revele pas quelles adresses existent ;
 - **apres** un mot de passe correct seulement : compte suspendu `403 ACCOUNT_SUSPENDED`, adresse non confirmee
   `403 EMAIL_NOT_VERIFIED` (le front propose `POST /v1/verification-links`). Un createur `pending` se connecte ; il ne
-  publie pas (`#[RequireRole('creator')]` puis `UserDao::canPublish`).
+  publie pas (`RequireRole` sur la route, puis `UserService::canPublish`).
 
 **Session en base** (`user_sessions`, `Model/Session/SessionDao`) : chaque connexion ouvre une session neuve
 (equivalent de `session_regenerate_id`) et ferme celle que le navigateur presentait deja. Jeton de 32 octets
@@ -916,10 +916,10 @@ instantane des donnees : une creation ou une modification concurrente peut encor
 (`src/Core/Http/RequireAuth.php`) : sans attribut `user_id` sur la requete, reponse `401 UNAUTHORIZED`
 (en-tete `WWW-Authenticate: Bearer`). Cet attribut ne peut pas venir du client (ni query, ni header) :
 seul `RequireAuth` le pose, apres avoir authentifie la session (voir « Connexion et sessions », section 8). Les
-actions portent aussi `#[RequireRole(Role::Creator->value)]` : un participant (createur en attente compris) recoit
+routes d'ecriture portent aussi `new RequireRole(Role::Creator->value)` : un participant (createur en attente compris) recoit
 `403 ROLE_REQUIRED` avant le controleur. Avec le cookie, chaque ecriture porte `X-CSRF-Token` (`403 CSRF_TOKEN_INVALID`).
 
-Toute ecriture exige un createur approuve (ou admin) non banni et dont l'adresse est confirmee (`User::canPublish`), sinon
+Toute ecriture exige un createur approuve (ou admin) non banni et dont l'adresse est confirmee (`UserService::canPublish`), sinon
 `403 CREATOR_REQUIRED` : un createur banni perd aussi la main sur ses events existants. Sur l'event
 d'un autre : `403 EVENT_FORBIDDEN` s'il est publie, `404` sinon (un brouillon ne doit pas se reveler).
 Le corps doit etre en `Content-Type: application/json` (`415` sinon : pas de requete CSRF « simple »).
@@ -1027,30 +1027,28 @@ Parametres : `{id}` (tout sauf `/`) ou `{id:regex}` ; `.` n'est pas un joker (le
 
 ```php
 $router->group('/events', [Authenticate::class], function (Router $r) {
-    $r->post('', [EventController::class, 'create'], [new RequireRole('creator')]);
-    $r->delete('/{id:\d+}', [EventController::class, 'delete'], [new RequireRole('admin')]);
+    $r->post('', [EventController::class, 'create'], [RequireAuth::class, new RequireRole('creator')]);
+    $r->delete('/{id:[0-9a-f-]{36}}', [EventController::class, 'delete'], [RequireAuth::class, new RequireRole('admin')]);
 });
 ```
 
 Un middleware peut refuser (`throw new HttpException(401, ...)`), enrichir la requete
 (`$next($request->withAttribute('user', $user))`) ou agir apres (`$next($request)->withHeader(...)`).
 
-### Decorateurs de role
+### Droits d'acces : tout dans le fichier de routes
 
-Le role se declare sur l'action, au plus pres du code qu'il protege (attribut PHP 8) :
+Connexion et role se lisent au meme endroit, la route :
 
 ```php
-#[RequireRole(Role::Admin->value)]       // admin seulement
-public function create(Request $request): Response { ... }
-
-#[RequireRole(Role::Creator->value)]     // createur ou admin (un admin passe partout)
-public function update(Request $request): Response { ... }
+$router->get('/plannings', [PlanningController::class, 'findMany'], [RequireAuth::class]);          // connecte
+$router->post('/faq', [FaqController::class, 'create'], [RequireAuth::class, new RequireRole(Role::Admin->value)]);
+$router->post('/events', [EventController::class, 'create'], [RequireAuth::class, new RequireRole(Role::Creator->value)]);
 ```
 
-Le Router lit l'attribut avant d'appeler l'action (`Router::decorators`) et execute, apres les middlewares de la
-route : `RequireAuth` (connexion obligatoire, `401`), puis `RequireRole` (`403 ROLE_REQUIRED`, membre `roles`). Le
-controleur et le service ne sont jamais atteints par un mauvais role. Les services gardent leurs verifications en
-base (compte banni, createur approuve) : le decorateur filtre au prealable, il ne les remplace pas.
+`RequireAuth` refuse un visiteur (`401`), puis `RequireRole` un mauvais role (`403 ROLE_REQUIRED`, membre `roles` ;
+un admin passe partout). Le controleur et le service ne sont jamais atteints par un mauvais role. Les services gardent
+leurs verifications en base (compte banni, createur approuve) : la route filtre au prealable, elle ne les remplace pas.
+`RequireRoleTest` verifie que chaque ecriture d'evenement et de FAQ declare son role.
 
 ### Action typique
 
