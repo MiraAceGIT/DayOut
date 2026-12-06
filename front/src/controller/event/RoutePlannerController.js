@@ -12,7 +12,7 @@ import { LatestTask } from "../../shared/LatestTask.js";
 /** @typedef {import("../../model/address/originSession.js").OriginPoint} OriginPoint */
 /** @typedef {import("../../view/event/routePresenter.js").OriginKind} OriginKind */
 /** @typedef {import("../../view/event/routePresenter.js").RouteErrorKind} RouteErrorKind */
-/** @typedef {Pick<import("../../view/event/EventDetailView.js").EventDetailView, "bindRoutePlanner" | "showTravelMode" | "showOrigin"
+/** @typedef {Pick<import("../../view/event/RoutePlannerView.js").RoutePlannerView, "bind" | "showTravelMode" | "showOrigin"
  *   | "showDirectionsLink" | "showLocating" | "showRouteLoading" | "showRoute" | "showRouteError">} RoutePlannerView */
 
 /** @param {unknown} error @returns {RouteErrorKind} */
@@ -60,7 +60,7 @@ export class RoutePlannerController {
   /** @param {AbortSignal} [signal] */
   bind(signal) {
     this.signal = signal;
-    this.view.bindRoutePlanner({ onUseMyPosition: () => this.useMyPosition(), onTravelModeChange: (mode) => this.changeMode(mode) }, signal);
+    this.view.bind({ onUseMyPosition: () => this.useMyPosition(), onTravelModeChange: (mode) => this.changeMode(mode) }, signal);
     this.view.showTravelMode(this.mode);
     signal?.addEventListener("abort", () => {
       this.locating.cancel();

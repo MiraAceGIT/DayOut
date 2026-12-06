@@ -13,7 +13,7 @@ function viewStub() {
   return {
     handlers: /** @type {any} */ ({}), mode: "", origin: "", label: /** @type {string|null} */ (null), link: /** @type {string|null} */ (null),
     locating: /** @type {string|null} */ (null), route: /** @type {any} */ (null), error: /** @type {string|null} */ (null), calls: /** @type {string[]} */ ([]),
-    bindRoutePlanner(handlers) { this.handlers = handlers; },
+    bind(handlers) { this.handlers = handlers; },
     showTravelMode(mode) { this.mode = mode; },
     showOrigin(kind, label = null) { this.origin = kind; this.label = label; },
     showDirectionsLink(url) { this.link = url; },
