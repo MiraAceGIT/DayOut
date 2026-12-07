@@ -28,6 +28,7 @@
  * @property {PriceDto} price
  * @property {string|null} externalTicketUrl
  * @property {boolean} schoolRestricted
+ * @property {boolean} isOutdoor
  * @property {"draft"|"published"|"cancelled"|"archived"} status
  * @property {CategoryDto[]} categories
  * @property {CreatorDto} creator

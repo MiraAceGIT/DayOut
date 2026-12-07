@@ -100,9 +100,11 @@ async function apiFetch(path, {
   timeout = DEFAULT_TIMEOUT_MS,
 } = {}) {
   const hasBody = body !== undefined && body !== null;
+  // Un fichier part tel quel, avec son type (ex. image de couverture) ; le reste en JSON.
+  const isFile = typeof Blob !== "undefined" && body instanceof Blob;
   const finalHeaders = {
     Accept: "application/json",
-    ...(hasBody ? { "Content-Type": "application/json" } : {}),
+    ...(hasBody ? { "Content-Type": isFile ? body.type : "application/json" } : {}),
   };
 
   if (UNSAFE_METHODS.has(method)) {
@@ -117,7 +119,7 @@ async function apiFetch(path, {
     method,
     headers: finalHeaders,
     credentials: "include",
-    ...(hasBody ? { body: JSON.stringify(body) } : {}),
+    ...(hasBody ? { body: isFile ? body : JSON.stringify(body) } : {}),
     ...(finalSignal ? { signal: finalSignal } : {}),
   };
 

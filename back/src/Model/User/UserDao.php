@@ -84,6 +84,12 @@ final class UserDao extends Dao
         );
     }
 
+    public function schoolIdOf(string $id): ?string
+    {
+        $schoolId = $this->table()->where('id', $id)->value('school_id');
+        return $schoolId === null ? null : (string) $schoolId;
+    }
+
     /** Ecritures du back-office : role, statut createur, suspension. @param array<string, mixed> $fields */
     public function updateAccess(string $id, array $fields): void
     {

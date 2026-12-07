@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Mes événements — DayOut</title>
+</head>
+<body>
+  <main id="app-root" class="container my-events">
+    <div class="my-events__head">
+      <h1>Mes événements</h1>
+      <a class="button button--primary" href="event-form">Créer un événement</a>
+    </div>
+    <p id="my-events-status" class="status-message" role="status"></p>
+    <p id="my-events-error" class="alert alert--error" role="alert"></p>
+    <h2>À venir</h2>
+    <ul id="my-events-upcoming" class="my-events__list" aria-busy="false"></ul>
+    <h2>Passés</h2>
+    <ul id="my-events-past" class="my-events__list"></ul>
+  </main>
+</body>
+</html>

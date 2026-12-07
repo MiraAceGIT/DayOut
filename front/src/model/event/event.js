@@ -32,6 +32,7 @@
  * @property {{ lat: number, lng: number }|null} position
  * @property {string|null} externalTicketUrl
  * @property {boolean} schoolRestricted
+ * @property {boolean} isOutdoor
  * @property {string} status
  * @property {Category[]} categories
  * @property {Creator|null} creator

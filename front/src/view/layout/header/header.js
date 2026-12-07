@@ -15,6 +15,7 @@ export const NAV_ITEMS = [
   { label: "Pour toi",       path: "/for-you" },
   { label: "Événements",     path: "/events" },
   { label: "Planning",       path: "/planning" },
+  { label: "Mes événements", path: "/my-events", access: "creator" },
   { label: "Administration", path: "/admin",    access: "admin" },
 ];
 

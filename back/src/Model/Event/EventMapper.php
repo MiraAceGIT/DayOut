@@ -30,6 +30,7 @@ final class EventMapper
         'price'              => ['price_cents', 'currency', 'is_paid'],
         'externalTicketUrl'  => ['external_ticket_url'],
         'restrictedSchoolId' => ['restricted_school_id', 'school_restricted'],
+        'isOutdoor'          => ['is_outdoor'],
     ];
 
     public static function toDto(array $row): EventDto
@@ -53,6 +54,7 @@ final class EventMapper
             price: MoneyDto::fromCents($row['price_cents'], $row['currency']),
             externalTicketUrl: $row['external_ticket_url'],
             schoolRestricted: $row['school_restricted'],
+            isOutdoor: $row['is_outdoor'],
             status: $row['status'],
             categories: CategoryMapper::toDtos($row['categories'] ?? []),
             creator: CreatorMapper::toDto($row),
@@ -105,6 +107,7 @@ final class EventMapper
             'restricted_school_id' => $dto->restrictedSchoolId,
             // Toujours avec restricted_school_id : trg_events_bi/bu refuse l'un sans l'autre.
             'school_restricted'    => $dto->restrictedSchoolId !== null,
+            'is_outdoor'           => $dto->isOutdoor,
         ];
     }
 

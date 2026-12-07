@@ -22,7 +22,7 @@ final class EventMapperTest extends TestCase
             'venue_name' => 'Le Rex', 'address_line' => '5 bd Poissonniere', 'city' => 'Paris', 'postal_code' => '75002',
             'latitude' => 48.8689, 'longitude' => 2.341, 'capacity' => 250, 'registered_count' => 12,
             'price_cents' => 1500, 'currency' => 'EUR', 'is_paid' => true, 'external_ticket_url' => null,
-            'school_restricted' => true, 'restricted_school_id' => Ids::of(1), 'status' => 'published',
+            'school_restricted' => true, 'is_outdoor' => false, 'restricted_school_id' => Ids::of(1), 'status' => 'published',
             'published_at' => '2026-10-01T09:00:00+00:00', 'created_at' => '2026-10-01T09:00:00+00:00',
             'detail_creator_id' => self::CREATOR_ID,
             'detail_first_name' => 'BDE', 'detail_last_name' => 'ISEP', 'detail_avatar_url' => null,
@@ -39,7 +39,7 @@ final class EventMapperTest extends TestCase
         $this->assertSame([
             'id', 'title', 'slug', 'description', 'coverImageUrl', 'startAt', 'endAt', 'venueName',
             'addressLine', 'city', 'postalCode', 'latitude', 'longitude', 'capacity', 'registeredCount',
-            'isPaid', 'price', 'externalTicketUrl', 'schoolRestricted', 'status', 'categories', 'creator',
+            'isPaid', 'price', 'externalTicketUrl', 'schoolRestricted', 'isOutdoor', 'status', 'categories', 'creator',
         ], array_keys($json));
         $this->assertSame('BDE ISEP', $json['creator']->displayName);
         $this->assertSame(12, $json['registeredCount']);
