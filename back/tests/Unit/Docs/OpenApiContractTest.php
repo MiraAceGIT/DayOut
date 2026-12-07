@@ -16,6 +16,9 @@ use App\Model\Event\EventCreateDto;
 use App\Model\Event\EventFindQuery;
 use App\Model\Event\EventMapper;
 use App\Model\Event\EventUpdateDto;
+use App\Model\EventRegistration\EventRegistrationMapper;
+use App\Model\EventRegistration\EventRegistrationRecord;
+use App\Model\EventRegistration\EventRegistrationStatus;
 use App\Model\Faq\FaqCreateDto;
 use App\Model\Faq\FaqDto;
 use App\Model\Faq\FaqFindQuery;
@@ -196,6 +199,21 @@ final class OpenApiContractTest extends TestCase
         $this->assertSame($link, array_keys($schemas['VerificationLink']['properties']));
     }
 
+    public function testEventRegistrationSchemaMatchesItsDto(): void
+    {
+        $schemas = $this->spec()['components']['schemas'];
+        $dto = EventRegistrationMapper::toDto(
+            new EventRegistrationRecord(Ids::of(7), Ids::of(1), Ids::of(9), EventRegistrationStatus::Registered, '2030-01-01T00:00:00+00:00'),
+            EventMapper::toDto(EventMapperTest::eventRow()),
+        );
+        $dtoKeys = array_keys($dto->jsonSerialize());
+
+        $this->assertSame($dtoKeys, array_keys($schemas['EventRegistration']['properties']), 'properties, in DTO order');
+        $this->assertSame($dtoKeys, $schemas['EventRegistration']['required'], 'every field is always present');
+        $this->assertSame(['$ref' => '#/components/schemas/Event'], $schemas['EventRegistration']['properties']['event']);
+        $this->assertSame(['$ref' => '#/components/schemas/EventRegistration'], $schemas['EventRegistrationList']['properties']['items']['items']);
+    }
+
     public function testRegistrationRoutesArePublic(): void
     {
         $paths = $this->spec()['paths'];
@@ -209,7 +227,8 @@ final class OpenApiContractTest extends TestCase
     {
         $paths = $this->spec()['paths'];
         foreach ([['/v1/events', 'post'], ['/v1/events/{id}', 'patch'], ['/v1/events/{id}', 'delete'],
-            ['/v1/faq', 'post'], ['/v1/faq/{id}', 'patch'], ['/v1/faq/{id}', 'delete']] as [$path, $method]) {
+            ['/v1/faq', 'post'], ['/v1/faq/{id}', 'patch'], ['/v1/faq/{id}', 'delete'],
+            ['/v1/events/{id}/registration', 'post'], ['/v1/events/{id}/registration', 'delete']] as [$path, $method]) {
             $this->assertSame([['bearerAuth' => []]], $paths[$path][$method]['security'], "$method $path");
             $this->assertArrayHasKey('401', $paths[$path][$method]['responses'], "$method $path");
         }
