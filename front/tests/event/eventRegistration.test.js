@@ -37,6 +37,11 @@ describe("etat du bloc d'inscription", () => {
     assert.equal(registrationState(freeEvent(), { id: CREATOR_ID }, false, NOW), "own");
   });
 
+  it("complet ou commence : un visiteur voit le meme etat qu'un compte connecte", () => {
+    assert.equal(registrationState(freeEvent({ registeredCount: 20 }), null, false, NOW), "full");
+    assert.equal(registrationState(freeEvent({ startAt: "2030-01-10T09:00:00+00:00" }), null, false, NOW), "closed");
+  });
+
   it("ouvert tant qu'il reste de la place et que l'evenement n'a pas commence", () => {
     assert.equal(registrationState(freeEvent(), STUDENT, false, NOW), "open");
     assert.equal(registrationState(freeEvent({ registeredCount: 20 }), STUDENT, false, NOW), "full");

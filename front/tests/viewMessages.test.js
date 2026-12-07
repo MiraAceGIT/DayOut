@@ -3,6 +3,8 @@ import { describe, it } from "node:test";
 import { toEvent } from "../src/model/event/eventMapper.js";
 import { initials, presentEventDetail } from "../src/view/event/eventDetailPresenter.js";
 import { errorStatus, paginationStatus } from "../src/view/event/eventsMessages.js";
+import { presentRegistration, REGISTRATION_DISPLAYS, registrationConfirmation, registrationErrorMessage, UNREGISTER_CONFIRMATION }
+  from "../src/view/event/registrationPresenter.js";
 import { faqStatus } from "../src/view/faq/faqMessages.js";
 import { creatorDto, eventDto } from "./fixtures.js";
 
@@ -50,7 +52,46 @@ describe("presenter de la page detail", () => {
     assert.match(view.practicalSummary, /^Capacité illimitée · /);
 
     const full = presentEventDetail(toEvent({ ...eventDto({ capacity: 2, registeredCount: 2 }), creator: creatorDto() }));
-    assert.equal(full.registerLabel, "Complet");
+    assert.equal(full.places, "Complet");
     assert.equal(initials("  garage   isep club "), "GI");
+  });
+});
+
+describe("messages du bloc d'inscription", () => {
+  it("chaque etat a une explication et au plus une action", () => {
+    for (const [state, display] of Object.entries(REGISTRATION_DISPLAYS)) {
+      assert.ok(display.help, state);
+      const actions = [display.register, display.unregister, display.login].filter(Boolean);
+      assert.ok(actions.length <= 1, state);
+    }
+    assert.equal(presentRegistration("open").register, true);
+    assert.equal(presentRegistration("registered").unregister, true);
+    assert.equal(presentRegistration("registeredLocked").unregister, false);
+    assert.equal(presentRegistration("visitor").login, true);
+  });
+
+  it("complet ou clos : aucun bouton, un bandeau qui explique", () => {
+    for (const state of /** @type {const} */ (["full", "closed"])) {
+      const display = presentRegistration(state);
+      assert.equal(display.register || display.unregister || display.login, false, state);
+      assert.ok(display.banner?.text, state);
+    }
+    assert.equal(presentRegistration("full").banner?.tone, "error");
+    assert.equal(presentRegistration("registered").banner?.tone, "success");
+  });
+
+  it("fenetres : l'inscription nomme l'evenement, la desinscription pose la question", () => {
+    const { title, message } = registrationConfirmation(toEvent(eventDto({ title: "Soirée de rentrée" })));
+    assert.equal(title, "Inscription confirmée");
+    assert.deepEqual(message[0], ["Votre inscription à ", { strong: "Soirée de rentrée" }, " est confirmée."], "nom en gras, sans guillemets");
+    assert.match(String(message[1]), /^Un e-mail récapitulatif/, "deuxieme phrase sur sa propre ligne");
+    assert.match(UNREGISTER_CONFIRMATION.message, /^Veux-tu vraiment te désinscrire de cet événement \?/);
+    assert.deepEqual([UNREGISTER_CONFIRMATION.cancelLabel, UNREGISTER_CONFIRMATION.confirmLabel], ["Rester inscrit", "Me désinscrire"]);
+  });
+
+  it("explique chaque refus de l'API et garde le message generique pour le reste", () => {
+    assert.equal(registrationErrorMessage("EVENT_FULL", "generique"), "Plus de place : l’événement vient d’être complet.");
+    assert.match(registrationErrorMessage("RELIABILITY_TOO_LOW", "generique"), /^Limite atteinte/);
+    for (const code of [null, "INTERNAL_ERROR", "constructor", "toString"]) assert.equal(registrationErrorMessage(code, "generique"), "generique");
   });
 });

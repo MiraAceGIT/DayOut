@@ -44,7 +44,6 @@ export function presentEventDetail(event) {
       value: event.registeredCount,
       label: `${event.registeredCount} / ${event.capacity}`,
     },
-    registerLabel: event.availability === "full" ? "Complet" : "Je m’inscris",
     showFreeEntry: !event.isPaid,
     tags: [...event.categories.map((category) => category.label), event.isPaid ? "Payant" : "Gratuit"],
     coverImageUrl: event.coverImageUrl,

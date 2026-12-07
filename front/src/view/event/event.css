@@ -104,6 +104,15 @@
 .event-registration progress::-webkit-progress-bar { background: var(--color-surface-2); border-radius: var(--radius-pill); }
 .event-registration progress::-webkit-progress-value { background: var(--color-warning); border-radius: var(--radius-pill); }
 .event-registration .button { width: 100%; white-space: normal; }
+.event-registration[aria-busy="true"] .button { cursor: progress; }
+.event-registration__status,
+.event-registration__success:not(:empty) { padding: var(--space-3); border-left: 4px solid var(--color-success); border-radius: var(--radius-field); background: var(--color-surface-2); }
+.event-registration__status { font-weight: 600; }
+.event-registration__status[data-tone="error"] { border-left-color: var(--color-error); }
+.event-registration__status[data-tone="neutral"] { border-left-color: var(--color-border); }
+.event-registration__status:focus { outline: none; }
+.event-registration__success:not(:empty),
+.event-registration__messages .alert:not(:empty) { margin-block: var(--space-3) 0; }
 .event-page button:disabled { cursor: not-allowed; }
 .event-callout { padding: var(--space-3); background: var(--color-surface-2); border-radius: var(--radius-field); font-size: var(--font-size-detail); }
 .event-callout p { margin-top: var(--space-2); }

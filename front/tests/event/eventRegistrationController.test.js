@@ -1,0 +1,192 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { creatorDto, eventDto } from "../fixtures.js";
+
+globalThis.window = /** @type {Window & typeof globalThis} */ ({});
+const { ApiError } = await import("../../src/core/api.js");
+const { toEvent } = await import("../../src/model/event/eventMapper.js");
+const { EventRegistrationController } = await import("../../src/controller/event/EventRegistrationController.js");
+delete globalThis.window;
+
+const NOW = new Date("2030-01-10T10:00:00Z");
+const STUDENT = { id: "0193a1b2-0000-7000-8000-000000000009" };
+
+/** Evenement gratuit qui commence le 12/01/2030, 20 places dont 12 prises. */
+const freeEvent = (overrides = {}) => toEvent(eventDto({
+  id: "d5200000-0000-0000-0000-000000000001", isPaid: false, price: { amount: "0.00", currency: "EUR" },
+  startAt: "2030-01-12T18:00:00+00:00", endAt: "2030-01-12T22:00:00+00:00", capacity: 20, registeredCount: 12, ...overrides,
+}));
+const registrationOf = (event) => ({ id: "e5200000-0000-0000-0000-000000000001", status: "registered", registeredAt: "2030-01-10T09:00:00+00:00", event });
+const problem = (status, code) => new ApiError(code, { status, code });
+
+/** Vue factice : garde le dernier etat affiche et les messages ; `answer` = reponse a la fenetre de desinscription. */
+function viewStub(answer = true) {
+  return {
+    state: null, busy: false, places: null, success: null, error: null, handlers: null, confirmed: null, questions: 0,
+    bindRegistration(handlers) { this.handlers = handlers; },
+    showRegistration(state, { busy = false } = {}) { this.state = state; this.busy = busy; },
+    showPlaces(event) { this.places = event; },
+    showRegistrationSuccess(kind) { this.success = kind; this.error = null; },
+    showRegistrationError(code, fallback) { this.error = { code, fallback }; this.success = null; },
+    clearRegistrationMessage() { this.success = null; this.error = null; },
+    async confirmUnregister() { this.questions++; return answer; },
+    showRegistrationConfirmed(event) { this.confirmed = event; },
+  };
+}
+
+/** @param {object} [options] */
+function setup({ user = STUDENT, mine = null, answer = true, ...overrides } = {}) {
+  const view = viewStub(answer);
+  const calls = { lookups: 0, registers: 0, unregisters: 0, reloads: 0 };
+  const controller = new EventRegistrationController({
+    view,
+    sessionStore: /** @type {any} */ ({ user }),
+    loadRegistration: async () => { calls.lookups++; return mine; },
+    register: async (id) => { calls.registers++; return registrationOf(freeEvent({ id, registeredCount: 13 })); },
+    unregister: async () => { calls.unregisters++; },
+    loadEvent: async (id) => { calls.reloads++; return freeEvent({ id, registeredCount: 11 }); },
+    now: () => NOW,
+    ...overrides,
+  });
+  controller.bind();
+  return { view, calls, controller };
+}
+
+describe("affichage du bloc d'inscription", () => {
+  it("visiteur (meme sur un evenement complet), evenement payant ou son propre evenement : aucun appel a l'API", async () => {
+    const cases = [
+      { options: { user: null }, event: freeEvent(), expected: "visitor" },
+      { options: {}, event: freeEvent({ isPaid: true, price: { amount: "12.00", currency: "EUR" } }), expected: "paid" },
+      { options: { user: { id: creatorDto().id } }, event: freeEvent(), expected: "own" },
+      { options: { user: null }, event: freeEvent({ registeredCount: 20 }), expected: "full" },
+    ];
+    for (const { options, event, expected } of cases) {
+      const { view, calls, controller } = setup(options);
+      await controller.show(event);
+      assert.equal(view.state, expected);
+      assert.equal(view.busy, false);
+      assert.equal(calls.lookups, 0, expected);
+    }
+  });
+
+  it("demande mon inscription a l'API pour choisir entre « Je m'inscris » et « Me désinscrire »", async () => {
+    const open = setup({ mine: null });
+    await open.controller.show(freeEvent());
+    assert.equal(open.view.state, "open");
+    assert.equal(open.calls.lookups, 1);
+
+    const registered = setup({ mine: registrationOf(freeEvent()) });
+    await registered.controller.show(freeEvent());
+    assert.equal(registered.view.state, "registered");
+    assert.equal(registered.view.busy, false);
+  });
+
+  it("si cette lecture echoue, la page reste utilisable : bouton « Je m'inscris », sans message d'erreur", async () => {
+    const { view, controller } = setup({ loadRegistration: async () => { throw new ApiError("Offline", { type: "network" }); } });
+    await controller.show(freeEvent());
+    assert.equal(view.state, "open");
+    assert.equal(view.busy, false);
+    assert.equal(view.error, null);
+  });
+});
+
+describe("inscription et desinscription", () => {
+  it("s'inscrit : places de la reponse, fenetre de confirmation, bouton « Me désinscrire »", async () => {
+    const { view, calls, controller } = setup();
+    await controller.show(freeEvent());
+    await view.handlers.onRegister();
+    assert.equal(calls.registers, 1);
+    assert.equal(view.places.registeredCount, 13);
+    assert.equal(view.confirmed?.registeredCount, 13, "la fenetre recoit l'evenement de la reponse");
+    assert.equal(view.state, "registered");
+    assert.equal(view.busy, false);
+  });
+
+  it("ignore un second clic pendant la requete", async () => {
+    /** @type {(value?: unknown) => void} */
+    let release = () => {};
+    const { view, calls, controller } = setup({
+      register: async (id) => { calls.registers++; await new Promise((resolve) => { release = resolve; }); return registrationOf(freeEvent({ id })); },
+    });
+    await controller.show(freeEvent());
+    const first = view.handlers.onRegister();
+    assert.equal(view.busy, true);
+    await view.handlers.onRegister();
+    release();
+    await first;
+    assert.equal(calls.registers, 1);
+    assert.equal(view.state, "registered");
+  });
+
+  it("derniere place prise entre-temps : recharge l'evenement et affiche « Complet » avec le message", async () => {
+    const { view, calls, controller } = setup({
+      register: async () => { throw problem(409, "EVENT_FULL"); },
+      loadEvent: async (id) => { calls.reloads++; return freeEvent({ id, registeredCount: 20 }); },
+    });
+    await controller.show(freeEvent({ registeredCount: 19 }));
+    await view.handlers.onRegister();
+    assert.equal(calls.reloads, 1);
+    assert.equal(view.places.remainingPlaces, 0);
+    assert.equal(view.state, "full");
+    assert.equal(view.error.code, "EVENT_FULL");
+  });
+
+  it("deja inscrit (autre onglet) : passe sur « Me désinscrire » et l'explique", async () => {
+    const { view, controller } = setup({ register: async () => { throw problem(409, "ALREADY_REGISTERED"); } });
+    await controller.show(freeEvent());
+    await view.handlers.onRegister();
+    assert.equal(view.state, "registered");
+    assert.equal(view.error.code, "ALREADY_REGISTERED");
+  });
+
+  it("un refus de l'API (ecole, score, e-mail) est transmis tel quel, l'etat ne change pas", async () => {
+    for (const code of ["EVENT_SCHOOL_RESTRICTED", "RELIABILITY_TOO_LOW", "EMAIL_NOT_VERIFIED"]) {
+      const { view, controller } = setup({ register: async () => { throw problem(403, code); } });
+      await controller.show(freeEvent());
+      await view.handlers.onRegister();
+      assert.equal(view.error.code, code);
+      assert.equal(view.state, "open");
+    }
+  });
+
+  it("une panne reseau donne le message generique", async () => {
+    const { view, controller } = setup({ register: async () => { throw new ApiError("Offline", { type: "network" }); } });
+    await controller.show(freeEvent());
+    await view.handlers.onRegister();
+    assert.equal(view.error.code, null);
+    assert.match(view.error.fallback, /Impossible de joindre le serveur/);
+  });
+
+  it("« Rester inscrit » dans la fenetre : aucun appel a l'API, toujours inscrit", async () => {
+    const { view, calls, controller } = setup({ mine: registrationOf(freeEvent()), answer: false });
+    await controller.show(freeEvent());
+    await view.handlers.onUnregister();
+    assert.equal(view.questions, 1);
+    assert.equal(calls.unregisters, 0);
+    assert.equal(view.state, "registered");
+    assert.equal(view.success, null);
+  });
+
+  it("se desinscrit apres confirmation : message, place liberee relue, bouton « Je m'inscris »", async () => {
+    const { view, calls, controller } = setup({ mine: registrationOf(freeEvent()) });
+    await controller.show(freeEvent());
+    await view.handlers.onUnregister();
+    assert.equal(view.questions, 1);
+    assert.equal(calls.unregisters, 1);
+    assert.equal(calls.reloads, 1);
+    assert.equal(view.places.registeredCount, 11);
+    assert.equal(view.success, "unregistered");
+    assert.equal(view.state, "open");
+  });
+
+  it("apres le debut de l'evenement : « Inscriptions closes » ou inscription verrouillee", async () => {
+    const started = () => new Date("2030-01-12T19:00:00Z");
+    const closed = setup({ now: started });
+    await closed.controller.show(freeEvent());
+    assert.equal(closed.view.state, "closed");
+
+    const locked = setup({ now: started, mine: registrationOf(freeEvent()) });
+    await locked.controller.show(freeEvent());
+    assert.equal(locked.view.state, "registeredLocked");
+  });
+});

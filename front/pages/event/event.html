@@ -101,13 +101,20 @@
         </section>
       </div>
       <aside class="event-sidebar" aria-label="Inscription et organisateur">
-        <section class="event-panel event-registration" aria-labelledby="registration-title">
+        <section id="event-registration" class="event-panel event-registration" aria-labelledby="registration-title">
           <div class="event-section-heading"><h2 id="registration-title"></h2><span id="event-places" class="event-places"></span></div>
           <label class="visually-hidden" for="event-capacity">Places occupées</label>
           <progress id="event-capacity" value="0" max="1"></progress>
           <p id="event-registration-count" class="event-note"></p>
-          <button id="event-register" class="button button--primary" type="button" disabled aria-describedby="registration-help">Je m’inscris</button>
-          <p id="registration-help" class="event-note">L’inscription sera disponible prochainement.</p>
+          <p id="event-registration-status" class="event-registration__status" tabindex="-1" hidden></p>
+          <button id="event-register" class="button button--primary" type="button" hidden aria-describedby="registration-help">Je m’inscris</button>
+          <button id="event-unregister" class="button button--secondary" type="button" hidden aria-describedby="registration-help">Me désinscrire</button>
+          <a id="event-register-login" class="button button--primary" href="login" hidden aria-describedby="registration-help">Connecte-toi pour t’inscrire</a>
+          <div class="event-registration__messages">
+            <p id="registration-help" class="event-note"></p>
+            <p id="event-registration-success" class="event-registration__success" role="status"></p>
+            <p id="event-registration-error" class="alert alert--error" role="alert"></p>
+          </div>
           <div id="event-free-entry" class="event-callout"><strong>Ton entrée, simplement</strong><p>Ton QR code de présence sera disponible dans « Mes événements » après inscription.</p></div>
           <div id="event-free-reliability" class="event-callout"><strong>Ta fiabilité compte</strong><p>Le nombre d’inscriptions gratuites autorisées dépendra de ton niveau de fiabilité.</p></div>
           <p class="event-note">Préviens l’organisateur si tu ne peux plus venir.</p>

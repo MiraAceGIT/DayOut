@@ -23,10 +23,11 @@
  */
 export function registrationState(event, user, registered, now = new Date()) {
   if (event.isPaid) return "paid";
-  if (!user) return "visitor";
-  if (event.creator?.id === user.id) return "own";
+  if (user && event.creator?.id === user.id) return "own";
   const started = new Date(event.startAt).getTime() <= now.getTime();
   if (registered) return started ? "registeredLocked" : "registered";
+  // Commence ou complet : meme reponse pour un visiteur, se connecter n'y changerait rien.
   if (started) return "closed";
-  return event.availability === "full" ? "full" : "open";
+  if (event.availability === "full") return "full";
+  return user ? "open" : "visitor";
 }

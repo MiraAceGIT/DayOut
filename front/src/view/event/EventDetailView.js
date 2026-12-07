@@ -1,8 +1,12 @@
+import { loginUrl } from "../../core/routes.js";
 import { h } from "../../shared/dom.js";
 import { setCover } from "../components/cover/cover.js";
+import { confirmDialog, infoDialog } from "../components/dialog/dialog.js";
 import { icon } from "../components/icon/icon.js";
 import { presentEventDetail } from "./eventDetailPresenter.js";
 import { EventMiniMap } from "./eventMiniMap/EventMiniMap.js";
+import { presentRegistration, REGISTRATION_SUCCESS_MESSAGES, registrationConfirmation, registrationErrorMessage,
+  UNREGISTER_CONFIRMATION } from "./registrationPresenter.js";
 import { LOCATING_MESSAGES, NO_ADDRESS_MESSAGE, originMessage, presentRoute, ROUTE_ERROR_MESSAGES, ROUTE_LOADING_MESSAGE, routeSteps,
   TRAVEL_MODE_ICONS, TRAVEL_MODE_LABELS } from "./routePresenter.js";
 
@@ -11,6 +15,8 @@ import { LOCATING_MESSAGES, NO_ADDRESS_MESSAGE, originMessage, presentRoute, ROU
 /** @typedef {import("./routePresenter.js").OriginKind} OriginKind */
 /** @typedef {import("./routePresenter.js").LocatingState} LocatingState */
 /** @typedef {import("./routePresenter.js").RouteErrorKind} RouteErrorKind */
+/** @typedef {import("./registrationPresenter.js").RegistrationState} RegistrationState */
+/** @typedef {import("./registrationPresenter.js").RegistrationSuccess} RegistrationSuccess */
 
 export class EventDetailView {
   /** @param {HTMLElement} [root] @param {EventMiniMap} [miniMap] */
@@ -34,6 +40,14 @@ export class EventDetailView {
     this.routeInfoEl = /** @type {HTMLElement|null} */ (root.querySelector("#event-route-info"));
     this.routeStepsEl = /** @type {HTMLElement|null} */ (root.querySelector("#event-route-steps"));
     this.travelModesEl = /** @type {HTMLElement|null} */ (root.querySelector("#event-travel-modes"));
+    this.registrationEl = /** @type {HTMLElement} */ (root.querySelector("#event-registration"));
+    this.registerEl = /** @type {HTMLButtonElement} */ (root.querySelector("#event-register"));
+    this.unregisterEl = /** @type {HTMLButtonElement} */ (root.querySelector("#event-unregister"));
+    this.registerLoginEl = /** @type {HTMLAnchorElement} */ (root.querySelector("#event-register-login"));
+    this.registrationStatusEl = /** @type {HTMLElement} */ (root.querySelector("#event-registration-status"));
+    this.registrationHelpEl = /** @type {HTMLElement} */ (root.querySelector("#registration-help"));
+    this.registrationSuccessEl = /** @type {HTMLElement} */ (root.querySelector("#event-registration-success"));
+    this.registrationErrorEl = /** @type {HTMLElement} */ (root.querySelector("#event-registration-error"));
     for (const button of this.travelModesEl?.querySelectorAll("[data-mode]") ?? []) {
       const mode = /** @type {TravelMode} */ (button.getAttribute("data-mode"));
       if (mode in TRAVEL_MODE_ICONS) button.prepend(icon(TRAVEL_MODE_ICONS[mode], { size: 18 }));
@@ -121,19 +135,9 @@ export class EventDetailView {
     text("#event-creator-description", view.creator.description);
     text("#event-creator-avatar", view.creator.initials);
     text("#event-description", view.description);
-    text("#event-places", view.places);
-    this.el("#event-places").setAttribute("data-availability", view.availability);
     text("#event-practical-summary", view.practicalSummary);
     text("#registration-title", view.price);
-    text("#event-registration-count", view.registrations);
-    const progress = /** @type {HTMLProgressElement} */ (this.el("#event-capacity"));
-    progress.hidden = view.capacity === null;
-    if (view.capacity !== null) {
-      progress.max = view.capacity.max;
-      progress.value = view.capacity.value;
-      progress.textContent = view.capacity.label;
-    }
-    text("#event-register", view.registerLabel);
+    this.showPlaces(event);
     this.el("#event-free-entry").toggleAttribute("hidden", !view.showFreeEntry);
     this.el("#event-free-reliability").toggleAttribute("hidden", !view.showFreeEntry);
     this.el("#event-tags").replaceChildren(...view.tags.map((label) => h("span", {}, label)));
@@ -144,6 +148,87 @@ export class EventDetailView {
     this.status.textContent = "";
     this.error.textContent = "";
     document.title = view.documentTitle;
+  }
+
+  /** Places restantes, jauge et nombre d'inscrits : a l'affichage, puis apres une inscription ou une desinscription. */
+  /** @param {import("./eventDetailPresenter.js").Event} event */
+  showPlaces(event) {
+    const view = presentEventDetail(event);
+    const places = this.el("#event-places");
+    places.textContent = view.places;
+    places.setAttribute("data-availability", view.availability);
+    this.el("#event-registration-count").textContent = view.registrations;
+    const progress = /** @type {HTMLProgressElement} */ (this.el("#event-capacity"));
+    progress.hidden = view.capacity === null;
+    if (view.capacity !== null) {
+      progress.max = view.capacity.max;
+      progress.value = view.capacity.value;
+      progress.textContent = view.capacity.label;
+    }
+  }
+
+  /** @param {{ onRegister: () => void, onUnregister: () => void }} handlers @param {AbortSignal} [signal] */
+  bindRegistration({ onRegister, onUnregister }, signal) {
+    this.registerEl.addEventListener("click", onRegister, { signal });
+    this.unregisterEl.addEventListener("click", onUnregister, { signal });
+  }
+
+  /**
+   * Pendant une requete (`busy`), les boutons restent focusables mais signales indisponibles (aria-disabled) :
+   * un vrai `disabled` ferait perdre le focus clavier. Le controleur ignore les clics pendant ce temps.
+   * @param {RegistrationState} state @param {{ busy?: boolean }} [options]
+   */
+  showRegistration(state, { busy = false } = {}) {
+    const { register, unregister, login, banner, help } = presentRegistration(state);
+    const buttons = [this.unregisterEl, this.registerEl];
+    const focused = buttons.find((button) => button === document.activeElement) ?? null;
+
+    this.registerEl.hidden = !register;
+    this.unregisterEl.hidden = !unregister;
+    this.registerLoginEl.hidden = !login;
+    if (login) this.registerLoginEl.href = loginUrl();
+    this.registrationStatusEl.hidden = banner === null;
+    if (banner !== null) {
+      this.registrationStatusEl.textContent = banner.text;
+      this.registrationStatusEl.setAttribute("data-tone", banner.tone);
+    }
+    this.registrationHelpEl.textContent = help;
+
+    this.registrationEl.setAttribute("aria-busy", String(busy));
+    for (const button of buttons) {
+      if (busy) button.setAttribute("aria-disabled", "true");
+      else button.removeAttribute("aria-disabled");
+    }
+    // Le bouton clique a disparu (inscrit -> « Me désinscrire », ou « Complet ») : le focus passe sur ce qui le remplace.
+    if (focused?.hidden) (buttons.find((button) => !button.hidden) ?? (banner ? this.registrationStatusEl : null))?.focus();
+  }
+
+  /** @param {RegistrationSuccess} kind */
+  showRegistrationSuccess(kind) {
+    this.registrationErrorEl.textContent = "";
+    this.registrationSuccessEl.textContent = REGISTRATION_SUCCESS_MESSAGES[kind];
+  }
+
+  /** @param {string|null} code @param {string} fallback */
+  showRegistrationError(code, fallback) {
+    this.registrationSuccessEl.textContent = "";
+    this.registrationErrorEl.textContent = registrationErrorMessage(code, fallback);
+  }
+
+  /** @returns {Promise<boolean>} true si l'utilisateur confirme sa desinscription */
+  confirmUnregister() {
+    return confirmDialog(UNREGISTER_CONFIRMATION);
+  }
+
+  /** @param {import("./eventDetailPresenter.js").Event} event l'evenement renvoye par l'API */
+  showRegistrationConfirmed(event) {
+    this.clearRegistrationMessage();
+    void infoDialog(registrationConfirmation(event));
+  }
+
+  clearRegistrationMessage() {
+    this.registrationSuccessEl.textContent = "";
+    this.registrationErrorEl.textContent = "";
   }
 
   /** @param {import("./eventDetailPresenter.js").Event} event */

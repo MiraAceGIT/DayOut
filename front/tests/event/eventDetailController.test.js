@@ -20,6 +20,8 @@ function viewStub() {
     showError(message) { this.event = null; this.error = message; this.state = "error"; },
     bindRoutePlanner() {}, showTravelMode() {}, showOrigin() {}, showDirectionsLink() {}, showLocating() {},
     showRouteLoading() {}, showRoute() {}, showRouteError() {},
+    bindRegistration() {}, showRegistration() {}, showPlaces() {}, showRegistrationSuccess() {}, showRegistrationError() {},
+    clearRegistrationMessage() {}, confirmUnregister: async () => true, showRegistrationConfirmed() {},
   };
 }
 
