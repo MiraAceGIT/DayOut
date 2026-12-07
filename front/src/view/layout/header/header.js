@@ -12,7 +12,7 @@ import { renderSearchBox } from "../../components/searchBox/searchBox.js";
 export const NAV_ITEMS = [
   { label: "Carte",          path: "/" },
   { label: "Événements",     path: "/events" },
-  { label: "Planning",       path: "/planning" },
+  { label: "Planning",       path: "/planning", access: "user" },
 ];
 
 /**
