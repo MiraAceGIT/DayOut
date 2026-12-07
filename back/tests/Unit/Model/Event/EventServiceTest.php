@@ -31,7 +31,7 @@ final class EventServiceTest extends TestCase
             start_at TEXT, end_at TEXT, venue_name TEXT, address_line TEXT, city TEXT, postal_code TEXT,
             latitude REAL, longitude REAL, capacity INTEGER, registered_count INTEGER DEFAULT 0,
             price_cents INTEGER DEFAULT 0, currency TEXT DEFAULT "EUR", is_paid INTEGER DEFAULT 0,
-            external_ticket_url TEXT, school_restricted INTEGER DEFAULT 0, restricted_school_id TEXT,
+            external_ticket_url TEXT, school_restricted INTEGER DEFAULT 0, restricted_school_id TEXT, is_outdoor INTEGER DEFAULT 0,
             status TEXT, published_at TEXT, created_at TEXT)');
         $pdo->exec('CREATE TABLE categories (id TEXT PRIMARY KEY, slug TEXT, label TEXT, icon TEXT, active INTEGER DEFAULT 1)');
         $pdo->exec('CREATE TABLE users (id TEXT PRIMARY KEY, first_name TEXT, last_name TEXT, school_id TEXT,

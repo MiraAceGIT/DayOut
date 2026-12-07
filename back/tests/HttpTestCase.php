@@ -50,6 +50,15 @@ abstract class HttpTestCase extends TestCase
         return self::parse($raw, $content);
     }
 
+    /** Connexion d'un compte du seed : en-tete Bearer de sa session. @return array<string, string> */
+    protected function signInAs(string $email): array
+    {
+        $response = $this->post('/v1/sessions', ['email' => $email, 'password' => 'Password!2026']);
+        $this->assertStatus(201, $response);
+        preg_match('/session=([0-9a-f]{64});/', (string) $response->header('Set-Cookie'), $match);
+        return ['Authorization' => 'Bearer ' . $match[1]];
+    }
+
     protected function assertStatus(int $expected, TestResponse $response): void
     {
         $this->assertSame($expected, $response->status, 'HTTP status, body: ' . substr($response->body, 0, 300));

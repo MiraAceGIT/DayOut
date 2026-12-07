@@ -47,6 +47,7 @@ final class Config
         public readonly int $rateLimitLoginFailuresPerClient = 30,
         public readonly int $sessionTtlHours = 8,
         public readonly int $sessionIdleMinutes = 30,
+        public readonly string $uploadPath = '',
     ) {
     }
 
@@ -135,6 +136,7 @@ final class Config
             rateLimitLoginFailuresPerClient: self::positiveInt('RATE_LIMIT_LOGIN_FAILURES_PER_CLIENT', 30),
             sessionTtlHours: self::positiveInt('SESSION_TTL_HOURS', 8),
             sessionIdleMinutes: self::positiveInt('SESSION_IDLE_MINUTES', 30),
+            uploadPath: self::path($appRoot, self::env('UPLOAD_PATH') ?? 'public/uploads/events'),
         );
     }
 

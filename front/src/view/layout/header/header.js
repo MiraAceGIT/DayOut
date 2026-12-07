@@ -13,6 +13,8 @@ export const NAV_ITEMS = [
   { label: "Carte",          path: "/" },
   { label: "Événements",     path: "/events" },
   { label: "Planning",       path: "/planning", access: "user" },
+  { label: "Mes événements", path: "/my-events", access: "creator" },
+  { label: "Administration", path: "/admin",    access: "admin" },
 ];
 
 /**

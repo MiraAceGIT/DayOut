@@ -12,3 +12,6 @@ $router->get('/faq/{id:[0-9a-f-]{36}}',     [FaqController::class, 'findOne']);
 $router->post('/faq',            [FaqController::class, 'create'], [RequireAuth::class, new RequireRole(Role::Admin->value)]);
 $router->patch('/faq/{id:[0-9a-f-]{36}}',   [FaqController::class, 'update'], [RequireAuth::class, new RequireRole(Role::Admin->value)]);
 $router->delete('/faq/{id:[0-9a-f-]{36}}',  [FaqController::class, 'delete'], [RequireAuth::class, new RequireRole(Role::Admin->value)]);
+
+// Back-office (vues admin sous /admin/...) : toutes les questions, masquees comprises.
+$router->get('/admin/faq',       [FaqController::class, 'findAll'], [RequireAuth::class, new RequireRole(Role::Admin->value)]);

@@ -35,6 +35,9 @@ final readonly class EventUpdateDto
         public ?MoneyDto $price = null,
         public ?string $externalTicketUrl = null,
         public ?string $restrictedSchoolId = null,
+        public ?bool $isOutdoor = null,
+        /** @var list<string>|null slugs */
+        public ?array $categories = null,
         public ?string $status = null,
     ) {
         $rules = array_diff_key(self::rules(), ['price' => 1]);
@@ -82,6 +85,8 @@ final readonly class EventUpdateDto
             price: $price,
             externalTicketUrl: $v['externalTicketUrl'] ?? null,
             restrictedSchoolId: $v['restrictedSchoolId'] ?? null,
+            isOutdoor: $v['isOutdoor'] ?? null,
+            categories: isset($v['categories']) ? EventCreateDto::categorySlugs($v['categories']) : null,
             status: $v['status'] ?? null,
         );
     }

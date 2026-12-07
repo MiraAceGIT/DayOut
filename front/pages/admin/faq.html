@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>FAQ — Administration DayOut</title>
+</head>
+<body>
+  <main id="app-root" class="container admin-page">
+    <nav id="admin-nav" class="admin-nav" aria-label="Administration"></nav>
+    <div class="admin-page__content">
+      <h1>FAQ</h1>
+      <p id="admin-status" class="status-message" role="status"></p>
+      <p id="admin-error" class="alert alert--error" role="alert"></p>
+
+      <form id="admin-faq-form" class="admin-faq-form" method="post">
+        <h2 id="admin-faq-form-title">Ajouter une question</h2>
+        <div class="field">
+          <label for="admin-faq-question">Question</label>
+          <input id="admin-faq-question" class="input" name="question" type="text" maxlength="255" required>
+        </div>
+        <div class="field">
+          <label for="admin-faq-answer">Réponse</label>
+          <textarea id="admin-faq-answer" class="input" name="answer" rows="4" maxlength="16000" required></textarea>
+        </div>
+        <div class="admin-filters">
+          <div class="field">
+            <label for="admin-faq-order">Ordre d'affichage</label>
+            <input id="admin-faq-order" class="input" name="sortOrder" type="number" min="0" step="1" required>
+          </div>
+          <label><input name="active" type="checkbox" checked> Visible sur la page publique</label>
+          <button class="button button--primary" type="submit">Enregistrer</button>
+          <button id="admin-faq-cancel" class="button button--secondary" type="button" hidden>Annuler</button>
+        </div>
+      </form>
+
+      <h2>Questions</h2>
+      <ol id="admin-faq-list" class="admin-faq-list" aria-busy="false"></ol>
+    </div>
+  </main>
+</body>
+</html>
