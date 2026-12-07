@@ -23,6 +23,12 @@ final class UserDao extends Dao
         return $row === null ? null : ['id' => (string) $row['id'], 'email_verified' => (bool) $row['email_verified']];
     }
 
+    public function findContact(string $id): ?array
+    {
+        $row = $this->table()->select('email', 'first_name')->where('id', $id)->first();
+        return $row === null ? null : ['email' => (string) $row['email'], 'first_name' => (string) $row['first_name']];
+    }
+
     public function markEmailVerified(string $id, DateTimeImmutable $at): void
     {
         $this->table()->where('id', $id)->update(['email_verified' => true, 'email_verified_at' => $at]);

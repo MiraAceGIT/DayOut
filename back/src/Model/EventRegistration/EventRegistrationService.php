@@ -4,14 +4,18 @@ declare(strict_types=1);
 namespace App\Model\EventRegistration;
 
 use App\Core\Clock;
+use App\Core\Config;
 use App\Core\Log\Log;
+use App\Core\Mail\Mailer;
 use App\Model\Event\EventAssembler;
 use App\Model\Event\EventDao;
 use App\Model\Event\EventDto;
 use App\Model\Event\EventException;
 use App\Model\Event\EventRecord;
+use App\Model\User\UserDao;
 use App\Shared\SecureToken;
 use PDOException;
+use Throwable;
 
 final class EventRegistrationService
 {
@@ -22,6 +26,9 @@ final class EventRegistrationService
         private readonly EventDao $events,
         private readonly EventAssembler $assembler,
         private readonly Clock $clock,
+        private readonly UserDao $users,
+        private readonly Mailer $mailer,
+        private readonly Config $config,
     ) {
     }
 
@@ -50,7 +57,10 @@ final class EventRegistrationService
         Log::audit('registration.create', 'registration', $id, 'success',
             ['event_id' => $eventId, 'user_id' => $userId, 'reactivated' => $registration !== null]);
 
-        return $this->findMine($eventId, $userId);
+        $created = $this->findMine($eventId, $userId);
+        $this->sendConfirmation($userId, $created->event);
+
+        return $created;
     }
 
     public function unregister(string $eventId, string $userId): void
@@ -97,6 +107,19 @@ final class EventRegistrationService
             static fn (EventDto $event): EventRegistrationDto => EventRegistrationMapper::toDto($byEvent[$event->id], $event),
             $events,
         );
+    }
+
+    private function sendConfirmation(string $userId, EventDto $event): void
+    {
+        try {
+            $user = $this->users->findContact($userId);
+            if ($user !== null) {
+                $this->mailer->send($user['email'], EventRegistrationMail::subject($event),
+                    EventRegistrationMail::body($user['first_name'], $event, $this->config->frontUrl));
+            }
+        } catch (Throwable $e) {
+            Log::error('Registration confirmation mail failed', ['exception' => $e, 'event_id' => $event->id]);
+        }
     }
 
     private function publishedEvent(string $id): EventRecord
