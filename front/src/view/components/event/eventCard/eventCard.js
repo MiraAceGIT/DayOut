@@ -1,5 +1,5 @@
 import { h } from "../../../../shared/dom.js";
-import { routeUrl } from "../../../../core/routes.js";
+import { detailUrl } from "../../../../core/routes.js";
 import { formatEventWhen } from "../../../../shared/format.js";
 import { excerptAround, highlight } from "../../../../shared/highlight.js";
 import { categoryClass, colorCategoryOf } from "../../category/category.js";
@@ -9,13 +9,12 @@ import { renderCategoryPill, renderPlacesPill, renderPricePill } from "../../pil
 
 /**
  * @param {import("../../../../model/event/event.js").Event} event
- * @param {{ variant?: "grid"|"compact"|"popup", distanceKm?: number|null, selected?: boolean, keyword?: string, onSelect?: (id: number) => void }} [options]
+ * @param {{ variant?: "grid"|"compact"|"popup", distanceKm?: number|null, selected?: boolean, keyword?: string, onSelect?: (id: string) => void }} [options]
  */
 export function renderEventCard(event, { variant = "grid", distanceKm = null, selected = false, keyword = "", onSelect } = {}) {
   const compact = variant === "compact";
   const popup = variant === "popup";
-  const detailUrl = new URL(routeUrl("/event"));
-  detailUrl.searchParams.set("id", String(event.id));
+  const eventUrl = detailUrl(event.id);
   const image = setCover(/** @type {HTMLImageElement} */ (h("img", {
     class: "event-card__image",
     alt: "", width: 640, height: 360, loading: "lazy", decoding: "async",
@@ -34,7 +33,7 @@ export function renderEventCard(event, { variant = "grid", distanceKm = null, se
             type: "button", class: "event-card__select", dataset: { eventId: event.id },
             "aria-current": selected ? "true" : null, onClick: () => onSelect?.(event.id),
           }, highlight(event.title, keyword))
-          : h("a", { class: "event-card__link", href: detailUrl.href }, highlight(event.title, keyword)),
+          : h("a", { class: "event-card__link", href: eventUrl }, highlight(event.title, keyword)),
       ),
       event.startAt ? h("p", { class: "event-card__meta" },
         h("time", { datetime: event.startAt, title: "Heure de Paris" }, formatEventWhen(event.startAt, event.endAt, { withEnd: !compact }))) : null,
@@ -48,7 +47,7 @@ export function renderEventCard(event, { variant = "grid", distanceKm = null, se
         renderPricePill(event),
         renderPlacesPill(event, { showPlenty: true }),
       ),
-      compact ? h("a", { class: "event-card__details", href: detailUrl.href },
+      compact ? h("a", { class: "event-card__details", href: eventUrl },
         "Voir l’événement", h("span", { class: "visually-hidden" }, ` : ${event.title}`)) : null,
     ),
   );

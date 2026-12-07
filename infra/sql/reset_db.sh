@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
-# Usage : ./infra/sql/reset_db.sh [--yes] [--no-seed] [base]   (defaut : DB_NAME de back/.env ; refuse si APP_ENV=prod)
+# Usage : ./infra/sql/reset_db.sh [--yes] [--no-seed] [--no-demo] [base]   (defaut : DB_NAME de back/.env ; refuse si APP_ENV=prod)
 set -euo pipefail
 cd "$(dirname "$0")"
 source ./lib.sh
 
 YES=0
 SEED=1
+DEMO=1
 DB_ARG=""
 for arg in "$@"; do
     case "$arg" in
         --yes|-y)  YES=1 ;;
         --no-seed) SEED=0 ;;
+        --no-demo) DEMO=0 ;;
         -*)        echo "Option inconnue : $arg" >&2; exit 2 ;;
         *)         DB_ARG="$arg" ;;
     esac
@@ -35,6 +37,9 @@ run_mysql -e "DROP DATABASE IF EXISTS \`$DB_NAME\`; CREATE DATABASE \`$DB_NAME\`
 
 if [ "$SEED" -eq 1 ]; then
     run_mysql "$DB_NAME" < seed.sql
+    if [ "$DEMO" -eq 1 ]; then
+        run_mysql "$DB_NAME" < seed_demo.sql
+    fi
     run_mysql "$DB_NAME" --table -e "
         SELECT 'users' AS t, COUNT(*) AS c FROM users
         UNION ALL SELECT 'events',        COUNT(*) FROM events

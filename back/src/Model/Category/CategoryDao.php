@@ -12,7 +12,7 @@ final class CategoryDao extends Dao
 
     protected const COLUMNS = ['id', 'slug', 'label', 'icon'];
 
-    protected const CASTS = ['id' => 'int'];
+    protected const CASTS = ['id' => 'string'];
 
     /** @return list<array{slug: string, label: string}> */
     public function listActive(): array
@@ -23,7 +23,7 @@ final class CategoryDao extends Dao
 
     /**
      * @param list<string> $slugs
-     * @return array<string, int>
+     * @return array<string, string>
      */
     public function idsByActiveSlugs(array $slugs): array
     {
@@ -35,8 +35,8 @@ final class CategoryDao extends Dao
     }
 
     /**
-     * @param array<int, int> $eventIds
-     * @return array<int, array<int, array{slug: string, label: string}>>
+     * @param array<int, string> $eventIds
+     * @return array<string, array<int, array{slug: string, label: string}>>
      */
     public function listActiveByEvent(array $eventIds): array
     {
@@ -56,7 +56,7 @@ final class CategoryDao extends Dao
 
         $byEvent = [];
         foreach (Rows::groupBy($rows, 'event_id') as $eventId => $categories) {
-            $byEvent[(int) $eventId] = array_map(
+            $byEvent[$eventId] = array_map(
                 static fn (array $c): array => ['slug' => $c['slug'], 'label' => $c['label']],
                 $categories
             );

@@ -1,7 +1,7 @@
 CREATE TABLE event_messages (
-  id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  event_id    BIGINT UNSIGNED NOT NULL,
-  user_id     BIGINT UNSIGNED NOT NULL,
+  id          CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  event_id    CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  user_id     CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   body        VARCHAR(1000) NOT NULL,
   edited_at   DATETIME     NULL,
   deleted_at  DATETIME     NULL,
@@ -18,12 +18,12 @@ CREATE TABLE event_messages (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE reports (
-  id             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  reporter_id    BIGINT UNSIGNED NOT NULL,
+  id             CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  reporter_id    CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   target_type    ENUM('event','user','message') NOT NULL,
-  target_event_id    BIGINT UNSIGNED NULL,
-  target_user_id     BIGINT UNSIGNED NULL,
-  target_message_id  BIGINT UNSIGNED NULL,
+  target_event_id    CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  target_user_id     CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  target_message_id  CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
   reason         VARCHAR(80) NOT NULL,
   details        TEXT        NULL,
   status         ENUM('open','in_review','resolved','rejected') NOT NULL DEFAULT 'open',
@@ -51,9 +51,9 @@ CREATE TABLE reports (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE report_actions (
-  id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  report_id  BIGINT UNSIGNED NOT NULL,
-  admin_id   BIGINT UNSIGNED NOT NULL,
+  id         CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  report_id  CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  admin_id   CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   action     ENUM('warn','hide_message','unpublish_event','ban_user','dismiss','note') NOT NULL,
   comment    VARCHAR(500) NULL,
   created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,

@@ -1,15 +1,12 @@
 import { h } from "../../../../shared/dom.js";
-import { routeUrl } from "../../../../core/routes.js";
+import { detailUrl } from "../../../../core/routes.js";
 import { renderEventCard } from "../eventCard/eventCard.js";
 
 /** @param {import("../../../../model/event/eventSearch.js").SearchItem} item */
 export function renderEventPopup({ event, distanceKm }) {
   const card = renderEventCard(event, { variant: "popup", distanceKm });
-  // TODO inscription : bouton "S'inscrire" quand le parcours connecte existera.
-  const detailUrl = new URL(routeUrl("/event"));
-  detailUrl.searchParams.set("id", String(event.id));
   card.querySelector(".event-card__body")?.append(
-    h("a", { class: "button button--primary button--small", href: detailUrl.href }, "Voir l'événement"),
+    h("a", { class: "button button--primary button--small", href: detailUrl(event.id) }, "Voir l'événement"),
   );
   return card;
 }

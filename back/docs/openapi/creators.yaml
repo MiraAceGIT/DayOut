@@ -9,9 +9,9 @@ paths:
       summary: Liste filtree des createurs publics
       description: >-
         Createurs approuves et non bannis, filtres par les parametres ci-dessous (combines en ET),
-        tries par `sortBy` (defaut `displayName`) puis par identifiant interne. `total` compte les createurs
+        tries par `sortBy` (defaut `displayName`) puis par identifiant. `total` compte les createurs
         correspondant aux filtres ; `hasMore` indique si d'autres existent apres cette page.
-        Un createur est identifie par un UUID v7 (`id`), jamais par un entier.
+        Un createur est identifie par un UUID (`id`), jamais par un entier.
         Un parametre invalide ou hors bornes donne 422 `VALIDATION_ERROR`.
         Limite par client et par heure, partagee avec `GET /v1/events` (300 par defaut ; 429 au-dela, en-tete Retry-After).
       operationId: listCreators
@@ -22,11 +22,11 @@ paths:
           schema: { type: string, maxLength: 100, examples: [isep] }
         - name: schoolId
           in: query
-          description: Createurs d'une ecole.
-          schema: { type: integer, minimum: 1 }
+          description: Createurs d'une ecole (UUID).
+          schema: { type: string, format: uuid }
         - name: ids
           in: query
-          description: Identifiants publics (UUID v7) separes par des virgules, 50 au plus.
+          description: Identifiants (UUID) separes par des virgules, 50 au plus.
           schema: { type: string, examples: ["01a19467-efd0-7cb8-b5c0-682a6cd52880,01a19467-f3b8-7e71-aadf-ab3aa738e912"] }
         - name: hasUpcomingEvents
           in: query
@@ -38,7 +38,7 @@ paths:
           schema: { type: string, format: date-time, examples: ["2026-11-01T00:00:00Z"] }
         - name: sortBy
           in: query
-          description: Tri principal, toujours departage par l'identifiant interne dans le meme sens.
+          description: Tri principal, toujours departage par l'identifiant dans le meme sens.
           schema: { type: string, enum: [displayName, createdAt], default: displayName }
         - name: sortDir
           in: query

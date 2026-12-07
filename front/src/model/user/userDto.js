@@ -4,7 +4,7 @@
  * @property {string} firstName
  * @property {string} lastName
  * @property {string} email
- * @property {number} schoolId
+ * @property {string} schoolId
  * @property {string} password
  * @property {boolean} termsAccepted
  * @property {string[]} interests

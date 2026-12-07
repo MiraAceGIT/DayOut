@@ -7,11 +7,19 @@ import { normalizeEmail } from "../user/registration.js";
 /** @typedef {import("./login.js").LoginValues} LoginValues */
 
 /**
+ * @typedef {object} SessionSchool
+ * @property {string} id
+ * @property {string} shortName
+ * @property {{ lat: number, lng: number } | null} position
+ */
+
+/**
  * @typedef {object} SessionUser
  * @property {string} id
  * @property {string} firstName
  * @property {Role} role
  * @property {string} creatorStatus
+ * @property {SessionSchool | null} school
  */
 
 /**
@@ -22,6 +30,20 @@ import { normalizeEmail } from "../user/registration.js";
  */
 
 const ROLES = new Set(["participant", "creator", "admin"]);
+
+/**
+ * @param {import("./sessionDto.js").SessionSchoolDto|null|undefined} schoolDto
+ * @returns {SessionSchool|null}
+ */
+function toSessionSchool(schoolDto) {
+  if (!schoolDto || typeof schoolDto !== "object") return null;
+  const hasPosition = typeof schoolDto.latitude === "number" && typeof schoolDto.longitude === "number";
+  return {
+    id: String(schoolDto.id),
+    shortName: String(schoolDto.shortName ?? ""),
+    position: hasPosition ? { lat: /** @type {number} */ (schoolDto.latitude), lng: /** @type {number} */ (schoolDto.longitude) } : null,
+  };
+}
 
 /** @param {SessionDto|null|undefined} dto @returns {Session|null} */
 export function toSession(dto) {
@@ -34,6 +56,7 @@ export function toSession(dto) {
       // Role inconnu : traite comme le moins de droits.
       role: /** @type {Role} */ (ROLES.has(role) ? role : "participant"),
       creatorStatus: String(dto.user.creatorStatus ?? "none"),
+      school: toSessionSchool(dto.user.school),
     },
     csrfToken: String(dto.csrfToken ?? ""),
     expiresAt: String(dto.expiresAt ?? ""),
@@ -45,7 +68,7 @@ export function toVerificationLink(dto) {
   return { demoConfirmationUrl: typeof dto?.demoConfirmationUrl === "string" ? dto.demoConfirmationUrl : null };
 }
 
-/** Saisie du formulaire de connexion -> corps de POST /v1/sessions (et /v1/verification-links). @param {LoginValues} values @returns {LoginCreateDto} */
+/** @param {LoginValues} values @returns {LoginCreateDto} */
 export function toLoginCreateDto(values) {
   return { email: normalizeEmail(values.email), password: values.password };
 }

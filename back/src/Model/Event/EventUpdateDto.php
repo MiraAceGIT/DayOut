@@ -3,8 +3,9 @@ declare(strict_types=1);
 
 namespace App\Model\Event;
 
-use App\Core\ValidationException;
-use App\Core\Validator;
+use App\Core\Validation\Invariant;
+use App\Core\Validation\ValidationException;
+use App\Core\Validation\Validator;
 use App\Model\Common\MoneyDto;
 
 final readonly class EventUpdateDto
@@ -33,9 +34,18 @@ final readonly class EventUpdateDto
         public ?int $capacity = null,
         public ?MoneyDto $price = null,
         public ?string $externalTicketUrl = null,
-        public ?int $restrictedSchoolId = null,
+        public ?string $restrictedSchoolId = null,
+        public ?bool $isOutdoor = null,
+        /** @var list<string>|null slugs */
+        public ?array $categories = null,
         public ?string $status = null,
     ) {
+        $rules = array_diff_key(self::rules(), ['price' => 1]);
+        Invariant::that($this, $provided !== [] && array_diff($provided, array_keys(self::rules())) === [], 'provided',
+            'Must list at least one writable field');
+        Invariant::that($this, !in_array('status', $provided, true) || $provided === ['status'], 'status', 'Must be sent alone');
+        Invariant::check($this, array_intersect_key($rules, array_flip($provided)));
+        Invariant::that($this, in_array('price', $provided, true) === ($price !== null), 'price', 'Must match provided');
     }
 
     public static function fromArray(array $json): self
@@ -75,6 +85,8 @@ final readonly class EventUpdateDto
             price: $price,
             externalTicketUrl: $v['externalTicketUrl'] ?? null,
             restrictedSchoolId: $v['restrictedSchoolId'] ?? null,
+            isOutdoor: $v['isOutdoor'] ?? null,
+            categories: isset($v['categories']) ? EventCreateDto::categorySlugs($v['categories']) : null,
             status: $v['status'] ?? null,
         );
     }

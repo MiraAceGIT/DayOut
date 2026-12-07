@@ -1,7 +1,6 @@
 /** @typedef {import("./sessionMapper.js").Session} Session */
 /** @typedef {import("./sessionMapper.js").SessionUser} SessionUser */
 
-/** Utilisateur connecte, partage par le header, la garde des pages et le client API (jeton CSRF). */
 export class SessionStore {
   constructor() {
     /** @type {Session|null} */
@@ -37,5 +36,4 @@ export class SessionStore {
   }
 }
 
-/** Session de l'onglet, unique : chargee au demarrage, mise a jour par la connexion et la deconnexion. */
 export const currentSession = new SessionStore();

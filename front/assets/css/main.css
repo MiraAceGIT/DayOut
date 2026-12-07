@@ -20,8 +20,11 @@
 @import url("../../src/view/components/event/eventCard/eventCard.css");
 @import url("../../src/view/components/event/eventPopup/eventPopup.css");
 @import url("../../src/view/event/event.css");
+@import url("../../src/view/event/myEvents.css");
+@import url("../../src/view/planning/planning.css");
 @import url("../../src/view/faq/faq.css");
 @import url("../../src/view/user/user.css");
+@import url("../../src/view/admin/admin.css");
 @import url("../../src/view/components/passwordToggle/passwordToggle.css");
 @import url("../../src/view/components/tabs/tabs.css");
 @import url("../../src/view/home/home.css");

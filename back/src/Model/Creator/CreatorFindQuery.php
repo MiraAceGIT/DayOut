@@ -3,9 +3,11 @@ declare(strict_types=1);
 
 namespace App\Model\Creator;
 
-use App\Core\Validator;
+use App\Core\Validation\Invariant;
+use App\Core\Validation\Validator;
 use App\Model\Common\PageRequest;
 use App\Model\Common\ParsesQueryString;
+use App\Model\Common\SearchInvariants;
 use DateTimeImmutable;
 
 final readonly class CreatorFindQuery
@@ -14,7 +16,7 @@ final readonly class CreatorFindQuery
 
     private const FILTERS = [
         'q'                 => 'string|max:100',
-        'schoolId'          => 'int|min:1',
+        'schoolId'          => 'uuid',
         'hasUpcomingEvents' => 'bool',
         'from'              => 'datetime',
     ];
@@ -22,12 +24,15 @@ final readonly class CreatorFindQuery
     /** @param list<string>|null $ids */
     public function __construct(
         public ?string $q = null,
-        public ?int $schoolId = null,
+        public ?string $schoolId = null,
         public ?array $ids = null,
         public bool $hasUpcomingEvents = false,
         public ?DateTimeImmutable $from = null,
         public PageRequest $page = new PageRequest(),
     ) {
+        Invariant::check($this, self::filterInvariants(array_diff_key(self::FILTERS, ['from' => 1])));
+        SearchInvariants::ids($this, 'ids', $ids);
+        SearchInvariants::sort($this, $page, CreatorDao::SORT_MAP);
     }
 
     /** @return array<string, string> */

@@ -3,9 +3,11 @@ declare(strict_types=1);
 
 namespace App\Model\Faq;
 
-use App\Core\Validator;
+use App\Core\Validation\Invariant;
+use App\Core\Validation\Validator;
 use App\Model\Common\PageRequest;
 use App\Model\Common\ParsesQueryString;
+use App\Model\Common\SearchInvariants;
 
 final readonly class FaqFindQuery
 {
@@ -15,12 +17,15 @@ final readonly class FaqFindQuery
         'q' => 'string|max:100',
     ];
 
-    /** @param list<int>|null $ids */
+    /** @param list<string>|null $ids */
     public function __construct(
         public ?string $q = null,
         public ?array $ids = null,
         public PageRequest $page = new PageRequest(),
     ) {
+        Invariant::check($this, self::filterInvariants(self::FILTERS));
+        SearchInvariants::ids($this, 'ids', $ids);
+        SearchInvariants::sort($this, $page, FaqDao::SORT_MAP);
     }
 
     /** @return array<string, string> */
@@ -36,7 +41,7 @@ final readonly class FaqFindQuery
 
         return new self(
             q:    self::text($clean['q'] ?? null),
-            ids:  self::parseIds('ids', $query['ids'] ?? null),
+            ids:  self::parseUuids('ids', $query['ids'] ?? null),
             page: self::page($clean, FaqDao::SORT_MAP),
         );
     }

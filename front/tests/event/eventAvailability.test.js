@@ -30,7 +30,7 @@ describe("places restantes", () => {
 
   it("applique la meme regle a la liste et au detail a partir du compteur de l'API", () => {
     for (const [capacity, registeredCount, expected] of [[60, 57, 3], [60, 60, 0], [60, 65, 0], [null, 57, null]]) {
-      const dto = eventDto({ capacity, registeredCount: registeredCount });
+      const dto = eventDto({ capacity, registeredCount });
       const item = toEvent(dto);
       const detail = toEvent({ ...dto, creator: { id: "0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0a1b", displayName: "Garage", description: null, avatarUrl: null, schoolName: null } });
       assert.equal(item.remainingPlaces, expected);

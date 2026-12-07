@@ -1,0 +1,68 @@
+/* Pages createur : « Mes evenements » et formulaire d'evenement. */
+.my-events,
+.event-form-page {
+  padding-block: var(--space-7);
+}
+
+.my-events__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.my-events h2 { margin-top: var(--space-6); }
+
+.my-events__list {
+  list-style: none;
+  padding: 0;
+}
+
+.my-events__item {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  margin-bottom: var(--space-3);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.my-events__item h3 { margin: 0 0 var(--space-1); }
+
+.my-events__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.event-form {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 48rem;
+}
+
+.event-form__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-4);
+}
+
+.event-form__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+.event-form__check { display: block; }
+
+.event-form__map {
+  height: 18rem;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-border-light);
+}

@@ -3,13 +3,14 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Model\Event;
 
-use App\Core\ValidationException;
+use App\Core\Validation\ValidationException;
 use App\Model\Event\EventDomainService;
 use App\Model\Event\EventException;
 use App\Model\Event\EventRecord;
 use App\Model\Event\EventStatus;
 use App\Model\Event\EventUpdateDto;
 use DateTimeImmutable;
+use Tests\Support\Ids;
 use Tests\TestCase;
 
 final class EventDomainServiceTest extends TestCase
@@ -17,7 +18,7 @@ final class EventDomainServiceTest extends TestCase
     private static function event(EventStatus $status = EventStatus::Draft, int $registered = 0): EventRecord
     {
         return new EventRecord(
-            id: 5, creatorId: 2, status: $status,
+            id: Ids::of(5), creatorId: Ids::of(2), status: $status,
             startAt: '2030-01-01T20:00:00+00:00', endAt: '2030-01-02T02:00:00+00:00',
             isPaid: false, priceCents: 0, registeredCount: $registered,
         );
@@ -42,8 +43,8 @@ final class EventDomainServiceTest extends TestCase
     public function testFieldsLockedOncePublishedOrRegistered(): void
     {
         $published = $this->assertThrows(EventException::class,
-            fn () => EventDomainService::checkUpdate(self::event(EventStatus::Published), self::update(['restrictedSchoolId' => 1])));
-        $this->assertSame(['id' => 5, 'fields' => ['restrictedSchoolId']], $published->details);
+            fn () => EventDomainService::checkUpdate(self::event(EventStatus::Published), self::update(['restrictedSchoolId' => Ids::of(1)])));
+        $this->assertSame(['id' => Ids::of(5), 'fields' => ['restrictedSchoolId']], $published->details);
 
         $registered = $this->assertThrows(EventException::class,
             fn () => EventDomainService::checkUpdate(self::event(EventStatus::Published, 3), self::update(['price' => ['amount' => '5.00', 'currency' => 'EUR'],
@@ -77,7 +78,7 @@ final class EventDomainServiceTest extends TestCase
     public function testTicketUrlFollowsThePrice(): void
     {
         EventDomainService::checkTicketUrl(true, 'https://billetterie.example/x', true);
-        EventDomainService::checkTicketUrl(true, null, false); // brouillon : encore incomplet
+        EventDomainService::checkTicketUrl(true, null, false);
         EventDomainService::checkTicketUrl(false, null, true);
 
         $free = $this->assertThrows(ValidationException::class, fn () => EventDomainService::checkTicketUrl(false, 'https://b.example', false));
@@ -89,7 +90,7 @@ final class EventDomainServiceTest extends TestCase
     public function testAPaidEventNeedsItsTicketUrlToBePublished(): void
     {
         $paid = new EventRecord(
-            id: 5, creatorId: 2, status: EventStatus::Draft,
+            id: Ids::of(5), creatorId: Ids::of(2), status: EventStatus::Draft,
             startAt: '2030-01-01T20:00:00+00:00', endAt: '2030-01-02T02:00:00+00:00',
             isPaid: true, priceCents: 1000, registeredCount: 0,
         );
@@ -97,10 +98,10 @@ final class EventDomainServiceTest extends TestCase
         $e = $this->assertThrows(ValidationException::class, fn () => EventDomainService::checkPublishable($paid, $now));
         $this->assertSame(['externalTicketUrl'], array_keys($e->errors));
 
-        $withUrl = new EventRecord(5, 2, EventStatus::Draft, $paid->startAt, $paid->endAt, true, 1000, 0, 'https://b.example/x');
+        $withUrl = new EventRecord(Ids::of(5), Ids::of(2), EventStatus::Draft, $paid->startAt, $paid->endAt, true, 1000, 0, 'https://b.example/x');
         EventDomainService::checkPublishable($withUrl, $now);
 
-        $published = new EventRecord(5, 2, EventStatus::Published, $paid->startAt, $paid->endAt, true, 1000, 0, 'https://b.example/x');
+        $published = new EventRecord(Ids::of(5), Ids::of(2), EventStatus::Published, $paid->startAt, $paid->endAt, true, 1000, 0, 'https://b.example/x');
         $removed = $this->assertThrows(ValidationException::class,
             fn () => EventDomainService::checkUpdate($published, self::update(['externalTicketUrl' => null])));
         $this->assertSame(['externalTicketUrl'], array_keys($removed->errors), 'a published paid event keeps its ticket url');

@@ -11,7 +11,6 @@ use App\Model\Common\PageDto;
 use App\Model\Common\PageRequest;
 use App\Model\Creator\CreatorDto;
 use App\Model\Creator\CreatorFindQuery;
-use App\Model\Creator\CreatorStatus;
 use App\Model\Event\EventCreateDto;
 use App\Model\Event\EventFindQuery;
 use App\Model\Event\EventMapper;
@@ -20,18 +19,30 @@ use App\Model\Faq\FaqCreateDto;
 use App\Model\Faq\FaqDto;
 use App\Model\Faq\FaqFindQuery;
 use App\Model\Faq\FaqUpdateDto;
+use App\Model\Planning\LegStatus;
+use App\Model\Planning\PlanningCreateDto;
+use App\Model\Planning\PlanningDto;
+use App\Model\Planning\PlanningFindQuery;
+use App\Model\Planning\PlanningLegDto;
+use App\Model\Planning\PlanningSummaryDto;
+use App\Model\Planning\PlanningUpdateDto;
+use App\Model\Route\TravelMode;
+use App\Model\Route\TravelTime\TravelSource;
+use App\Model\Route\TravelTime\TravelTime;
 use App\Model\School\SchoolDto;
 use App\Model\Session\LoginDto;
 use App\Model\Session\SessionDto;
 use App\Model\Session\SessionUserDto;
-use App\Model\User\EmailVerificationDto;
-use App\Model\User\RegisteredUserDto;
-use App\Model\User\Role;
-use App\Model\User\UserCreateDto;
 use App\Model\Session\VerificationLinkDto;
+use App\Model\User\CreatorStatus;
+use App\Model\User\EmailConfirmation\EmailVerificationDto;
+use App\Model\User\Registration\RegisteredUserDto;
+use App\Model\User\Registration\UserCreateDto;
+use App\Model\User\Role;
 use App\Shared\Uuid7;
 use ReflectionProperty;
 use Tests\Support\AppRouter;
+use Tests\Support\Ids;
 use Tests\TestCase;
 use Tests\Unit\Model\Event\EventMapperTest;
 
@@ -64,7 +75,7 @@ final class OpenApiContractTest extends TestCase
 
     private static function sample(string $path): string
     {
-        return (string) preg_replace('#\{[^}]+\}#', '1', $path);
+        return (string) preg_replace('#\{[^}]+\}#', Ids::of(1), $path);
     }
 
     public function testEveryRouteIsDocumentedAndEveryDocumentedRouteExists(): void
@@ -97,7 +108,7 @@ final class OpenApiContractTest extends TestCase
     public function testEventSchemaMatchesEventDto(): void
     {
         $schema = $this->spec()['components']['schemas']['Event'];
-        $dtoKeys = array_keys(EventMapper::toDto(EventMapperTest::eventRow())->jsonSerialize());
+        $dtoKeys = array_keys(EventMapper::toDto(EventMapperTest::eventRow(), EventMapperTest::creator(), [])->jsonSerialize());
 
         $this->assertSame($dtoKeys, array_keys($schema['properties']), 'properties, in DTO order');
         $this->assertSame($dtoKeys, $schema['required'], 'every field is always present (null allowed)');
@@ -145,7 +156,7 @@ final class OpenApiContractTest extends TestCase
     public function testFaqSchemasMatchTheirDtos(): void
     {
         $schemas = $this->spec()['components']['schemas'];
-        $keys = array_keys((new FaqDto(1, 'Q', 'R', 0, true))->jsonSerialize());
+        $keys = array_keys((new FaqDto(Uuid7::generate(), 'Q', 'R', 0, true))->jsonSerialize());
         $this->assertSame($keys, array_keys($schemas['Faq']['properties']));
         $this->assertSame($keys, $schemas['Faq']['required']);
         $this->assertSame(array_keys(FaqCreateDto::RULES), array_keys($schemas['FaqCreate']['properties']));
@@ -172,7 +183,7 @@ final class OpenApiContractTest extends TestCase
         $this->assertSame($verification, array_keys($schemas['EmailVerification']['properties']));
         $this->assertSame($verification, $schemas['EmailVerification']['required']);
 
-        $school = array_keys((new SchoolDto(1, 'ISEP', null, 'isep.fr', null))->jsonSerialize());
+        $school = array_keys((new SchoolDto(Uuid7::generate(), 'ISEP', null, 'isep.fr', null))->jsonSerialize());
         $this->assertSame($school, array_keys($schemas['School']['properties']));
         $this->assertSame($school, $schemas['School']['required']);
     }
@@ -193,6 +204,44 @@ final class OpenApiContractTest extends TestCase
 
         $link = array_keys((new VerificationLinkDto(null))->jsonSerialize());
         $this->assertSame($link, array_keys($schemas['VerificationLink']['properties']));
+    }
+
+    public function testPlanningSchemasMatchTheirDtos(): void
+    {
+        $schemas = $this->spec()['components']['schemas'];
+        $travel = new TravelTime(TravelMode::Transit, 60, 100, TravelSource::Estimate);
+        $leg = new PlanningLegDto(Uuid7::generate(), Uuid7::generate(), 600, $travel, LegStatus::Ok);
+        $dtos = [
+            'PlanningSummary' => new PlanningSummaryDto(Uuid7::generate(), 'Samedi', '2027-01-16', TravelMode::Transit, 0),
+            'Planning'        => new PlanningDto(Uuid7::generate(), 'Samedi', '2027-01-16', TravelMode::Transit, [], []),
+            'PlanningLeg'     => $leg,
+            'TravelTime'      => $travel,
+        ];
+        foreach ($dtos as $name => $dto) {
+            $keys = array_keys($dto->jsonSerialize());
+            $this->assertSame($keys, array_keys($schemas[$name]['properties']), $name);
+            $this->assertSame($keys, $schemas[$name]['required'], $name);
+        }
+        $this->assertSame(array_column(LegStatus::cases(), 'value'), $schemas['PlanningLeg']['properties']['status']['enum']);
+        $this->assertSame(array_column(TravelSource::cases(), 'value'), $schemas['TravelTime']['properties']['source']['enum']);
+
+        $this->assertSame(array_keys(PlanningCreateDto::rules()), array_keys($schemas['PlanningCreate']['properties']));
+        $this->assertSame(['name', 'day'], $schemas['PlanningCreate']['required']);
+        $this->assertSame(array_keys(PlanningUpdateDto::rules()), array_keys($schemas['PlanningUpdate']['properties']));
+        $this->assertArrayNotHasKey('required', $schemas['PlanningUpdate']);
+    }
+
+    public function testEveryPlanningOperationRequiresTheBearerToken(): void
+    {
+        foreach ($this->spec()['paths'] as $path => $operations) {
+            if (!str_starts_with((string) $path, '/v1/plannings')) {
+                continue;
+            }
+            foreach ($operations as $method => $operation) {
+                $this->assertSame([['bearerAuth' => []]], $operation['security'], "$method $path");
+                $this->assertArrayHasKey('401', $operation['responses'], "$method $path");
+            }
+        }
     }
 
     public function testRegistrationRoutesArePublic(): void
@@ -300,6 +349,7 @@ final class OpenApiContractTest extends TestCase
             '/v1/events'   => [...array_keys(EventFindQuery::rules()), 'ids', 'categories', 'creatorId'],
             '/v1/creators' => [...array_keys(CreatorFindQuery::rules()), 'ids'],
             '/v1/faq'      => [...array_keys(FaqFindQuery::rules()), 'ids'],
+            '/v1/plannings' => array_keys(PlanningFindQuery::rules()),
         ];
         foreach ($cases as $path => $expected) {
             $documented = array_map(static fn (array $p): string => $p['name'], $paths[$path]['get']['parameters']);
@@ -317,10 +367,10 @@ final class OpenApiContractTest extends TestCase
         $this->assertSame(['sortOrder', 'question', 'createdAt'], $sortBy('/v1/faq'));
     }
 
-    public function testEverySpecFileIsReadByTheStrictParser(): void
+    public function testEverySpecFileParsesToAMapping(): void
     {
         foreach (glob(self::SPEC_DIR . '/*.yaml') ?: [] as $file) {
-            $this->assertTrue(is_array(\App\Shared\Yaml::parseFile($file)), basename($file));
+            $this->assertNotSame([], OpenApiSpec::parseFile($file), basename($file));
         }
     }
 

@@ -36,7 +36,6 @@ final class HealthController extends Controller
     {
         $expected = $this->config->healthToken;
         $given = $request->header(self::TOKEN_HEADER);
-        // hash_equals : comparaison en temps constant.
         return $expected !== null && $given !== null && hash_equals($expected, $given);
     }
 

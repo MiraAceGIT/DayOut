@@ -11,13 +11,14 @@ final class EnvTest extends TestCase
     public function testParsesKeysValuesQuotesAndComments(): void
     {
         $content = "# commentaire\n\nDB_HOST = 127.0.0.1\r\nDB_PASSWORD=\"p#ss word\"\nLOG_LEVEL=debug   # fin de ligne\n"
-            . "EMPTY=\nURL=https://x.test/a#b\nSINGLE='a b'\n";
+            . "EMPTY=\nEMPTY_COMMENTED=    # rien\nURL=https://x.test/a#b\nSINGLE='a b'\n";
 
         $this->assertSame([
             'DB_HOST'     => '127.0.0.1',
             'DB_PASSWORD' => 'p#ss word',
             'LOG_LEVEL'   => 'debug',
             'EMPTY'       => '',
+            'EMPTY_COMMENTED' => '',
             'URL'         => 'https://x.test/a#b',
             'SINGLE'      => 'a b',
         ], Env::parse($content));

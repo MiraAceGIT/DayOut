@@ -58,7 +58,6 @@ final class ContextSanitizerTest extends TestCase
 
     public function testSecretsAreMatchedInTheirJsonEncodedForm(): void
     {
-        // Memes options d'encodage que Log.
         $line = (string) json_encode(['message' => 'pwd is a"b/c'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $this->assertStringNotContains('a\"b', ContextSanitizer::scrubSecrets($line, ['a"b/c']));
     }

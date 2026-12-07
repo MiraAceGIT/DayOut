@@ -8,18 +8,16 @@ import { renderSearchBox } from "../../components/searchBox/searchBox.js";
 /** @typedef {{ label: string, path: string, access?: Access }} NavItem */
 /** @typedef {{ firstName: string } | null} HeaderUser */
 
-// Pages pas encore faites : "Page introuvable" en attendant. `access` : lien montre seulement a qui peut ouvrir la page.
 /** @type {NavItem[]} */
 export const NAV_ITEMS = [
   { label: "Carte",          path: "/" },
-  { label: "Pour toi",       path: "/for-you" },
   { label: "Événements",     path: "/events" },
-  { label: "Planning",       path: "/planning" },
+  { label: "Planning",       path: "/planning", access: "user" },
+  { label: "Mes événements", path: "/my-events", access: "creator" },
   { label: "Administration", path: "/admin",    access: "admin" },
 ];
 
 /**
- * Liens du menu pour l'utilisateur courant ; `canAccess` vient de la garde des routes (la view ne connait pas les roles).
  * @param {(access: Access | undefined) => boolean} canAccess
  * @returns {NavItem[]}
  */
@@ -54,7 +52,7 @@ export function renderHeader({ onSignOut = () => {} } = {}) {
   const menu = h("div", {
     class: "site-header__menu",
     id: MENU_ID,
-    onclick: (e) => {
+    onclick: (/** @type {MouseEvent} */ e) => {
       if (e.target instanceof Element && e.target.closest("a")) burger.setAttribute("aria-expanded", "false");
     },
   },
@@ -88,10 +86,7 @@ export function renderHeader({ onSignOut = () => {} } = {}) {
     }));
     nav.replaceChildren(...links.map(({ link }) => link));
     account.replaceChildren(...(user
-      ? [
-          h("span", { class: "site-account__name" }, `Bonjour ${user.firstName}`),
-          h("button", { type: "button", class: "button button--on-dark button--small", onclick: () => onSignOut() }, "Déconnexion"),
-        ]
+      ? [h("button", { type: "button", class: "button button--on-dark button--small", onclick: () => onSignOut() }, "Déconnexion")]
       : [h("a", { class: "button button--on-dark button--small", href: routeUrl("/login") }, "Connexion")]));
     setCurrent(currentPath);
   };

@@ -2,7 +2,7 @@
 
 /**
  * @typedef {object} FaqEntry
- * @property {number} id
+ * @property {string} id
  * @property {string} question
  * @property {string} answer
  * @property {number} sortOrder

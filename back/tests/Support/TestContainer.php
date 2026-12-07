@@ -25,7 +25,6 @@ final class TestContainer
         return $container;
     }
 
-    /** Connexion qui fait echouer le test au premier SQL : prouve qu'une requete est rejetee avant la base. */
     public static function noDatabase(): Connection
     {
         return new Connection(static fn (): PDO => throw new LogicException('The database must not be reached'));

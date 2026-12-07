@@ -3,8 +3,9 @@ declare(strict_types=1);
 
 namespace App\Docs;
 
-use App\Shared\Yaml;
 use LogicException;
+use stdClass;
+use Symfony\Component\Yaml\Yaml;
 
 final class OpenApiSpec
 {
@@ -15,17 +16,36 @@ final class OpenApiSpec
     /** @return array<string, mixed> */
     public static function load(string $dir): array
     {
-        $spec = Yaml::parseFile("$dir/" . self::BASE);
+        $spec = self::parseFile("$dir/" . self::BASE);
         $spec += ['tags' => [], 'paths' => [], 'components' => []];
 
         $parts = glob("$dir/*.yaml") ?: [];
         sort($parts);
         foreach ($parts as $file) {
             if (basename($file) !== self::BASE) {
-                $spec = self::merge($spec, Yaml::parseFile($file) ?? [], basename($file));
+                $spec = self::merge($spec, self::parseFile($file), basename($file));
             }
         }
         return $spec;
+    }
+
+    /** @return array<string, mixed> */
+    public static function parseFile(string $file): array
+    {
+        $parsed = self::objectsToArrays(Yaml::parseFile($file, Yaml::PARSE_OBJECT_FOR_MAP | Yaml::PARSE_EXCEPTION_ON_INVALID_TYPE));
+        return is_array($parsed) ? $parsed : throw new LogicException("$file: expected a mapping at the root");
+    }
+
+    /** Un `{}` reste un objet : sinon il sortirait en `[]` dans le JSON (ex. `security: [{}]`). */
+    private static function objectsToArrays(mixed $value): mixed
+    {
+        if ($value instanceof stdClass) {
+            $value = get_object_vars($value);
+            if ($value === []) {
+                return new stdClass();
+            }
+        }
+        return is_array($value) ? array_map(self::objectsToArrays(...), $value) : $value;
     }
 
     private static function merge(array $spec, array $part, string $file): array

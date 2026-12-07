@@ -21,7 +21,6 @@
 .site-nav           { grid-area: nav; justify-self: end; }
 .site-header__login { grid-area: login; }
 
-/* Compte : Connexion, ou prenom + Deconnexion (header.js, setUser). */
 .site-account {
   display: flex;
   align-items: center;

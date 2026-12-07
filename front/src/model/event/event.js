@@ -11,7 +11,7 @@
 
 /**
  * @typedef {object} Event
- * @property {number} id
+ * @property {string} id
  * @property {string} title
  * @property {string} slug
  * @property {string} description
@@ -32,6 +32,7 @@
  * @property {{ lat: number, lng: number }|null} position
  * @property {string|null} externalTicketUrl
  * @property {boolean} schoolRestricted
+ * @property {boolean} isOutdoor
  * @property {string} status
  * @property {Category[]} categories
  * @property {Creator|null} creator
@@ -41,6 +42,7 @@
 
 export const LAST_PLACES_THRESHOLD = 5;
 
+/** @param {number|string|null|undefined} capacity @param {number|string|null|undefined} registeredCount @returns {number|null} */
 export function remainingPlaces(capacity, registeredCount) {
   if (capacity === null || capacity === undefined) return null;
   return Math.max(0, Number(capacity) - Number(registeredCount || 0));
@@ -53,6 +55,7 @@ export function availabilityOf(remaining) {
   return remaining <= LAST_PLACES_THRESHOLD ? "last" : "open";
 }
 
+/** @param {{ startAt: string, endAt?: string|null }} event @param {Date} [now] */
 export function isUpcoming(event, now = new Date()) {
   const last = Date.parse(event.endAt ?? event.startAt);
   return !(Number.isFinite(last) && last < now.getTime());

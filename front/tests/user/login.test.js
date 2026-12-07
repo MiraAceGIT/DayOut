@@ -6,13 +6,13 @@ const { safeNext } = await import("../../src/core/routes.js");
 delete globalThis.window;
 const { guardedRoute } = await import("../../src/app/navigation.js");
 const { accessDecision } = await import("../../src/model/session/access.js");
-const { validateLogin } = await import("../../src/model/session/login.js");
+const { isLoginRefusal, validateLogin } = await import("../../src/model/session/login.js");
 const { toLoginCreateDto, toSession, toVerificationLink } = await import("../../src/model/session/sessionMapper.js");
 const { SessionStore } = await import("../../src/model/session/SessionStore.js");
-const { isLoginRefusal, loginFieldMessages, refusalText } = await import("../../src/view/user/loginMessages.js");
+const { loginFieldMessages, refusalText } = await import("../../src/view/user/loginMessages.js");
 
 const sessionDto = {
-  user: { id: "01a19467-efd0-7cb8-b5c0-682a6cd52880", firstName: "BDE", role: "creator", creatorStatus: "approved" },
+  user: { id: "01a19467-efd0-7cb8-b5c0-682a6cd52880", firstName: "BDE", role: "creator", creatorStatus: "approved", school: null },
   csrfToken: "c".repeat(64),
   expiresAt: "2026-12-03T10:00:00+00:00",
 };
@@ -45,7 +45,7 @@ describe("connexion : regles du formulaire", () => {
 describe("connexion : session", () => {
   it("lit la session de l'API, null pour un visiteur", () => {
     assert.deepEqual(toSession(sessionDto), {
-      user: { id: "01a19467-efd0-7cb8-b5c0-682a6cd52880", firstName: "BDE", role: "creator", creatorStatus: "approved" },
+      user: { id: "01a19467-efd0-7cb8-b5c0-682a6cd52880", firstName: "BDE", role: "creator", creatorStatus: "approved", school: null },
       csrfToken: "c".repeat(64),
       expiresAt: "2026-12-03T10:00:00+00:00",
     });

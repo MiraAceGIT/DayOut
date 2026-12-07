@@ -20,6 +20,7 @@ export class EventsView {
     this.moreBtn.addEventListener("click", onLoadMore, { signal });
   }
 
+  /** @param {string} message */
   setStatus(message) {
     this.statusEl.textContent = message;
   }
@@ -36,17 +37,20 @@ export class EventsView {
     this.moreBtn.disabled = false;
   }
 
+  /** @param {import("../../model/event/event.js").Event[]} events */
   appendEvents(events) {
     this.listEl.append(...events.map((event) => renderEventCard(event)));
     this.count += events.length;
   }
 
+  /** @param {{ hasMore: boolean, limitReached?: boolean }} options */
   showPagination({ hasMore, limitReached = false }) {
     this.moreBtn.hidden = !hasMore;
     this.moreBtn.textContent = "Voir plus";
     this.setStatus(paginationStatus(this.count, { hasMore, limitReached }));
   }
 
+  /** @param {string} message */
   showError(message) {
     this.setStatus(errorStatus(this.count));
     this.errorEl.textContent = message;

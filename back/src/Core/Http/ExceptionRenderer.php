@@ -8,7 +8,7 @@ use App\Core\ErrorKind;
 use App\Core\HttpException;
 use App\Core\Log\Log;
 use App\Core\Response;
-use App\Core\ValidationException;
+use App\Core\Validation\ValidationException;
 use PDOException;
 use Throwable;
 
@@ -38,8 +38,12 @@ final class ExceptionRenderer
         if ($e instanceof BusinessException) {
             Log::info('Business rule violated', ['class' => $e::class, 'code' => $e->errorCode] + $e->details + $e->context);
             $response = Response::problem(self::statusFor($e->kind), $e->errorCode, $e->getMessage(), $instance, $requestId, [], $e->details);
-            // RFC 9110 : un 401 dit comment s'authentifier, comme HttpException::unauthorized().
-            return $e->kind === ErrorKind::Unauthorized ? $response->withHeader('WWW-Authenticate', 'Bearer') : $response;
+            return match (true) {
+                $e->kind === ErrorKind::Unauthorized => $response->withHeader('WWW-Authenticate', 'Bearer'),
+                $e->kind === ErrorKind::Unavailable && is_int($e->details['retryAfter'] ?? null)
+                    => $response->withHeader('Retry-After', (string) $e->details['retryAfter']),
+                default => $response,
+            };
         }
 
         Log::error('Unhandled exception', ['exception' => $e]);
@@ -67,6 +71,7 @@ final class ExceptionRenderer
             ErrorKind::Conflict  => 409,
             ErrorKind::Invalid   => 422,
             ErrorKind::Gone      => 410,
+            ErrorKind::Unavailable => 503,
             ErrorKind::Unauthorized => 401,
         };
     }

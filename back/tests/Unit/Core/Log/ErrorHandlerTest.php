@@ -6,7 +6,6 @@ namespace Tests\Unit\Core\Log;
 use RuntimeException;
 use Tests\TestCase;
 
-/** Filets de securite hors Kernel : chaque cas tourne dans un processus PHP a part. */
 final class ErrorHandlerTest extends TestCase
 {
     private const INTERNAL_ERROR = ['type' => 'about:blank', 'title' => 'Internal Server Error', 'status' => 500,

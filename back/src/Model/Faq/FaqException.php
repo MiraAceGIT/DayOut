@@ -8,7 +8,7 @@ use App\Core\ErrorKind;
 
 final class FaqException extends BusinessException
 {
-    public static function notFound(int $id): self
+    public static function notFound(string $id): self
     {
         return new self(ErrorKind::NotFound, 'FAQ_NOT_FOUND', 'FAQ entry not found', ['id' => $id]);
     }

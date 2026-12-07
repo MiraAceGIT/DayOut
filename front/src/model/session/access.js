@@ -1,9 +1,6 @@
 /** @typedef {"participant" | "creator" | "admin"} Role */
 
-/**
- * Acces d'une page ou d'un lien : `user` = tout compte connecte, `creator` = createur ou admin, `admin` = admin seul.
- * @typedef {"user" | "creator" | "admin"} Access
- */
+/** @typedef {"user" | "creator" | "admin"} Access */
 
 /** @typedef {"allow" | "login" | "forbidden"} AccessDecision */
 

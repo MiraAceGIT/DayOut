@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Événement — DayOut</title>
+</head>
+<body>
+  <main id="app-root" class="container event-form-page">
+    <p><a href="my-events">← Mes événements</a></p>
+    <h1 id="event-form-title">Créer un événement</h1>
+    <p id="event-form-status" class="status-message" role="status"></p>
+    <p id="event-form-error" class="alert alert--error" role="alert"></p>
+
+    <form id="event-form" class="event-form" method="post" novalidate aria-busy="false" hidden>
+      <div class="field">
+        <label for="event-title">Titre</label>
+        <input id="event-title" class="input" name="title" type="text" maxlength="180" required>
+      </div>
+      <div class="field">
+        <label for="event-description">Description</label>
+        <textarea id="event-description" class="input" name="description" rows="6" maxlength="16000" required></textarea>
+      </div>
+      <fieldset class="field">
+        <legend>Catégories (1 à 5)</legend>
+        <div id="event-categories" class="event-form__choices"></div>
+      </fieldset>
+      <div class="event-form__row">
+        <div class="field">
+          <label for="event-start">Début</label>
+          <input id="event-start" class="input" name="startAt" type="datetime-local" required>
+        </div>
+        <div class="field">
+          <label for="event-end">Fin</label>
+          <input id="event-end" class="input" name="endAt" type="datetime-local" required>
+        </div>
+      </div>
+      <div class="field">
+        <label for="event-address">Adresse</label>
+        <input id="event-address" class="input" name="addressLine" type="text" maxlength="200" autocomplete="off"
+          list="event-address-options" aria-describedby="event-address-hint" required>
+        <datalist id="event-address-options"></datalist>
+        <p id="event-address-hint" class="field__hint">Choisis une suggestion, puis déplace le repère sur la carte si besoin.</p>
+      </div>
+      <div id="event-form-map" class="event-form__map"></div>
+      <div class="event-form__row">
+        <div class="field">
+          <label for="event-capacity">Nombre de places (vide = illimité)</label>
+          <input id="event-capacity" class="input" name="capacity" type="number" min="1" step="1">
+        </div>
+        <label class="event-form__check"><input name="isOutdoor" type="checkbox"> En extérieur</label>
+      </div>
+      <fieldset class="field">
+        <legend>Visibilité</legend>
+        <label class="event-form__check"><input name="restrictedSchoolId" type="radio" value="" checked> Ouvert à toutes les écoles</label>
+        <label class="event-form__check"><input id="event-school-only" name="restrictedSchoolId" type="radio" value="school"> Réservé aux étudiants de mon école</label>
+      </fieldset>
+      <fieldset class="field">
+        <legend>Tarif</legend>
+        <label class="event-form__check"><input name="paid" type="radio" value="" checked> Gratuit</label>
+        <label class="event-form__check"><input name="paid" type="radio" value="paid"> Payant</label>
+        <div id="event-paid-fields" class="event-form__row" hidden>
+          <div class="field">
+            <label for="event-price">Prix indicatif (€)</label>
+            <input id="event-price" class="input" name="price.amount" type="text" inputmode="decimal" placeholder="12.50">
+          </div>
+          <div class="field">
+            <label for="event-ticket">Billetterie (https://…)</label>
+            <input id="event-ticket" class="input" name="externalTicketUrl" type="url" maxlength="255">
+          </div>
+        </div>
+      </fieldset>
+      <div class="field">
+        <label for="event-cover">Image (JPEG, PNG ou WebP, 2 Mo max)</label>
+        <input id="event-cover" class="input" name="cover" type="file" accept="image/jpeg,image/png,image/webp">
+      </div>
+      <button id="event-form-submit" class="button button--primary" type="submit">Enregistrer</button>
+    </form>
+  </main>
+</body>
+</html>

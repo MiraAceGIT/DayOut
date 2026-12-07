@@ -3,8 +3,9 @@ declare(strict_types=1);
 
 namespace App\Model\Faq;
 
-use App\Core\ValidationException;
-use App\Core\Validator;
+use App\Core\Validation\Invariant;
+use App\Core\Validation\ValidationException;
+use App\Core\Validation\Validator;
 
 final readonly class FaqUpdateDto
 {
@@ -22,6 +23,9 @@ final readonly class FaqUpdateDto
         public ?int $sortOrder = null,
         public ?bool $active = null,
     ) {
+        Invariant::that($this, $provided !== [] && array_diff($provided, array_keys(self::rules())) === [], 'provided',
+            'Must list at least one writable field');
+        Invariant::check($this, array_intersect_key(self::rules(), array_flip($provided)));
     }
 
     public static function fromArray(array $json): self

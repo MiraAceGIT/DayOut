@@ -21,6 +21,8 @@ function viewStub() {
   };
 }
 
+const routePlanner = { bind() {}, show: async () => {} };
+
 const detail = () => toEvent({ ...eventDto(), creator: {
   id: "0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0a1b", displayName: "Garage ISEP", description: null, avatarUrl: null, schoolName: null,
 } });
@@ -29,7 +31,7 @@ describe("identifiant d'evenement", () => {
   it("transmet l'identifiant de l'URL tel quel (grands identifiants sans perte de precision)", async () => {
     for (const id of ["1", "9223372036854775807", "abc"]) {
       let requestedId;
-      const controller = new EventDetailController({ view: viewStub(), loadEvent: async (value) => { requestedId = value; return detail(); } });
+      const controller = new EventDetailController({ view: viewStub(), routePlanner, loadEvent: async (value) => { requestedId = value; return detail(); } });
       await controller.start({ id });
       assert.equal(requestedId, id);
     }
@@ -39,7 +41,7 @@ describe("identifiant d'evenement", () => {
     for (const id of [null, ""]) {
       const view = viewStub();
       let calls = 0;
-      const controller = new EventDetailController({ view, loadEvent: async () => { calls++; return detail(); } });
+      const controller = new EventDetailController({ view, routePlanner, loadEvent: async () => { calls++; return detail(); } });
       await controller.start({ id });
       assert.equal(view.state, "404", String(id));
       assert.equal(view.busy, false);
@@ -52,18 +54,18 @@ describe("controleur de detail", () => {
   it("charge le bon identifiant et affiche les donnees de l'API", async () => {
     const view = viewStub();
     let requestedId;
-    const controller = new EventDetailController({ view, loadEvent: async id => { requestedId = id; return detail(); } });
+    const controller = new EventDetailController({ view, routePlanner, loadEvent: async id => { requestedId = id; return detail(); } });
     await controller.start({ id: "1" });
     assert.equal(requestedId, "1");
     assert.equal(view.state, "event");
-    assert.equal(view.event.id, 1);
+    assert.equal(view.event.id, "1");
     assert.equal(view.busy, false);
   });
 
   it("affiche la meme page 404 pour les evenements inexistants ou masques", async () => {
     for (const id of ["9999", "8", "9", "10"]) {
       const view = viewStub();
-      const controller = new EventDetailController({ view, loadEvent: async () => { throw new ApiError("Event not found", { status: 404 }); } });
+      const controller = new EventDetailController({ view, routePlanner, loadEvent: async () => { throw new ApiError("Event not found", { status: 404 }); } });
       await controller.start({ id });
       assert.equal(view.state, "404");
       assert.equal(view.event, null);
@@ -75,7 +77,7 @@ describe("controleur de detail", () => {
     for (const error of [new ApiError("Offline", { type: "network" }), new ApiError("Timeout", { type: "timeout" }), new ApiError("Internal", { status: 500 })]) {
       const view = viewStub();
       let calls = 0;
-      const controller = new EventDetailController({ view, loadEvent: async () => {
+      const controller = new EventDetailController({ view, routePlanner, loadEvent: async () => {
         if (++calls === 1) throw error;
         return detail();
       } });

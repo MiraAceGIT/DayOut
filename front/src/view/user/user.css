@@ -152,7 +152,6 @@ input[type="radio"] { accent-color: var(--color-brand); }
   .register-form__group { padding: var(--space-4); }
 }
 
-/* Connexion (LoginView). */
 .login-page { padding-block: var(--space-7); }
 .login-form {
   display: grid;

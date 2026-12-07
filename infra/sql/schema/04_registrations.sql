@@ -1,7 +1,7 @@
 CREATE TABLE registrations (
-  id             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  event_id       BIGINT UNSIGNED NOT NULL,
-  user_id        BIGINT UNSIGNED NOT NULL,
+  id             CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  event_id       CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  user_id        CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   status         ENUM('registered','cancelled','attended','no_show') NOT NULL DEFAULT 'registered',
   qr_code_hash   CHAR(64)     NOT NULL,
   registered_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -22,9 +22,9 @@ CREATE TABLE registrations (
 
 -- Clics billetterie externe : comptent 0.5 participation dans le score de fiabilite.
 CREATE TABLE paid_event_clicks (
-  id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  event_id    BIGINT UNSIGNED NOT NULL,
-  user_id     BIGINT UNSIGNED NOT NULL,
+  id          CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  event_id    CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  user_id     CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   clicked_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   UNIQUE KEY uk_click_event_user (event_id, user_id),
@@ -37,11 +37,10 @@ CREATE TABLE paid_event_clicks (
     ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Journal des variations du score de fiabilite (cf. 08_views.sql).
 CREATE TABLE attendance_events (
-  id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  user_id     BIGINT UNSIGNED NOT NULL,
-  event_id    BIGINT UNSIGNED NOT NULL,
+  id          CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  user_id     CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  event_id    CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   kind        ENUM('attended','no_show','cancelled_late','paid_click','corrected') NOT NULL,
   score_delta SMALLINT     NOT NULL DEFAULT 0,
   weight      DECIMAL(3,2) NOT NULL DEFAULT 1.00,
@@ -61,12 +60,12 @@ CREATE TABLE attendance_events (
 
 -- Pas de user_id : il se deduit de registration_id.
 CREATE TABLE absence_corrections (
-  id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  registration_id BIGINT UNSIGNED NOT NULL,
+  id              CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  registration_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   reason          TEXT         NOT NULL,
   proof_url       VARCHAR(255) NULL,
   status          ENUM('pending','accepted','rejected') NOT NULL DEFAULT 'pending',
-  reviewed_by     BIGINT UNSIGNED NULL,
+  reviewed_by     CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
   reviewed_at     DATETIME     NULL,
   review_notes    VARCHAR(255) NULL,
   created_at      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,

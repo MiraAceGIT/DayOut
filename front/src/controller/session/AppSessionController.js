@@ -6,10 +6,6 @@ import { currentSession } from "../../model/session/SessionStore.js";
 /** @typedef {import("../../model/session/access.js").AccessDecision} AccessDecision */
 /** @typedef {import("../../model/session/sessionMapper.js").SessionUser} SessionUser */
 
-/**
- * Session de l'application, pour app/boot.js : chargee avant la premiere page, jeton CSRF pour le client API,
- * garde des routes, deconnexion. Seul controleur importe par app/ (regle de dependances du README).
- */
 export class AppSessionController {
   /**
    * @param {{ store?: typeof currentSession, fetchSession?: typeof fetchCurrentSession, logout?: typeof signOut }} [options]
@@ -50,7 +46,6 @@ export class AppSessionController {
     return accessDecision(access, this.store.user);
   }
 
-  /** Session expiree ou supprimee cote serveur (401) : l'onglet l'oublie aussi. */
   forget() {
     this.store.clear();
   }

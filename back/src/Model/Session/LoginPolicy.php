@@ -6,7 +6,6 @@ namespace App\Model\Session;
 use App\Model\User\UserDao;
 use App\Shared\Password;
 
-/** Qui peut se connecter : identifiants (connexion, renvoi du lien), puis compte ni suspendu ni non confirme. */
 final class LoginPolicy
 {
     /**
@@ -20,8 +19,9 @@ final class LoginPolicy
     }
 
     /**
-     * @return array{id: int, password_hash: string, public_id: string, first_name: string, role: string,
-     *               creator_status: string, banned: bool, email_verified: bool}
+     * @return array{id: string, password_hash: string, first_name: string, role: string,
+     *               creator_status: string, banned: bool, email_verified: bool,
+     *               school_id: ?string, school_short_name: ?string, school_latitude: ?float, school_longitude: ?float}
      */
     public function accountFor(LoginDto $dto): array
     {
@@ -34,8 +34,7 @@ final class LoginPolicy
     }
 
     /**
-     * Createur en attente : connexion autorisee, la publication reste bloquee par UserDao::canPublish.
-     *
+     * Createur en attente : connexion autorisee, la publication reste bloquee par UserService::canPublish.
      * @param array{banned: bool, email_verified: bool} $account
      */
     public function assertCanSignIn(array $account): void

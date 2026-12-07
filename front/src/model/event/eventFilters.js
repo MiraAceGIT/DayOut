@@ -1,3 +1,7 @@
+/** @typedef {import("./event.js").Event} Event */
+/** @typedef {(event: Event) => boolean} EventTest */
+/** @typedef {{ free?: boolean, available?: boolean, categories?: Set<string>, weekend?: boolean, now?: Date }} Criteria */
+
 export function weekendRange(now = new Date()) {
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const day = start.getDay();
@@ -8,24 +12,28 @@ export function weekendRange(now = new Date()) {
   return { start, end };
 }
 
-export const isFree = (event) => event.isPaid === false;
+export const isFree = (/** @type {Event} */ event) => event.isPaid === false;
 
-export const hasPlacesLeft = (event) => event.availability !== "full";
+export const hasPlacesLeft = (/** @type {Event} */ event) => event.availability !== "full";
 
+/** @param {Set<string>} slugs @returns {EventTest} */
 export const inCategories = (slugs) => (event) => event.categories.some((c) => slugs.has(c.slug));
 
+/** @param {{ start: Date, end: Date }} range @returns {EventTest} */
 export const startsWithin = ({ start, end }) => (event) => {
   const date = new Date(event.startAt);
   return date >= start && date < end;
 };
 
+/** @type {((criteria: Criteria) => EventTest | null)[]} */
 export const USER_FILTERS = [
   ({ free }) => (free ? isFree : null),
   ({ available }) => (available ? hasPlacesLeft : null),
-  ({ categories }) => (categories?.size > 0 ? inCategories(categories) : null),
+  ({ categories }) => (categories && categories.size > 0 ? inCategories(categories) : null),
   ({ weekend, now = new Date() }) => (weekend ? startsWithin(weekendRange(now)) : null),
 ];
 
+/** @param {Criteria} criteria @param {typeof USER_FILTERS} [filters] @returns {EventTest} */
 export function matchesCriteria(criteria, filters = USER_FILTERS) {
   const predicates = filters.map((toPredicate) => toPredicate(criteria)).filter((test) => test !== null);
   return (event) => predicates.every((test) => test(event));

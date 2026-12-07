@@ -13,8 +13,7 @@ info:
     `creatorId`...) ; les valeurs d'enumeration restent en minuscules (`published`, `draft`). Succes :
     `{ "data": ... }` ; liste paginee : `{ "data": { "items", "limit", "offset", "hasMore", "total" } }`.
     Dates en ISO 8601 UTC. Montants : `{ "amount": "15.00", "currency": "EUR" }` (chaine decimale, jamais un
-    flottant). Utilisateurs et createurs identifies par un UUID v7 ; evenements, FAQ, ecoles et categories par un
-    entier.
+    flottant). Tous les identifiants sont des UUID.
 
 
     Erreurs au format Problem Details (RFC 9457), `Content-Type: application/problem+json`, sans enveloppe
@@ -39,7 +38,7 @@ components:
       description: >-
         Token de connexion, envoye en `Authorization: Bearer <token>`. Le saisir une fois via
         "Authorize" : il est ajoute a chaque "Try it out" et garde au rechargement de la page.
-        C'est la valeur du cookie httpOnly `dayout_session` pose par `POST /v1/sessions` (navigateur : outils de
+        C'est la valeur du cookie httpOnly `dayout_session` (`__Host-dayout_session` en prod) pose par `POST /v1/sessions` (navigateur : outils de
         developpement, Application, Cookies). Le front envoie le cookie et `X-CSRF-Token`.
 
   schemas:
@@ -77,7 +76,7 @@ components:
           description: >-
             Code stable que le client teste : BAD_REQUEST, UNAUTHORIZED, NOT_FOUND, METHOD_NOT_ALLOWED,
             UNSUPPORTED_MEDIA_TYPE, VALIDATION_ERROR, CONFLICT, TOO_MANY_REQUESTS, codes metier des services
-            (EVENT_NOT_FOUND...) et des triggers (EVENT_FULL, USER_BANNED...), INTERNAL_ERROR, ENCODING_ERROR.
+            (EVENT_NOT_FOUND, TRANSIT_UNAVAILABLE...) et des triggers (EVENT_FULL, USER_BANNED...), INTERNAL_ERROR, ENCODING_ERROR.
           examples: [VALIDATION_ERROR]
         requestId:
           type: string

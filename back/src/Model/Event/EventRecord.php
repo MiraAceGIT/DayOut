@@ -6,8 +6,8 @@ namespace App\Model\Event;
 final readonly class EventRecord
 {
     public function __construct(
-        public int $id,
-        public int $creatorId,
+        public string $id,
+        public string $creatorId,
         public EventStatus $status,
         public string $startAt,
         public string $endAt,

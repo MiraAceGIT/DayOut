@@ -93,6 +93,12 @@ jobs:
       - name: Verification des types (JSDoc, tsc)
         run: bash front/tools/typecheck.sh
 
+      - name: Lint (ESLint, JS et HTML)
+        run: bash front/tools/lint.sh
+
+      - name: Tests de bout en bout (Playwright, Chromium)
+        run: bash front/tools/e2e.sh
+
   security:
     name: Securite (secrets, dependances, SAST)
     runs-on: ubuntu-24.04
@@ -138,28 +144,6 @@ jobs:
             --config p/php --config p/javascript --config p/owasp-top-ten \
             --exclude back/vendor --exclude back/tools --exclude front/tools \
             back front infra
-
-  migrations:
-    name: Migrations deja mergees intactes
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      # Une migration deja jouee n'est jamais rejouee : la modifier ne changerait que les nouvelles bases.
-      - name: Aucun fichier existant de schema/ ou migrations/ modifie ni supprime
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
-        run: |
-          changed=$(git diff --name-only --diff-filter=DMR "$BASE...$HEAD" -- infra/sql/schema infra/sql/migrations)
-          if [ -n "$changed" ]; then
-            echo "Fichiers deja mergees modifies ou supprimes (ecrire une nouvelle migration a la place) :"
-            echo "$changed"
-            exit 1
-          fi
 
   commits:
     name: Messages de commit

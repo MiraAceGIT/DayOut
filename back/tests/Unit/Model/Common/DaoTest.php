@@ -4,8 +4,9 @@ declare(strict_types=1);
 namespace Tests\Unit\Model\Common;
 
 use App\Core\Orm\Connection;
-use App\Core\ValidationException;
 use App\Model\Common\Dao;
+use App\Shared\Uuid7;
+use LogicException;
 use PDO;
 use Tests\TestCase;
 
@@ -14,9 +15,9 @@ final class Note extends Dao
     protected const TABLE    = 'notes';
     protected const COLUMNS  = ['id', 'title', 'pinned', 'author_id'];
     protected const FILLABLE = ['title', 'pinned'];
-    protected const CASTS    = ['id' => 'int', 'pinned' => 'bool', 'author_id' => 'int'];
+    protected const CASTS    = ['pinned' => 'bool', 'author_id' => 'int'];
 
-    public function byId(int $id): ?array
+    public function byId(string $id): ?array
     {
         return $this->find($id);
     }
@@ -29,16 +30,18 @@ final class DaoTest extends TestCase
     public function setUp(): void
     {
         $pdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-        $pdo->exec('CREATE TABLE notes (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, pinned INTEGER DEFAULT 0, author_id INTEGER)');
+        $pdo->exec('CREATE TABLE notes (id TEXT PRIMARY KEY, title TEXT, pinned INTEGER DEFAULT 0, author_id INTEGER)');
         $this->notes = new Note(new Connection($pdo));
     }
 
     public function testCreateKeepsOnlyFillableInputPlusServerFields(): void
     {
-        $id = $this->notes->create(['title' => 'Hello', 'pinned' => 1, 'author_id' => 666, 'id' => 99], ['author_id' => 7]);
+        $forged = Uuid7::generate();
+        $id = $this->notes->create(['title' => 'Hello', 'pinned' => 1, 'author_id' => 666, 'id' => $forged], ['author_id' => 7]);
 
         $this->assertSame(['id' => $id, 'title' => 'Hello', 'pinned' => true, 'author_id' => 7], $this->notes->byId($id));
-        $this->assertNotSame(99, $id);
+        $this->assertNotSame($forged, $id);
+        $this->assertTrue(Uuid7::isValid($id), $id);
     }
 
     public function testServerFieldsAloneAreEnough(): void
@@ -47,13 +50,12 @@ final class DaoTest extends TestCase
         $this->assertSame('From server', $this->notes->byId($id)['title'] ?? null);
     }
 
-    public function testNothingWritableIsAClientError(): void
+    public function testNothingWritableIsABugTheDtoShouldHaveCaught(): void
     {
         $id = $this->notes->create(['title' => 'x']);
 
         foreach ([[], ['unknown' => 1], ['author_id' => 3]] as $input) {
-            $e = $this->assertThrows(ValidationException::class, fn () => $this->notes->updateById($id, $input), (string) json_encode($input));
-            $this->assertSame(['body' => 'No writable field (allowed: title, pinned)'], $e->errors);
+            $this->assertThrows(LogicException::class, fn () => $this->notes->updateById($id, $input), (string) json_encode($input));
         }
     }
 

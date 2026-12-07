@@ -10,6 +10,7 @@ use App\Model\Faq\FaqSearchParams;
 use App\Model\Faq\FaqService;
 use App\Model\Faq\FaqUpdateDto;
 use PDO;
+use Tests\Support\SeedIds;
 use Tests\Support\TestContainer;
 use Tests\Support\TestDatabase;
 use Tests\TestCase;
@@ -36,29 +37,29 @@ final class FaqWriteServiceTest extends TestCase
     {
         $entry = $this->service->create(FaqCreateDto::fromArray([
             'question' => 'FAQ integration 100%_!', 'answer' => str_repeat('😀', 16000), 'sortOrder' => '4294967295',
-        ]), 1);
+        ]), SeedIds::ADMIN);
         $this->assertSame(16000, mb_strlen($entry->answer));
         $this->assertSame(4294967295, $entry->sortOrder);
         $this->assertSame($entry->id, $this->service->findOne($entry->id)->id);
         $this->assertSame([$entry->id], array_column($this->service->findMany(new FaqSearchParams(text: '100%_!'))->items, 'id'));
 
-        $hidden = $this->service->update($entry->id, FaqUpdateDto::fromArray(['active' => false, 'sortOrder' => 0]), 1);
+        $hidden = $this->service->update($entry->id, FaqUpdateDto::fromArray(['active' => false, 'sortOrder' => 0]), SeedIds::ADMIN);
         $this->assertFalse($hidden->active);
         $this->assertSame(0, $hidden->sortOrder);
         $this->assertThrows(FaqException::class, fn () => $this->service->findOne($entry->id));
         $this->assertSame(0, $this->service->findMany(new FaqSearchParams(ids: [$entry->id]))->total);
-        $this->assertTrue($this->service->update($entry->id, FaqUpdateDto::fromArray(['active' => true]), 1)->active);
-        $this->assertTrue($this->service->update($entry->id, FaqUpdateDto::fromArray(['active' => true]), 1)->active);
+        $this->assertTrue($this->service->update($entry->id, FaqUpdateDto::fromArray(['active' => true]), SeedIds::ADMIN)->active);
+        $this->assertTrue($this->service->update($entry->id, FaqUpdateDto::fromArray(['active' => true]), SeedIds::ADMIN)->active);
 
-        $this->service->delete($entry->id, 1);
-        $error = $this->assertThrows(FaqException::class, fn () => $this->service->delete($entry->id, 1));
+        $this->service->delete($entry->id, SeedIds::ADMIN);
+        $error = $this->assertThrows(FaqException::class, fn () => $this->service->delete($entry->id, SeedIds::ADMIN));
         $this->assertSame('FAQ_NOT_FOUND', $error->errorCode);
     }
 
     public function testCreatorCannotManageFaq(): void
     {
         $error = $this->assertThrows(FaqException::class,
-            fn () => $this->service->create(FaqCreateDto::fromArray(['question' => 'Q', 'answer' => 'R']), 2));
+            fn () => $this->service->create(FaqCreateDto::fromArray(['question' => 'Q', 'answer' => 'R']), SeedIds::BDE_ISEP));
         $this->assertSame('FAQ_ADMIN_REQUIRED', $error->errorCode);
     }
 }

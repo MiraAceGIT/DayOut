@@ -52,11 +52,11 @@ paths:
           schema: { type: string, examples: ["soiree,sport"] }
         - name: ids
           in: query
-          description: Identifiants d'evenements separes par des virgules, 50 au plus.
-          schema: { type: string, examples: ["1,4,7"] }
+          description: Identifiants d'evenements (UUID) separes par des virgules, 50 au plus.
+          schema: { type: string, examples: ["d0000000-0000-0000-0000-000000000001,d0000000-0000-0000-0000-000000000004"] }
         - name: creatorId
           in: query
-          description: Evenements d'un createur, par son identifiant public (UUID v7, `creator.id`). Un entier ou un UUID mal forme donne 422.
+          description: Evenements d'un createur, par son identifiant (UUID, `creator.id`). Un entier ou un UUID mal forme donne 422.
           schema: { type: string, format: uuid, examples: ["01a19467-efd0-7cb8-b5c0-682a6cd52880"] }
         - name: isFree
           in: query
@@ -144,6 +144,78 @@ paths:
         "422": { $ref: "#/components/responses/ValidationError" }
         "500": { $ref: "#/components/responses/InternalError" }
 
+  /v1/events/mine:
+    get:
+      tags: [events]
+      summary: Mes evenements (createur)
+      description: >-
+        Evenements du createur connecte, tous statuts (brouillons et annules compris), du plus recent au plus
+        ancien. Reserve aux createurs valides et aux admins.
+      operationId: listMyEvents
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0, maximum: 10000, default: 0 }
+      responses:
+        "200":
+          description: Une page de mes evenements
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/EventPage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: Role createur requis (`ROLE_REQUIRED`) ou createur non valide (`CREATOR_REQUIRED`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /v1/events/mine/{id}:
+    get:
+      tags: [events]
+      summary: Un de mes evenements (formulaire de modification)
+      description: Tous statuts, brouillon compris, pour le createur de l'event ou un admin.
+      operationId: getMyEvent
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: L'evenement
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Event" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: Role createur requis (`ROLE_REQUIRED`), createur non valide (`CREATOR_REQUIRED`) ou event d'un autre (`EVENT_FORBIDDEN`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "404":
+          description: Evenement inexistant (`EVENT_NOT_FOUND`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
   /v1/events/{id}:
     get:
       tags: [events]
@@ -156,8 +228,8 @@ paths:
         - name: id
           in: path
           required: true
-          description: Identifiant decimal positif sans zero initial, representable par un entier PHP. Toute valeur invalide donne 404.
-          schema: { type: integer, minimum: 1 }
+          description: Identifiant de l'evenement (UUID). Toute valeur invalide donne 404.
+          schema: { type: string, format: uuid }
       responses:
         "200":
           description: L'evenement
@@ -178,8 +250,8 @@ paths:
       tags: [events]
       summary: Modifier un evenement
       description: >-
-        Modification partielle par son createur, en `draft` ou `published` uniquement. Seuls les champs envoyes
-        changent ; `null` vide un champ facultatif. `{"status": "published"}` publie un brouillon (refuse s'il est
+        Modification partielle par son createur ou un admin, en `draft` ou `published` uniquement. Seuls les champs envoyes
+        changent ; `null` vide un champ facultatif. `{"status": "published"}` publie un brouillon (refuse sans categorie ou s'il est
         deja termine) et `{"status": "cancelled"}` annule un event publie ; `status` doit etre envoye seul. Les
         regles croisees (fin apres debut, billetterie selon le prix) sont verifiees avec les valeurs actuelles pour
         les champs non envoyes. Une fois publie, `restrictedSchoolId` est fige ; avec des inscriptions, `startAt`,
@@ -194,8 +266,8 @@ paths:
         - name: id
           in: path
           required: true
-          description: Identifiant de l'evenement. Toute valeur invalide donne 404.
-          schema: { type: integer, minimum: 1 }
+          description: Identifiant de l'evenement (UUID). Toute valeur invalide donne 404.
+          schema: { type: string, format: uuid }
       requestBody:
         required: true
         content:
@@ -239,7 +311,7 @@ paths:
       tags: [events]
       summary: Supprimer un evenement
       description: >-
-        Suppression definitive par son createur, reservee aux brouillons. Un event publie a un historique
+        Suppression definitive par son createur ou un admin, reservee aux brouillons. Un event publie a un historique
         (inscriptions, clics, signalements) : l'annuler avec `PATCH {"status": "cancelled"}`.
       operationId: deleteEvent
       security:
@@ -248,8 +320,8 @@ paths:
         - name: id
           in: path
           required: true
-          description: Identifiant de l'evenement. Toute valeur invalide donne 404.
-          schema: { type: integer, minimum: 1 }
+          description: Identifiant de l'evenement (UUID). Toute valeur invalide donne 404.
+          schema: { type: string, format: uuid }
       responses:
         "204":
           description: Evenement supprime
@@ -272,6 +344,132 @@ paths:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
         "500": { $ref: "#/components/responses/InternalError" }
+
+  /v1/events/{id}/cover:
+    put:
+      tags: [events]
+      summary: Envoyer l'image de couverture
+      description: >-
+        Le corps est l'image elle-meme (JPEG, PNG ou WebP, 2 Mo max), par le createur de l'event ou un admin, en
+        `draft` ou `published`. Le type est lu dans le contenu, 4000 px de cote au plus ; l'image est re-encodee en
+        WebP (metadonnees EXIF et GPS retirees) sous un nom aleatoire, et `coverImageUrl` devient un chemin
+        `/uploads/events/...` relatif a l'API. L'image precedente envoyee ici est supprimee.
+      operationId: updateEventCover
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          image/jpeg: { schema: { type: string, format: binary } }
+          image/png: { schema: { type: string, format: binary } }
+          image/webp: { schema: { type: string, format: binary } }
+      responses:
+        "200":
+          description: Evenement avec sa nouvelle image
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Event" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: Role createur requis (`ROLE_REQUIRED`), createur non valide (`CREATOR_REQUIRED`) ou event d'un autre (`EVENT_FORBIDDEN`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "404":
+          description: Evenement inexistant ou brouillon d'un autre (`EVENT_NOT_FOUND`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "409":
+          description: Evenement annule ou archive (`EVENT_INVALID_STATUS`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /v1/events/{id}/routes:
+    get:
+      tags: [events]
+      summary: Itineraire jusqu'a un evenement publie, pour un mode de transport
+      description: >-
+        Meilleur itineraire depuis `fromLat`/`fromLng` jusqu'au lieu de l'evenement. `transit` passe par le
+        calculateur IDFM (PRIM) et vise une arrivee a l'heure de debut si l'evenement commence dans plus d'une
+        heure (sinon depart immediat) ; `walking`, `cycling` et `driving` passent par OSRM et partent
+        maintenant. L'origine est arrondie a 4 decimales (~10 m) avant tout appel externe et n'est jamais
+        journalisee. Reponse gardee 3 min en cache serveur. Limite dediee : `RATE_LIMIT_ROUTES_PER_HOUR`
+        (60 par client et par heure).
+      operationId: getEventRoutes
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identifiant de l'evenement. Toute valeur invalide donne 404.
+          schema: { type: string, format: uuid }
+        - name: mode
+          in: query
+          required: true
+          schema: { $ref: "#/components/schemas/TravelMode" }
+        - name: fromLat
+          in: query
+          required: true
+          schema: { type: number, minimum: -90, maximum: 90, examples: [48.8606] }
+        - name: fromLng
+          in: query
+          required: true
+          schema: { type: number, minimum: -180, maximum: 180, examples: [2.3364] }
+      responses:
+        "200":
+          description: Les itineraires, du meilleur au moins bon (un seul aujourd'hui)
+          headers:
+            Cache-Control:
+              schema: { type: string, examples: ["no-store"] }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    minItems: 1
+                    items: { $ref: "#/components/schemas/Route" }
+        "404":
+          description: >-
+            Evenement inexistant ou non publie (`EVENT_NOT_FOUND`), ou aucun itineraire entre les deux points
+            (`ROUTE_NOT_FOUND`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "422":
+          description: >-
+            `mode`, `fromLat` ou `fromLng` absent ou invalide (`VALIDATION_ERROR`), ou evenement sans
+            coordonnees (`EVENT_LOCATION_MISSING`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503":
+          description: >-
+            Calculateur non configure, injoignable ou en panne repetee (`ROUTE_UNAVAILABLE`) ; reessayer apres
+            `Retry-After` secondes
+          headers:
+            Retry-After:
+              schema: { type: integer, examples: [60] }
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
 
 components:
   responses:
@@ -306,8 +504,9 @@ components:
       type: object
       description: >-
         EventCreateDto. Sans `price`, l'evenement est gratuit (0.00 EUR). `isPaid` n'est pas accepte : il vaut
-        `price.amount > 0`.
-      required: [title, slug, description, startAt, endAt]
+        `price.amount > 0`. Sans `slug`, le serveur le genere depuis le titre (`soiree-de-rentree`, puis `-2`, `-3`...
+        s'il est pris) ; un `slug` envoye deja pris donne 409.
+      required: [title, description, startAt, endAt]
       properties:
         title: { type: string, maxLength: 180, examples: [Soiree de rentree] }
         slug: { type: string, maxLength: 200, pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$", examples: [soiree-de-rentree] }
@@ -324,7 +523,13 @@ components:
         capacity: { type: [integer, "null"], minimum: 1, maximum: 4294967295, description: null = illimitee }
         price: { $ref: "#/components/schemas/Money" }
         externalTicketUrl: { type: [string, "null"], format: uri, pattern: "^https://", maxLength: 255, description: "URL https publique de la billetterie : interdite si gratuit, obligatoire a la publication si payant" }
-        restrictedSchoolId: { type: [integer, "null"], minimum: 1, description: Reserve aux etudiants de cette ecole }
+        restrictedSchoolId: { type: [string, "null"], format: uuid, description: "Reserve aux etudiants de cette ecole : celle du createur (un admin choisit librement)" }
+        isOutdoor: { type: boolean, default: false, description: En exterieur }
+        categories:
+          type: array
+          maxItems: 5
+          items: { type: string, pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$" }
+          description: Slugs de categories actives (`GET /v1/categories`) ; un slug inconnu donne 422
 
     EventUpdate:
       type: object
@@ -348,7 +553,13 @@ components:
         capacity: { type: [integer, "null"], minimum: 1, maximum: 4294967295, description: null = illimitee }
         price: { $ref: "#/components/schemas/Money" }
         externalTicketUrl: { type: [string, "null"], format: uri, pattern: "^https://", maxLength: 255, description: "URL https publique de la billetterie : interdite si gratuit, obligatoire a la publication si payant" }
-        restrictedSchoolId: { type: [integer, "null"], minimum: 1, description: Reserve aux etudiants de cette ecole }
+        restrictedSchoolId: { type: [string, "null"], format: uuid, description: "Reserve aux etudiants de cette ecole : celle du createur (un admin choisit librement)" }
+        isOutdoor: { type: boolean }
+        categories:
+          type: array
+          maxItems: 5
+          items: { type: string, pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$" }
+          description: Remplace toutes les categories de l'event
         status:
           type: string
           enum: [published, cancelled]
@@ -358,7 +569,7 @@ components:
       type: object
       description: >-
         Profil public du createur. Nom et description du profil, ou nom et bio de l'utilisateur en secours.
-        `id` est l'identifiant public (UUID v7) ; l'identifiant interne n'est jamais expose.
+        `id` est l'identifiant (UUID) de l'utilisateur createur.
       required: [id, displayName, description, avatarUrl, schoolName]
       properties:
         id: { type: string, format: uuid, examples: ["01a19467-efd0-7cb8-b5c0-682a6cd52880"] }
@@ -398,11 +609,12 @@ components:
         - price
         - externalTicketUrl
         - schoolRestricted
+        - isOutdoor
         - status
         - categories
         - creator
       properties:
-        id: { type: integer, examples: [1] }
+        id: { type: string, format: uuid, examples: ["d0000000-0000-0000-0000-000000000001"] }
         title: { type: string, examples: [Soiree de rentree ISEP 2026] }
         slug: { type: string, examples: [soiree-rentree-isep-2026] }
         description: { type: string }
@@ -428,6 +640,7 @@ components:
         price: { $ref: "#/components/schemas/Money" }
         externalTicketUrl: { type: [string, "null"], format: uri }
         schoolRestricted: { type: boolean, description: Reserve aux etudiants d'une ecole }
+        isOutdoor: { type: boolean, description: En exterieur }
         status:
           type: string
           enum: [draft, published, cancelled, archived]
@@ -449,3 +662,53 @@ components:
         offset: { type: integer, examples: [0] }
         hasMore: { type: boolean, description: D'autres evenements existent apres cette page. }
         total: { type: integer, examples: [42], description: Nombre total d'evenements correspondant aux filtres. }
+
+    TravelMode:
+      type: string
+      enum: [transit, walking, cycling, driving]
+
+    Route:
+      type: object
+      required: [mode, durationSeconds, distanceMeters, departureAt, arrivalAt, transfers, sections]
+      properties:
+        mode: { $ref: "#/components/schemas/TravelMode" }
+        durationSeconds: { type: integer, minimum: 0, examples: [1401] }
+        distanceMeters:
+          type: [integer, "null"]
+          minimum: 0
+          description: Distance totale ; null en transports en commun.
+          examples: [5230]
+        departureAt: { type: string, format: date-time, examples: ["2026-12-05T13:08:09+01:00"] }
+        arrivalAt: { type: string, format: date-time, examples: ["2026-12-05T13:31:30+01:00"] }
+        transfers: { type: integer, minimum: 0, examples: [0] }
+        sections:
+          type: array
+          description: Une seule section `walk`, `cycle` ou `drive` hors transports en commun.
+          items: { $ref: "#/components/schemas/RouteSection" }
+
+    RouteSection:
+      type: object
+      required: [type, durationSeconds, distanceMeters, mode, line, color, textColor, direction, from, to, stopCount, path]
+      properties:
+        type: { type: string, enum: [walk, cycle, drive, transit, transfer, wait] }
+        durationSeconds: { type: integer, minimum: 1, examples: [172] }
+        distanceMeters: { type: [integer, "null"], minimum: 0, examples: [310] }
+        mode:
+          type: [string, "null"]
+          enum: [metro, train, tram, bus, null]
+          description: Seulement pour `transit` ; `train` regroupe RER, Transilien et trains ; null si inconnu.
+        line: { type: [string, "null"], examples: ["7"] }
+        color: { type: [string, "null"], description: "Couleur de la ligne (#RRGGBB)", examples: ["#FF82B4"] }
+        textColor: { type: [string, "null"], examples: ["#000000"] }
+        direction: { type: [string, "null"], examples: ["Mairie d'Ivry (Ivry-sur-Seine)"] }
+        from: { type: [string, "null"], examples: [Palais Royal - Musée du Louvre] }
+        to: { type: [string, "null"], examples: [Châtelet] }
+        stopCount: { type: integer, minimum: 0, description: Arrets parcourus (transit), examples: [2] }
+        path:
+          type: array
+          description: Trace [latitude, longitude]
+          items:
+            type: array
+            items: { type: number }
+            minItems: 2
+            maxItems: 2

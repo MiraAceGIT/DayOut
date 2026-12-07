@@ -54,7 +54,21 @@
         </section>
         <section id="event-transports" class="event-panel" aria-labelledby="transport-title">
           <div class="event-section-heading"><h2 id="transport-title">Y aller</h2><a href="#event-map">Voir la mini-carte</a></div>
-          <p class="event-note">Les itinéraires en transports et à vélo ainsi que les arrêts proches seront disponibles prochainement.</p>
+          <p id="event-directions-origin" class="event-note"></p>
+          <div id="event-travel-modes" class="travel-modes" role="group" aria-label="Mode de transport">
+            <button type="button" class="travel-modes__option" data-mode="transit" aria-pressed="true">Transports</button>
+            <button type="button" class="travel-modes__option" data-mode="driving" aria-pressed="false">Voiture</button>
+            <button type="button" class="travel-modes__option" data-mode="cycling" aria-pressed="false">Vélo</button>
+            <button type="button" class="travel-modes__option" data-mode="walking" aria-pressed="false">À pied</button>
+          </div>
+          <div id="event-route-info" class="event-route-info" hidden></div>
+          <ul id="event-route-steps" class="event-route-steps" aria-label="Étapes de l'itinéraire"></ul>
+          <div class="event-directions__actions">
+            <button id="event-use-position" class="button button--secondary" type="button">Utiliser ma position</button>
+            <a id="event-directions-link" class="button button--secondary" target="_blank" rel="noopener noreferrer" hidden>Ouvrir dans Google Maps</a>
+            <p id="event-directions-status" class="event-note" role="status"></p>
+          </div>
+          <p class="event-note">Transports en commun : Île-de-France Mobilités. Voiture, vélo, à pied : OSRM, © contributeurs OpenStreetMap.</p>
         </section>
         <section id="event-map" class="event-panel event-map" aria-labelledby="map-title">
           <div class="event-section-heading"><h2 id="map-title">Le lieu sur la carte</h2></div>
@@ -100,9 +114,26 @@
         </section>
         <section id="event-planning" class="event-panel event-planning" aria-labelledby="planning-title">
           <h2 id="planning-title">Ta journée, organisée</h2>
-          <p class="event-note">Retrouve cette sortie dans ton planning pour préparer ta journée et tes trajets.</p>
-          <button class="button button--secondary" type="button" disabled aria-describedby="planning-help">Ajouter à mon planning</button>
-          <p id="planning-help" class="event-note">Le planning sera disponible prochainement. Cet aperçu n’enregistre aucun ajout.</p>
+          <p class="event-note">Ajoute cette sortie à un planning : DayOut calcule les trajets entre tes événements et te prévient des conflits d’horaire.</p>
+          <a id="event-planning-login" class="button button--secondary" hidden>Se connecter pour planifier</a>
+          <button id="event-planning-open" class="button button--secondary" type="button" aria-expanded="false" aria-controls="event-planning-form" hidden>Ajouter à mon planning</button>
+          <form id="event-planning-form" class="planning-picker" novalidate hidden>
+            <fieldset class="planning-picker__fieldset">
+              <legend class="planning-picker__legend">Dans quel planning ?</legend>
+              <div id="event-planning-choices" class="planning-picker__choices"></div>
+            </fieldset>
+            <div id="event-planning-new" class="planning-picker__new">
+              <label for="event-planning-name">Nom du nouveau planning</label>
+              <input id="event-planning-name" class="input" type="text" maxlength="120" autocomplete="off" aria-describedby="event-planning-status">
+              <div id="event-planning-day-field" class="planning-picker__day">
+                <label for="event-planning-day">Jour</label>
+                <select id="event-planning-day" class="input"></select>
+              </div>
+            </div>
+            <button id="event-planning-submit" class="button button--primary" type="submit">Ajouter</button>
+          </form>
+          <p id="event-planning-status" class="event-note planning-picker__status" role="status"></p>
+          <a id="event-planning-link" class="button button--secondary" hidden>Voir mon planning</a>
         </section>
         <section class="event-panel" aria-labelledby="organizer-title">
           <h2 id="organizer-title">L’organisateur</h2>

@@ -42,7 +42,7 @@ export class OriginPicker {
       this.onOrigin({ ...position, source: "device" });
       this.map.showLocated();
     } catch (err) {
-      if (pick.isCurrent()) this.map.showLocateError(err?.code);
+      if (pick.isCurrent()) this.map.showLocateError(/** @type {{ code?: string } | undefined} */ (err)?.code);
     }
   }
 

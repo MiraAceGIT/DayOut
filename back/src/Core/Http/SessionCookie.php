@@ -3,40 +3,51 @@ declare(strict_types=1);
 
 namespace App\Core\Http;
 
+use App\Core\Config;
 use App\Core\Request;
 use App\Shared\SecureToken;
 
-/**
- * Cookie de session `dayout_session` : HttpOnly (illisible par le JavaScript, donc pas volable par une faille XSS),
- * SameSite=Lax, Secure en production. Lu dans l'en-tete Cookie, pose par Set-Cookie : rien ne touche $_COOKIE.
- */
+/** Prefixe __Host- en production : le navigateur refuse un cookie du meme nom pose sans HTTPS, avec un Domain ou un autre Path. */
 final class SessionCookie
 {
     public const NAME = 'dayout_session';
+    private const SECURE_PREFIX = '__Host-';
 
-    public static function read(Request $request): ?string
+    private readonly bool $secure;
+
+    public function __construct(Config $config)
+    {
+        $this->secure = $config->isProduction();
+    }
+
+    public function name(): string
+    {
+        return $this->secure ? self::SECURE_PREFIX . self::NAME : self::NAME;
+    }
+
+    public function read(Request $request): ?string
     {
         foreach (explode(';', $request->header('cookie') ?? '') as $pair) {
             [$name, $value] = array_pad(explode('=', trim($pair), 2), 2, '');
-            if ($name === self::NAME) {
+            if ($name === $this->name()) {
                 return SecureToken::isWellFormed($value) ? $value : null;
             }
         }
         return null;
     }
 
-    public static function set(string $token, int $maxAgeSeconds, bool $secure): string
+    public function set(string $token, int $maxAgeSeconds): string
     {
-        return self::NAME . '=' . $token . '; Max-Age=' . $maxAgeSeconds . self::attributes($secure);
+        return $this->name() . '=' . $token . '; Max-Age=' . $maxAgeSeconds . $this->attributes();
     }
 
-    public static function clear(bool $secure): string
+    public function clear(): string
     {
-        return self::NAME . '=; Max-Age=0' . self::attributes($secure);
+        return $this->name() . '=; Max-Age=0' . $this->attributes();
     }
 
-    private static function attributes(bool $secure): string
+    private function attributes(): string
     {
-        return '; Path=/; HttpOnly; SameSite=Lax' . ($secure ? '; Secure' : '');
+        return '; Path=/; HttpOnly; SameSite=Lax' . ($this->secure ? '; Secure' : '');
     }
 }

@@ -6,15 +6,11 @@ namespace App\Model\Session;
 use App\Core\Config;
 use App\Core\Log\Log;
 use App\Core\Orm\Connection;
-use App\Model\Creator\CreatorStatus;
-use App\Model\User\EmailConfirmationService;
-use App\Model\User\EmailVerificationDao;
+use App\Model\User\CreatorStatus;
+use App\Model\User\EmailConfirmation\EmailConfirmationService;
+use App\Model\User\EmailConfirmation\EmailVerificationDao;
 
-/**
- * Nouveau lien de confirmation, propose quand la connexion repond EMAIL_NOT_VERIFIED. Parcours de connexion (memes
- * identifiants, memes limites) : il vit avec la session, et seule la session depend de User (pas l'inverse).
- * Mot de passe exige : sans lui, n'importe qui remplirait la boite d'un etudiant de liens qu'il n'a pas demandes.
- */
+/** Mot de passe exige : sinon n'importe qui remplirait la boite d'un etudiant de liens qu'il n'a pas demandes. */
 final class VerificationLinkService
 {
     public function __construct(

@@ -31,10 +31,12 @@ components:
   schemas:
     School:
       type: object
-      required: [id, name, shortName, emailDomain, city]
+      required: [id, name, shortName, emailDomain, city, latitude, longitude]
       properties:
-        id: { type: integer, minimum: 1 }
+        id: { type: string, format: uuid }
         name: { type: string, examples: [EFREI Paris] }
         shortName: { type: [string, "null"], examples: [EFREI] }
         emailDomain: { type: string, examples: [efrei.net] }
         city: { type: [string, "null"], examples: [Villejuif] }
+        latitude: { type: [number, "null"], format: double, examples: [48.7883], description: Latitude du campus principal }
+        longitude: { type: [number, "null"], format: double, examples: [2.363], description: Longitude du campus principal }

@@ -11,6 +11,7 @@ export const COVERAGE_AREA = Object.freeze({
 });
 
 // Lancer de rayon.
+/** @param {{ lat: number, lng: number }} point @param {ReadonlyArray<ReadonlyArray<number>>} ring */
 function insideRing({ lat, lng }, ring) {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -23,6 +24,7 @@ function insideRing({ lat, lng }, ring) {
   return inside;
 }
 
+/** @param {unknown} point @param {typeof COVERAGE_AREA} [area] */
 export function isInCoverageArea(point, area = COVERAGE_AREA) {
   return isLatLng(point)
     && point.lat >= area.south && point.lat <= area.north

@@ -6,7 +6,7 @@ CREATE TRIGGER trg_registrations_bi
 BEFORE INSERT ON registrations
 FOR EACH ROW
 BEGIN
-  CALL sp_assert_user_can_register(NEW.user_id);
+  CALL sp_assert_user_can_register(NEW.user_id, NEW.event_id);
   CALL sp_lock_event_seat(NEW.event_id, 1);
 END $$
 
@@ -20,7 +20,7 @@ BEGIN
   IF fn_registration_is_active(NEW.status)
      AND NOT (fn_registration_is_active(OLD.status) AND NEW.event_id = OLD.event_id) THEN
     IF OLD.status = 'cancelled' AND NEW.status = 'registered' THEN
-      CALL sp_assert_user_can_register(NEW.user_id);
+      CALL sp_assert_user_can_register(NEW.user_id, NEW.event_id);
       CALL sp_lock_event_seat(NEW.event_id, 1);
     ELSE
       CALL sp_lock_event_seat(NEW.event_id, 0);

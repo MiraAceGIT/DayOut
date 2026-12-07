@@ -3,13 +3,21 @@ declare(strict_types=1);
 
 namespace App\Model\Common;
 
-use App\Core\ValidationException;
-use App\Shared\Uuid7;
+use App\Core\Validation\ValidationException;
 use DateTimeImmutable;
 
 trait ParsesQueryString
 {
-    private const MAX_LIST_ITEMS = 50;
+    private const UUID_PATTERN = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/D';
+
+    /**
+     * @param array<string, string> $filters
+     * @return array<string, string>
+     */
+    private static function filterInvariants(array $filters): array
+    {
+        return array_map(static fn (string $rule): string => 'nullable|' . (str_starts_with($rule, 'string') ? 'filled|' : '') . $rule, $filters);
+    }
 
     /**
      * @param array<string, string> $sortMap
@@ -39,24 +47,6 @@ trait ParsesQueryString
         );
     }
 
-    /** @return list<int>|null */
-    private static function parseIds(string $field, mixed $value): ?array
-    {
-        $parts = self::csv($field, $value);
-        if ($parts === null) {
-            return null;
-        }
-        $ids = [];
-        foreach ($parts as $part) {
-            $id = preg_match('/^[1-9][0-9]*$/D', $part) === 1 ? filter_var($part, FILTER_VALIDATE_INT) : false;
-            if ($id === false) {
-                throw ValidationException::field($field, 'Must be a comma-separated list of positive integers');
-            }
-            $ids[] = $id;
-        }
-        return array_values(array_unique($ids));
-    }
-
     /** @return list<string>|null */
     private static function parseUuids(string $field, mixed $value): ?array
     {
@@ -67,8 +57,8 @@ trait ParsesQueryString
         $uuids = [];
         foreach ($parts as $part) {
             $uuid = strtolower($part);
-            if (!Uuid7::isValid($uuid)) {
-                throw ValidationException::field($field, 'Must be a comma-separated list of UUIDs (v7)');
+            if (preg_match(self::UUID_PATTERN, $uuid) !== 1) {
+                throw ValidationException::field($field, 'Must be a comma-separated list of UUIDs');
             }
             $uuids[] = $uuid;
         }
@@ -81,8 +71,8 @@ trait ParsesQueryString
             return null;
         }
         $uuid = is_string($value) ? strtolower(trim($value)) : '';
-        if (!Uuid7::isValid($uuid)) {
-            throw ValidationException::field($field, 'Must be a UUID (v7)');
+        if (preg_match(self::UUID_PATTERN, $uuid) !== 1) {
+            throw ValidationException::field($field, 'Must be a UUID');
         }
         return $uuid;
     }
@@ -115,8 +105,8 @@ trait ParsesQueryString
             throw ValidationException::field($field, 'Must be a comma-separated list');
         }
         $parts = array_values(array_filter(array_map('trim', $value), static fn (string $v): bool => $v !== ''));
-        if (count($parts) > self::MAX_LIST_ITEMS) {
-            throw ValidationException::field($field, 'Must contain at most ' . self::MAX_LIST_ITEMS . ' items');
+        if (count($parts) > SearchInvariants::MAX_LIST_ITEMS) {
+            throw ValidationException::field($field, 'Must contain at most ' . SearchInvariants::MAX_LIST_ITEMS . ' items');
         }
         return $parts === [] ? null : $parts;
     }

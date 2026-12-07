@@ -10,9 +10,9 @@ final class SchoolDao extends Dao
 {
     protected const TABLE = 'schools';
 
-    protected const COLUMNS = ['id', 'name', 'short_name', 'email_domain', 'city'];
+    protected const COLUMNS = ['id', 'name', 'short_name', 'email_domain', 'city', 'latitude', 'longitude'];
 
-    protected const CASTS = ['id' => 'int'];
+    protected const CASTS = ['id' => 'string'];
 
     /** @return list<array<string, mixed>> */
     public function listActive(): array
@@ -20,7 +20,7 @@ final class SchoolDao extends Dao
         return array_values($this->active()->orderBy('name')->orderBy('id')->get());
     }
 
-    public function findActiveById(int $id): ?array
+    public function findActiveById(string $id): ?array
     {
         return $this->active()->where('id', $id)->first();
     }

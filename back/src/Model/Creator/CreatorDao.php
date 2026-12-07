@@ -5,14 +5,14 @@ namespace App\Model\Creator;
 
 use App\Core\Orm\Query\QueryBuilder;
 use App\Model\Common\Dao;
-use App\Model\Event\EventStatus;
+use App\Model\User\CreatorStatus;
 use App\Model\User\Role;
 
 final class CreatorDao extends Dao
 {
     protected const TABLE = 'users';
 
-    protected const COLUMNS = ['id', 'public_id', 'first_name', 'last_name', 'avatar_url', 'bio'];
+    protected const COLUMNS = ['id', 'first_name', 'last_name', 'avatar_url', 'bio'];
 
     public const SORT_MAP = [
         'displayName' => 'cp.display_name',
@@ -20,8 +20,8 @@ final class CreatorDao extends Dao
     ];
 
     /**
-     * @param array<int, int> $userIds
-     * @return array<int, array<string, mixed>>
+     * @param array<int, string> $userIds
+     * @return array<string, array<string, mixed>>
      */
     public function listPublicByIds(array $userIds): array
     {
@@ -32,7 +32,7 @@ final class CreatorDao extends Dao
 
         $byId = [];
         foreach ($this->publicProfiles()->whereIn('users.id', $userIds)->get() as $row) {
-            $byId[(int) $row['detail_creator_id']] = $row;
+            $byId[(string) $row['detail_creator_id']] = $row;
         }
         return $byId;
     }
@@ -57,12 +57,12 @@ final class CreatorDao extends Dao
             $query->where('users.school_id', $param->schoolId);
         }
         if ($param->ids) {
-            $query->whereIn('users.public_id', $param->ids);
+            $query->whereIn('users.id', $param->ids);
         }
         if ($param->withEventsEndingAfter !== null) {
             $query->whereRaw(
-                'EXISTS (SELECT 1 FROM events AS e WHERE e.creator_id = users.id AND e.status = ? AND e.end_at > ?)',
-                [EventStatus::Published->value, $param->withEventsEndingAfter],
+                "EXISTS (SELECT 1 FROM events AS e WHERE e.creator_id = users.id AND e.status = 'published' AND e.end_at > ?)",
+                [$param->withEventsEndingAfter],
             );
         }
 
@@ -72,7 +72,7 @@ final class CreatorDao extends Dao
     private function publicProfiles(): QueryBuilder
     {
         return $this->table()
-            ->selectRaw('users.id AS detail_creator_id, users.public_id AS detail_creator_public_id, users.first_name AS detail_first_name, users.last_name AS detail_last_name, users.avatar_url AS detail_avatar_url, users.bio AS detail_bio')
+            ->selectRaw('users.id AS detail_creator_id, users.first_name AS detail_first_name, users.last_name AS detail_last_name, users.avatar_url AS detail_avatar_url, users.bio AS detail_bio')
             ->selectRaw('cp.display_name AS detail_display_name, cp.description AS detail_creator_description, s.name AS detail_school_name, s.short_name AS detail_school_short_name')
             ->leftJoin('creator_profiles AS cp', 'cp.user_id', '=', 'users.id')
             ->leftJoin('schools AS s', 's.id', '=', 'users.school_id');

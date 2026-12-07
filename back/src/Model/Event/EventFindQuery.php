@@ -3,10 +3,13 @@ declare(strict_types=1);
 
 namespace App\Model\Event;
 
-use App\Core\ValidationException;
-use App\Core\Validator;
+use App\Core\Validation\Invariant;
+use App\Core\Validation\ValidationException;
+use App\Core\Validation\Validator;
 use App\Model\Common\PageRequest;
 use App\Model\Common\ParsesQueryString;
+use App\Model\Common\SearchInvariants;
+use App\Shared\Geo;
 use DateTimeImmutable;
 
 final readonly class EventFindQuery
@@ -24,13 +27,13 @@ final readonly class EventFindQuery
         'city'      => 'string|max:80',
         'isFree'    => 'bool',
         'available' => 'bool',
-        'lat'       => 'number|min:-90|max:90',
-        'lng'       => 'number|min:-180|max:180',
+        'lat'       => Geo::LATITUDE_RULE,
+        'lng'       => Geo::LONGITUDE_RULE,
         'radius'    => 'number|min:' . self::MIN_RADIUS_KM . '|max:' . self::MAX_RADIUS_KM,
     ];
 
     /**
-     * @param list<int>|null    $ids
+     * @param list<string>|null $ids
      * @param list<string>|null $categories
      */
     public function __construct(
@@ -49,6 +52,13 @@ final readonly class EventFindQuery
         public ?float $radius = null,
         public PageRequest $page = new PageRequest(),
     ) {
+        Invariant::check($this, self::filterInvariants(array_diff_key(self::FILTERS, ['from' => 1, 'startFrom' => 1, 'startTo' => 1])));
+        SearchInvariants::ids($this, 'ids', $ids);
+        SearchInvariants::slugs($this, 'categories', $categories);
+        Invariant::check($this, ['creatorId' => 'nullable|uuid']);
+        SearchInvariants::period($this, $startFrom, $startTo, 'startTo');
+        SearchInvariants::area($this, $lat, $lng, $radius, 'radius');
+        SearchInvariants::sort($this, $page, EventDao::SORT_MAP);
     }
 
     /** @return array<string, string> */
@@ -81,7 +91,7 @@ final readonly class EventFindQuery
             startTo:    self::date($clean['startTo'] ?? null),
             q:          self::text($clean['q'] ?? null),
             city:       self::text($clean['city'] ?? null),
-            ids:        self::parseIds('ids', $query['ids'] ?? null),
+            ids:        self::parseUuids('ids', $query['ids'] ?? null),
             categories: self::parseSlugs('categories', $query['categories'] ?? null),
             creatorId:  $creatorId,
             isFree:     $clean['isFree'] ?? null,

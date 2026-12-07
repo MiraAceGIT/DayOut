@@ -3,7 +3,8 @@ import { beforeEach, describe, it } from "node:test";
 import { event } from "./fixtures.js";
 
 globalThis.window = /** @type {Window & typeof globalThis} */ ({});
-const { HomeController, homeSession } = await import("../src/controller/HomeController.js");
+const { HomeController } = await import("../src/controller/HomeController.js");
+const { originSession: homeSession } = await import("../src/model/address/originSession.js");
 const { ApiError } = await import("../src/core/api.js");
 delete globalThis.window;
 
@@ -27,7 +28,7 @@ describe("HomeController : recherche par mot-cle", () => {
   it("n'affiche pas d'erreur quand on quitte la carte pendant le chargement", async () => {
     const { view, map, searchBox } = stubs();
     const page = new AbortController();
-    const loadEvents = ({ signal }) => new Promise((_, reject) => {
+    const loadEvents = (/** @type {{ signal?: AbortSignal }} */ { signal }) => new Promise((_, reject) => {
       signal.addEventListener("abort", () => reject(new ApiError("Requete annulee", { type: "abort" })));
     });
     const controller = new HomeController({ view, map, searchBox, loadEvents });
@@ -66,7 +67,7 @@ describe("HomeController : recherche par mot-cle", () => {
   it("ne garde que le resultat de la recherche la plus recente", async () => {
     const { view, map, searchBox } = stubs();
     const resolvers = [];
-    const loadEvents = ({ signal }) => new Promise((resolve, reject) => {
+    const loadEvents = (/** @type {{ signal?: AbortSignal }} */ { signal }) => new Promise((resolve, reject) => {
       signal.addEventListener("abort", () => reject(new ApiError("Requete annulee", { type: "abort" })));
       resolvers.push(resolve);
     });
@@ -133,20 +134,15 @@ describe("HomeController : adresse d'un point sans libelle", () => {
     assert.equal(controller.state.criteria.origin.label, "77 Rue de Provence 75009 Paris");
   });
 
-  it("n'envoie la position de l'appareil a l'IGN qu'apres un clic sur Me localiser", async () => {
+  it("affiche l'adresse de la position de l'appareil, meme localisee sans clic", async () => {
+    /** @type {unknown[]} */
     const asked = [];
-    const { view, map, controller } = await started(async (point) => { asked.push(point); return "77 Rue de Provence 75009 Paris"; });
-    controller.applyOrigin({ lat: 48.8738, lng: 2.332, source: "device" });
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    assert.equal(asked.length, 0);
-    assert.equal(view.origins.at(-1).label, "");
-
-    controller.origin.locate = async () => {};
-    map.handlers.onLocate();
+    const { view, controller } = await started(async (point) => { asked.push(point); return "77 Rue de Provence 75009 Paris"; });
     controller.applyOrigin({ lat: 48.8738, lng: 2.332, source: "device" });
     await new Promise((resolve) => setTimeout(resolve, 0));
     assert.equal(asked.length, 1);
     assert.equal(view.origins.at(-1).label, "77 Rue de Provence 75009 Paris");
+    assert.equal(homeSession.origin?.label, "77 Rue de Provence 75009 Paris", "partagee avec la page evenement");
   });
 
   it("reprend le point de la session au retour sur la carte, sans relancer la geolocalisation", async () => {

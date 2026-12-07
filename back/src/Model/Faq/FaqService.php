@@ -5,13 +5,13 @@ namespace App\Model\Faq;
 
 use App\Core\Log\Log;
 use App\Model\Common\PageDto;
-use App\Model\User\UserDao;
+use App\Model\User\UserService;
 
 final class FaqService
 {
     public function __construct(
         private readonly FaqDao $faq,
-        private readonly UserDao $users,
+        private readonly UserService $users,
     ) {
     }
 
@@ -23,12 +23,20 @@ final class FaqService
         return PageDto::of(FaqMapper::toDtos($rows), $params->page, $total);
     }
 
-    public function findOne(int $id): FaqDto
+    /** @return list<FaqDto> */
+    public function findAll(string $userId): array
+    {
+        $this->assertCanManageFaq($userId);
+
+        return FaqMapper::toDtos($this->faq->findAllOrdered());
+    }
+
+    public function findOne(string $id): FaqDto
     {
         return FaqMapper::toDto($this->faq->findVisibleById($id) ?? throw FaqException::notFound($id));
     }
 
-    public function create(FaqCreateDto $dto, int $userId): FaqDto
+    public function create(FaqCreateDto $dto, string $userId): FaqDto
     {
         $this->assertCanManageFaq($userId);
         $id = $this->faq->create(FaqMapper::toRow($dto));
@@ -37,7 +45,7 @@ final class FaqService
         return $this->findForWrite($id);
     }
 
-    public function update(int $id, FaqUpdateDto $dto, int $userId): FaqDto
+    public function update(string $id, FaqUpdateDto $dto, string $userId): FaqDto
     {
         $this->assertCanManageFaq($userId);
         $this->findForWrite($id);
@@ -47,7 +55,7 @@ final class FaqService
         return $this->findForWrite($id);
     }
 
-    public function delete(int $id, int $userId): void
+    public function delete(string $id, string $userId): void
     {
         $this->assertCanManageFaq($userId);
         if ($this->faq->deleteById($id) === 0) {
@@ -56,14 +64,14 @@ final class FaqService
         Log::audit('faq.delete', 'faq', $id, 'success', ['user_id' => $userId]);
     }
 
-    private function assertCanManageFaq(int $userId): void
+    private function assertCanManageFaq(string $userId): void
     {
         if (!$this->users->isAdmin($userId)) {
             throw FaqException::adminRequired();
         }
     }
 
-    private function findForWrite(int $id): FaqDto
+    private function findForWrite(string $id): FaqDto
     {
         return FaqMapper::toDto($this->faq->findForWriteById($id) ?? throw FaqException::notFound($id));
     }

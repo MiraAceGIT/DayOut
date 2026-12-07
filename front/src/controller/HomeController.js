@@ -1,37 +1,43 @@
 import { MAX_PAGE_LIMIT } from "../core/apiLimits.js";
 import { isApiError, messageFor } from "../core/errors.js";
-import { currentPosition } from "../core/geolocation.js";
+import { currentPosition, geolocationNotDenied } from "../core/geolocation.js";
 import { COVERAGE_AREA } from "../model/address/coverageArea.js";
+import { originSession } from "../model/address/originSession.js";
 import { cleanKeyword } from "../model/common/keyword.js";
 import { normalizePageLimit } from "../model/common/pageQueryMapper.js";
 import { reverseGeocode as reverseGeocodeIgn, searchAddresses as searchAddressesInArea } from "../model/address/addressService.js";
 import { fetchUpcomingEvents } from "../model/event/eventService.js";
 import { MapSearch } from "../model/mapSearch/MapSearch.js";
-import { SearchBox } from "../view/components/searchBox/searchBox.js";
-import { HomeView } from "../view/home/HomeView.js";
-import { MapView } from "../view/home/map/MapView.js";
 import { LatestTask } from "../shared/LatestTask.js";
 import { AddressLookup } from "./AddressLookup.js";
 import { OriginPicker } from "./OriginPicker.js";
 
 const RADIUS_RELOAD_DELAY_MS = 220;
 
-export const homeSession = { origin: /** @type {null | { lat: number, lng: number, label?: string, source?: string }} */ (null) };
+/** @typedef {import("../view/home/HomeView.js").HomeView} HomeView */
+/** @typedef {import("../view/home/map/MapView.js").MapView} MapView */
+/** @typedef {import("../view/components/searchBox/searchBox.js").SearchBox} SearchBox */
 
 export class HomeController {
+  /**
+   * @param {{ view: HomeView, map: MapView, searchBox: SearchBox, state?: MapSearch,
+   *   loadEvents?: typeof fetchUpcomingEvents, getPosition?: typeof currentPosition,
+   *   searchAddresses?: typeof searchAddressesInArea, reverseGeocode?: typeof reverseGeocodeIgn, limit?: number,
+   *   session?: typeof originSession, radiusReloadDelayMs?: number }} options
+   */
   constructor({
-    view = new HomeView(),
-    map = new MapView(),
-    searchBox = new SearchBox(),
+    view,
+    map,
+    searchBox,
     state = new MapSearch(),
     loadEvents = fetchUpcomingEvents,
     getPosition = currentPosition,
     searchAddresses = searchAddressesInArea,
     reverseGeocode = reverseGeocodeIgn,
     limit = MAX_PAGE_LIMIT,
-    session = homeSession,
+    session = originSession,
     radiusReloadDelayMs = RADIUS_RELOAD_DELAY_MS,
-  } = {}) {
+  }) {
     this.view = view;
     this.map = map;
     this.searchBox = searchBox;
@@ -42,7 +48,6 @@ export class HomeController {
     this.searches = new LatestTask();
     this.reverseGeocode = reverseGeocode;
     this.session = session;
-    this.locateRequested = false;
     this.namings = new LatestTask();
     this.origin = new OriginPicker({ map, getPosition, onOrigin: (point) => this.applyOrigin(point) });
     this.addresses = new AddressLookup({
@@ -86,10 +91,7 @@ export class HomeController {
       handlers: {
         onPick: (point) => this.origin.pick(point),
         onSelect: (id) => this.select(id, { from: "map" }),
-        onLocate: () => {
-          this.locateRequested = true;
-          this.origin.locate();
-        },
+        onLocate: () => this.origin.locate(),
       },
     });
     void Promise.resolve(mapReady).then(() => {
@@ -112,17 +114,7 @@ export class HomeController {
   }
 
   async maybeAutoLocate() {
-    if (!navigator.geolocation) return;
-    const perms = navigator.permissions;
-    if (perms?.query) {
-      try {
-        const status = await perms.query({ name: "geolocation" });
-        if (status.state === "denied") return;
-      } catch {
-        // Safari ancien : pas de Permissions API pour geolocation -> on tente quand meme, le browser decide.
-      }
-    }
-    this.origin.locate();
+    if (await geolocationNotDenied()) this.origin.locate();
   }
 
   async load() {
@@ -166,6 +158,7 @@ export class HomeController {
     this.map.showEvents(result.items, this.state.selectedId);
   }
 
+  /** @param {string} query */
   search(query) {
     const keyword = cleanKeyword(query);
     if (keyword === this.keyword && this.state.isReady) return Promise.resolve();
@@ -174,6 +167,7 @@ export class HomeController {
     return this.load();
   }
 
+  /** @param {number} km */
   setRadius(km) {
     this.state.setRadius(km);
     this.view.setRadius(km);
@@ -202,22 +196,26 @@ export class HomeController {
     }
   }
 
+  /** @param {string} name @param {boolean} on */
   setFlag(name, on) {
     this.state.setFlag(name, on);
     this.render();
   }
 
+  /** @param {string} slug @param {boolean} on */
   toggleCategory(slug, on) {
     this.state.toggleCategory(slug, on);
     this.render();
   }
 
+  /** @param {string} id @param {{ from: string }} options */
   select(id, { from }) {
     this.state.select(id);
     this.view.markSelected(id, { scroll: from === "map" });
     this.map.select(id, { openPopup: true });
   }
 
+  /** @param {{ lat: number, lng: number, label?: string, source?: string }} point */
   applyOrigin(point) {
     const origin = this.state.setOrigin(point);
     this.session.origin = origin;
@@ -225,20 +223,17 @@ export class HomeController {
     this.map.setOrigin(origin, this.state.criteria.radiusKm);
     this.render();
     void this.load();
-    // Position de l'appareil obtenue sans clic : on garde "Ta position", rien ne part a l'IGN.
-    if (origin.label || (origin.source === "device" && !this.locateRequested)) this.namings.cancel();
+    if (origin.label) this.namings.cancel();
     else void this.nameOrigin(origin);
   }
 
+  /** @param {import("../model/mapSearch/MapSearch.js").Origin} origin */
   async nameOrigin(origin) {
     const task = this.namings.start();
-    try {
-      const label = await this.reverseGeocode(origin, { signal: task.signal });
-      if (!label || !task.isCurrent() || this.state.criteria.origin !== origin) return;
-      const named = this.state.setOrigin({ ...origin, label });
-      this.session.origin = named;
-      this.view.setOrigin(named);
-    } catch {
-    }
+    const label = await this.reverseGeocode(origin, { signal: task.signal }).catch(() => null);
+    if (!label || !task.isCurrent() || this.state.criteria.origin !== origin) return;
+    const named = this.state.setOrigin({ ...origin, label });
+    this.session.origin = named;
+    this.view.setOrigin(named);
   }
 }

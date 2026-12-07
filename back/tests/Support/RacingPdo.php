@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
-use PDO;
 use PDOStatement;
 
 /**
@@ -12,7 +11,7 @@ use PDOStatement;
  * verifications du service et ses ecritures. `beforeNextUpdate` fait de meme juste avant le prochain UPDATE prepare
  * (ecriture sans transaction, ex. EventService::update).
  */
-final class RacingPdo extends PDO
+final class RacingPdo extends FixturePdo
 {
     public ?string $beforeNextTransaction = null;
 

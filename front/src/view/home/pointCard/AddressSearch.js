@@ -3,6 +3,7 @@ import { h } from "../../../shared/dom.js";
 /** @typedef {import("../../../model/address/addressMapper.js").AddressSuggestion} AddressSuggestion */
 
 export class AddressSearch {
+  /** @param {{ formEl: HTMLFormElement, inputEl: HTMLInputElement, listEl: HTMLElement, statusEl: HTMLElement }} elements */
   constructor({ formEl, inputEl, listEl, statusEl }) {
     this.formEl = formEl;
     this.inputEl = inputEl;
@@ -32,20 +33,21 @@ export class AddressSearch {
       this.setStatus("");
       onInput(this.inputEl.value);
     }, { signal });
-    this.inputEl.addEventListener("keydown", (e) => this.onKeydown(e), { signal });
+    this.inputEl.addEventListener("keydown", (/** @type {KeyboardEvent} */ e) => this.onKeydown(e), { signal });
     this.inputEl.addEventListener("blur", () => this.reset(), { signal });
-    this.formEl.addEventListener("submit", (e) => {
+    this.formEl.addEventListener("submit", (/** @type {SubmitEvent} */ e) => {
       e.preventDefault();
       this.choose(this.active >= 0 ? this.active : 0);
     }, { signal });
     // mousedown : sans ca, le champ perd le focus (blur -> reset) avant le click sur l'option.
-    this.listEl.addEventListener("mousedown", (e) => e.preventDefault(), { signal });
-    this.listEl.addEventListener("click", (e) => {
+    this.listEl.addEventListener("mousedown", (/** @type {MouseEvent} */ e) => e.preventDefault(), { signal });
+    this.listEl.addEventListener("click", (/** @type {MouseEvent} */ e) => {
       const option = /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (e.target).closest("[role=option]"));
       if (option) this.choose(Number(option.dataset.index));
     }, { signal });
   }
 
+  /** @param {string} label */
   setValue(label) {
     this.current = label;
     if (this.inputEl && !this.isEditing()) this.inputEl.value = label;
@@ -87,10 +89,12 @@ export class AddressSearch {
     this.setStatus("La recherche d'adresse ne répond pas. Réessaie ou fais glisser le point sur la carte.");
   }
 
+  /** @param {string} message */
   setStatus(message) {
     this.statusEl.textContent = message;
   }
 
+  /** @param {KeyboardEvent} e */
   onKeydown(e) {
     if (e.key === "Escape") {
       e.preventDefault();
@@ -105,6 +109,7 @@ export class AddressSearch {
     this.setActive((this.active + step + this.items.length) % this.items.length);
   }
 
+  /** @param {number} index */
   setActive(index) {
     const options = [...this.listEl.children];
     options.forEach((el, i) => el.setAttribute("aria-selected", String(i === index)));
@@ -115,6 +120,7 @@ export class AddressSearch {
     current.scrollIntoView({ block: "nearest" });
   }
 
+  /** @param {number} index */
   choose(index) {
     const item = this.items[index];
     if (!item) return;

@@ -1,5 +1,5 @@
 CREATE TABLE users (
-  id                 BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  id                 CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   email              VARCHAR(190) NOT NULL,
   -- Denormalise (domaine de email, indexe pour la whitelist) ; maintenu par trg_users_b*_whitelist.
   email_domain       VARCHAR(120) NOT NULL,
@@ -8,7 +8,8 @@ CREATE TABLE users (
   last_name          VARCHAR(80)  NOT NULL,
   birth_date         DATE         NULL,
   phone              VARCHAR(32)  NULL,
-  school_id          INT UNSIGNED NULL,
+  school_id          CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  search_radius_km   TINYINT UNSIGNED NOT NULL DEFAULT 3,
   role               ENUM('participant','creator','admin') NOT NULL DEFAULT 'participant',
   creator_status     ENUM('none','pending','approved','rejected') NOT NULL DEFAULT 'none',
   avatar_url         VARCHAR(255) NULL,
@@ -34,8 +35,8 @@ CREATE TABLE users (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE email_verifications (
-  id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  user_id     BIGINT UNSIGNED NOT NULL,
+  id          CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  user_id     CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   token_hash  CHAR(64)     NOT NULL,
   expires_at  DATETIME     NOT NULL,
   used_at     DATETIME     NULL,
@@ -49,14 +50,14 @@ CREATE TABLE email_verifications (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE creator_profiles (
-  user_id             BIGINT UNSIGNED NOT NULL,
+  user_id             CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   display_name        VARCHAR(120) NOT NULL,
   description         TEXT         NULL,
   website_url         VARCHAR(255) NULL,
   instagram_handle    VARCHAR(80)  NULL,
   submitted_at        DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   reviewed_at         DATETIME     NULL,
-  reviewed_by         BIGINT UNSIGNED NULL,
+  reviewed_by         CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
   review_notes        VARCHAR(255) NULL,
   PRIMARY KEY (user_id),
   KEY idx_creator_reviewer (reviewed_by),
@@ -69,8 +70,8 @@ CREATE TABLE creator_profiles (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE user_interests (
-  user_id      BIGINT UNSIGNED NOT NULL,
-  category_id  INT    UNSIGNED NOT NULL,
+  user_id      CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  category_id  CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   created_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (user_id, category_id),
   KEY idx_ui_category (category_id),
@@ -79,5 +80,24 @@ CREATE TABLE user_interests (
     ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT fk_ui_category
     FOREIGN KEY (category_id) REFERENCES categories(id)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Sessions de connexion : seul le SHA-256 du jeton (cookie httpOnly) est stocke ; csrf_token exige en X-CSRF-Token.
+CREATE TABLE user_sessions (
+  id           CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  user_id      CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  token_hash   CHAR(64)     NOT NULL,
+  csrf_token   CHAR(64)     NOT NULL,
+  expires_at   DATETIME     NOT NULL,
+  last_seen_at DATETIME     NOT NULL,
+  created_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_user_sessions_token (token_hash),
+  KEY idx_user_sessions_user (user_id),
+  KEY idx_user_sessions_expires (expires_at),
+  KEY idx_user_sessions_last_seen (last_seen_at),
+  CONSTRAINT fk_user_sessions_user
+    FOREIGN KEY (user_id) REFERENCES users(id)
     ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

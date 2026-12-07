@@ -5,7 +5,6 @@ namespace App\Model\User;
 
 use App\Core\Orm\Query\QueryBuilder;
 use App\Model\Common\Dao;
-use App\Model\Creator\CreatorStatus;
 use DateTimeImmutable;
 
 final class UserDao extends Dao
@@ -16,38 +15,55 @@ final class UserDao extends Dao
 
     protected const FILLABLE = ['email', 'first_name', 'last_name', 'school_id', 'search_radius_km'];
 
-    /** @return array{id: int, email_verified: bool}|null */
+    /** @return array{id: string, email_verified: bool}|null */
     public function findByEmail(string $email): ?array
     {
         $row = $this->table()->select('id', 'email_verified')->where('email', $email)->first();
-        return $row === null ? null : ['id' => (int) $row['id'], 'email_verified' => (bool) $row['email_verified']];
+        return $row === null ? null : ['id' => (string) $row['id'], 'email_verified' => (bool) $row['email_verified']];
     }
 
-    public function markEmailVerified(int $id, DateTimeImmutable $at): void
+    public function markEmailVerified(string $id, DateTimeImmutable $at): void
     {
         $this->table()->where('id', $id)->update(['email_verified' => true, 'email_verified_at' => $at]);
     }
 
-    /** Colonnes du compte que la connexion et la session relisent (voir account()). */
-    public const ACCOUNT_COLUMNS = ['public_id', 'first_name', 'role', 'creator_status', 'banned', 'email_verified'];
+    public const ACCOUNT_COLUMNS = ['id', 'first_name', 'role', 'creator_status', 'banned', 'email_verified'];
 
-    /** @return array{id: int, password_hash: string, public_id: string, first_name: string, role: string, creator_status: string, banned: bool, email_verified: bool}|null */
+    /**
+     * @return array{id: string, password_hash: string, first_name: string, role: string, creator_status: string,
+     *               banned: bool, email_verified: bool, school_id: ?string, school_short_name: ?string, school_latitude: ?float, school_longitude: ?float}|null
+     */
     public function findForLogin(string $email): ?array
     {
-        $row = $this->table()->select('id', 'password_hash', ...self::ACCOUNT_COLUMNS)->where('email', $email)->first();
-        return $row === null ? null : ['id' => (int) $row['id'], 'password_hash' => (string) $row['password_hash']] + self::account($row);
+        $accountColumns = array_map(static fn (string $column): string => "users.$column", self::ACCOUNT_COLUMNS);
+        $row = $this->table()
+            ->select('users.id', 'users.password_hash',
+                's.id AS school_id', 's.short_name AS school_short_name', 's.latitude AS school_latitude', 's.longitude AS school_longitude',
+                ...$accountColumns)
+            ->leftJoin('schools AS s', 's.id', '=', 'users.school_id')
+            ->where('users.email', $email)
+            ->first();
+        if ($row === null) {
+            return null;
+        }
+        return [
+            'id' => (string) $row['id'],
+            'password_hash' => (string) $row['password_hash'],
+            'school_id'         => $row['school_id'] !== null ? (string) $row['school_id'] : null,
+            'school_short_name' => $row['school_short_name'],
+            'school_latitude'   => $row['school_latitude'] !== null ? (float) $row['school_latitude'] : null,
+            'school_longitude'  => $row['school_longitude'] !== null ? (float) $row['school_longitude'] : null,
+        ] + self::account($row);
     }
 
     /**
-     * Ligne -> compte type, partage avec la session (SessionDao::findActive).
-     *
      * @param array<string, mixed> $row
-     * @return array{public_id: string, first_name: string, role: string, creator_status: string, banned: bool, email_verified: bool}
+     * @return array{id: string, first_name: string, role: string, creator_status: string, banned: bool, email_verified: bool}
      */
     public static function account(array $row): array
     {
         return [
-            'public_id'      => (string) $row['public_id'],
+            'id'             => (string) $row['id'],
             'first_name'     => (string) $row['first_name'],
             'role'           => (string) $row['role'],
             'creator_status' => (string) $row['creator_status'],
@@ -56,20 +72,36 @@ final class UserDao extends Dao
         ];
     }
 
-    /** Connexion reussie : date, et hash remplace s'il etait d'un ancien cout bcrypt. */
-    public function recordLogin(int $id, DateTimeImmutable $at, ?string $newPasswordHash): void
+    public function recordLogin(string $id, DateTimeImmutable $at, ?string $newPasswordHash): void
     {
         $this->table()->where('id', $id)->update(
             ['last_login_at' => $at] + ($newPasswordHash === null ? [] : ['password_hash' => $newPasswordHash])
         );
     }
 
-    public function isAdmin(int $id): bool
+    public function schoolIdOf(string $id): ?string
+    {
+        $schoolId = $this->table()->where('id', $id)->value('school_id');
+        return $schoolId === null ? null : (string) $schoolId;
+    }
+
+    /** Ecritures du back-office : role, statut createur, suspension. @param array<string, mixed> $fields */
+    public function updateAccess(string $id, array $fields): void
+    {
+        $this->table()->where('id', $id)->update($fields);
+    }
+
+    public function countActiveAdmins(): int
+    {
+        return $this->table()->where('role', Role::Admin->value)->where('banned', false)->count();
+    }
+
+    public function isAdmin(string $id): bool
     {
         return $this->active($id)->where('role', Role::Admin->value)->exists();
     }
 
-    public function canPublish(int $id): bool
+    public function canPublish(string $id): bool
     {
         return $this->active($id)
             ->where('email_verified', true)
@@ -82,7 +114,7 @@ final class UserDao extends Dao
             ->exists();
     }
 
-    private function active(int $id): QueryBuilder
+    private function active(string $id): QueryBuilder
     {
         return $this->table()->where('id', $id)->where('banned', false);
     }

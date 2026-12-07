@@ -3,8 +3,9 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Model\Faq;
 
-use App\Core\ValidationException;
+use App\Core\Validation\ValidationException;
 use App\Model\Faq\FaqFindQuery;
+use Tests\Support\Ids;
 use Tests\TestCase;
 
 final class FaqFindQueryTest extends TestCase
@@ -23,22 +24,22 @@ final class FaqFindQueryTest extends TestCase
     public function testParsesFiltersAndPagination(): void
     {
         $params = FaqFindQuery::fromQuery([
-            'q' => ' inscription ', 'ids' => '3,1,,3', 'sortBy' => 'question', 'sortDir' => 'desc', 'limit' => '5', 'offset' => '10',
+            'q' => ' inscription ', 'ids' => Ids::of(3) . ',' . Ids::of(1) . ',,' . Ids::of(3), 'sortBy' => 'question', 'sortDir' => 'desc', 'limit' => '5', 'offset' => '10',
         ])->toParams();
         $this->assertSame('inscription', $params->text);
-        $this->assertSame([3, 1], $params->ids);
+        $this->assertSame([Ids::of(3), Ids::of(1)], $params->ids);
         $this->assertSame('question', $params->page->sortBy);
         $this->assertSame('desc', $params->page->sortDir);
         $this->assertSame(5, $params->page->limit);
         $this->assertSame(10, $params->page->offset);
-        $this->assertSame([3, 1], FaqFindQuery::fromQuery(['ids' => ['3', '1']])->toParams()->ids);
+        $this->assertSame([Ids::of(3), Ids::of(1)], FaqFindQuery::fromQuery(['ids' => [Ids::of(3), Ids::of(1)]])->toParams()->ids);
     }
 
     public function testRejectsInvalidFilters(): void
     {
         foreach ([
-            ['q' => ['x']], ['q' => str_repeat('x', 101)], ['ids' => '0'], ['ids' => '1,no'], ['ids' => [['1']]],
-            ['ids' => implode(',', range(1, 51))], ['ids' => '9223372036854775808'],
+            ['q' => ['x']], ['q' => str_repeat('x', 101)], ['ids' => '1'], ['ids' => Ids::of(1) . ',no'], ['ids' => [[Ids::of(1)]]],
+            ['ids' => Ids::csv(range(1, 51))], ['ids' => '9223372036854775808'],
             ['sortBy' => 'password'], ['sortDir' => 'up'], ['limit' => '0'], ['limit' => '101'], ['limit' => '1.5'],
             ['offset' => '-1'], ['offset' => '10001'],
         ] as $input) {

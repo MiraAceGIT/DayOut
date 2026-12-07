@@ -5,6 +5,7 @@ namespace App\Model\Event;
 
 use App\Core\Orm\Query\QueryBuilder;
 use App\Model\Common\Dao;
+use App\Model\Common\PageRequest;
 
 final class EventDao extends Dao
 {
@@ -14,7 +15,7 @@ final class EventDao extends Dao
         'id', 'creator_id', 'title', 'slug', 'description', 'cover_image_url',
         'start_at', 'end_at', 'venue_name', 'address_line', 'city', 'postal_code',
         'latitude', 'longitude', 'capacity', 'registered_count', 'price_cents', 'currency', 'is_paid',
-        'external_ticket_url', 'school_restricted', 'restricted_school_id',
+        'external_ticket_url', 'school_restricted', 'restricted_school_id', 'is_outdoor',
         'status', 'published_at', 'created_at',
     ];
 
@@ -22,13 +23,13 @@ final class EventDao extends Dao
         'title', 'slug', 'description', 'cover_image_url',
         'start_at', 'end_at', 'venue_name', 'address_line', 'city', 'postal_code',
         'latitude', 'longitude', 'capacity', 'price_cents', 'currency', 'is_paid',
-        'external_ticket_url', 'school_restricted', 'restricted_school_id',
+        'external_ticket_url', 'school_restricted', 'restricted_school_id', 'is_outdoor',
     ];
 
     protected const CASTS = [
-        'id'                   => 'int',
-        'creator_id'           => 'int',
-        'restricted_school_id' => 'int',
+        'id'                   => 'string',
+        'creator_id'           => 'string',
+        'restricted_school_id' => 'string',
         'capacity'             => 'int',
         'registered_count'     => 'int',
         'price_cents'          => 'int',
@@ -36,6 +37,7 @@ final class EventDao extends Dao
         'longitude'            => 'float',
         'is_paid'              => 'bool',
         'school_restricted'    => 'bool',
+        'is_outdoor'           => 'bool',
         'start_at'             => 'datetime',
         'end_at'               => 'datetime',
         'published_at'         => 'datetime',
@@ -96,7 +98,7 @@ final class EventDao extends Dao
             );
         }
         if ($param->creatorId !== null) {
-            $query->whereRaw('creator_id = (SELECT creator_filter.id FROM users AS creator_filter WHERE creator_filter.public_id = ?)', [$param->creatorId]);
+            $query->where('creator_id', $param->creatorId);
         }
         if ($param->isFree !== null) {
             $query->where('is_paid', !$param->isFree);
@@ -118,12 +120,37 @@ final class EventDao extends Dao
         return $this->paginate($query, $param->page, self::SORT_MAP);
     }
 
-    public function findPublishedById(int $id): ?array
+    public function findPublishedById(string $id): ?array
     {
         return $this->published()->where('id', $id)->first();
     }
 
-    public function findForWriteById(int $id): ?array
+/**
+     * Annules et archives compris : un planning garde la trace d'une sortie annulee ou passee.
+     * @param list<string> $ids
+     * @return array<int, array<string, mixed>>
+     */
+    public function findManyListedByIds(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        return $this->withoutBannedCreator($this->query()->whereIn('id', $ids)->where('status', '<>', EventStatus::Draft->value))->get();
+    }
+
+    /** @return array{0: array<int, array<string, mixed>>, 1: int} */
+    public function findManyByCreator(string $creatorId, PageRequest $page): array
+    {
+        return $this->paginate($this->query()->where('creator_id', $creatorId), $page, self::SORT_MAP);
+    }
+
+    /** Slugs deja pris : `$base` et ses variantes `$base-N` (le slug ne contient ni `%` ni `_`). @return list<string> */
+    public function slugsLike(string $base): array
+    {
+        return array_map('strval', $this->table()->whereRaw('slug = ? OR slug LIKE ?', [$base, "$base-%"])->pluck('slug'));
+    }
+
+    public function findForWriteById(string $id): ?array
     {
         return $this->query()->where('id', $id)->first();
     }
@@ -138,12 +165,12 @@ final class EventDao extends Dao
         return $this->unchanged($event, $noRegistration, $capacity)->exists();
     }
 
-    public function changeStatus(int $id, EventStatus $from, EventStatus $to, array $server = []): int
+    public function changeStatus(string $id, EventStatus $from, EventStatus $to, array $server = []): int
     {
         return $this->table()->where('id', $id)->where('status', $from->value)->update(['status' => $to->value] + $server);
     }
 
-    public function deleteDraft(int $id): int
+    public function deleteDraft(string $id): int
     {
         return $this->table()->where('id', $id)->where('status', EventStatus::Draft->value)->delete();
     }
@@ -162,8 +189,11 @@ final class EventDao extends Dao
 
     private function published(): QueryBuilder
     {
-        return $this->query()
-            ->where('status', EventStatus::Published->value)
-            ->whereRaw('NOT EXISTS (SELECT 1 FROM users AS banned_creator WHERE banned_creator.id = events.creator_id AND banned_creator.banned = 1)');
+        return $this->withoutBannedCreator($this->query()->where('status', EventStatus::Published->value));
+    }
+
+    private function withoutBannedCreator(QueryBuilder $query): QueryBuilder
+    {
+        return $query->whereRaw('NOT EXISTS (SELECT 1 FROM users AS banned_creator WHERE banned_creator.id = events.creator_id AND banned_creator.banned = 1)');
     }
 }

@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Controller;
 
-use App\Shared\Uuid7;
 use Tests\HttpTestCase;
 use Tests\Support\SeedIds;
 
@@ -17,10 +16,7 @@ final class CreatorControllerTest extends HttpTestCase
         $data = $response->json()['data'];
         $ids = array_column($data['items'], 'id');
         sort($ids);
-        $this->assertSame([SeedIds::BDE_ISEP, SeedIds::ORGA_EPITA, SeedIds::EPITECH], $ids, 'public UUIDs, never the internal ids');
-        foreach ($ids as $id) {
-            $this->assertTrue(Uuid7::isValid($id), (string) $id);
-        }
+        $this->assertSame([SeedIds::BDE_ISEP, SeedIds::ORGA_EPITA, SeedIds::EPITECH], $ids);
         $this->assertSame(3, $data['total']);
         $this->assertSame(false, $data['hasMore']);
         foreach ($data['items'] as $creator) {
@@ -30,7 +26,7 @@ final class CreatorControllerTest extends HttpTestCase
 
     public function testSameCreatorAsOnEvents(): void
     {
-        $fromEvent = $this->get('/v1/events/1')->json()['data']['creator'];
+        $fromEvent = $this->get('/v1/events/' . SeedIds::event(1))->json()['data']['creator'];
         $fromList = $this->get('/v1/creators?ids=' . $fromEvent['id'])->json()['data']['items'];
 
         $this->assertSame([$fromEvent], $fromList);
@@ -39,7 +35,7 @@ final class CreatorControllerTest extends HttpTestCase
     public function testSearchAndPagination(): void
     {
         $this->assertSame([SeedIds::BDE_ISEP], array_column($this->get('/v1/creators?q=isep')->json()['data']['items'], 'id'));
-        $this->assertSame([SeedIds::ORGA_EPITA], array_column($this->get('/v1/creators?schoolId=2')->json()['data']['items'], 'id'));
+        $this->assertSame([SeedIds::ORGA_EPITA], array_column($this->get('/v1/creators?schoolId=' . SeedIds::school(2))->json()['data']['items'], 'id'));
         $this->assertSame([SeedIds::EPITECH, SeedIds::ORGA_EPITA], array_column(
             $this->get('/v1/creators?ids=' . SeedIds::ORGA_EPITA . ',' . SeedIds::EPITECH . ',' . SeedIds::PENDING . '&sortBy=createdAt&sortDir=desc')
                 ->json()['data']['items'], 'id'), 'ids by UUID, pending creator dropped');

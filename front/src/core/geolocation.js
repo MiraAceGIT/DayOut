@@ -1,3 +1,13 @@
+/** Faux seulement si l'utilisateur a refusé : sans Permissions API (Safari ancien), le navigateur décidera. */
+export async function geolocationNotDenied() {
+  if (!("geolocation" in navigator)) return false;
+  try {
+    return (await navigator.permissions?.query({ name: "geolocation" }))?.state !== "denied";
+  } catch {
+    return true;
+  }
+}
+
 export function currentPosition({ timeout = 10000 } = {}) {
   return new Promise((resolve, reject) => {
     if (!("geolocation" in navigator)) {

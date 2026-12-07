@@ -43,13 +43,14 @@ trait ExecutesQueries
         return $this->connection()->scalar(Compiler::exists($this->parts), $this->getBindings()) !== false;
     }
 
-    public function insert(array $data): int
+    public function insert(array $data): string
     {
         if ($data === []) {
             throw new InvalidArgumentException('Cannot insert an empty row');
         }
         $sql = Compiler::insert($this->parts->table, array_keys($data));
-        return $this->connection()->insert($sql, array_values($data));
+        $insertId = $this->connection()->insert($sql, array_values($data));
+        return (string) ($data['id'] ?? $insertId);
     }
 
     public function update(array $data): int

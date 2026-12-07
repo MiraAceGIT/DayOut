@@ -25,6 +25,7 @@ final class Caster
     public static function cast(mixed $value, string $type, string $context): mixed
     {
         return match ($type) {
+            'string'   => (string) $value,
             'int'      => (int) $value,
             'float'    => (float) $value,
             'bool'     => (bool) $value,

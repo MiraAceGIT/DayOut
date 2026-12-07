@@ -51,8 +51,9 @@ final class Connection
 
     public function transaction(callable $fn): mixed
     {
-        $savepoint = $this->depth > 0 ? 'sp_' . $this->depth : null;
         $pdo = $this->pdo();
+        // Transaction deja ouverte hors de cette connexion (tests annules par rollback) : savepoint aussi.
+        $savepoint = $this->depth > 0 || $pdo->inTransaction() ? 'sp_' . $this->depth : null;
         $savepoint === null ? $pdo->beginTransaction() : $pdo->exec("SAVEPOINT $savepoint");
         $this->depth++;
         try {

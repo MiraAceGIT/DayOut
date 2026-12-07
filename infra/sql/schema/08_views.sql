@@ -1,5 +1,3 @@
--- Agregat temps reel du journal attendance_events (users.reliability_score = valeur courante).
-
 CREATE OR REPLACE VIEW v_user_reliability AS
 SELECT
   u.id                                                           AS user_id,

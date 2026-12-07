@@ -10,7 +10,7 @@ const { visibleNavItems } = await import("../../src/view/layout/header/header.js
 delete globalThis.window;
 
 /** @type {import("../../src/model/session/sessionMapper.js").Session} */
-const session = { user: { id: "01a19467-ff70-7aaa-8aaa-000000000006", firstName: "Yovanne", role: "participant", creatorStatus: "none" }, csrfToken: "c", expiresAt: "" };
+const session = { user: { id: "01a19467-ff70-7aaa-8aaa-000000000006", firstName: "Yovanne", role: "participant", creatorStatus: "none", school: null }, csrfToken: "c", expiresAt: "" };
 
 function loginView(values = { email: "yovanne@isep.fr", password: "Password!2026" }) {
   return {
@@ -121,13 +121,13 @@ describe("session de l'application", () => {
     assert.equal(store.user, null);
   });
 
-  it("le menu montre les liens selon le role", () => {
+  it("le menu ne montre un lien qu'a qui peut ouvrir la page", () => {
     const labels = (role) => visibleNavItems((access) => new AppSessionController({ store: Object.assign(new SessionStore(), {
       session: role ? { ...session, user: { ...session.user, role } } : null,
     }) }).accessFor(access) === "allow").map((item) => item.label);
-    assert.deepEqual(labels(null), ["Carte", "Pour toi", "Événements", "Planning"], "menu d'origine pour tous");
-    assert.deepEqual(labels("participant"), ["Carte", "Pour toi", "Événements", "Planning"]);
-    assert.deepEqual(labels("creator"), ["Carte", "Pour toi", "Événements", "Planning"]);
-    assert.deepEqual(labels("admin"), ["Carte", "Pour toi", "Événements", "Planning", "Administration"]);
+    assert.deepEqual(labels(null), ["Carte", "Événements"], "visiteur ne voit pas Planning");
+    assert.deepEqual(labels("participant"), ["Carte", "Événements", "Planning"]);
+    assert.deepEqual(labels("creator"), ["Carte", "Événements", "Planning", "Mes événements"]);
+    assert.deepEqual(labels("admin"), ["Carte", "Événements", "Planning", "Mes événements", "Administration"]);
   });
 });

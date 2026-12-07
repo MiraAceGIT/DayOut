@@ -3,18 +3,21 @@ import { passwordStrength, schoolForEmail, validateRegistration } from "../../mo
 import { fetchCategories } from "../../model/category/categoryService.js";
 import { fetchSchools } from "../../model/school/schoolService.js";
 import { registerUser, rejectedRegistrationFields, retryAfterSeconds } from "../../model/user/userService.js";
-import { RegisterView } from "../../view/user/RegisterView.js";
 import { PageLoader } from "../PageLoader.js";
 
 /** @typedef {import("../../model/school/schoolMapper.js").School} School */
 /** @typedef {import("../../model/user/registration.js").RegistrationValues} RegistrationValues */
 
+/** @typedef {Pick<import("../../view/user/RegisterView.js").RegisterView,
+ *   "isReady" | "bind" | "readValues" | "showLoading" | "endLoading" | "showError" | "showOptions"
+ *   | "showFieldErrors" | "showPasswordStrength" | "showCreatorSchool" | "selectSchool" | "showSubmitting"
+ *   | "endSubmitting" | "showSubmitError" | "showRateLimited" | "showSuccess"
+ * >} RegisterViewPort */
+
 export class RegisterController {
-  /** @param {{ view?: Pick<RegisterView, "isReady" | "bind" | "readValues" | "showLoading" | "endLoading" | "showError"
-   *   | "showOptions" | "showFieldErrors" | "showPasswordStrength" | "showCreatorSchool" | "selectSchool" | "showSubmitting"
-   *   | "endSubmitting" | "showSubmitError" | "showRateLimited" | "showSuccess">,
-   * loadSchools?: typeof fetchSchools, loadCategories?: typeof fetchCategories, register?: typeof registerUser }} [options] */
-  constructor({ view = new RegisterView(), loadSchools = fetchSchools, loadCategories = fetchCategories, register = registerUser } = {}) {
+  /** @param {{ view: RegisterViewPort,
+   * loadSchools?: typeof fetchSchools, loadCategories?: typeof fetchCategories, register?: typeof registerUser }} options */
+  constructor({ view, loadSchools = fetchSchools, loadCategories = fetchCategories, register = registerUser }) {
     this.view = view;
     this.loadSchools = loadSchools;
     this.loadCategories = loadCategories;
@@ -115,7 +118,7 @@ export class RegisterController {
   }
 
   /**
-   * @param {Pick<RegisterView, "showSubmitting" | "endSubmitting" | "showSubmitError">} view
+   * @param {Pick<RegisterViewPort, "showSubmitting" | "endSubmitting" | "showSubmitError">} view
    * @param {AbortSignal} [signal]
    */
   senderFor(view, signal) {

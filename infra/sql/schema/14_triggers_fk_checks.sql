@@ -3,24 +3,6 @@
 
 DELIMITER $$
 
-DROP TRIGGER IF EXISTS trg_planning_items_bi $$
-CREATE TRIGGER trg_planning_items_bi
-BEFORE INSERT ON planning_items
-FOR EACH ROW
-BEGIN
-  CALL sp_assert_planning_item(NEW.event_id, NEW.title);
-END $$
-
-DROP TRIGGER IF EXISTS trg_planning_items_bu $$
-CREATE TRIGGER trg_planning_items_bu
-BEFORE UPDATE ON planning_items
-FOR EACH ROW
-BEGIN
-  IF NOT (NEW.event_id <=> OLD.event_id AND NEW.title <=> OLD.title) THEN
-    CALL sp_assert_planning_item(NEW.event_id, NEW.title);
-  END IF;
-END $$
-
 DROP TRIGGER IF EXISTS trg_reports_bi $$
 CREATE TRIGGER trg_reports_bi
 BEFORE INSERT ON reports
