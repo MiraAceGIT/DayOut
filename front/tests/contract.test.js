@@ -5,12 +5,14 @@ import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { toCategory } from "../src/model/category/categoryMapper.js";
 import { toEvent, toEventDto } from "../src/model/event/eventMapper.js";
+import { toEventRegistration } from "../src/model/eventRegistration/eventRegistrationMapper.js";
 import { toCreator } from "../src/model/creator/creatorMapper.js";
 import { toSchool } from "../src/model/school/schoolMapper.js";
 import { toEmailVerification, toRegisteredUser } from "../src/model/user/userMapper.js";
 import { toUserCreateDto } from "../src/model/user/userRequestMapper.js";
 import { toRoute, toRouteSection } from "../src/model/route/routeMapper.js";
 import { toLoginCreateDto, toSession } from "../src/model/session/sessionMapper.js";
+import { eventDto } from "./fixtures.js";
 
 const BACK = fileURLToPath(new URL("../../back/", import.meta.url));
 const MODEL_DIR = new URL("../src/model/", import.meta.url);
@@ -144,5 +146,17 @@ describe("contrat avec la spec OpenAPI du back", { skip }, () => {
     const dto = Object.fromEntries(fields.map((f) => [f, sample(schemas.Event.properties[f])]));
     dto.categories = [];
     assert.deepEqual(Object.keys(toEventDto(toEvent(/** @type {any} */ (dto)))), fields);
+  });
+
+  it("l'inscription a un evenement suit les schemas EventRegistration et EventRegistrationList", () => {
+    const fields = Object.keys(schemas.EventRegistration.properties);
+    assert.deepEqual(typedefProperties("eventRegistration/eventRegistrationDto.js", "EventRegistrationDto"), fields);
+    assert.deepEqual(typedefProperties("eventRegistration/eventRegistrationDto.js", "EventRegistrationListDto"),
+      Object.keys(schemas.EventRegistrationList.properties));
+    assert.equal(schemas.EventRegistration.properties.event.$ref, "#/components/schemas/Event");
+
+    const dto = Object.fromEntries(fields.map((f) => [f, f === "event" ? eventDto() : sample(schemas.EventRegistration.properties[f])]));
+    const read = keysReadBy(toEventRegistration, dto);
+    assert.deepEqual(fields.filter((f) => !read.has(f)), [], "champs de l'API ignores par toEventRegistration");
   });
 });
