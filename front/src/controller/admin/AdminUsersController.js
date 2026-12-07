@@ -34,7 +34,7 @@ export class AdminUsersController {
     this.view.showFilters(this.params);
     this.api.fetchSchools({ signal })
       .then((schools) => this.view.showSchools(schools, this.params.get("schoolId")))
-      .catch(() => {}); // filtre ecole facultatif : la liste reste utilisable sans
+      .catch((err) => console.warn("Impossible de charger les écoles pour le filtre :", err)); // filtre ecole facultatif
     await this.load();
   }
 

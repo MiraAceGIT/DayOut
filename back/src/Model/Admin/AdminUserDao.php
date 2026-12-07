@@ -5,6 +5,7 @@ namespace App\Model\Admin;
 
 use App\Core\Orm\Query\QueryBuilder;
 use App\Model\Common\Dao;
+use App\Model\User\Role;
 
 /** Comptes vus du back-office, en lecture seule (les ecritures passent par UserDao) : tous les utilisateurs, suspendus compris. */
 final class AdminUserDao extends Dao
@@ -50,10 +51,14 @@ final class AdminUserDao extends Dao
     /** Compteurs du tableau de bord, en une requete. @return array<string, mixed> */
     public function counts(): array
     {
+        $participant = Role::Participant->value;
+        $creator = Role::Creator->value;
+        $admin = Role::Admin->value;
+
         return $this->table()
-            ->selectRaw("SUM(role = 'participant') AS participant")
-            ->selectRaw("SUM(role = 'creator') AS creator")
-            ->selectRaw("SUM(role = 'admin') AS admin")
+            ->selectRaw("SUM(role = ?) AS participant", [$participant])
+            ->selectRaw("SUM(role = ?) AS creator", [$creator])
+            ->selectRaw("SUM(role = ?) AS admin", [$admin])
             ->selectRaw('(SELECT COUNT(*) FROM events) AS events')
             ->selectRaw("(SELECT COUNT(*) FROM reports WHERE status IN ('open', 'in_review')) AS pending_reports")
             ->first() ?? [];
