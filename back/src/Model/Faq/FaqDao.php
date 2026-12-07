@@ -36,6 +36,12 @@ final class FaqDao extends Dao
         return $this->paginate($query, $params->page, self::SORT_MAP);
     }
 
+    /** Back-office : toutes les questions, masquees comprises, dans l'ordre d'affichage. @return list<array<string, mixed>> */
+    public function findAllOrdered(): array
+    {
+        return array_values($this->query()->orderBy('sort_order')->orderBy('id')->get());
+    }
+
     public function findVisibleById(string $id): ?array
     {
         return $this->visible()->where('id', $id)->first();

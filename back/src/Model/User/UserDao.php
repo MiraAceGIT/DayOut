@@ -90,6 +90,17 @@ final class UserDao extends Dao
         return $schoolId === null ? null : (string) $schoolId;
     }
 
+    /** Ecritures du back-office : role, statut createur, suspension. @param array<string, mixed> $fields */
+    public function updateAccess(string $id, array $fields): void
+    {
+        $this->table()->where('id', $id)->update($fields);
+    }
+
+    public function countActiveAdmins(): int
+    {
+        return $this->table()->where('role', Role::Admin->value)->where('banned', false)->count();
+    }
+
     public function isAdmin(string $id): bool
     {
         return $this->active($id)->where('role', Role::Admin->value)->exists();
