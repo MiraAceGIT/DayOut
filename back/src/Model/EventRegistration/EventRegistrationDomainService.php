@@ -6,9 +6,9 @@ namespace App\Model\EventRegistration;
 use App\Model\Event\EventRecord;
 use DateTimeImmutable;
 
-final class EventRegistrationPolicy
+final class EventRegistrationDomainService
 {
-    public static function assertCanRegister(
+    public static function checkCanRegister(
         EventRecord $event,
         ?EventRegistrationRecord $registration,
         string $userId,
@@ -25,7 +25,7 @@ final class EventRegistrationPolicy
         }
     }
 
-    public static function assertCanUnregister(
+    public static function checkCanUnregister(
         EventRecord $event,
         ?EventRegistrationRecord $registration,
         DateTimeImmutable $now,

@@ -37,7 +37,7 @@ final class EventRegistrationService
         $now = $this->clock->now();
         $event = $this->publishedEvent($eventId);
         $registration = $this->registrations->findByEventAndUser($eventId, $userId);
-        EventRegistrationPolicy::assertCanRegister($event, $registration, $userId, $now);
+        EventRegistrationDomainService::checkCanRegister($event, $registration, $userId, $now);
 
         $qrCodeHash = SecureToken::hash(SecureToken::generate());
         try {
@@ -67,7 +67,7 @@ final class EventRegistrationService
     {
         $now = $this->clock->now();
         $event = $this->publishedEvent($eventId);
-        $registration = EventRegistrationPolicy::assertCanUnregister(
+        $registration = EventRegistrationDomainService::checkCanUnregister(
             $event,
             $this->registrations->findByEventAndUser($eventId, $userId),
             $now,

@@ -15,18 +15,18 @@ final class EventRegistrationController extends Controller
     {
     }
 
-    public function create(Request $request): Response
+    public function register(Request $request): Response
     {
         return $this->ok($this->registrations->register($this->eventId($request), $this->userId($request)), 201);
     }
 
-    public function findOne(Request $request): Response
+    public function findMine(Request $request): Response
     {
         return $this->ok($this->registrations->findMine($this->eventId($request), $this->userId($request)))
             ->withHeader('Cache-Control', CacheControl::NO_STORE);
     }
 
-    public function delete(Request $request): Response
+    public function unregister(Request $request): Response
     {
         $this->registrations->unregister($this->eventId($request), $this->userId($request));
 
