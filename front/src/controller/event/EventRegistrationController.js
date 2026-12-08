@@ -40,7 +40,7 @@ export class EventRegistrationController {
 
   render() {
     const state = this.state;
-    if (state !== null) this.view.showRegistration(state, { busy: this.busy });
+    if (state !== null) this.view.showRegistration(state, { busy: this.busy, schoolName: this.event?.restrictedSchool?.shortName ?? null });
   }
 
   async show(event) {

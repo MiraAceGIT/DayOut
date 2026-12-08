@@ -176,10 +176,10 @@ export class EventDetailView {
   /**
    * Pendant une requete (`busy`), les boutons restent focusables mais signales indisponibles (aria-disabled) :
    * un vrai `disabled` ferait perdre le focus clavier. Le controleur ignore les clics pendant ce temps.
-   * @param {RegistrationState} state @param {{ busy?: boolean }} [options]
+   * @param {RegistrationState} state @param {{ busy?: boolean, schoolName?: string | null }} [options] schoolName : ecole de l'evenement
    */
-  showRegistration(state, { busy = false } = {}) {
-    const { register, unregister, login, banner, help } = presentRegistration(state);
+  showRegistration(state, { busy = false, schoolName = null } = {}) {
+    const { register, unregister, login, banner, help } = presentRegistration(state, { schoolName });
     const buttons = [this.unregisterEl, this.registerEl];
     const focused = buttons.find((button) => button === document.activeElement) ?? null;
 

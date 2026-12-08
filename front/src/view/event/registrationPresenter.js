@@ -3,7 +3,7 @@
 /** @typedef {import("../components/dialog/dialog.js").DialogParagraph} DialogParagraph */
 
 /**
- * Bandeau d'etat, couleur de la charte : vert (inscrit), rouge (complet), neutre (clos).
+ * Bandeau d'etat, couleur de la charte : vert (inscrit), rouge (complet), neutre (clos, reserve a une autre ecole).
  * @typedef {{ text: string, tone: "success" | "error" | "neutral" }} RegistrationBanner
  */
 
@@ -32,6 +32,8 @@ export const REGISTRATION_DISPLAYS = /** @type {Record<RegistrationState, Regist
   full: { ...NOTHING, banner: { text: "Complet : il n’y a plus de place.", tone: "error" },
     help: "Une place peut se libérer si un participant se désinscrit." },
   closed: { ...NOTHING, banner: { text: "Inscriptions closes.", tone: "neutral" }, help: "L’événement a déjà commencé." },
+  restricted: { ...NOTHING, banner: { text: "Réservé aux étudiants d’une autre école.", tone: "neutral" },
+    help: "Les inscriptions sont ouvertes uniquement aux étudiants de cette école." },
   registered: { ...NOTHING, unregister: true, banner: REGISTERED,
     help: "Tu peux te désinscrire jusqu’au début de l’événement : ta place sera libérée." },
   registeredLocked: { ...NOTHING, banner: REGISTERED, help: "L’événement a commencé : la désinscription n’est plus possible." },
@@ -79,8 +81,23 @@ export const REGISTRATION_ERROR_MESSAGES = /** @type {Record<string, string>} */
 });
 
 /** @param {RegistrationState} state @returns {RegistrationDisplay} */
-export function presentRegistration(state) {
-  return REGISTRATION_DISPLAYS[state];
+/**
+ * « Réservé aux étudiants de l’ISEP », « … de CentraleSupélec » : « l’ » devant une voyelle ou un h.
+ * @param {string} schoolName nom court de l'ecole
+ */
+export function schoolOnlyLabel(schoolName) {
+  return `Réservé aux étudiants ${/^[aeiouyhàâäéèêëîïôöùûüÿ]/i.test(schoolName) ? "de l’" : "de "}${schoolName}`;
+}
+
+/**
+ * @param {RegistrationState} state
+ * @param {{ schoolName?: string | null }} [details] ecole de l'evenement, pour nommer l'ecole quand il est reserve
+ * @returns {RegistrationDisplay}
+ */
+export function presentRegistration(state, { schoolName = null } = {}) {
+  const display = REGISTRATION_DISPLAYS[state];
+  if (state === "restricted" && schoolName) return { ...display, banner: { text: `${schoolOnlyLabel(schoolName)}.`, tone: "neutral" } };
+  return display;
 }
 
 /**

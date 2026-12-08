@@ -49,6 +49,18 @@ describe("etat du bloc d'inscription", () => {
     assert.equal(registrationState(freeEvent({ startAt: "2030-01-10T10:00:01+00:00" }), STUDENT, false, NOW), "open");
   });
 
+  it("reserve a une ecole : bloque les comptes des autres ecoles, pas ceux de l'ecole ni les visiteurs", () => {
+    const ISEP = { id: "a0000000-0000-0000-0000-000000000001" };
+    const reserved = (overrides = {}) => freeEvent({ schoolRestricted: true, restrictedSchool: { ...ISEP, shortName: "ISEP" }, ...overrides });
+    const fromEpita = { ...STUDENT, school: { id: "a0000000-0000-0000-0000-000000000002" } };
+    assert.equal(registrationState(reserved(), fromEpita, false, NOW), "restricted");
+    assert.equal(registrationState(reserved(), { ...STUDENT, school: null }, false, NOW), "restricted", "compte sans ecole");
+    assert.equal(registrationState(reserved(), { ...STUDENT, school: ISEP }, false, NOW), "open");
+    assert.equal(registrationState(reserved(), null, false, NOW), "visitor", "ecole d'un visiteur inconnue");
+    assert.equal(registrationState(reserved({ registeredCount: 20 }), fromEpita, false, NOW), "restricted", "avant « complet »");
+    assert.equal(registrationState(freeEvent(), fromEpita, false, NOW), "open", "evenement ouvert a toutes les ecoles");
+  });
+
   it("un inscrit peut se desinscrire jusqu'au debut, meme si l'evenement est complet", () => {
     assert.equal(registrationState(freeEvent({ registeredCount: 20 }), STUDENT, true, NOW), "registered");
     assert.equal(registrationState(freeEvent({ startAt: "2030-01-10T09:00:00+00:00" }), STUDENT, true, NOW), "registeredLocked");

@@ -9,6 +9,8 @@
  * @property {string|null} schoolName
  */
 
+/** @typedef {{ id: string, shortName: string }} EventSchool ecole a laquelle l'evenement est reserve */
+
 /**
  * @typedef {object} Event
  * @property {string} id
@@ -32,6 +34,7 @@
  * @property {{ lat: number, lng: number }|null} position
  * @property {string|null} externalTicketUrl
  * @property {boolean} schoolRestricted
+ * @property {EventSchool|null} restrictedSchool  null : ouvert a toutes les ecoles
  * @property {string} status
  * @property {Category[]} categories
  * @property {Creator|null} creator

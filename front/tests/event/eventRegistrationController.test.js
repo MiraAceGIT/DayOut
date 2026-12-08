@@ -24,7 +24,7 @@ function viewStub(answer = true) {
   return {
     state: null, busy: false, places: null, success: null, error: null, handlers: null, confirmed: null, questions: 0,
     bindRegistration(handlers) { this.handlers = handlers; },
-    showRegistration(state, { busy = false } = {}) { this.state = state; this.busy = busy; },
+    showRegistration(state, { busy = false, schoolName = null } = {}) { this.state = state; this.busy = busy; this.schoolName = schoolName; },
     showPlaces(event) { this.places = event; },
     showRegistrationSuccess(kind) { this.success = kind; this.error = null; },
     showRegistrationError(code, fallback) { this.error = { code, fallback }; this.success = null; },
@@ -79,6 +79,13 @@ describe("affichage du bloc d'inscription", () => {
     await registered.controller.show(freeEvent());
     assert.equal(registered.view.state, "registered");
     assert.equal(registered.view.busy, false);
+  });
+
+  it("reserve a une autre ecole : etat « restricted » avec le nom de l'ecole pour le bandeau", async () => {
+    const { view, controller } = setup({ user: { ...STUDENT, school: { id: "a0000000-0000-0000-0000-000000000002" } } });
+    await controller.show(freeEvent({ schoolRestricted: true, restrictedSchool: { id: "a0000000-0000-0000-0000-000000000001", shortName: "ISEP" } }));
+    assert.equal(view.state, "restricted");
+    assert.equal(view.schoolName, "ISEP");
   });
 
   it("si cette lecture echoue, la page reste utilisable : bouton « Je m'inscris », sans message d'erreur", async () => {

@@ -27,6 +27,7 @@ export function eventDto(overrides = {}) {
     price: { amount: "15.00", currency: "EUR" },
     externalTicketUrl: null,
     schoolRestricted: false,
+    restrictedSchool: null,
     status: "published",
     categories: [{ slug: "soiree", label: "Soirée" }],
     creator: creatorDto(),

@@ -3,8 +3,8 @@ import { describe, it } from "node:test";
 import { toEvent } from "../src/model/event/eventMapper.js";
 import { initials, presentEventDetail } from "../src/view/event/eventDetailPresenter.js";
 import { errorStatus, paginationStatus } from "../src/view/event/eventsMessages.js";
-import { presentRegistration, REGISTRATION_DISPLAYS, registrationConfirmation, registrationErrorMessage, UNREGISTER_CONFIRMATION }
-  from "../src/view/event/registrationPresenter.js";
+import { presentRegistration, REGISTRATION_DISPLAYS, registrationConfirmation, registrationErrorMessage, schoolOnlyLabel,
+  UNREGISTER_CONFIRMATION } from "../src/view/event/registrationPresenter.js";
 import { faqStatus } from "../src/view/faq/faqMessages.js";
 import { creatorDto, eventDto } from "./fixtures.js";
 
@@ -68,6 +68,22 @@ describe("messages du bloc d'inscription", () => {
     assert.equal(presentRegistration("registered").unregister, true);
     assert.equal(presentRegistration("registeredLocked").unregister, false);
     assert.equal(presentRegistration("visitor").login, true);
+  });
+
+  it("reserve a une autre ecole : bandeau avec le nom de l'ecole, aucun bouton", () => {
+    const display = presentRegistration("restricted", { schoolName: "ISEP" });
+    assert.deepEqual(display.banner, { text: "Réservé aux étudiants de l’ISEP.", tone: "neutral" });
+    assert.equal(display.register || display.unregister || display.login, false);
+    assert.equal(presentRegistration("restricted").banner?.text, "Réservé aux étudiants d’une autre école.", "sans nom");
+    assert.equal(schoolOnlyLabel("EPITA"), "Réservé aux étudiants de l’EPITA");
+    assert.equal(schoolOnlyLabel("CentraleSupélec"), "Réservé aux étudiants de CentraleSupélec");
+  });
+
+  it("ligne « Accès » : nom de l'ecole si l'evenement est reserve", () => {
+    const reserved = presentEventDetail(toEvent({ ...eventDto({ schoolRestricted: true, restrictedSchool: { id: "a1", shortName: "ISEP" } }), creator: creatorDto() }));
+    assert.match(reserved.practicalSummary, / · Réservé aux étudiants de l’ISEP$/);
+    const open = presentEventDetail(toEvent({ ...eventDto(), creator: creatorDto() }));
+    assert.match(open.practicalSummary, / · Ouvert à toutes les écoles$/);
   });
 
   it("complet ou clos : aucun bouton, un bandeau qui explique", () => {

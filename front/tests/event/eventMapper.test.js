@@ -43,6 +43,13 @@ describe("toEvent", () => {
     assert.equal(event.registeredCount, 0);
     assert.deepEqual(event.categories, []);
     assert.equal(event.schoolRestricted, false);
+    assert.equal(event.restrictedSchool, null);
+  });
+
+  it("garde l'ecole a laquelle l'evenement est reserve", () => {
+    const event = toEvent({ ...eventDto(), schoolRestricted: true, restrictedSchool: { id: "a1", shortName: "ISEP" } });
+    assert.deepEqual(event.restrictedSchool, { id: "a1", shortName: "ISEP" });
+    assert.deepEqual(toEventDto(event).restrictedSchool, { id: "a1", shortName: "ISEP" });
   });
 });
 

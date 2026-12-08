@@ -43,6 +43,9 @@ export function toEvent(dto) {
     position: latitude !== null && longitude !== null ? { lat: latitude, lng: longitude } : null,
     externalTicketUrl: dto.externalTicketUrl ?? null,
     schoolRestricted: Boolean(dto.schoolRestricted),
+    restrictedSchool: dto.restrictedSchool
+      ? { id: String(dto.restrictedSchool.id), shortName: dto.restrictedSchool.shortName }
+      : null,
     status: dto.status ?? "published",
     categories: Array.isArray(dto.categories) ? dto.categories.map(toCategory) : [],
     creator: dto.creator ? toCreator(dto.creator) : null,
@@ -76,6 +79,7 @@ export function toEventDto(event) {
     price: toPriceDto(event.priceCents, event.currency),
     externalTicketUrl: event.externalTicketUrl,
     schoolRestricted: event.schoolRestricted,
+    restrictedSchool: event.restrictedSchool,
     status: event.status,
     categories: event.categories.map(toCategoryDto),
     creator: event.creator ? toCreatorDto(event.creator) : null,
