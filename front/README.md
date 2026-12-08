@@ -26,8 +26,10 @@ pas de build, pas de npm : modules ES natifs servis tels quels.
 
 - `/login` (`pages/user/login.html`) : connexion, session, header selon le role et garde des pages (SCRUM-42)
 - `/planning?id=...` (`pages/planning.html`) : planning d'une journee, trajets et conflits d'horaire (G4B-60, connecte)
+- `/my-registrations` (`pages/event/my-registrations.html`) : mes evenements a venir (SCRUM-52, connecte) ; l'inscription
+  et la desinscription se font sur la page d'un evenement
 
-Les inscriptions aux evenements et l'admin sont en cours.
+L'admin est en cours.
 
 ### Perimetre exact
 
@@ -153,6 +155,7 @@ Ouvrir `index.html` directement par `file://` **ne marchera pas**.
 - **`/register`** (`pages/user/register.html`) : inscription (voir *Inscription* en section 7)
 - **`/confirm-email?token=...`** (`pages/user/confirm-email.html`) : page ouverte par le lien du mail de confirmation
 - **`/planning?id=...`** (`pages/planning.html`, `access: "user"`) : voir *Planning d'une journee* en section 7
+- **`/my-registrations`** (`pages/event/my-registrations.html`, `access: "user"`) : voir *Inscription a un evenement* en section 7
 
 ---
 
@@ -165,7 +168,7 @@ front/
 ├── index.html                    ← carte "Que faire autour de toi ?" (plein ecran, sans footer)
 ├── pages/                        ← HTML des pages (seul le <main> est affiche, par le routeur)
 │   ├── home.html, faq.html, not-found.html
-│   ├── event/                    ← events.html (liste), event.html (detail)
+│   ├── event/                    ← events.html (liste), event.html (detail), my-registrations.html (mes inscriptions)
 │   ├── forbidden.html            ← page 403 (garde des pages)
 │   └── user/                     ← register.html (inscription), confirm-email.html (lien du mail), login.html (connexion)
 ├── assets/
@@ -188,6 +191,8 @@ front/
 │   ├── model/                    ← M : sans DOM, un dossier par ressource (miroir de back/src/Model)
 │   │   ├── event/                ← eventDto, eventMapper, eventRequestMapper (GET /v1/events), eventService,
 │   │   │                           event (type Event, places), eventFilters, eventSearch, eventSuggestions
+│   │   ├── eventRegistration/    ← eventRegistrationDto, eventRegistrationMapper, eventRegistrationService (4 routes),
+│   │   │                           eventRegistration (registrationState : etat du bloc d'inscription)
 │   │   ├── category/             ← categoryDto, categoryMapper, categoryService, category
 │   │   ├── creator/              ← creatorDto, creatorMapper
 │   │   ├── faq/                  ← faqDto, faqMapper, faqRequestMapper (GET /v1/faq), faqService, faqSearch
@@ -200,17 +205,19 @@ front/
 │   ├── view/                     ← V : construisent et mettent a jour le DOM
 │   │   ├── layout/header/        ← renderHeader()
 │   │   ├── layout/footer/        ← renderFooter()
-│   │   ├── components/           ← category, cover, logo, icon, pill, tabs, liveStatus, searchBox ;
+│   │   ├── components/           ← category, cover, logo, icon, pill, tabs, liveStatus, searchBox, dialog ;
 │   │   │   ├── map/              ← baseMap : carte Leaflet commune (tuiles, attribution, destruction)
 │   │   │   └── event/            ← eventCard, eventMeta, eventRow, eventPopup
 │   │   ├── home/                 ← HomeView, homeMessages, PointCard, FilterChips, ResultsList, MapView (LeafletMap + MapLegend + MapStatus)
 │   │   ├── event/                ← liste (EventsView, eventsMessages), detail (EventDetailView, eventDetailPresenter),
-│   │   │                           « Y aller » (RoutePlannerView, routePresenter), PlanningPickerView
+│   │   │                           « Y aller » (RoutePlannerView, routePresenter), PlanningPickerView,
+│   │   │                           inscription (EventRegistrationView, registrationPresenter), MyRegistrationsView
 │   │   ├── faq/                  ← FaqView, faqMessages
 │   │   └── user/                 ← RegisterView, registerMessages, ConfirmEmailView, confirmEmailMessages, user.css
-│   ├── controller/               ← C : mediateurs minces (Home, Faq ; event/ : Events, EventDetail ; user/ : Register, ConfirmEmail) ;
+│   ├── controller/               ← C : mediateurs minces (Home, Faq ; event/ : Events, EventDetail, EventRegistration, MyRegistrations ;
+│   │                               user/ : Register, ConfirmEmail) ;
 │   │                               PageLoader (cycle de chargement), OriginPicker (point de depart)
-│   ├── pages/                    ← points d'entree minces (un par page HTML), appeles par le routeur ; event/ : event, events ;
+│   ├── pages/                    ← points d'entree minces (un par page HTML), appeles par le routeur ; event/ : event, events, myRegistrations ;
 │   │                               user/ : register, confirmEmail
 │   └── types/globals.d.ts        ← declarations globales (DAYOUT_CONFIG, Leaflet)
 ├── tests/                        ← node:test, aucune dependance npm ; event/, user/ : tests de ces ressources ;
@@ -379,6 +386,25 @@ shared/          -> shared/ uniquement (utilitaires purs)
   et la page le dit. L'ordre, les trajets et les conflits sont calcules par le serveur (ADR 0005) : le front ne fait que
   les afficher. Textes dans `view/planning/planningPresenter.js`.
 
+### Inscription a un evenement (`pages/event/event.html`)
+
+- **Bloc d'inscription** (`EventRegistrationController` + `EventRegistrationView`, compose dans `pages/event/event.js`) :
+  l'etat vient de `registrationState()` (`model/eventRegistration/`), dans cet ordre : payant (billetterie), son propre
+  evenement, inscrit (desinscription possible jusqu'au debut), commence, reserve a une autre ecole, complet, ouvert ou
+  visiteur (lien de connexion). Textes et bandeaux dans `view/event/registrationPresenter.js`.
+- **Appels** : `GET /v1/events/{id}/registration` seulement pour un compte connecte, hors evenement payant ou le sien ;
+  si cette lecture echoue, la page reste utilisable (« Je m'inscris »). Puis `POST` / `DELETE` sur la meme route.
+- **Fenetres** (`view/components/dialog/`) : confirmation apres l'inscription (nom en gras, mail recapitulatif),
+  question avant la desinscription ; la reussite de la desinscription s'affiche dans la page.
+- **Refus de l'API** : un message par code (`EVENT_FULL`, `EVENT_SCHOOL_RESTRICTED`, `RELIABILITY_TOO_LOW`...) dans
+  `REGISTRATION_ERROR_MESSAGES` ; complet entre-temps : l'evenement est relu et le bloc passe a « Complet ».
+- **Ecole reservee** : `event.schoolRestricted` vaut `null` (ouvert a toutes les ecoles) ou `{ id, shortName }` ; la
+  ligne « Acces » et le bandeau nomment l'ecole.
+- **Mes evenements a venir** (`/my-registrations`, `MyRegistrationsController` + `MyRegistrationsView`) :
+  `GET /v1/me/registrations`, une carte `renderEventCard` par evenement (en cours compris, le plus proche d'abord),
+  message et lien « Decouvrir les evenements » si la liste est vide. Lien « Mes inscriptions » dans le menu ; le mail
+  de confirmation pointe aussi vers cette page.
+
 ### Composants reutilisables (`src/view/components/`)
 
 | Composant     | Role                                                                 |
@@ -395,6 +421,7 @@ shared/          -> shared/ uniquement (utilitaires purs)
 | `eventPopup`  | adaptateur vers `eventCard` popup avec action d'inscription           |
 | `tabs`        | `bindTabs(tabs)` : onglets ARIA sur markup existant (+ `.tabs`)      |
 | `liveStatus`  | `LiveStatus` : region `role=status`, texte immediat ou differe       |
+| `dialog`      | `confirmDialog()` (Promise<boolean>), `infoDialog()` : fenetres modales `<dialog>` aux couleurs de DayOut, a la place de `window.confirm` / `alert` ; texte par paragraphes, `{ strong }` en gras, option `danger` (bouton rouge) |
 
 Pour afficher des cartes sur une autre page (recherche ou suggestions), reutiliser
 `renderEventCard(event)` avec un evenement normalise par le mapper. Ne pas recopier

@@ -237,13 +237,14 @@ back/
 │   │   ├── Mail/       ← Mailer (interface commune des mails) + LogMailer (mails ecrits dans mail-AAAA-MM-JJ.log)
 │   │   └── Orm/        ← moteur ORM maison (Connection, Caster, QueryBuilder, Compiler, Grammar)
 │   ├── Shared/         ← petits utilitaires purs, sans dependance a Core ni Model :
-│   │                     Password, SecureToken, Uuid7, Geo
+│   │                     Password, SecureToken, Uuid7, Geo, DateFormatter
 │   ├── Model/          ← M, un dossier par fonctionnalite : tout ce qui concerne une ressource est au meme endroit
 │   │   ├── Event/      ← EventService (cas d'usage), EventPolicy (droits), EventDomainService (regles pures),
 │   │   │                 EventDao + EventSearchParams + EventRecord + BoundingBox (acces donnees), EventFindQuery
 │   │   │                 (query string), EventDto/EventCreateDto/EventUpdateDto (contrat JSON), EventMapper,
-│   │   │                 EventAssembler (createurs et categories via leurs services), EventStatus, EventException
-│   │   ├── User/       ← comptes : UserDao, UserService (isAdmin, canPublish, pour les autres features), Role, CreatorStatus
+│   │   │                 EventAssembler (createurs, categories et ecole reservee via leurs services), EventSchoolDto, EventStatus,
+│   │   │                 EventException
+│   │   ├── User/       ← comptes : UserDao, UserService (isAdmin, canPublish, schoolIdOf, findContact, pour les autres features), Role, CreatorStatus
 │   │   │   ├── Registration/      ← inscription : RegistrationService, RegistrationPolicy, UserCreateDto,
 │   │   │   │                        RegisteredUserDto, UserMapper, UserInterestDao, CreatorProfileDao, AccountExistsMail
 │   │   │   └── EmailConfirmation/ ← lien de confirmation : EmailConfirmationService, ConfirmationTokenIssuer,
@@ -255,6 +256,10 @@ back/
 │   │   │                     RoutedTravelTimer (itineraire), TravelTime, TravelSource
 │   │   ├── Planning/   ← journee planifiee : PlanningService, PlanningSchedule (ordre, trajets, conflits), PlanningDay,
 │   │   │                 LegStatus, PlanningDao, PlanningEventDao, DTO
+│   │   ├── EventRegistration/ ← inscription a un evenement (SCRUM-52) : EventRegistrationService (cas d'usage, mail),
+│   │   │                 EventRegistrationDomainService (regles pures), EventRegistrationDao + EventRegistrationRecord,
+│   │   │                 EventRegistrationDto, EventRegistrationMapper, EventRegistrationMail, EventRegistrationStatus,
+│   │   │                 EventRegistrationException
 │   │   ├── Session/    ← connexion (SessionService, LoginPolicy, SessionDao, LoginDto, SessionDto, AuthException)
 │   │   ├── Creator/    ← annuaire public des createurs (CreatorService, CreatorDao, CreatorMapper)
 │   │   ├── Faq/  Category/  School/
@@ -277,11 +282,12 @@ back/
 
 ```text
 Planning -> Route -> Event -> Creator -> User -> Category, School
-Faq -> User          Session -> User
+Faq -> User          Session -> User          EventRegistration -> Event, User
 ```
 
 Une fonctionnalite utilise le **service**, les DTO et les enums d'une autre, jamais son DAO : le DAO reste un detail
-interne (ex. `EventAssembler` passe par `CreatorService` et `CategoryService`). Seule exception, **Session -> User** :
+interne (ex. `EventAssembler` passe par `CreatorService` et `CategoryService`, `EventRegistrationService` par
+`EventService` et `UserService`). Seule exception, **Session -> User** :
 la session est l'etat connecte d'un compte, `SessionDao` lit le compte dans la meme requete que la session et
 `VerificationLinkService` ecrit dans la meme transaction que la confirmation d'e-mail. `ArchitectureTest` verifie
 ces regles ; une nouvelle dependance qui cree une boucle le fait echouer.
@@ -499,6 +505,33 @@ Client (`Core\Http\ClientIp`) : `REMOTE_ADDR` (`Request::REMOTE_ADDR`), sauf si 
 pas un proxy de confiance (ce qu'un client ecrit lui-meme dans l'en-tete n'est jamais lu). **En production derriere un
 reverse proxy, declarer son adresse**, sinon tous les etudiants partagent la limite du proxy. Une IPv6 compte pour
 son /64 (un abonne recoit tout un /64).
+
+### Inscription a un evenement
+
+Un compte connecte s'inscrit a un evenement **gratuit et publie**, puis peut se desinscrire jusqu'a son debut. Les
+regles sont reparties entre PHP et SQL, chacune a un seul endroit :
+
+| Ou | Regle | Code |
+| --- | --- | --- |
+| `EventRegistrationDomainService` (PHP, pur) | pas a son propre evenement | `403 OWN_EVENT` |
+| | ni inscription ni desinscription une fois l'evenement commence | `409 EVENT_STARTED` |
+| | pas deux inscriptions actives (aussi la cle unique `1062` en cas de double clic) | `409 ALREADY_REGISTERED` |
+| | desinscription sans inscription active | `404 REGISTRATION_NOT_FOUND` |
+| Triggers de `registrations` (SQL, sous le verrou de l'evenement) | evenement publie, places restantes | `409 EVENT_NOT_OPEN` / `EVENT_FULL` |
+| | payant : billetterie externe uniquement | `409 EVENT_EXTERNAL_TICKETING` |
+| | reserve a une ecole, e-mail confirme, compte non banni, score de fiabilite | `403 EVENT_SCHOOL_RESTRICTED` / `EMAIL_NOT_VERIFIED` / `USER_BANNED` / `RELIABILITY_TOO_LOW` |
+
+- **Reinscription** : une inscription annulee est reactivee (meme ligne, nouveau `registered_at`, nouveau hash de QR
+  code) ; le compteur `registered_count` suit par les triggers.
+- **Audit** : `registration.create` (avec `reactivated`) et `registration.cancel` dans `audit-AAAA-MM-JJ.log`.
+- **Mail** : `EventRegistrationMail` (sujet et texte : titre, date en francais via `Shared\DateFormatter`, lieu, liens
+  vers l'evenement et vers `/my-registrations`). Il part apres l'inscription ; un echec est journalise et ne l'annule
+  jamais. En dev, `LogMailer` l'ecrit dans `storage/logs/mail-AAAA-MM-JJ.log`.
+- **Dependances** : `EventRegistrationService` lit les evenements par `EventService` (`findPublishedRecord`,
+  `findOne`, `findUnfinishedPublished`) et le destinataire du mail par `UserService::findContact`, jamais par leurs DAO.
+- **Ecole reservee** : `Event.schoolRestricted` vaut `null` (ouvert a toutes les ecoles) ou `{ id, shortName }`
+  (`EventSchoolDto`, nom court de l'ecole, sinon son nom). Il remplace l'ancien booleen ; le formulaire de creation
+  envoie toujours `restrictedSchoolId`, et la base garde ses deux colonnes.
 
 ### Connexion et sessions
 
@@ -872,6 +905,10 @@ $items   = array_map(fn ($e) => $e + ['categories' => $byEvent[$e['id']] ?? []],
 | POST    | `/v1/events`         | — ; body `EventCreate` ; **auth**              | `201` `Event` (cree en `draft`)       | `401`, `403 ROLE_REQUIRED` / `CREATOR_REQUIRED`, `409 CONFLICT` (slug), `415`, `422` |
 | PATCH   | `/v1/events/{id}`    | — ; body `EventUpdate` (partiel, ou `{"status": ...}` seul) ; **auth** | `Event`                               | `401`, `403`, `404`, `409 EVENT_INVALID_STATUS` / `EVENT_FIELDS_LOCKED`, `415`, `422` |
 | DELETE  | `/v1/events/{id}`    | — ; **auth** ; brouillons uniquement           | `204`                                 | `401`, `403`, `404`, `409 EVENT_INVALID_STATUS` |
+| GET     | `/v1/events/{id}/registration` | — ; **auth**                           | `EventRegistration` : mon inscription active, avec l'evenement | `401`, `404 EVENT_NOT_FOUND` / `REGISTRATION_NOT_FOUND` |
+| POST    | `/v1/events/{id}/registration` | — ; sans corps ; **auth**              | `201` `EventRegistration` (`event.registeredCount` compte deja la place) + mail de confirmation | `401`, `403 OWN_EVENT` / `EVENT_SCHOOL_RESTRICTED` / `EMAIL_NOT_VERIFIED` / `USER_BANNED` / `RELIABILITY_TOO_LOW` / `CSRF_TOKEN_INVALID`, `404 EVENT_NOT_FOUND`, `409 ALREADY_REGISTERED` / `EVENT_STARTED` / `EVENT_FULL` / `EVENT_EXTERNAL_TICKETING` / `EVENT_NOT_OPEN` |
+| DELETE  | `/v1/events/{id}/registration` | — ; **auth** ; jusqu'au debut          | `204`, place liberee                  | `401`, `403 CSRF_TOKEN_INVALID`, `404 EVENT_NOT_FOUND` / `REGISTRATION_NOT_FOUND`, `409 EVENT_STARTED` |
+| GET     | `/v1/me/registrations` | — ; **auth**                                   | `{ items: EventRegistration[] }` : a venir (en cours compris), du plus proche au plus lointain | `401` |
 | GET     | `/v1/creators`       | `q`, `schoolId`, `ids` (UUID, CSV), `hasUpcomingEvents`, `from`, `sortBy` (`displayName`, `createdAt`), `sortDir`, `limit`, `offset` (`CreatorFindQuery`) | `{ items: Creator[], limit, offset, hasMore, total }` (approuves, non bannis ; `id` = UUID v7) | `422 VALIDATION_ERROR`, `429` (recherche publique) |
 | POST    | `/v1/users`          | — ; body `UserCreate` ; public                 | `201` `RegisteredUser` (sans `id`, meme reponse si l'adresse a deja un compte) | `415`, `422` (dont domaine refuse sur `email`, `EMAIL_DOMAIN_NOT_ALLOWED`), `429` |
 | POST    | `/v1/email-verifications` | — ; body `{ token }` ; public             | `{ emailVerified, creatorStatus }`    | `410 VERIFICATION_TOKEN_USED` / `_EXPIRED`, `415`, `422 VERIFICATION_TOKEN_INVALID`, `429` |
