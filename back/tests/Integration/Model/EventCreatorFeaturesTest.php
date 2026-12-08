@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace Tests\Integration\Model;
 
 use App\Core\Orm\Connection;
-use App\Core\ValidationException;
+use App\Core\Validation\ValidationException;
 use App\Model\Common\PageRequest;
 use App\Model\Event\EventCover;
 use App\Model\Event\EventCreateDto;

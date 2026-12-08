@@ -5,7 +5,7 @@ namespace App\Model\Event;
 
 use App\Core\Log\Log;
 use App\Core\Orm\Connection;
-use App\Core\ValidationException;
+use App\Core\Validation\ValidationException;
 use App\Model\Category\CategoryDao;
 use App\Model\Common\PageDto;
 use App\Model\Common\PageRequest;

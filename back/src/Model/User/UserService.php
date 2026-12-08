@@ -18,4 +18,9 @@ final class UserService
     {
         return $this->users->canPublish($userId);
     }
+
+    public function schoolIdOf(string $userId): ?string
+    {
+        return $this->users->schoolIdOf($userId);
+    }
 }

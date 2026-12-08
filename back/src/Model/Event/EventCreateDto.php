@@ -13,7 +13,7 @@ final readonly class EventCreateDto
 {
     public const RULES = [
         'title'              => 'required|string|max:180',
-        'slug'               => 'string|slug|max:200',
+        'slug'               => 'nullable|string|slug|max:200',
         'description'        => 'required|string|max:16000',
         'coverImageUrl'      => 'nullable|url|max:255',
         'startAt'            => 'required|datetime',
