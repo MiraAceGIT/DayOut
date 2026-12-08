@@ -47,13 +47,14 @@ function openDialog({ title, message, actions }) {
 
 /**
  * Question avant une action qu'on ne peut pas annuler facilement. Le focus part sur l'annulation : le choix sans risque.
- * @param {{ title: string, message: string | DialogParagraph[], confirmLabel: string, cancelLabel: string }} options
+ * @param {{ title: string, message: string | DialogParagraph[], confirmLabel: string, cancelLabel: string, danger?: boolean }} options
+ *   danger : bouton de confirmation en rouge (supprimer, annuler, par defaut) ; false pour une action positive (publier)
  * @returns {Promise<boolean>} true si l'utilisateur confirme ; false s'il annule ou ferme avec Echap
  */
-export async function confirmDialog({ title, message, confirmLabel, cancelLabel }) {
+export async function confirmDialog({ title, message, confirmLabel, cancelLabel, danger = true }) {
   const choice = await openDialog({ title, message, actions: [
     { label: cancelLabel, value: "cancel", className: "button--secondary", autofocus: true },
-    { label: confirmLabel, value: "confirm", className: "button--secondary dialog__danger" },
+    { label: confirmLabel, value: "confirm", className: danger ? "button--secondary dialog__danger" : "button--primary" },
   ] });
   return choice === "confirm";
 }

@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { toEvent } from "../src/model/event/eventMapper.js";
 import { initials, presentEventDetail } from "../src/view/event/eventDetailPresenter.js";
+import { cancelConfirmation, deleteConfirmation, EVENT_ACTION_DONE, publishConfirmation,
+  savedConfirmation } from "../src/view/event/eventActionsPresenter.js";
 import { errorStatus, paginationStatus } from "../src/view/event/eventsMessages.js";
 import { presentRegistration, REGISTRATION_DISPLAYS, registrationConfirmation, registrationErrorMessage, schoolOnlyLabel,
   UNREGISTER_CONFIRMATION } from "../src/view/event/registrationPresenter.js";
@@ -109,5 +111,26 @@ describe("messages du bloc d'inscription", () => {
     assert.equal(registrationErrorMessage("EVENT_FULL", "generique"), "Plus de place : l’événement vient d’être complet.");
     assert.match(registrationErrorMessage("RELIABILITY_TOO_LOW", "generique"), /^Limite atteinte/);
     for (const code of [null, "INTERNAL_ERROR", "constructor", "toString"]) assert.equal(registrationErrorMessage(code, "generique"), "generique");
+  });
+});
+
+describe("fenetres du createur", () => {
+  const soiree = toEvent(eventDto({ title: "Soirée <b>de rentrée</b>" }));
+
+  it("nomme l'evenement en gras (texte brut), le rouge seulement pour annuler ou supprimer", () => {
+    for (const options of [publishConfirmation(soiree), cancelConfirmation(soiree), deleteConfirmation(soiree)]) {
+      assert.ok(options.message.flat().some((part) => typeof part === "object" && part.strong === "Soirée <b>de rentrée</b>"), options.title);
+    }
+    assert.equal(publishConfirmation(soiree).danger, false, "publier : bouton principal");
+    assert.equal("danger" in cancelConfirmation(soiree) || "danger" in deleteConfirmation(soiree), false, "rouge par defaut");
+    assert.deepEqual([deleteConfirmation(soiree).cancelLabel, deleteConfirmation(soiree).confirmLabel], ["Garder le brouillon", "Supprimer"]);
+    assert.deepEqual([cancelConfirmation(soiree).cancelLabel, cancelConfirmation(soiree).confirmLabel], ["Garder l’événement", "Annuler l’événement"]);
+  });
+
+  it("apres le formulaire : cree (brouillon a publier) ou modifie, puis un message par action", () => {
+    assert.equal(savedConfirmation(soiree, true).title, "Événement créé");
+    assert.match(String(savedConfirmation(soiree, true).message[1]), /^Publie-le depuis « Mes événements »/);
+    assert.equal(savedConfirmation(soiree, false).title, "Modifications enregistrées");
+    assert.deepEqual(Object.keys(EVENT_ACTION_DONE), ["published", "cancelled", "deleted"]);
   });
 });

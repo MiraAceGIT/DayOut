@@ -1,8 +1,11 @@
 import { routeUrl } from "../../core/routes.js";
 import { h } from "../../shared/dom.js";
 import { formatEventWhen } from "../../shared/format.js";
+import { confirmDialog } from "../components/dialog/dialog.js";
+import { cancelConfirmation, deleteConfirmation, EVENT_ACTION_DONE, publishConfirmation } from "./eventActionsPresenter.js";
 
 /** @typedef {import("../../model/event/event.js").Event} Event */
+/** @typedef {import("./eventActionsPresenter.js").EventAction} EventAction */
 /** @typedef {{ onPublish: (e: Event) => void, onCancel: (e: Event) => void, onDelete: (e: Event) => void }} EventHandlers */
 
 const STATUS_LABELS = { draft: "Brouillon", published: "Publié", cancelled: "Annulé", archived: "Archivé" };
@@ -65,9 +68,24 @@ export class MyEventsView {
     );
   }
 
-  /** @param {string} message */
-  confirm(message) {
-    return window.confirm(message);
+  /** @param {Event} event @returns {Promise<boolean>} */
+  confirmPublish(event) {
+    return confirmDialog(publishConfirmation(event));
+  }
+
+  /** @param {Event} event @returns {Promise<boolean>} */
+  confirmCancel(event) {
+    return confirmDialog(cancelConfirmation(event));
+  }
+
+  /** @param {Event} event @returns {Promise<boolean>} */
+  confirmDelete(event) {
+    return confirmDialog(deleteConfirmation(event));
+  }
+
+  /** Apres la liste relue : une erreur de relecture reste affichee. @param {EventAction} action */
+  showDone(action) {
+    this.status.textContent = EVENT_ACTION_DONE[action];
   }
 
   /** @param {string} message */
