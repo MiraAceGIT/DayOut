@@ -66,12 +66,12 @@ function formViewStub() {
     bind({ onSubmit }) { this.submit = onSubmit; }, async showForm() { this.shown = true; }, fill(e) { this.filled = e; },
     showLoading() {}, endLoading() {}, setBusy() {}, clearErrors() { this.errors = null; },
     showFieldErrors(errors) { this.errors = errors; }, showError(message) { this.error = message; },
-    showAddressSuggestions() {},
+    showAddressSuggestions() {}, async showSaved(e, created) { this.saved = { id: e.id, created }; },
   };
 }
 
 describe("formulaire d'evenement : controleur", () => {
-  it("cree un brouillon (slug laisse au serveur), envoie l'image puis revient a Mes evenements", async () => {
+  it("cree un brouillon (slug laisse au serveur), envoie l'image, affiche la fenetre puis revient a Mes evenements", async () => {
     const calls = [];
     const view = formViewStub();
     let went = "";
@@ -88,6 +88,27 @@ describe("formulaire d'evenement : controleur", () => {
     assert.equal(view.shown, true);
     await ctrl.submit(values({ cover: /** @type {File} */ ({ type: "image/png", size: 10 }) }));
     assert.deepEqual(calls, [["save", null, "no-slug"], ["cover", "e1"]]);
+    assert.deepEqual(view.saved, { id: "e1", created: true }, "fenetre « Événement créé »");
+    assert.match(went, /my-events$/);
+  });
+
+  it("modification : fenetre « Modifications enregistrées », et pas de retour tant qu'elle est ouverte", async () => {
+    const view = formViewStub();
+    let close = () => {};
+    view.showSaved = (e, created) => { view.saved = { id: e.id, created }; return new Promise((resolve) => { close = resolve; }); };
+    let went = "";
+    const ctrl = new EventFormController({
+      view, id: "e42", schoolId: null, go: (href) => { went = href; },
+      api: { fetchCategories: async () => [], fetchEvent: async (id) => event({ id }),
+        save: async (id) => event({ id }), uploadCover: async () => event(), searchAddresses: async () => [] },
+    });
+    await ctrl.start();
+    const saving = ctrl.submit(values({ title: "Nouveau titre" }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.deepEqual(view.saved, { id: "e42", created: false });
+    assert.equal(went, "", "reste sur le formulaire tant que la fenetre est ouverte");
+    close();
+    await saving;
     assert.match(went, /my-events$/);
   });
 
@@ -120,13 +141,22 @@ describe("formulaire d'evenement : controleur", () => {
 });
 
 describe("mes evenements", () => {
-  it("separe a venir et passes, confirme puis agit et relit", async () => {
-    const calls = [];
-    const view = {
-      isReady: true, lists: null, handlers: null, error: "",
-      showLoading() {}, endLoading() {}, showError(m) { this.error = m; }, confirm: () => true,
+  /** @param {boolean} answer reponse de l'utilisateur a la fenetre */
+  function myEventsView(answer) {
+    return {
+      isReady: true, lists: null, handlers: null, error: "", /** @type {string[]} */ asked: [], /** @type {string[]} */ done: [],
+      showLoading() {}, endLoading() {}, showError(m) { this.error = m; },
+      async confirmPublish(e) { this.asked.push(`publier ${e.id}`); return answer; },
+      async confirmCancel(e) { this.asked.push(`annuler ${e.id}`); return answer; },
+      async confirmDelete(e) { this.asked.push(`supprimer ${e.id}`); return answer; },
+      showDone(action) { this.done.push(action); },
       showEvents(lists, handlers) { this.lists = lists; this.handlers = handlers; },
     };
+  }
+
+  it("separe a venir et passes, confirme par une fenetre puis agit, relit et l'annonce", async () => {
+    const calls = [];
+    const view = myEventsView(true);
     const events = [event({ id: "futur", endAt: "2030-06-01T00:00:00Z", status: "draft" }), event({ id: "passe", endAt: "2029-01-01T00:00:00Z" })];
     const ctrl = new MyEventsController({
       view, now: () => NOW,
@@ -138,6 +168,36 @@ describe("mes evenements", () => {
     assert.deepEqual(view.lists.past.map((e) => e.id), ["passe"]);
     await view.handlers.onPublish(events[0]);
     await view.handlers.onDelete(events[0]);
+    assert.deepEqual(view.asked, ["publier futur", "supprimer futur"]);
     assert.deepEqual(calls, [["futur", "published"], ["futur", "deleted"]]);
+    assert.deepEqual(view.done, ["published", "deleted"]);
+  });
+
+  it("n'agit pas et ne relit pas si on garde l'evenement", async () => {
+    const view = myEventsView(false);
+    let reads = 0;
+    const acted = [];
+    const ctrl = new MyEventsController({
+      view, now: () => NOW,
+      api: { fetchMine: async () => { reads++; return [event({ id: "e1", status: "published" })]; },
+        changeStatus: async (id, s) => { acted.push(s); return event(); }, remove: async () => { acted.push("deleted"); } },
+    });
+    await ctrl.start();
+    await view.handlers.onCancel(event({ id: "e1" }));
+    assert.deepEqual(view.asked, ["annuler e1"]);
+    assert.deepEqual([acted, reads, view.done], [[], 1, []]);
+  });
+
+  it("refus de l'API : message d'erreur, pas de message de reussite", async () => {
+    const view = myEventsView(true);
+    const ctrl = new MyEventsController({
+      view, now: () => NOW,
+      api: { fetchMine: async () => [], changeStatus: async () => { throw new ApiError("non", { status: 409, code: "CONFLICT" }); },
+        remove: async () => {} },
+    });
+    await ctrl.start();
+    await view.handlers.onPublish(event({ id: "e1" }));
+    assert.ok(view.error);
+    assert.deepEqual(view.done, []);
   });
 });

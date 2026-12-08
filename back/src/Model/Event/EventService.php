@@ -5,7 +5,7 @@ namespace App\Model\Event;
 
 use App\Core\Log\Log;
 use App\Core\Orm\Connection;
-use App\Core\ValidationException;
+use App\Core\Validation\ValidationException;
 use App\Model\Category\CategoryDao;
 use App\Model\Common\PageDto;
 use App\Model\Common\PageRequest;
@@ -56,6 +56,22 @@ final class EventService
     public function findOne(string $id): EventDto
     {
         return $this->assembler->toDto($this->events->findPublishedById($id) ?? throw EventException::notFound($id));
+    }
+
+    /** Evenement publie avec ses compteurs et ses regles (places, debut, ecole), pour l'inscription. */
+    public function findPublishedRecord(string $id): EventRecord
+    {
+        return EventRecord::fromRow($this->events->findPublishedById($id) ?? throw EventException::notFound($id));
+    }
+
+    /**
+     * Parmi ces evenements, ceux publies et pas encore termines, du plus proche au plus lointain.
+     * @param list<string> $ids
+     * @return list<EventDto>
+     */
+    public function findUnfinishedPublished(array $ids, DateTimeImmutable $now): array
+    {
+        return $this->assembler->toDtos($this->events->findUnfinishedPublishedByIds($ids, $now));
     }
 
     /**

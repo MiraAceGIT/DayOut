@@ -87,6 +87,18 @@ final class EventMapperTest extends TestCase
         $this->assertArrayNotHasKey('creator_id', $json);
     }
 
+    public function testSchoolRestrictedHoldsTheSchoolOrNull(): void
+    {
+        $creators = [self::CREATOR_ID => self::creator()];
+        $json = json_decode((string) json_encode(EventMapper::toDtos([self::eventRow()], $creators, [], [Ids::of(1) => 'ISEP'])[0]), true);
+        $this->assertSame(['id' => Ids::of(1), 'shortName' => 'ISEP'], $json['schoolRestricted']);
+
+        $open = EventMapper::toDtos([self::eventRow(['school_restricted' => false, 'restricted_school_id' => null])], $creators, []);
+        $this->assertSame(null, $open[0]->schoolRestricted, 'open to every school');
+
+        $this->assertThrows(LogicException::class, fn () => EventMapper::toDtos([self::eventRow()], $creators, []), 'school not loaded');
+    }
+
     public function testEventWithoutCategoriesNorCoordinates(): void
     {
         $dto = self::toDto(self::eventRow(['latitude' => null, 'longitude' => null, 'capacity' => null]));
@@ -102,7 +114,7 @@ final class EventMapperTest extends TestCase
         $dtos = EventMapper::toDtos([
             5 => self::eventRow(['id' => Ids::of(1)]),
             9 => self::eventRow(['id' => Ids::of(2)]),
-        ], $creators, [Ids::of(2) => [new CategoryDto('sport', 'Sport')]]);
+        ], $creators, [Ids::of(2) => [new CategoryDto('sport', 'Sport')]], [Ids::of(1) => 'ISEP']);
 
         $this->assertSame([Ids::of(1), Ids::of(2)], array_map(static fn ($dto): string => $dto->id, $dtos), 'list, row order kept');
         $this->assertSame([], $dtos[0]->categories, 'event without categories');

@@ -1,6 +1,8 @@
 import { loadLeaflet } from "../../core/leaflet.js";
 import { h } from "../../shared/dom.js";
 import { clearFieldErrors, showFieldErrors } from "../../shared/forms.js";
+import { infoDialog } from "../components/dialog/dialog.js";
+import { savedConfirmation } from "./eventActionsPresenter.js";
 
 /** @typedef {import("../../model/event/eventForm.js").EventFormValues} EventFormValues */
 /** @typedef {import("../../model/event/event.js").Event} Event */
@@ -160,6 +162,11 @@ export class EventFormView {
       externalTicketUrl: this.field("externalTicketUrl"),
       cover: file,
     };
+  }
+
+  /** « Evenement cree » ou « Modifications enregistrees » ; se resout a la fermeture. @param {Event} event @param {boolean} created */
+  showSaved(event, created) {
+    return infoDialog(savedConfirmation(event, created));
   }
 
   /** @param {boolean} busy */

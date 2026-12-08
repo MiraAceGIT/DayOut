@@ -3,10 +3,12 @@ import { changeEventStatus, deleteEvent, fetchMyEvents } from "../../model/event
 import { PageLoader } from "../PageLoader.js";
 
 /** @typedef {import("../../model/event/event.js").Event} Event */
+/** @typedef {import("../../view/event/eventActionsPresenter.js").EventAction} EventAction */
 
 export class MyEventsController {
   /**
-   * @param {{ view: Pick<import("../../view/event/MyEventsView.js").MyEventsView, "isReady" | "showLoading" | "endLoading" | "showError" | "showEvents" | "confirm">,
+   * @param {{ view: Pick<import("../../view/event/MyEventsView.js").MyEventsView, "isReady" | "showLoading" | "endLoading" | "showError" | "showEvents"
+   *     | "confirmPublish" | "confirmCancel" | "confirmDelete" | "showDone">,
    *   api?: { fetchMine: typeof fetchMyEvents, changeStatus: typeof changeEventStatus, remove: typeof deleteEvent }, now?: () => Date }} options
    */
   constructor({ view, api = { fetchMine: fetchMyEvents, changeStatus: changeEventStatus, remove: deleteEvent }, now = () => new Date() }) {
@@ -31,17 +33,20 @@ export class MyEventsController {
         const upcoming = events.filter((e) => new Date(e.endAt) > now).reverse(); // le plus proche d'abord
         const past = events.filter((e) => new Date(e.endAt) <= now);
         this.view.showEvents({ upcoming, past }, {
-          onPublish: (e) => this.act(`Publier « ${e.title} » ? Il apparaîtra sur la carte.`, () => this.api.changeStatus(e.id, "published")),
-          onCancel: (e) => this.act(`Annuler « ${e.title} » ? Les inscrits verront qu'il est annulé. C'est définitif.`, () => this.api.changeStatus(e.id, "cancelled")),
-          onDelete: (e) => this.act(`Supprimer le brouillon « ${e.title} » ? C'est définitif.`, () => this.api.remove(e.id)),
+          onPublish: (e) => this.act(() => this.view.confirmPublish(e), () => this.api.changeStatus(e.id, "published"), "published"),
+          onCancel: (e) => this.act(() => this.view.confirmCancel(e), () => this.api.changeStatus(e.id, "cancelled"), "cancelled"),
+          onDelete: (e) => this.act(() => this.view.confirmDelete(e), () => this.api.remove(e.id), "deleted"),
         });
       },
     });
   }
 
-  /** @param {string} question @param {() => Promise<unknown>} action */
-  async act(question, action) {
-    if (!this.view.confirm(question)) return;
+  /**
+   * Fenetre de confirmation, action, liste relue, puis message de reussite ou d'erreur.
+   * @param {() => Promise<boolean>} confirm @param {() => Promise<unknown>} action @param {EventAction} done
+   */
+  async act(confirm, action, done) {
+    if (!(await confirm())) return;
     let failure = null;
     try {
       await action();
@@ -51,5 +56,6 @@ export class MyEventsController {
     if (this.signal?.aborted) return;
     await this.load();
     if (failure) this.view.showError(messageFor(failure));
+    else this.view.showDone(done);
   }
 }

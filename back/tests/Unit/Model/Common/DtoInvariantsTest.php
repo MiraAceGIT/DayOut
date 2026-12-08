@@ -59,7 +59,7 @@ final class DtoInvariantsTest extends TestCase
             'startAt' => '2027-01-16T18:00:00+00:00', 'endAt' => '2027-01-16T21:00:00+00:00', 'venueName' => null,
             'addressLine' => null, 'city' => 'Paris', 'postalCode' => null, 'latitude' => 48.85, 'longitude' => 2.35,
             'capacity' => null, 'registeredCount' => 0, 'price' => new MoneyDto(0), 'externalTicketUrl' => null,
-            'schoolRestricted' => false, 'status' => 'published', 'categories' => [new CategoryDto('soiree', 'Soiree')],
+            'schoolRestricted' => null, 'isOutdoor' => false, 'status' => 'published', 'categories' => [new CategoryDto('soiree', 'Soiree')],
             'creator' => self::creator(),
         ];
         return new EventDto(...$fields);

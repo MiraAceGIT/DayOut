@@ -35,7 +35,7 @@ final class EventMapper
     ];
 
     /** @param list<CategoryDto> $categories */
-    public static function toDto(array $row, CreatorDto $creator, array $categories): EventDto
+    public static function toDto(array $row, CreatorDto $creator, array $categories, ?EventSchoolDto $school = null): EventDto
     {
         return new EventDto(
             id: $row['id'],
@@ -55,7 +55,7 @@ final class EventMapper
             registeredCount: $row['registered_count'],
             price: MoneyDto::fromCents($row['price_cents'], $row['currency']),
             externalTicketUrl: $row['external_ticket_url'],
-            schoolRestricted: $row['school_restricted'],
+            schoolRestricted: $school,
             isOutdoor: $row['is_outdoor'],
             status: $row['status'],
             categories: $categories,
@@ -67,17 +67,32 @@ final class EventMapper
      * @param array<int, array<string, mixed>> $rows
      * @param array<string, CreatorDto> $creators par id
      * @param array<string, list<CategoryDto>> $categories par evenement
+     * @param array<string, string> $schoolNames nom court des ecoles des evenements reserves, par id
      * @return list<EventDto>
      */
-    public static function toDtos(array $rows, array $creators, array $categories): array
+    public static function toDtos(array $rows, array $creators, array $categories, array $schoolNames = []): array
     {
         return array_map(
             static fn (array $row): EventDto => self::toDto(
                 $row,
                 $creators[$row['creator_id']] ?? throw new LogicException("Creator {$row['creator_id']} of event {$row['id']} not found"),
                 $categories[$row['id']] ?? [],
+                self::schoolOf($row, $schoolNames),
             ),
             array_values($rows),
+        );
+    }
+
+    /** @param array<string, string> $schoolNames */
+    private static function schoolOf(array $row, array $schoolNames): ?EventSchoolDto
+    {
+        $id = $row['restricted_school_id'] ?? null;
+        if ($id === null) {
+            return null;
+        }
+        return new EventSchoolDto(
+            id: (string) $id,
+            shortName: $schoolNames[$id] ?? throw new LogicException("School {$id} of event {$row['id']} not found"),
         );
     }
 

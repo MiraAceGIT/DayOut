@@ -1,0 +1,183 @@
+tags:
+  - name: registrations
+    description: >-
+      Inscription du compte connecte aux evenements gratuits.
+
+paths:
+  /v1/events/{id}/registration:
+    get:
+      tags: [registrations]
+      summary: Mon inscription a cet evenement
+      description: >-
+        Inscription active (non annulee) du compte connecte, avec l'evenement a jour. `REGISTRATION_NOT_FOUND`
+        est le cas normal tant que le compte n'est pas inscrit. Jamais mise en cache.
+      operationId: getMyEventRegistration
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identifiant de l'evenement (UUID). Toute valeur invalide donne 404.
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: L'inscription
+          headers:
+            Cache-Control:
+              schema: { type: string, examples: [no-store] }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/EventRegistration" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: >-
+            Evenement inexistant ou non publie (`EVENT_NOT_FOUND`), `id` invalide (`NOT_FOUND`), ou aucune inscription
+            active a cet evenement (`REGISTRATION_NOT_FOUND`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "500": { $ref: "#/components/responses/InternalError" }
+    post:
+      tags: [registrations]
+      summary: M'inscrire a cet evenement gratuit
+      description: >-
+        Sans corps : l'evenement est dans l'URL, le participant est le compte connecte. Apres une desinscription,
+        la meme inscription est reactivee (une seule par evenement et par compte). La derniere place ne peut pas
+        etre prise deux fois : la base verrouille l'evenement pendant l'ecriture.
+      operationId: registerToEvent
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identifiant de l'evenement (UUID). Toute valeur invalide donne 404.
+          schema: { type: string, format: uuid }
+      responses:
+        "201":
+          description: Inscription enregistree ; `event.registeredCount` compte deja cette place
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/EventRegistration" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: >-
+            Son propre evenement (`OWN_EVENT`), evenement reserve a une autre ecole (`EVENT_SCHOOL_RESTRICTED`),
+            score de fiabilite trop bas (`RELIABILITY_TOO_LOW`), e-mail non confirme (`EMAIL_NOT_VERIFIED`),
+            compte banni (`USER_BANNED`) ou en-tete `X-CSRF-Token` absent avec le cookie de session (`CSRF_TOKEN_INVALID`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "404":
+          description: Evenement inexistant ou non publie (`EVENT_NOT_FOUND`), ou `id` invalide (`NOT_FOUND`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "409":
+          description: >-
+            Deja inscrit (`ALREADY_REGISTERED`), evenement commence (`EVENT_STARTED`), complet (`EVENT_FULL`),
+            payant, a reserver sur sa billetterie (`EVENT_EXTERNAL_TICKETING`), ou annule entre-temps (`EVENT_NOT_OPEN`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "500": { $ref: "#/components/responses/InternalError" }
+    delete:
+      tags: [registrations]
+      summary: Me desinscrire de cet evenement
+      description: >-
+        Possible jusqu'au debut de l'evenement : la place est liberee et la desinscription ne compte pas comme une
+        absence.
+      operationId: unregisterFromEvent
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identifiant de l'evenement (UUID). Toute valeur invalide donne 404.
+          schema: { type: string, format: uuid }
+      responses:
+        "204":
+          description: Desinscription enregistree, place liberee
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: En-tete `X-CSRF-Token` absent avec le cookie de session (`CSRF_TOKEN_INVALID`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "404":
+          description: >-
+            Evenement inexistant ou non publie (`EVENT_NOT_FOUND`), `id` invalide (`NOT_FOUND`), ou aucune inscription
+            active a cet evenement (`REGISTRATION_NOT_FOUND`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "409":
+          description: Evenement deja commence (`EVENT_STARTED`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /v1/me/registrations:
+    get:
+      tags: [registrations]
+      summary: Mes evenements a venir
+      description: >-
+        Inscriptions actives du compte connecte aux evenements publies pas encore termines (en cours compris, pour
+        garder l'acces le jour J), du plus proche au plus lointain. Liste complete, sans pagination. Jamais mise en cache.
+      operationId: listMyUpcomingRegistrations
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Mes inscriptions a venir (liste vide si aucune)
+          headers:
+            Cache-Control:
+              schema: { type: string, examples: [no-store] }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/EventRegistrationList" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+components:
+  schemas:
+    EventRegistration:
+      type: object
+      description: Inscription active du compte connecte, avec l'evenement complet.
+      required: [id, status, registeredAt, event]
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [registered, attended, no_show]
+          description: registered tant que la presence n'est pas relevee
+        registeredAt:
+          type: string
+          format: date-time
+          description: Date de l'inscription, ou de la reinscription apres une desinscription (UTC)
+        event: { $ref: "#/components/schemas/Event" }
+
+    EventRegistrationList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/EventRegistration" }

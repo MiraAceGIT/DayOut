@@ -26,7 +26,7 @@ export function eventDto(overrides = {}) {
     isPaid: true,
     price: { amount: "15.00", currency: "EUR" },
     externalTicketUrl: null,
-    schoolRestricted: false,
+    schoolRestricted: null,
     isOutdoor: false,
     status: "published",
     categories: [{ slug: "soiree", label: "Soirée" }],

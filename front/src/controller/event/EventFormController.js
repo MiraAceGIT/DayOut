@@ -13,11 +13,11 @@ import { PageLoader } from "../PageLoader.js";
 
 const ADDRESS_DELAY_MS = 300;
 
-/** Creation (sans `?id=`) ou modification d'un de mes evenements ; retour a « Mes evenements » une fois enregistre. */
+/** Creation (sans `?id=`) ou modification d'un de mes evenements ; fenetre de confirmation puis retour a « Mes evenements ». */
 export class EventFormController {
   /**
    * @param {{ view: Pick<import("../../view/event/EventFormView.js").EventFormView, "isReady" | "bind" | "showForm" | "fill" | "showLoading"
-   *     | "endLoading" | "showError" | "showAddressSuggestions" | "setBusy" | "clearErrors" | "showFieldErrors">, id: string|null,
+   *     | "endLoading" | "showError" | "showAddressSuggestions" | "setBusy" | "clearErrors" | "showFieldErrors" | "showSaved">, id: string|null,
    *   api?: { fetchCategories: typeof fetchCategories, fetchEvent: typeof fetchMyEvent, save: typeof saveEvent,
    *     uploadCover: typeof uploadEventCover, searchAddresses: typeof searchAddresses },
    *   schoolId?: string|null, go?: (href: string) => void }} options
@@ -87,6 +87,7 @@ export class EventFormController {
       if (!event || Object.keys(body).length > 0) event = await this.api.save(this.original?.id ?? null, body);
       this.original = event; // si l'image echoue, un nouvel essai modifie au lieu de recreer
       if (values.cover) await this.api.uploadCover(event.id, values.cover);
+      await this.view.showSaved(event, this.id === null);
       this.go(routeUrl("/my-events"));
     } catch (error) {
       this.view.setBusy(false);

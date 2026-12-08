@@ -81,6 +81,21 @@ final class EventDetailServiceTest extends TestCase
         $this->assertSame('https://example.test/avatar.jpg', $detail->creator->avatarUrl);
     }
 
+    public function testRestrictedEventGetsItsSchoolInOneMoreQuery(): void
+    {
+        $this->pdo->exec('UPDATE events SET school_restricted = 1, restricted_school_id = uuid(1) WHERE id = uuid(2)');
+
+        $detail = $this->service->findOne(Ids::of(2));
+        $this->assertSame(4, $this->pdo->queries, 'event, categories, creator, school');
+        $this->assertSame(Ids::of(1), $detail->schoolRestricted?->id);
+        $this->assertSame('ISEP', $detail->schoolRestricted?->shortName);
+        $this->assertSame(null, $this->service->findOne(Ids::of(1))->schoolRestricted, 'open to every school');
+
+        $this->pdo->exec("INSERT INTO schools VALUES (uuid(9), 'Ecole sans sigle', NULL)");
+        $this->pdo->exec('UPDATE events SET restricted_school_id = uuid(9) WHERE id = uuid(2)');
+        $this->assertSame('Ecole sans sigle', $this->service->findOne(Ids::of(2))->schoolRestricted?->shortName, 'full name when no short name');
+    }
+
     public function testMissingProfileSchoolAndActiveCategoryDoNotHideTheEvent(): void
     {
         $detail = $this->service->findOne(Ids::of(2));

@@ -1,10 +1,16 @@
 import { formatEventWhen, formatPrice, formatRemainingPlaces, pluralize } from "../../shared/format.js";
+import { schoolOnlyLabel } from "./registrationPresenter.js";
 
 /** @typedef {import("../../model/event/event.js").Event} Event */
 
 /** @param {string} name */
 export function initials(name) {
   return name.trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0)).join("").toUpperCase();
+}
+
+/** Ligne « Accès » : l'ecole quand l'evenement lui est reserve. @param {Event} event */
+function accessLabel(event) {
+  return event.schoolRestricted ? schoolOnlyLabel(event.schoolRestricted.shortName) : "Ouvert à toutes les écoles";
 }
 
 /** @param {Event} event */
@@ -35,7 +41,7 @@ export function presentEventDetail(event) {
     availability: event.availability || "unlimited",
     practicalSummary: [
       unlimited ? "Capacité illimitée" : pluralize(/** @type {number} */ (event.capacity), "place"),
-      event.schoolRestricted ? "Accès réservé à une école" : "Ouvert à toutes les écoles",
+      accessLabel(event),
     ].join(" · "),
     price: formatPrice(event.priceCents, { isPaid: event.isPaid, currency: event.currency }),
     registrations: `${pluralize(event.registeredCount, "inscrit")}${unlimited ? " · Capacité illimitée" : ` sur ${pluralize(/** @type {number} */ (event.capacity), "place")}`}`,
@@ -44,7 +50,6 @@ export function presentEventDetail(event) {
       value: event.registeredCount,
       label: `${event.registeredCount} / ${event.capacity}`,
     },
-    registerLabel: event.availability === "full" ? "Complet" : "Je m’inscris",
     showFreeEntry: !event.isPaid,
     tags: [...event.categories.map((category) => category.label), event.isPaid ? "Payant" : "Gratuit"],
     coverImageUrl: event.coverImageUrl,

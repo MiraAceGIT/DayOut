@@ -1,0 +1,18 @@
+.dialog {
+  width: min(28rem, calc(100vw - 2 * var(--space-4)));
+  padding: var(--space-5);
+  border: none;
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-align: center;
+}
+.dialog::backdrop { background: rgba(36, 18, 56, .55); }
+.dialog__title { margin: 0; font-family: var(--font-heading); font-size: var(--font-size-h3); }
+.dialog__message { margin-top: var(--space-3); }
+.dialog__message p + p { margin-top: var(--space-2); }
+.dialog__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); margin-top: var(--space-5); }
+.dialog__danger { color: var(--color-error); border-color: var(--color-error); }
+@media (max-width: 440px) {
+  .dialog__actions .button { flex: 1 1 100%; }
+}

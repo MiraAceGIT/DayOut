@@ -6,6 +6,7 @@ namespace App\Model\Event;
 use App\Core\Orm\Query\QueryBuilder;
 use App\Model\Common\Dao;
 use App\Model\Common\PageRequest;
+use DateTimeImmutable;
 
 final class EventDao extends Dao
 {
@@ -152,7 +153,20 @@ final class EventDao extends Dao
         return $this->published()->where('id', $id)->first();
     }
 
-/**
+    public function findUnfinishedPublishedByIds(array $ids, DateTimeImmutable $now): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        return array_values($this->published()
+            ->whereIn('id', $ids)
+            ->where('end_at', '>', $now)
+            ->orderBy('start_at')
+            ->orderBy('id')
+            ->get());
+    }
+
+    /**
      * Annules et archives compris : un planning garde la trace d'une sortie annulee ou passee.
      * @param list<string> $ids
      * @return array<int, array<string, mixed>>

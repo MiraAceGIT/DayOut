@@ -91,3 +91,13 @@ describe("controleur de detail", () => {
     }
   });
 });
+
+describe("bloc d'inscription", () => {
+  it("est branche au demarrage et recoit l'evenement charge", async () => {
+    const calls = [];
+    const registration = { bind: () => calls.push("bind"), show: async (event) => { calls.push(`show ${event.id}`); } };
+    const controller = new EventDetailController({ view: viewStub(), routePlanner, registration, loadEvent: async () => detail() });
+    await controller.start({ id: "1" });
+    assert.deepEqual(calls, ["bind", "show 1"]);
+  });
+});

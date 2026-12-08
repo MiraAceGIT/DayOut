@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Model\Event;
 
-use App\Core\ValidationException;
+use App\Core\Validation\ValidationException;
 use App\Model\Event\EventCover;
 use Tests\TestCase;
 

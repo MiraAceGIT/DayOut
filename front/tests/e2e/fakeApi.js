@@ -26,7 +26,7 @@ export const EVENT = {
   isPaid: false,
   price: null,
   externalTicketUrl: null,
-  schoolRestricted: false,
+  schoolRestricted: null,
   status: "published",
   categories: [{ slug: "soiree", label: "Soirée" }],
   creator: { id: "0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0a1b", displayName: "BDE ISEP", description: null, avatarUrl: null, schoolName: "ISEP" },

@@ -89,9 +89,9 @@ final class EventWriteServiceTest extends TestCase
     {
         $draft = $this->service->create(self::body(['restrictedSchoolId' => SeedIds::school(1), 'categories' => ['soiree']]), self::CREATOR);
         $this->assertSame('draft', $draft->status);
-        $this->assertSame(true, $draft->schoolRestricted, 'trg_events_bi keeps school_restricted consistent');
+        $this->assertSame(SeedIds::school(1), $draft->schoolRestricted?->id, 'trg_events_bi keeps school_restricted consistent');
 
-        $this->assertSame(false, $this->service->update($draft->id, EventUpdateDto::fromArray(['restrictedSchoolId' => null]), self::CREATOR)->schoolRestricted);
+        $this->assertSame(null, $this->service->update($draft->id, EventUpdateDto::fromArray(['restrictedSchoolId' => null]), self::CREATOR)->schoolRestricted);
         $this->assertSame('published', $this->service->update($draft->id, EventUpdateDto::fromArray(['status' => 'published']), self::CREATOR)->status);
         $this->assertSame($draft->id, $this->service->findOne($draft->id)->id);
 

@@ -8,6 +8,13 @@
  */
 
 /**
+ * Ecole a laquelle l'evenement est reserve (schema EventSchool).
+ * @typedef {object} EventSchoolDto
+ * @property {string} id
+ * @property {string} shortName
+ */
+
+/**
  * @typedef {object} EventDto
  * @property {string} id
  * @property {string} title
@@ -27,7 +34,7 @@
  * @property {boolean} isPaid
  * @property {PriceDto} price
  * @property {string|null} externalTicketUrl
- * @property {boolean} schoolRestricted
+ * @property {EventSchoolDto|null} schoolRestricted  null : ouvert a toutes les ecoles, sinon l'ecole a laquelle il est reserve
  * @property {boolean} isOutdoor
  * @property {"draft"|"published"|"cancelled"|"archived"} status
  * @property {CategoryDto[]} categories

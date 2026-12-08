@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace App\Model\Event;
 
-use App\Core\ValidationException;
+use App\Core\Validation\ValidationException;
 use RuntimeException;
 
 /**

@@ -103,19 +103,8 @@ export class EventDetailView {
     text("#event-creator-description", view.creator.description);
     text("#event-creator-avatar", view.creator.initials);
     text("#event-description", view.description);
-    text("#event-places", view.places);
-    this.el("#event-places").setAttribute("data-availability", view.availability);
     text("#event-practical-summary", view.practicalSummary);
     text("#registration-title", view.price);
-    text("#event-registration-count", view.registrations);
-    const progress = /** @type {HTMLProgressElement} */ (this.el("#event-capacity"));
-    progress.hidden = view.capacity === null;
-    if (view.capacity !== null) {
-      progress.max = view.capacity.max;
-      progress.value = view.capacity.value;
-      progress.textContent = view.capacity.label;
-    }
-    text("#event-register", view.registerLabel);
     this.el("#event-free-entry").toggleAttribute("hidden", !view.showFreeEntry);
     this.el("#event-free-reliability").toggleAttribute("hidden", !view.showFreeEntry);
     this.el("#event-tags").replaceChildren(...view.tags.map((label) => h("span", {}, label)));

@@ -33,7 +33,7 @@ final readonly class EventDto implements JsonSerializable
         public int $registeredCount,
         public MoneyDto $price,
         public ?string $externalTicketUrl,
-        public bool $schoolRestricted,
+        public ?EventSchoolDto $schoolRestricted,
         public bool $isOutdoor,
         public string $status,
         public array $categories,

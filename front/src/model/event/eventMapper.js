@@ -43,7 +43,9 @@ export function toEvent(dto) {
     availability: availabilityOf(remaining),
     position: latitude !== null && longitude !== null ? { lat: latitude, lng: longitude } : null,
     externalTicketUrl: dto.externalTicketUrl ?? null,
-    schoolRestricted: Boolean(dto.schoolRestricted),
+    schoolRestricted: dto.schoolRestricted
+      ? { id: String(dto.schoolRestricted.id), shortName: dto.schoolRestricted.shortName }
+      : null,
     isOutdoor: Boolean(dto.isOutdoor),
     status: dto.status ?? "published",
     categories: Array.isArray(dto.categories) ? dto.categories.map(toCategory) : [],

@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace Tests\Integration\Model;
 
 use App\Core\Orm\Connection;
-use App\Core\ValidationException;
+use App\Core\Validation\ValidationException;
 use App\Model\Common\PageRequest;
 use App\Model\Event\EventCover;
 use App\Model\Event\EventCreateDto;
@@ -74,7 +74,7 @@ final class EventCreatorFeaturesTest extends TestCase
         $this->assertNotSame($own, $other);
 
         $id = $this->create(['restrictedSchoolId' => $own]);
-        $this->assertTrue($this->service->update($id, EventUpdateDto::fromArray(['title' => 'Ok']), SeedIds::BDE_ISEP)->schoolRestricted);
+        $this->assertSame($own, $this->service->update($id, EventUpdateDto::fromArray(['title' => 'Ok']), SeedIds::BDE_ISEP)->schoolRestricted?->id);
         $error = $this->assertThrows(ValidationException::class, fn () => $this->create(['restrictedSchoolId' => $other]));
         $this->assertSame(['restrictedSchoolId'], array_keys($error->errors));
         $this->assertThrows(ValidationException::class,
