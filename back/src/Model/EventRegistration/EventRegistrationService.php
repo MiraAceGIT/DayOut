@@ -7,12 +7,9 @@ use App\Core\Clock;
 use App\Core\Config;
 use App\Core\Log\Log;
 use App\Core\Mail\Mailer;
-use App\Model\Event\EventAssembler;
-use App\Model\Event\EventDao;
 use App\Model\Event\EventDto;
-use App\Model\Event\EventException;
-use App\Model\Event\EventRecord;
-use App\Model\User\UserDao;
+use App\Model\Event\EventService;
+use App\Model\User\UserService;
 use App\Shared\SecureToken;
 use PDOException;
 use Throwable;
@@ -23,10 +20,9 @@ final class EventRegistrationService
 
     public function __construct(
         private readonly EventRegistrationDao $registrations,
-        private readonly EventDao $events,
-        private readonly EventAssembler $assembler,
+        private readonly EventService $events,
         private readonly Clock $clock,
-        private readonly UserDao $users,
+        private readonly UserService $users,
         private readonly Mailer $mailer,
         private readonly Config $config,
     ) {
@@ -35,7 +31,7 @@ final class EventRegistrationService
     public function register(string $eventId, string $userId): EventRegistrationDto
     {
         $now = $this->clock->now();
-        $event = $this->publishedEvent($eventId);
+        $event = $this->events->findPublishedRecord($eventId);
         $registration = $this->registrations->findByEventAndUser($eventId, $userId);
         EventRegistrationDomainService::checkCanRegister($event, $registration, $userId, $now);
 
@@ -66,7 +62,7 @@ final class EventRegistrationService
     public function unregister(string $eventId, string $userId): void
     {
         $now = $this->clock->now();
-        $event = $this->publishedEvent($eventId);
+        $event = $this->events->findPublishedRecord($eventId);
         $registration = EventRegistrationDomainService::checkCanUnregister(
             $event,
             $this->registrations->findByEventAndUser($eventId, $userId),
@@ -81,13 +77,13 @@ final class EventRegistrationService
 
     public function findMine(string $eventId, string $userId): EventRegistrationDto
     {
-        $row = $this->events->findPublishedById($eventId) ?? throw EventException::notFound($eventId);
+        $event = $this->events->findOne($eventId);
         $registration = $this->registrations->findByEventAndUser($eventId, $userId);
         if ($registration === null || !$registration->status->isActive()) {
             throw EventRegistrationException::notRegistered($eventId);
         }
 
-        return EventRegistrationMapper::toDto($registration, $this->assembler->toDto($row));
+        return EventRegistrationMapper::toDto($registration, $event);
     }
 
     public function findUpcoming(string $userId): array
@@ -99,9 +95,7 @@ final class EventRegistrationService
         if ($byEvent === []) {
             return [];
         }
-        $events = $this->assembler->toDtos(
-            $this->events->findUnfinishedPublishedByIds(array_keys($byEvent), $this->clock->now())
-        );
+        $events = $this->events->findUnfinishedPublished(array_keys($byEvent), $this->clock->now());
 
         return array_map(
             static fn (EventDto $event): EventRegistrationDto => EventRegistrationMapper::toDto($byEvent[$event->id], $event),
@@ -120,10 +114,5 @@ final class EventRegistrationService
         } catch (Throwable $e) {
             Log::error('Registration confirmation mail failed', ['exception' => $e, 'event_id' => $event->id]);
         }
-    }
-
-    private function publishedEvent(string $id): EventRecord
-    {
-        return EventRecord::fromRow($this->events->findPublishedById($id) ?? throw EventException::notFound($id));
     }
 }
