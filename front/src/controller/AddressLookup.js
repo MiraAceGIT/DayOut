@@ -34,6 +34,7 @@ export class AddressLookup {
     }, Math.max(0, this.delayMs));
   }
 
+  /** @param {string} text @param {{ lat: number, lng: number }} [near] */
   async run(text, near) {
     const task = this.tasks.start();
     try {

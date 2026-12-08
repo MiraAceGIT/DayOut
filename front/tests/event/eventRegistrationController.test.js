@@ -83,7 +83,7 @@ describe("affichage du bloc d'inscription", () => {
 
   it("reserve a une autre ecole : etat « restricted » avec le nom de l'ecole pour le bandeau", async () => {
     const { view, controller } = setup({ user: { ...STUDENT, school: { id: "a0000000-0000-0000-0000-000000000002" } } });
-    await controller.show(freeEvent({ schoolRestricted: true, restrictedSchool: { id: "a0000000-0000-0000-0000-000000000001", shortName: "ISEP" } }));
+    await controller.show(freeEvent({ schoolRestricted: { id: "a0000000-0000-0000-0000-000000000001", shortName: "ISEP" } }));
     assert.equal(view.state, "restricted");
     assert.equal(view.schoolName, "ISEP");
   });

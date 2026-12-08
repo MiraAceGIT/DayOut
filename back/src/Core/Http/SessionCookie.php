@@ -7,12 +7,7 @@ use App\Core\Config;
 use App\Core\Request;
 use App\Shared\SecureToken;
 
-/**
- * Cookie de session : HttpOnly (illisible par le JavaScript, donc pas volable par une faille XSS), SameSite=Lax.
- * En production, Secure et prefixe `__Host-` : le navigateur refuse alors un cookie du meme nom pose sans HTTPS,
- * avec un Domain ou un autre Path (un sous-domaine ne peut pas imposer sa session). Lu dans l'en-tete Cookie,
- * pose par Set-Cookie : rien ne touche $_COOKIE.
- */
+/** Prefixe __Host- en production : le navigateur refuse un cookie du meme nom pose sans HTTPS, avec un Domain ou un autre Path. */
 final class SessionCookie
 {
     public const NAME = 'dayout_session';

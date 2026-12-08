@@ -144,6 +144,78 @@ paths:
         "422": { $ref: "#/components/responses/ValidationError" }
         "500": { $ref: "#/components/responses/InternalError" }
 
+  /v1/events/mine:
+    get:
+      tags: [events]
+      summary: Mes evenements (createur)
+      description: >-
+        Evenements du createur connecte, tous statuts (brouillons et annules compris), du plus recent au plus
+        ancien. Reserve aux createurs valides et aux admins.
+      operationId: listMyEvents
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0, maximum: 10000, default: 0 }
+      responses:
+        "200":
+          description: Une page de mes evenements
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/EventPage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: Role createur requis (`ROLE_REQUIRED`) ou createur non valide (`CREATOR_REQUIRED`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /v1/events/mine/{id}:
+    get:
+      tags: [events]
+      summary: Un de mes evenements (formulaire de modification)
+      description: Tous statuts, brouillon compris, pour le createur de l'event ou un admin.
+      operationId: getMyEvent
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: L'evenement
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Event" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: Role createur requis (`ROLE_REQUIRED`), createur non valide (`CREATOR_REQUIRED`) ou event d'un autre (`EVENT_FORBIDDEN`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "404":
+          description: Evenement inexistant (`EVENT_NOT_FOUND`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
   /v1/events/{id}:
     get:
       tags: [events]
@@ -178,8 +250,8 @@ paths:
       tags: [events]
       summary: Modifier un evenement
       description: >-
-        Modification partielle par son createur, en `draft` ou `published` uniquement. Seuls les champs envoyes
-        changent ; `null` vide un champ facultatif. `{"status": "published"}` publie un brouillon (refuse s'il est
+        Modification partielle par son createur ou un admin, en `draft` ou `published` uniquement. Seuls les champs envoyes
+        changent ; `null` vide un champ facultatif. `{"status": "published"}` publie un brouillon (refuse sans categorie ou s'il est
         deja termine) et `{"status": "cancelled"}` annule un event publie ; `status` doit etre envoye seul. Les
         regles croisees (fin apres debut, billetterie selon le prix) sont verifiees avec les valeurs actuelles pour
         les champs non envoyes. Une fois publie, `restrictedSchoolId` est fige ; avec des inscriptions, `startAt`,
@@ -239,7 +311,7 @@ paths:
       tags: [events]
       summary: Supprimer un evenement
       description: >-
-        Suppression definitive par son createur, reservee aux brouillons. Un event publie a un historique
+        Suppression definitive par son createur ou un admin, reservee aux brouillons. Un event publie a un historique
         (inscriptions, clics, signalements) : l'annuler avec `PATCH {"status": "cancelled"}`.
       operationId: deleteEvent
       security:
@@ -271,6 +343,59 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /v1/events/{id}/cover:
+    put:
+      tags: [events]
+      summary: Envoyer l'image de couverture
+      description: >-
+        Le corps est l'image elle-meme (JPEG, PNG ou WebP, 2 Mo max), par le createur de l'event ou un admin, en
+        `draft` ou `published`. Le type est lu dans le contenu, 4000 px de cote au plus ; l'image est re-encodee en
+        WebP (metadonnees EXIF et GPS retirees) sous un nom aleatoire, et `coverImageUrl` devient un chemin
+        `/uploads/events/...` relatif a l'API. L'image precedente envoyee ici est supprimee.
+      operationId: updateEventCover
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          image/jpeg: { schema: { type: string, format: binary } }
+          image/png: { schema: { type: string, format: binary } }
+          image/webp: { schema: { type: string, format: binary } }
+      responses:
+        "200":
+          description: Evenement avec sa nouvelle image
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Event" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: Role createur requis (`ROLE_REQUIRED`), createur non valide (`CREATOR_REQUIRED`) ou event d'un autre (`EVENT_FORBIDDEN`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "404":
+          description: Evenement inexistant ou brouillon d'un autre (`EVENT_NOT_FOUND`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "409":
+          description: Evenement annule ou archive (`EVENT_INVALID_STATUS`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/ValidationError" }
         "500": { $ref: "#/components/responses/InternalError" }
 
   /v1/events/{id}/routes:
@@ -379,8 +504,9 @@ components:
       type: object
       description: >-
         EventCreateDto. Sans `price`, l'evenement est gratuit (0.00 EUR). `isPaid` n'est pas accepte : il vaut
-        `price.amount > 0`.
-      required: [title, slug, description, startAt, endAt]
+        `price.amount > 0`. Sans `slug`, le serveur le genere depuis le titre (`soiree-de-rentree`, puis `-2`, `-3`...
+        s'il est pris) ; un `slug` envoye deja pris donne 409.
+      required: [title, description, startAt, endAt]
       properties:
         title: { type: string, maxLength: 180, examples: [Soiree de rentree] }
         slug: { type: string, maxLength: 200, pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$", examples: [soiree-de-rentree] }
@@ -397,7 +523,13 @@ components:
         capacity: { type: [integer, "null"], minimum: 1, maximum: 4294967295, description: null = illimitee }
         price: { $ref: "#/components/schemas/Money" }
         externalTicketUrl: { type: [string, "null"], format: uri, pattern: "^https://", maxLength: 255, description: "URL https publique de la billetterie : interdite si gratuit, obligatoire a la publication si payant" }
-        restrictedSchoolId: { type: [string, "null"], format: uuid, description: Reserve aux etudiants de cette ecole }
+        restrictedSchoolId: { type: [string, "null"], format: uuid, description: "Reserve aux etudiants de cette ecole : celle du createur (un admin choisit librement)" }
+        isOutdoor: { type: boolean, default: false, description: En exterieur }
+        categories:
+          type: array
+          maxItems: 5
+          items: { type: string, pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$" }
+          description: Slugs de categories actives (`GET /v1/categories`) ; un slug inconnu donne 422
 
     EventUpdate:
       type: object
@@ -421,7 +553,13 @@ components:
         capacity: { type: [integer, "null"], minimum: 1, maximum: 4294967295, description: null = illimitee }
         price: { $ref: "#/components/schemas/Money" }
         externalTicketUrl: { type: [string, "null"], format: uri, pattern: "^https://", maxLength: 255, description: "URL https publique de la billetterie : interdite si gratuit, obligatoire a la publication si payant" }
-        restrictedSchoolId: { type: [string, "null"], format: uuid, description: Reserve aux etudiants de cette ecole }
+        restrictedSchoolId: { type: [string, "null"], format: uuid, description: "Reserve aux etudiants de cette ecole : celle du createur (un admin choisit librement)" }
+        isOutdoor: { type: boolean }
+        categories:
+          type: array
+          maxItems: 5
+          items: { type: string, pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$" }
+          description: Remplace toutes les categories de l'event
         status:
           type: string
           enum: [published, cancelled]
@@ -482,7 +620,7 @@ components:
         - price
         - externalTicketUrl
         - schoolRestricted
-        - restrictedSchool
+        - isOutdoor
         - status
         - categories
         - creator
@@ -512,12 +650,14 @@ components:
         isPaid: { type: boolean, description: Derive du montant (price.amount > 0) }
         price: { $ref: "#/components/schemas/Money" }
         externalTicketUrl: { type: [string, "null"], format: uri }
-        schoolRestricted: { type: boolean, description: Reserve aux etudiants d'une ecole }
-        restrictedSchool:
-          description: L'ecole en question ; null si l'evenement est ouvert a toutes les ecoles.
+        schoolRestricted:
+          description: >-
+            null si l'evenement est ouvert a toutes les ecoles, sinon l'ecole a laquelle il est reserve
+            (vide = acces a tous, rempli = acces aux etudiants de cette ecole).
           oneOf:
             - { $ref: "#/components/schemas/EventSchool" }
             - { type: "null" }
+        isOutdoor: { type: boolean, description: En exterieur }
         status:
           type: string
           enum: [draft, published, cancelled, archived]

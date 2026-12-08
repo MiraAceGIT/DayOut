@@ -121,13 +121,13 @@ describe("session de l'application", () => {
     assert.equal(store.user, null);
   });
 
-  it("le menu montre les liens selon le role", () => {
+  it("le menu ne montre un lien qu'a qui peut ouvrir la page", () => {
     const labels = (role) => visibleNavItems((access) => new AppSessionController({ store: Object.assign(new SessionStore(), {
       session: role ? { ...session, user: { ...session.user, role } } : null,
     }) }).accessFor(access) === "allow").map((item) => item.label);
-    assert.deepEqual(labels(null), ["Carte", "Pour toi", "Événements", "Planning"], "menu d'origine pour tous");
-    assert.deepEqual(labels("participant"), ["Carte", "Pour toi", "Événements", "Planning"]);
-    assert.deepEqual(labels("creator"), ["Carte", "Pour toi", "Événements", "Planning"]);
-    assert.deepEqual(labels("admin"), ["Carte", "Pour toi", "Événements", "Planning", "Administration"]);
+    assert.deepEqual(labels(null), ["Carte", "Événements"], "visiteur ne voit pas Planning");
+    assert.deepEqual(labels("participant"), ["Carte", "Événements", "Planning"]);
+    assert.deepEqual(labels("creator"), ["Carte", "Événements", "Planning", "Mes événements"]);
+    assert.deepEqual(labels("admin"), ["Carte", "Événements", "Planning", "Mes événements", "Administration"]);
   });
 });

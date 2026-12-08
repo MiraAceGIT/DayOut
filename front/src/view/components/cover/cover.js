@@ -1,4 +1,4 @@
-import { frontUrl } from "../../../core/config.js";
+import { API_BASE_URL, frontUrl } from "../../../core/config.js";
 import { isSafeUrl } from "../../../shared/dom.js";
 
 const PLACEHOLDER = "assets/img/event-cover-placeholder.svg";
@@ -25,6 +25,8 @@ export function setCover(img, url) {
     img.onerror = null; // pas de boucle si l'illustration manque aussi
     img.src = fallback;
   };
-  img.src = isSecureImageUrl(url) ? url : fallback;
+  // Image envoyee par un createur : chemin `/uploads/...` servi par notre API (http en local).
+  const uploaded = url?.startsWith("/uploads/") ? new URL(url, API_BASE_URL).href : null;
+  img.src = uploaded ?? (isSecureImageUrl(url) ? url : fallback);
   return img;
 }

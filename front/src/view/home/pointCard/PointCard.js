@@ -1,6 +1,7 @@
 import { formatCoordinates } from "../../../shared/format.js";
 import { AddressSearch } from "./AddressSearch.js";
 
+/** @type {Record<string, string>} */
 const SOURCE_LABELS = {
   device: "Ta position",
 };
@@ -11,10 +12,10 @@ export class PointCard {
     this.radiusEl = /** @type {HTMLInputElement} */ (root.querySelector("#home-radius"));
     this.radiusOut = /** @type {HTMLElement} */ (root.querySelector("#home-radius-value"));
     this.address = new AddressSearch({
-      formEl:   root.querySelector("#home-address"),
-      inputEl:  root.querySelector("#home-address-input"),
-      listEl:   root.querySelector("#home-address-list"),
-      statusEl: root.querySelector("#home-address-status"),
+      formEl:   /** @type {HTMLFormElement} */ (root.querySelector("#home-address")),
+      inputEl:  /** @type {HTMLInputElement} */ (root.querySelector("#home-address-input")),
+      listEl:   /** @type {HTMLElement} */ (root.querySelector("#home-address-list")),
+      statusEl: /** @type {HTMLElement} */ (root.querySelector("#home-address-status")),
     });
   }
 
@@ -33,12 +34,14 @@ export class PointCard {
     this.address.bind({ onInput: onAddressInput, onChoose: onAddressChoose, onCancel: onAddressCancel }, signal);
   }
 
+  /** @param {import("../../../model/mapSearch/MapSearch.js").Origin} point */
   setOrigin(point) {
     this.address.setValue(point.label
       || SOURCE_LABELS[point.source]
       || `Point sur la carte (${formatCoordinates(point)})`);
   }
 
+  /** @param {number} km */
   setRadius(km) {
     const min = Number(this.radiusEl.min) || 0;
     const max = Number(this.radiusEl.max) || 100;

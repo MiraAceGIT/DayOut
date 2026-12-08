@@ -8,6 +8,7 @@ import { ROUTES, NOT_FOUND, FORBIDDEN } from "./appRoutes.js";
 import { startRouter } from "./router.js";
 
 const appSession = new AppSessionController();
+/** @param {import("../model/session/access.js").Access | undefined} access */
 const canAccess = (access) => appSession.accessFor(access) === "allow";
 
 const header = renderHeader({
@@ -23,7 +24,6 @@ const header = renderHeader({
 renderFooter();
 appSession.subscribe((user) => header.setUser(user, canAccess));
 
-// Le jeton CSRF de la session part sur chaque ecriture (X-CSRF-Token) ; le jeton de session, lui, reste dans le cookie.
 setCsrfTokenProvider(() => appSession.csrfToken);
 setUnauthorizedHandler(() => {
   appSession.forget();

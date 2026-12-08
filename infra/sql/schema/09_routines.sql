@@ -167,16 +167,6 @@ BEGIN
   END IF;
 END $$
 
-DROP PROCEDURE IF EXISTS sp_assert_planning_item $$
-CREATE PROCEDURE sp_assert_planning_item(IN p_event_id CHAR(36), IN p_title VARCHAR(180))
-  DETERMINISTIC NO SQL
-BEGIN
-  IF p_event_id IS NULL AND p_title IS NULL THEN
-    SIGNAL SQLSTATE '45000'
-      SET MYSQL_ERRNO = 50501, MESSAGE_TEXT = 'planning_items requires event_id or title';
-  END IF;
-END $$
-
 DROP PROCEDURE IF EXISTS sp_assert_report_target $$
 CREATE PROCEDURE sp_assert_report_target(IN p_type VARCHAR(16), IN p_event_id CHAR(36),
                                          IN p_user_id CHAR(36), IN p_message_id CHAR(36))
@@ -189,6 +179,22 @@ BEGIN
   ) THEN
     SIGNAL SQLSTATE '45000'
       SET MYSQL_ERRNO = 50502, MESSAGE_TEXT = 'reports target_*_id does not match target_type';
+  END IF;
+END $$
+
+-- 8 = PlanningService::MAX_EVENTS. Le service refuse avant d'ecrire ; FOR UPDATE sur le planning empeche
+-- deux ajouts simultanes de compter 7 tous les deux et de passer a 9.
+DROP PROCEDURE IF EXISTS sp_assert_planning_room $$
+CREATE PROCEDURE sp_assert_planning_room(IN p_planning_id CHAR(36))
+  NOT DETERMINISTIC READS SQL DATA
+BEGIN
+  DECLARE v_locked CHAR(36);
+  DECLARE v_count  INT UNSIGNED;
+
+  SELECT id INTO v_locked FROM plannings WHERE id = p_planning_id FOR UPDATE;
+  SELECT COUNT(*) INTO v_count FROM planning_events WHERE planning_id = p_planning_id;
+  IF v_count >= 8 THEN
+    SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50501, MESSAGE_TEXT = 'Planning is full';
   END IF;
 END $$
 

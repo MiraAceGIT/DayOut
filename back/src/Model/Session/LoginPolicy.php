@@ -6,7 +6,6 @@ namespace App\Model\Session;
 use App\Model\User\UserDao;
 use App\Shared\Password;
 
-/** Qui peut se connecter : identifiants (connexion, renvoi du lien), puis compte ni suspendu ni non confirme. */
 final class LoginPolicy
 {
     /**
@@ -35,8 +34,7 @@ final class LoginPolicy
     }
 
     /**
-     * Createur en attente : connexion autorisee, la publication reste bloquee par UserDao::canPublish.
-     *
+     * Createur en attente : connexion autorisee, la publication reste bloquee par UserService::canPublish.
      * @param array{banned: bool, email_verified: bool} $account
      */
     public function assertCanSignIn(array $account): void

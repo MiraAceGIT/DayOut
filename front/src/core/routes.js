@@ -27,12 +27,20 @@ export function safeNext(next, origin, fallback) {
   }
 }
 
+/** @param {string} path */
 export function routeUrl(path) {
   return frontUrl(path.slice(1)).href;
+}
+
+/** @param {string|number} id @param {string} [path] page de l'app qui reçoit `?id=` */
+export function detailUrl(id, path = "/event") {
+  const url = frontUrl(path.slice(1));
+  url.searchParams.set("id", String(id));
+  return url.href;
 }
 
 export function currentRoute(pathname = location.pathname) {
   const base = FRONT_ROOT.pathname;
   const rest = pathname.startsWith(base) ? pathname.slice(base.length) : pathname.slice(1);
-  return "/" + rest.replace(/^index\.html$/, "").replace(/\/+$/, "");
+  return `/${rest.replace(/^index\.html$/, "").replace(/\/+$/, "")}`;
 }

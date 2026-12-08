@@ -38,6 +38,7 @@ export class SearchBox {
     return [...this.root.querySelectorAll(`input.${INPUT_CLASS}`)].map((el) => /** @type {HTMLInputElement} */ (el));
   }
 
+  /** @param {string} query */
   setQuery(query) {
     for (const input of this.inputs) input.value = query;
   }

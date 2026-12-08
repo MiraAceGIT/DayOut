@@ -8,12 +8,14 @@ use App\Core\Clock;
 use App\Core\ErrorKind;
 use App\Core\Log\Log;
 use App\Model\Event\EventService;
+use App\Model\Route\Provider\CircuitBreaker;
+use App\Model\Route\Provider\OsrmRoutePlanner;
+use App\Model\Route\Provider\PrimRoutePlanner;
 use DateTimeImmutable;
 use DateTimeZone;
 
 final class RouteService
 {
-    /** Assez pour qu'un rechargement ou un changement d'onglet ne repaie pas un appel PRIM. */
     private const CACHE_TTL_SECONDS = 180;
 
     /** En deçà, viser l'heure de début donnerait un départ déjà passé : on part maintenant. */
@@ -39,26 +41,32 @@ final class RouteService
         if ($event->latitude === null || $event->longitude === null) {
             throw RouteException::locationMissing($eventId);
         }
-        $to = new GeoPoint($event->latitude, $event->longitude);
-        $arriveBy = $this->arriveBy($event->startAt);
+        return [$this->between($query->mode, $query->from, new GeoPoint($event->latitude, $event->longitude), $event->startAt)];
+    }
 
-        $key = sprintf('route:v1:%s:%s:%.4F,%.4F:%s', $eventId, $query->mode->value, $query->from->lat, $query->from->lng,
+    /**
+     * @param string $arriveForStartAt début (ISO 8601) de ce qui attend à l'arrivée : en transports, on vise cet horaire
+     * @throws RouteException
+     */
+    public function between(TravelMode $mode, GeoPoint $from, GeoPoint $to, string $arriveForStartAt): RouteDto
+    {
+        $arriveBy = $this->arriveBy($arriveForStartAt);
+        $key = sprintf('route:v2:%s:%.6F,%.6F:%.6F,%.6F:%s', $mode->value, $from->lat, $from->lng, $to->lat, $to->lng,
             $arriveBy?->getTimestamp() ?? 'now');
         $cached = $this->cache->get($key);
         if (is_array($cached)) {
-            return [RouteDto::fromArray($cached)];
+            return RouteDto::fromArray($cached);
         }
 
-        $route = $query->mode === TravelMode::Transit
-            ? $this->circuit->call('prim', fn (): RouteDto => $this->planTransit($query->from, $to, $arriveBy))
-            : $this->circuit->call('osrm', fn (): RouteDto => $this->street->plan($query->mode, $query->from, $to, null));
-        Log::info('Route planned', ['mode' => $query->mode->value, 'arriveBy' => $arriveBy !== null]);
+        $route = $mode === TravelMode::Transit
+            ? $this->circuit->call('prim', fn (): RouteDto => $this->planTransit($from, $to, $arriveBy))
+            : $this->circuit->call('osrm', fn (): RouteDto => $this->street->plan($mode, $from, $to, null));
+        Log::info('Route planned', ['mode' => $mode->value, 'arriveBy' => $arriveBy !== null]);
 
         $this->cache->set($key, json_decode(json_encode($route, JSON_THROW_ON_ERROR), true), self::CACHE_TTL_SECONDS);
-        return [$route];
+        return $route;
     }
 
-    /** Arriver pour le début de l'événement ; si PRIM n'a pas encore ses horaires, partir maintenant. */
     private function planTransit(GeoPoint $from, GeoPoint $to, ?DateTimeImmutable $arriveBy): RouteDto
     {
         try {

@@ -7,6 +7,7 @@
 - Spec OpenAPI interactive (Swagger UI) : `http://localhost:8000/docs` en dev (`DOCS_ENABLED=true`)
 - Contrat de l'API v1 (prefixe `/v1`, camelCase, erreurs RFC 9457, prix decimal, UUID) : [ADR 0002](../docs/adr/0002-G4B-51-contrat-api-v1.md),
   et [Migration vers /v1](#migration-vers-v1) ci-dessous pour les clients existants
+- Organisation du code (MVC, modele par fonctionnalite, regles de dependance) : [ADR 0006](../docs/adr/0006-organisation-mvc-et-features.md)
 
 ## 1) Contexte rapide
 
@@ -58,10 +59,10 @@ d'auth (base) sont prets pour la suite.
 ```json
 "require": {
     "php": "^8.2",
-    "ext-pdo": "*",
     "ext-json": "*",
     "ext-mbstring": "*",
-    "firebase/php-jwt": "^7.2"
+    "ext-pdo": "*",
+    "symfony/yaml": "^7.4"
 },
 "require-dev": {
     "phpstan/phpstan": "2.1.17"
@@ -142,6 +143,7 @@ manquante, un entier invalide, un booleen malforme (`true`/`false`, `1`/`0`,
 | `RATE_LIMIT_EMAIL_VERIFICATIONS_PER_HOUR` | `30` | Essais de confirmation par client et par heure |
 | `RATE_LIMIT_PUBLIC_SEARCH_PER_HOUR` | `300` | Recherches publiques (`GET /v1/events` et `GET /v1/creators`, compteur commun) par client et par heure |
 | `HEALTH_TOKEN`         | _(vide)_          | Optionnel. `GET /health` avec `X-Health-Token: <jeton>` renvoie aussi l'etat de la base ; vide = jamais. 32 caracteres au moins en prod |
+| `UPLOAD_PATH`          | `public/uploads/events` | Images de couverture envoyees (re-encodees en WebP). Relatif a `back/` ou absolu ; servi sous `/uploads/events/`. En prod : voir « Images envoyees » |
 | `CACHE_PATH`           | `storage/cache`   | Cache fichier (itineraires 3 min, etat des fournisseurs). Relatif a `back/` ou absolu ; a rendre inscriptible par PHP |
 | `IDFM_API_KEY`         | _(vide)_          | Cle PRIM (« Calculateur IDFM - Acces generique v2 ») pour les itineraires en transports en commun. Vide = mode `transit` en 503. **Obligatoire en prod** |
 | `PRIM_URL`             | `https://prim.iledefrance-mobilites.fr/marketplace/v2/navitia` | API Navitia de PRIM. `https` obligatoire en prod |
@@ -224,24 +226,37 @@ back/
 │   └── .htaccess       ← rewrite + blocage des fichiers sensibles
 ├── src/
 │   ├── Core/           ← infrastructure : Config, Env, Container, Clock (SystemClock), Router, RouteCompiler, Request, Response, Controller,
-│   │                     Database, Validator, HttpException, BusinessException, ErrorKind
+│   │                     Database, HttpException, BusinessException, ErrorKind,
+│   │                     RateLimiter (compteurs en base, HMAC de la cle : sert au middleware comme au metier)
+│   │   ├── Validation/ ← Validator (regles d'entree), ValidationException (422), Invariant (etat d'un DTO, sinon 500)
 │   │   ├── Http/       ← Kernel, Middleware, ExceptionRenderer, DbErrorMapper,
-│   │   │                 Cors, SecurityHeaders, RateLimit + RateLimiter (limitation de debit par IP),
-│   │   │                 Authenticator (interface) + Authenticate / RequireAuth / RequireRole (decorateur), SessionCookie
+│   │   │                 Cors, SecurityHeaders, RateLimit (middleware de limitation de debit par IP),
+│   │   │                 Authenticator (interface) + Authenticate / RequireAuth / RequireRole (middlewares de route), SessionCookie
+│   │   ├── HttpClient/ ← appels HTTP sortants : HttpClient (interface) + StreamHttpClient (OSRM, PRIM)
 │   │   ├── Log/        ← journalisation (error / info / audit) + ErrorHandler
 │   │   ├── Mail/       ← Mailer (interface commune des mails) + LogMailer (mails ecrits dans mail-AAAA-MM-JJ.log)
 │   │   └── Orm/        ← moteur ORM maison (Connection, Caster, QueryBuilder, Compiler, Grammar)
 │   ├── Shared/         ← petits utilitaires purs, sans dependance a Core ni Model :
-│   │                     Password, Yaml (lecteur YAML minimal)
+│   │                     Password, SecureToken, Uuid7, Geo
 │   ├── Model/          ← M, un dossier par fonctionnalite : tout ce qui concerne une ressource est au meme endroit
 │   │   ├── Event/      ← EventService (cas d'usage), EventPolicy (droits), EventDomainService (regles pures),
 │   │   │                 EventDao + EventSearchParams + EventRecord + BoundingBox (acces donnees), EventFindQuery
 │   │   │                 (query string), EventDto/EventCreateDto/EventUpdateDto (contrat JSON), EventMapper,
-│   │   │                 EventAssembler (relations en une requete chacune), EventStatus, EventException
-│   │   ├── User/       ← inscription (RegistrationService, RegistrationPolicy), confirmation d'e-mail
-│   │   │                 (EmailConfirmationService, ConfirmationTokenIssuer, mails), UserDao (isAdmin, canPublish), Role
+│   │   │                 EventAssembler (createurs et categories via leurs services), EventStatus, EventException
+│   │   ├── User/       ← comptes : UserDao, UserService (isAdmin, canPublish, pour les autres features), Role, CreatorStatus
+│   │   │   ├── Registration/      ← inscription : RegistrationService, RegistrationPolicy, UserCreateDto,
+│   │   │   │                        RegisteredUserDto, UserMapper, UserInterestDao, CreatorProfileDao, AccountExistsMail
+│   │   │   └── EmailConfirmation/ ← lien de confirmation : EmailConfirmationService, ConfirmationTokenIssuer,
+│   │   │                            EmailVerificationDao/Dto, ConfirmationMail, EmailConfirmationException
+│   │   ├── Route/      ← itineraire vers un evenement : RouteService, RouteDto, RouteQuery, GeoPoint, TravelMode
+│   │   │   ├── Provider/   ← fournisseurs : RoutePlanner (interface), OsrmRoutePlanner, PrimRoutePlanner, PrimClient,
+│   │   │   │                 CircuitBreaker
+│   │   │   └── TravelTime/ ← duree d'un trajet : TravelTimer (interface), CrowFlyTravelTimer (estimation),
+│   │   │                     RoutedTravelTimer (itineraire), TravelTime, TravelSource
+│   │   ├── Planning/   ← journee planifiee : PlanningService, PlanningSchedule (ordre, trajets, conflits), PlanningDay,
+│   │   │                 LegStatus, PlanningDao, PlanningEventDao, DTO
 │   │   ├── Session/    ← connexion (SessionService, LoginPolicy, SessionDao, LoginDto, SessionDto, AuthException)
-│   │   ├── Creator/    ← createurs publics et demandes createur (CreatorDao, CreatorProfileDao, CreatorStatus...)
+│   │   ├── Creator/    ← annuaire public des createurs (CreatorService, CreatorDao, CreatorMapper)
 │   │   ├── Faq/  Category/  School/
 │   │   └── Common/     ← partage par toutes les fonctionnalites : Dao (base), PageRequest, PageDto, MoneyDto,
 │   │                     ParsesQueryString ; n'importe aucune fonctionnalite (verifie par ArchitectureTest)
@@ -257,6 +272,19 @@ back/
 ├── composer.json       ← autoload PSR-4 : App\ -> src/, Tests\ -> tests/
 └── README.md
 ```
+
+**Dependances entre fonctionnalites : un seul sens, sans boucle.**
+
+```text
+Planning -> Route -> Event -> Creator -> User -> Category, School
+Faq -> User          Session -> User
+```
+
+Une fonctionnalite utilise le **service**, les DTO et les enums d'une autre, jamais son DAO : le DAO reste un detail
+interne (ex. `EventAssembler` passe par `CreatorService` et `CategoryService`). Seule exception, **Session -> User** :
+la session est l'etat connecte d'un compte, `SessionDao` lit le compte dans la meme requete que la session et
+`VerificationLinkService` ecrit dans la meme transaction que la confirmation d'e-mail. `ArchitectureTest` verifie
+ces regles ; une nouvelle dependance qui cree une boucle le fait echouer.
 
 ### Patrons d'architecture
 
@@ -308,7 +336,7 @@ back/
 #### Exceptions
 
 - **`HttpException`** (Core) : reservee a la couche HTTP (routeur, `Request`, middlewares)
-- **`ValidationException`** (Core) : levee par `Validator`, mappers et DAO -> 422 avec `errors[] = { field, message }`
+- **`ValidationException`** (`Core\Validation`) : levee par `Validator` et les DTO d'ecriture -> 422 avec `errors[] = { field, message }`
 - **`BusinessException`** (Core, heritee par les `XxxException` de chaque fonctionnalite) : regle metier levee par un service ; une classe par ressource, un cas par factory nommee ; `ErrorKind` fixe le statut (`NotFound` 404, `Forbidden` 403, `Conflict` 409, `Gone` 410, `Invalid` 422)
 
 ### Flux d'une requete
@@ -354,8 +382,8 @@ La liste accepte `q` (question ou reponse, 100 caracteres maximum), `ids`
 La reponse utilise `data: { items, limit, offset, hasMore, total }` comme `/v1/events`.
 Le front FAQ charge les pages successives pour afficher toutes les questions.
 
-Les ecritures portent le decorateur `#[RequireRole(Role::Admin->value)]` : sans session `401`, autre role
-`403 ROLE_REQUIRED`, avant le controleur. Le service reverifie en base que l'administrateur n'est pas banni
+Les routes d'ecriture portent `[RequireAuth::class, new RequireRole(Role::Admin->value)]` : sans session `401`, autre
+role `403 ROLE_REQUIRED`, avant le controleur. Le service reverifie en base que l'administrateur n'est pas banni
 (`403 FAQ_ADMIN_REQUIRED`). Elles acceptent `question`
 (255 caracteres), `answer` (16000 caracteres), `sortOrder` (entier non negatif,
 defaut 0) et `active` (booleen, defaut true). Les textes vides et `null` sont refuses.
@@ -376,13 +404,13 @@ unique. Chaque classe a un role :
 
 | Classe | Role |
 | --- | --- |
-| `User/UserCreateDto` | corps de `POST /v1/users` : normalisation (e-mail en minuscules, espaces), regles simples et regles multi-champs (meme modele que les autres DTO d'ecriture) |
-| `User/RegistrationPolicy` | ecole et domaine de l'e-mail, adresse deja prise ou compte a remplacer, slugs des centres d'interet |
-| `User/RegistrationService` | ecrit le compte (avec son `public_id` UUID v7, `Shared\Uuid7`), ses interets et la demande createur dans **une transaction**, puis demande le lien |
-| `User/EmailConfirmationService` | envoie le lien (jeton + mail) et confirme l'adresse (`POST /v1/email-verifications`) |
-| `User/ConfirmationTokenIssuer` | jeton (32 octets, 64 hex), son SHA-256, expiration 24 h ; reutilisable (mot de passe oublie) |
-| `Creator/CreatorDisplayName` | nom public de la demande : l'association, ou « Prenom N. » a titre individuel |
-| `User/ConfirmationMail` | sujet et texte du mail de confirmation (hors du service qui l'envoie) |
+| `User/Registration/UserCreateDto` | corps de `POST /v1/users` : normalisation (e-mail en minuscules, espaces), regles simples et regles multi-champs (meme modele que les autres DTO d'ecriture) |
+| `User/Registration/RegistrationPolicy` | ecole et domaine de l'e-mail, adresse deja prise ou compte a remplacer, slugs des centres d'interet |
+| `User/Registration/RegistrationService` | ecrit le compte (avec son `public_id` UUID v7, `Shared\Uuid7`), ses interets et la demande createur dans **une transaction**, puis demande le lien |
+| `User/EmailConfirmation/EmailConfirmationService` | envoie le lien (jeton + mail) et confirme l'adresse (`POST /v1/email-verifications`) |
+| `User/EmailConfirmation/ConfirmationTokenIssuer` | jeton (32 octets, 64 hex), son SHA-256, expiration 24 h ; reutilisable (mot de passe oublie) |
+| `User/Registration/CreatorDisplayName` | nom public de la demande : l'association, ou « Prenom N. » a titre individuel |
+| `User/EmailConfirmation/ConfirmationMail` | sujet et texte du mail de confirmation (hors du service qui l'envoie) |
 | `Core\Clock` | heure courante injectee (`SystemClock`, horloge fixe en test) : expirations testees sans SQL |
 
 | Methode | Route | Comportement |
@@ -408,7 +436,7 @@ Regles de `POST /v1/users` (toutes reverifiees par le serveur, meme si le front 
   `trg_users_bi_whitelist` (`50101`, `422 EMAIL_DOMAIN_NOT_ALLOWED`) reste le dernier filet.
 - Adresse deja utilisee, par un compte confirme ou par un compte non confirme dont le lien est encore valable (24 h) :
   **meme `201`**, mais aucun compte n'est cree ni remplace ; le proprietaire de l'adresse recoit le mail
-  `Model/User/AccountExistsMail` (« tu as deja un compte », sans rien de ce qui a ete saisi), au plus un par adresse et
+  `Model/User/Registration/AccountExistsMail` (« tu as deja un compte », sans rien de ce qui a ete saisi), au plus un par adresse et
   par heure (`RateLimiter`, bucket `account_exists_mail`, adresse en HMAC). Le mot de passe est quand meme hache (bcrypt) :
   le temps de reponse ne trahit pas l'adresse. Toute la saisie est validee **avant** de regarder si l'adresse a un compte
   (une `422` n'en depend jamais). Audit : `user.register` `denied` (`reason: email_taken`). Compte non confirme dont le
@@ -424,12 +452,12 @@ Regles de `POST /v1/users` (toutes reverifiees par le serveur, meme si le front 
   reussies. `Retry-After` donne l'attente reelle avant qu'une place se libere (pas toute la fenetre).
 - Mot de passe hache par `Shared\Password` (bcrypt, cost 12), jamais stocke ni journalise en clair.
 - Compte cree `role = participant`, `email_verified = 0`. Un createur a `creator_status = pending` et une ligne
-  `creator_profiles` : il ne peut pas publier tant qu'un admin n'a pas valide sa demande (`User::canPublish`).
+  `creator_profiles` : il ne peut pas publier tant qu'un admin n'a pas valide sa demande (`UserService::canPublish`).
   **La liste des demandes a valider (SCRUM-45) doit ne garder que les comptes `email_verified = 1`.**
 - Lien `FRONT_URL/confirm-email#token=...` : jeton dans le **fragment**, que le navigateur n'envoie jamais au serveur
   (absent des logs d'acces, du `Referer` et des proxies ; la page front le lit en JS). Seul le SHA-256 du jeton est stocke (`email_verifications`), valable 24 h,
   usage unique. Les jetons expires depuis plus de 7 jours sont purges apres chaque inscription, hors de sa transaction
-  (pas de cron). Texte du mail : `Model/User/ConfirmationMail`.
+  (pas de cron). Texte du mail : `Model/User/EmailConfirmation/ConfirmationMail`.
 - 201 sans en-tete `Location` : aucune route `GET /v1/users/{id}` n'existe (le profil est SCRUM-43).
 - Audit : `user.register`, `user.email_verified` (sans e-mail, mot de passe ni jeton).
 
@@ -454,14 +482,14 @@ demarrage. Un vrai envoi (SMTP) = une autre classe qui implemente `Mailer`, decl
 le mail part aujourd'hui dans la transaction (un echec annule l'inscription), ce qui est instantane avec `LogMailer` :
 avec SMTP, passer par une table d'envoi (outbox) pour ne pas garder la transaction ouverte pendant l'envoi reseau.
 
-**Limitation de debit** (`Core\Http\RateLimit` + `RateLimiter`) : middleware generique par client, compteur en base
+**Limitation de debit** (`Core\Http\RateLimit` + `Core\RateLimiter`) : middleware generique par client, compteur en base
 (`rate_limit_hits`, cle en HMAC-SHA256 avec `RATE_LIMIT_SECRET`, purge a chaque ajout). Une sous-classe par usage dans `src/Controller/Middleware/`
 (constantes `BUCKET`, `WINDOW_SECONDS` ; seuil `maxHits()` lu dans la Config ; `key()` : le client par defaut ;
 `keepsHit()` : ce qui reste compte, tout par defaut, les reussites pour l'inscription, les echecs pour la connexion
 via `LoginFailureRateLimit`), declaree sur sa route. La requete est comptee **avant** d'etre traitee, puis retiree du
 compte si elle depasse la limite ou ne doit pas compter : une rafale de requetes paralleles ne passe pas. Seuils dans `.env`
 (`RATE_LIMIT_*_PER_HOUR`) : un campus derriere une seule IP publique (NAT) partage les limites, a relever si besoin.
-Itineraires : `RouteRateLimit` sur `GET /v1/events/{id}/routes` (60 par heure par defaut).
+Itineraires : `RouteRateLimit` sur `GET /v1/events/{id}/routes` et `GET /v1/plannings/{id}/legs` (un compteur commun, 60 par heure par defaut).
 Recherche publique : `PublicSearchRateLimit` sur `GET /v1/events` et `GET /v1/creators` (un compteur commun, 300 par heure
 par defaut, genereux car la carte recharge a chaque deplacement). `GET /health` n'en a pas : le compteur est en base,
 et `/health` doit repondre meme base indisponible.
@@ -481,7 +509,7 @@ pas de regle de complexite, elle vaut a l'inscription), puis `LoginPolicy` :
   inconnue : bcrypt est quand meme verifie sur un hash factice, la duree ne revele pas quelles adresses existent ;
 - **apres** un mot de passe correct seulement : compte suspendu `403 ACCOUNT_SUSPENDED`, adresse non confirmee
   `403 EMAIL_NOT_VERIFIED` (le front propose `POST /v1/verification-links`). Un createur `pending` se connecte ; il ne
-  publie pas (`#[RequireRole('creator')]` puis `UserDao::canPublish`).
+  publie pas (`RequireRole` sur la route, puis `UserService::canPublish`).
 
 **Session en base** (`user_sessions`, `Model/Session/SessionDao`) : chaque connexion ouvre une session neuve
 (equivalent de `session_regenerate_id`) et ferme celle que le navigateur presentait deja. Jeton de 32 octets
@@ -553,6 +581,7 @@ final class UserDao extends Dao
   status (`draft` / `published`), published_at, created_at
 - **categories** : id, slug, label, active
 - **event_categories** : association N<->N (events <-> categories)
+- **plannings** : id, user_id, name, day (journee a Paris), travel_mode ; **planning_events** : planning_id, event_id, added_at (ordre = horaires des evenements, ADR 0005)
 - **registrations** : id, public_id (UUID v7, pret pour le QR code, pas encore expose), user_id, event_id, status (`registered` / `cancelled` / `attended` / `no_show`)
 
 ### Regles metier gerees par triggers SQL
@@ -570,6 +599,24 @@ Voir *Gestion des erreurs* (section 13) et [`infra/README.md`](../infra/README.m
 ---
 
 ## 9) DTO & validation
+
+**Un DTO n'existe jamais dans un etat invalide.** Deux niveaux, chacun a sa place :
+
+| Ou | Quoi | Echec |
+| -- | ---- | ----- |
+| `fromArray()` (DTO d'ecriture) | Ce que le client envoie : presence, types, formats, bornes (`Validator::check`) | `422 VALIDATION_ERROR`, erreur par champ |
+| Constructeur (tous les DTO) | Les invariants de l'objet, quel que soit le chemin qui le construit (`Core\Invariant`) : ids UUID, dates ISO, bornes, enumerations, listes typees, coherence entre champs | `LogicException` : bug ou donnee corrompue, `500` journalise (champs cites, jamais les valeurs) |
+
+Les invariants reprennent les regles du `Validator` (une seule syntaxe) : `Invariant::check($this, [...])`,
+`Invariant::that($this, $condition, 'champ', 'message')`, `Invariant::listOf(...)`, `Invariant::path(...)`. Les DTO de
+sortie verifient la forme (pas les longueurs de colonne, deja garanties par la base). Bornes des coordonnees :
+`Geo::LATITUDE_RULE` / `Geo::LONGITUDE_RULE`. Tests : `tests/Unit/Model/Common/DtoInvariantsTest.php`.
+
+Meme regle pour les objets de requete : `PageRequest` (bornes de pagination), les `*FindQuery` (sortie de `fromQuery`)
+et les `*SearchParams` (ce que les DAO recoivent) verifient leurs filtres, et `Model\Common\SearchInvariants` porte
+les regles partagees : listes d'UUID en minuscules (colonnes `ascii_bin`), sans doublon, 50 au plus ; slugs ; cle de tri
+connue de la ressource ; periode dans l'ordre ; zone de recherche complete (centre + rayon) ou absente. `RouteQuery`
+garantit que la position de depart est arrondie a ~10 m. Tests : `tests/Unit/Model/Common/QueryInvariantsTest.php`.
 
 ### DTO de sortie (immuable)
 
@@ -761,7 +808,7 @@ $id = $users->create($data, ['password_hash' => Password::hash($password)]);
 $users->updateById($id, ['first_name' => 'B']);  // nb de lignes modifiees
 $users->deleteById($id);
 
-// Body vide ou sans champ FILLABLE -> ValidationException 422
+// Rien d'ecrivable -> LogicException : le *UpdateDto a deja refuse un body vide (422)
 
 // Requete libre (sans FILLABLE ni casts)
 $this->table()->where('event_id', 4)->update(['status' => 'cancelled']);
@@ -832,6 +879,14 @@ $items   = array_map(fn ($e) => $e + ['categories' => $byEvent[$e['id']] ?? []],
 | GET     | `/v1/sessions/current` | —                                            | `Session`, ou `null` pour un visiteur (jamais `401`) | — |
 | DELETE  | `/v1/sessions/current` | — ; `X-CSRF-Token` avec le cookie            | `204` + cookie efface (idempotent)    | `403 CSRF_TOKEN_INVALID` |
 | POST    | `/v1/verification-links` | — ; body `{ email, password }` ; public    | `201` `{ demoConfirmationUrl }` (nouveau lien par mail) | `401`, `403 ACCOUNT_SUSPENDED`, `409 EMAIL_ALREADY_VERIFIED`, `415`, `422`, `429` |
+| GET     | `/v1/plannings`      | `sortBy` (`day`, `name`, `createdAt`), `sortDir`, `limit`, `offset` ; **auth** | `{ items: PlanningSummary[], limit, offset, hasMore, total }` (les miens) | `401`, `422` |
+| POST    | `/v1/plannings`      | — ; body `{ name, day, travelMode? }` ; **auth** | `201` `Planning`                    | `401`, `403 CSRF_TOKEN_INVALID`, `415`, `422` |
+| GET     | `/v1/plannings/{id}` | — ; **auth**                                   | `Planning` : evenements dans l'ordre chronologique, `legs` estimes (vol d'oiseau) | `401`, `404 PLANNING_NOT_FOUND` (aussi celui d'un autre) |
+| GET     | `/v1/plannings/{id}/legs` | — ; **auth** ; `RouteRateLimit`           | `PlanningLeg[]` par itineraire (PRIM / OSRM), estimation si le calcul echoue | `401`, `404`, `429` |
+| PATCH   | `/v1/plannings/{id}` | — ; body `{ name?, travelMode? }` ; **auth**   | `Planning`                            | `401`, `403`, `404`, `415`, `422` |
+| DELETE  | `/v1/plannings/{id}` | — ; **auth**                                   | `204`                                 | `401`, `403`, `404` |
+| PUT     | `/v1/plannings/{id}/events/{eventId}` | — ; **auth** ; idempotent      | `Planning`                            | `401`, `403`, `404 PLANNING_NOT_FOUND` / `EVENT_NOT_FOUND`, `409 PLANNING_FULL` (8 max), `422 PLANNING_EVENT_OUTSIDE_DAY` |
+| DELETE  | `/v1/plannings/{id}/events/{eventId}` | — ; **auth**                   | `Planning`                            | `401`, `403`, `404 PLANNING_NOT_FOUND` / `PLANNING_EVENT_NOT_FOUND` |
 | GET     | `/v1/schools`        | —                                              | `School[]` (actives, par nom), cache 1 h | —                                                  |
 | GET     | `/v1/categories`     | —                                              | `Category[]` (actives, par libelle), cache 1 h | —                                            |
 | GET     | `/v1/faq`, `/v1/faq/{id}` (+ POST, PATCH, DELETE) | voir [FAQ](#faq) | `{ items: Faq[], limit, offset, hasMore, total }` / `Faq` | `404 FAQ_NOT_FOUND`, `401`, `403`, `422` |
@@ -873,10 +928,10 @@ instantane des donnees : une creation ou une modification concurrente peut encor
 (`src/Core/Http/RequireAuth.php`) : sans attribut `user_id` sur la requete, reponse `401 UNAUTHORIZED`
 (en-tete `WWW-Authenticate: Bearer`). Cet attribut ne peut pas venir du client (ni query, ni header) :
 seul `RequireAuth` le pose, apres avoir authentifie la session (voir « Connexion et sessions », section 8). Les
-actions portent aussi `#[RequireRole(Role::Creator->value)]` : un participant (createur en attente compris) recoit
+routes d'ecriture portent aussi `new RequireRole(Role::Creator->value)` : un participant (createur en attente compris) recoit
 `403 ROLE_REQUIRED` avant le controleur. Avec le cookie, chaque ecriture porte `X-CSRF-Token` (`403 CSRF_TOKEN_INVALID`).
 
-Toute ecriture exige un createur approuve (ou admin) non banni et dont l'adresse est confirmee (`User::canPublish`), sinon
+Toute ecriture exige un createur approuve (ou admin) non banni et dont l'adresse est confirmee (`UserService::canPublish`), sinon
 `403 CREATOR_REQUIRED` : un createur banni perd aussi la main sur ses events existants. Sur l'event
 d'un autre : `403 EVENT_FORBIDDEN` s'il est publie, `404` sinon (un brouillon ne doit pas se reveler).
 Le corps doit etre en `Content-Type: application/json` (`415` sinon : pas de requete CSRF « simple »).
@@ -984,30 +1039,28 @@ Parametres : `{id}` (tout sauf `/`) ou `{id:regex}` ; `.` n'est pas un joker (le
 
 ```php
 $router->group('/events', [Authenticate::class], function (Router $r) {
-    $r->post('', [EventController::class, 'create'], [new RequireRole('creator')]);
-    $r->delete('/{id:\d+}', [EventController::class, 'delete'], [new RequireRole('admin')]);
+    $r->post('', [EventController::class, 'create'], [RequireAuth::class, new RequireRole('creator')]);
+    $r->delete('/{id:[0-9a-f-]{36}}', [EventController::class, 'delete'], [RequireAuth::class, new RequireRole('admin')]);
 });
 ```
 
 Un middleware peut refuser (`throw new HttpException(401, ...)`), enrichir la requete
 (`$next($request->withAttribute('user', $user))`) ou agir apres (`$next($request)->withHeader(...)`).
 
-### Decorateurs de role
+### Droits d'acces : tout dans le fichier de routes
 
-Le role se declare sur l'action, au plus pres du code qu'il protege (attribut PHP 8) :
+Connexion et role se lisent au meme endroit, la route :
 
 ```php
-#[RequireRole(Role::Admin->value)]       // admin seulement
-public function create(Request $request): Response { ... }
-
-#[RequireRole(Role::Creator->value)]     // createur ou admin (un admin passe partout)
-public function update(Request $request): Response { ... }
+$router->get('/plannings', [PlanningController::class, 'findMany'], [RequireAuth::class]);          // connecte
+$router->post('/faq', [FaqController::class, 'create'], [RequireAuth::class, new RequireRole(Role::Admin->value)]);
+$router->post('/events', [EventController::class, 'create'], [RequireAuth::class, new RequireRole(Role::Creator->value)]);
 ```
 
-Le Router lit l'attribut avant d'appeler l'action (`Router::decorators`) et execute, apres les middlewares de la
-route : `RequireAuth` (connexion obligatoire, `401`), puis `RequireRole` (`403 ROLE_REQUIRED`, membre `roles`). Le
-controleur et le service ne sont jamais atteints par un mauvais role. Les services gardent leurs verifications en
-base (compte banni, createur approuve) : le decorateur filtre au prealable, il ne les remplace pas.
+`RequireAuth` refuse un visiteur (`401`), puis `RequireRole` un mauvais role (`403 ROLE_REQUIRED`, membre `roles` ;
+un admin passe partout). Le controleur et le service ne sont jamais atteints par un mauvais role. Les services gardent
+leurs verifications en base (compte banni, createur approuve) : la route filtre au prealable, elle ne les remplace pas.
+`RequireRoleTest` verifie que chaque ecriture d'evenement et de FAQ declare son role.
 
 ### Action typique
 
@@ -1041,7 +1094,7 @@ le resultat en JSON, relu a chaque appel. OpenAPI **3.1.0** : `type: [string, "n
 out » appelle la meme origine.
 
 Le YAML doit rester **strictement valide** pour un parseur standard : quoter toute valeur qui contient `": "` (ex.
-`description: "Defaut : maintenant"`). `App\Shared\Yaml` le refuse aussi, avec fichier et ligne. Verifier a la main :
+`description: "Defaut : maintenant"`). `symfony/yaml` le refuse aussi, avec fichier et ligne. Verifier a la main :
 
 ```bash
 for f in back/docs/openapi/*.yaml; do python -c "import yaml,sys; yaml.safe_load(open(sys.argv[1],encoding='utf-8'))" "$f" || echo "KO $f"; done
@@ -1111,7 +1164,7 @@ Les triggers SQL utilisent `SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50xxx` ; `
 | 50306         | 403  | `EVENT_SCHOOL_RESTRICTED`    |
 | 50307         | 409  | `EVENT_EXTERNAL_TICKETING`   |
 | 50401 - 50404 | 403  | `ADMIN_REQUIRED`             |
-| 50501         | 422  | `INVALID_PLANNING_ITEM`      |
+| 50501         | 409  | `PLANNING_FULL`              |
 | 50502         | 422  | `INVALID_REPORT_TARGET`      |
 | autre 50xxx   | 409  | `BUSINESS_RULE_VIOLATION`    |
 
@@ -1137,12 +1190,12 @@ Chaque erreur SQL traduite est journalisee en `info` (`Database rule violated`, 
 | 400 | Bad Request | `BAD_REQUEST` (JSON invalide) | — |
 | 401 | Unauthorized | `UNAUTHORIZED`, `INVALID_CREDENTIALS` (+ en-tete `WWW-Authenticate: Bearer`) | — |
 | 403 | Forbidden | `ROLE_REQUIRED`, `CSRF_TOKEN_INVALID`, `ACCOUNT_SUSPENDED`, `EMAIL_NOT_VERIFIED`, `CREATOR_REQUIRED`, `EVENT_FORBIDDEN`, `FAQ_ADMIN_REQUIRED`, codes triggers (`USER_BANNED`...) | `id`, `roles` |
-| 404 | Not Found | `NOT_FOUND` (route, id invalide), `EVENT_NOT_FOUND`, `FAQ_NOT_FOUND` | `path` (route), `id` |
+| 404 | Not Found | `NOT_FOUND` (route, id invalide), `EVENT_NOT_FOUND`, `FAQ_NOT_FOUND`, `PLANNING_NOT_FOUND`, `PLANNING_EVENT_NOT_FOUND` | `path` (route), `id` |
 | 405 | Method Not Allowed | `METHOD_NOT_ALLOWED` (+ en-tete `Allow`) | — |
-| 409 | Conflict | `CONFLICT`, `EMAIL_ALREADY_VERIFIED`, `EVENT_INVALID_STATUS`, `EVENT_FIELDS_LOCKED`, codes triggers (`EVENT_FULL`...) | `id`, `currentStatus`, `action`, `fields` |
+| 409 | Conflict | `CONFLICT`, `EMAIL_ALREADY_VERIFIED`, `EVENT_INVALID_STATUS`, `EVENT_FIELDS_LOCKED`, `PLANNING_FULL`, codes triggers (`EVENT_FULL`...) | `id`, `currentStatus`, `action`, `fields`, `max` |
 | 410 | Gone | `VERIFICATION_TOKEN_USED`, `VERIFICATION_TOKEN_EXPIRED` | — |
 | 415 | Unsupported Media Type | `UNSUPPORTED_MEDIA_TYPE` | — |
-| 422 | Unprocessable Content | `VALIDATION_ERROR` (avec `errors[]`), `VERIFICATION_TOKEN_INVALID`, codes triggers (`EMAIL_DOMAIN_NOT_ALLOWED`...) | `errors` |
+| 422 | Unprocessable Content | `VALIDATION_ERROR` (avec `errors[]`), `VERIFICATION_TOKEN_INVALID`, `PLANNING_EVENT_OUTSIDE_DAY`, codes triggers (`EMAIL_DOMAIN_NOT_ALLOWED`...) | `errors` |
 | 429 | Too Many Requests | `TOO_MANY_REQUESTS` (+ en-tete `Retry-After`) | `retryAfter` (secondes) |
 | 500 | Internal Server Error | `INTERNAL_ERROR`, `ENCODING_ERROR` | — |
 
@@ -1178,6 +1231,9 @@ Contient :
 - 14 utilisateurs
 - 10 evenements
 - 13 inscriptions (aucune sur les events payants 3 et 4 : billetterie externe)
+
+`seed_demo.sql` (joue par `reset_db.sh`, jamais par les tests : `--no-demo`) ajoute une journee de planning complete,
+le samedi 2027-01-16 (voir `infra/README.md`).
 
 Les donnees sont **datees par rapport au 2026-10-19** : les tests d'integration qui listent
 des events passent `from=2026-10-19T00:00:00Z` pour ne pas dependre du jour du test.
@@ -1215,25 +1271,29 @@ Les tests suivent l'arborescence de `src/` : le test de `src/Core/Http/Kernel.ph
 tests/
 ├── Unit/                       ← classe testee directement, sans serveur ni MariaDB
 │   ├── Controller/             ← DocsControllerTest
-│   ├── Core/                   ← ConfigTest, ContainerTest, EnvTest, RequestTest, ResponseTest, RouterTest, ValidatorTest
+│   ├── Core/                   ← ConfigTest, ContainerTest, EnvTest, RequestTest, ResponseTest, RouterTest
+│   │   ├── Validation/         ← ValidatorTest, InvariantTest
 │   │   ├── Http/               ← KernelTest, ExceptionRendererTest, RateLimitTest
 │   │   ├── Mail/               ← LogMailerTest (contenu jamais journalise en production)
 │   │   ├── Log/                ← ContextSanitizerTest, ErrorHandlerTest (processus a part)
 │   │   └── Orm/                ← CasterTest, ConnectionTest (transactions), Query/QueryBuilderTest
 │   ├── Docs/                   ← OpenApiSpecTest, OpenApiContractTest
-│   ├── ArchitectureTest        ← sens des dependances (Core/Shared -> rien de l'appli, Common -> aucune fonctionnalite)
+│   ├── ArchitectureTest        ← sens des dependances : couches, fonctionnalites sans boucle, DAO prive a sa fonctionnalite
 │   ├── Model/                  ← meme decoupage que src/Model
 │   │   ├── Event/              ← EventServiceTest, EventDomainServiceTest (regles pures), EventMapperTest, BoundingBoxTest...
 │   │   ├── Session/            ← SessionServiceTest (connexion, cookie, CSRF, renvoi du lien)
-│   │   ├── User/               ← RegistrationServiceTest, UserCreateDtoTest
+│   │   ├── User/Registration/  ← RegistrationServiceTest (inscription et confirmation), UserCreateDtoTest
+│   │   ├── Route/              ← RouteServiceTest, RouteQueryTest ; Provider/ (OSRM, PRIM, CircuitBreaker), TravelTime/
+│   │   ├── Planning/           ← PlanningServiceTest, PlanningDayTest, LegStatusTest, PlanningInputTest
 │   │   ├── Creator/  Faq/  Category/
 │   │   └── Common/             ← DaoTest
-│   └── Shared/                 ← YamlTest
+│   └── Shared/                 ← Uuid7Test
 ├── Integration/                ← vraies requetes HTTP
 │   ├── Controller/             ← EventControllerTest, HealthControllerTest, DocsControllerTest, UserControllerTest,
 │   │                             EmailVerificationControllerTest (jeton lu dans mail-*.log), School/CategoryControllerTest
 │   ├── Core/                   ← RouterTest, Http/{Kernel,Cors,ExceptionRenderer}Test, Log/AccessLogTest
-│   └── Model/                  ← EventWriteServiceTest (triggers, CHECK), RegistrationRulesTest (regles d'inscription en base)
+│   └── Model/                  ← EventWriteServiceTest (triggers, CHECK), RegistrationRulesTest (regles d'inscription en base),
+│                                 PlanningRulesTest (8 evenements au plus)
 ├── Support/                    ← doublures partagees (EchoController, AppRouter, TestContainer, FakeMailer, FixedClock, ReadsConfirmationMail)
 ├── fixtures/                   ← scripts lances dans un processus a part
 └── TestCase.php, HttpTestCase.php, run.php, run.sh
@@ -1432,7 +1492,13 @@ MAIL_DEMO=false
 TRUSTED_PROXIES=127.0.0.1
 RATE_LIMIT_SECRET=<openssl-rand-hex-32>
 HEALTH_TOKEN=<openssl-rand-hex-32>   # optionnel : supervision de la base via /health
+UPLOAD_PATH=/var/lib/dayout/uploads/events
 ```
+
+**Images envoyees** : `UPLOAD_PATH` hors du code (volume persistant, sinon les images sont perdues au
+redeploiement), inscriptible par PHP. Le serveur web sert ce dossier sous `/uploads/events/` en fichiers statiques :
+aucune execution de script dedans, `X-Content-Type-Options: nosniff` et `Content-Type: image/webp`. Les fichiers
+sont deja re-encodes et renommes par l'API (`EventCover`).
 
 L'API **refuse de demarrer** en `APP_ENV=prod` si `DB_USER=root`, `DB_PASSWORD` vide, `DOCS_ENABLED=true`,
 `FRONT_URL` ou une origine de `CORS_ORIGIN` en `http`, `MAIL_DEMO=true`, `RATE_LIMIT_SECRET` absent ou trop court,
@@ -1524,7 +1590,7 @@ La spec OpenAPI et le code ont divergue. Causes frequentes :
 
 - Route ajoutee dans `routes/<ressource>.php` sans entree dans `docs/openapi/<ressource>.yaml`
 - Champ ajoute a un DTO sans update du schema YAML, ou parametre de requete ajoute a une `XxxFindQuery` sans entree YAML
-- Valeur YAML non quotee qui contient `": "` (refusee par `App\Shared\Yaml` comme par PyYAML)
+- Valeur YAML non quotee qui contient `": "` (refusee par `symfony/yaml` comme par PyYAML)
 - Fichier de routes sans fichier YAML correspondant
 
 Verifier `tests/Unit/Docs/OpenApiContractTest.php` : il indique exactement ce qui manque.

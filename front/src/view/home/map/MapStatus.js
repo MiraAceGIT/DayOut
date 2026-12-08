@@ -8,10 +8,12 @@ const LOCATE_ERRORS = {
 };
 
 export class MapStatus {
+  /** @param {HTMLElement|null} statusEl */
   constructor(statusEl) {
     this.statusEl = statusEl;
   }
 
+  /** @param {string} message */
   show(message) {
     if (this.statusEl) this.statusEl.textContent = message;
   }
@@ -32,12 +34,14 @@ export class MapStatus {
     this.show("Point placé sur ta position.");
   }
 
+  /** @param {string} areaName @param {string} from */
   outOfArea(areaName, from) {
     this.show(from === "device"
       ? `Tu sembles être hors ${areaName} : DayOut ne couvre que cette région. Fais glisser le point sur la carte pour en choisir un.`
       : `DayOut ne couvre que l'${areaName} : choisis un point dans la région.`);
   }
 
+  /** @param {string|undefined} code */
   locateFailed(code) {
     this.show(ownValue(LOCATE_ERRORS, code) ?? LOCATE_ERRORS.unavailable);
   }

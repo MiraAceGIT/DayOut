@@ -3,11 +3,12 @@ declare(strict_types=1);
 
 namespace App\Model\Event;
 
-use App\Model\Category\CategoryMapper;
+use App\Model\Category\CategoryDto;
 use App\Model\Common\MoneyDto;
-use App\Model\Creator\CreatorMapper;
+use App\Model\Creator\CreatorDto;
 use DateTimeImmutable;
 use DateTimeZone;
+use LogicException;
 
 final class EventMapper
 {
@@ -30,9 +31,11 @@ final class EventMapper
         'price'              => ['price_cents', 'currency', 'is_paid'],
         'externalTicketUrl'  => ['external_ticket_url'],
         'restrictedSchoolId' => ['restricted_school_id', 'school_restricted'],
+        'isOutdoor'          => ['is_outdoor'],
     ];
 
-    public static function toDto(array $row): EventDto
+    /** @param list<CategoryDto> $categories */
+    public static function toDto(array $row, CreatorDto $creator, array $categories, ?EventSchoolDto $school = null): EventDto
     {
         return new EventDto(
             id: $row['id'],
@@ -52,30 +55,45 @@ final class EventMapper
             registeredCount: $row['registered_count'],
             price: MoneyDto::fromCents($row['price_cents'], $row['currency']),
             externalTicketUrl: $row['external_ticket_url'],
-            schoolRestricted: $row['school_restricted'],
-            restrictedSchool: self::restrictedSchool($row),
+            schoolRestricted: $school,
+            isOutdoor: $row['is_outdoor'],
             status: $row['status'],
-            categories: CategoryMapper::toDtos($row['categories'] ?? []),
-            creator: CreatorMapper::toDto($row),
+            categories: $categories,
+            creator: $creator,
         );
     }
 
-    /** Nom court de l'ecole, ou son nom complet a defaut (comme l'ecole du createur). Colonnes ajoutees par EventAssembler. */
-    private static function restrictedSchool(array $row): ?EventSchoolDto
+    /**
+     * @param array<int, array<string, mixed>> $rows
+     * @param array<string, CreatorDto> $creators par id
+     * @param array<string, list<CategoryDto>> $categories par evenement
+     * @param array<string, string> $schoolNames nom court des ecoles des evenements reserves, par id
+     * @return list<EventDto>
+     */
+    public static function toDtos(array $rows, array $creators, array $categories, array $schoolNames = []): array
     {
-        if (($row['restricted_school_id'] ?? null) === null) {
+        return array_map(
+            static fn (array $row): EventDto => self::toDto(
+                $row,
+                $creators[$row['creator_id']] ?? throw new LogicException("Creator {$row['creator_id']} of event {$row['id']} not found"),
+                $categories[$row['id']] ?? [],
+                self::schoolOf($row, $schoolNames),
+            ),
+            array_values($rows),
+        );
+    }
+
+    /** @param array<string, string> $schoolNames */
+    private static function schoolOf(array $row, array $schoolNames): ?EventSchoolDto
+    {
+        $id = $row['restricted_school_id'] ?? null;
+        if ($id === null) {
             return null;
         }
         return new EventSchoolDto(
-            id: (string) $row['restricted_school_id'],
-            shortName: $row['restricted_school_short_name'] ?? $row['restricted_school_name'],
+            id: (string) $id,
+            shortName: $schoolNames[$id] ?? throw new LogicException("School {$id} of event {$row['id']} not found"),
         );
-    }
-
-    /** @return list<EventDto> */
-    public static function toDtos(array $rows): array
-    {
-        return array_map(self::toDto(...), array_values($rows));
     }
 
     /** @return array<string, mixed> */
@@ -118,6 +136,7 @@ final class EventMapper
             'restricted_school_id' => $dto->restrictedSchoolId,
             // Toujours avec restricted_school_id : trg_events_bi/bu refuse l'un sans l'autre.
             'school_restricted'    => $dto->restrictedSchoolId !== null,
+            'is_outdoor'           => $dto->isOutdoor,
         ];
     }
 

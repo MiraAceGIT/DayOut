@@ -3,13 +3,17 @@ declare(strict_types=1);
 
 namespace App\Model\Event;
 
+use App\Core\Validation\Invariant;
 use App\Model\Category\CategoryDto;
 use App\Model\Common\MoneyDto;
 use App\Model\Creator\CreatorDto;
+use App\Shared\Geo;
 use JsonSerializable;
 
 final readonly class EventDto implements JsonSerializable
 {
+    public const STATUSES = ['draft', 'published', 'cancelled', 'archived'];
+
     /** @param list<CategoryDto> $categories */
     public function __construct(
         public string $id,
@@ -29,12 +33,30 @@ final readonly class EventDto implements JsonSerializable
         public int $registeredCount,
         public MoneyDto $price,
         public ?string $externalTicketUrl,
-        public bool $schoolRestricted,
-        public ?EventSchoolDto $restrictedSchool,
+        public ?EventSchoolDto $schoolRestricted,
+        public bool $isOutdoor,
         public string $status,
         public array $categories,
         public CreatorDto $creator,
     ) {
+        Invariant::check($this, [
+            'id'                => 'uuid',
+            'title'             => 'required|string',
+            'slug'              => 'slug',
+            'description'       => 'string',
+            'coverImageUrl'     => 'nullable|filled|string',
+            'startAt'           => 'datetime',
+            'endAt'             => 'datetime',
+            'latitude'          => 'nullable|' . Geo::LATITUDE_RULE,
+            'longitude'         => 'nullable|' . Geo::LONGITUDE_RULE,
+            'capacity'          => 'nullable|int|min:1',
+            'registeredCount'   => 'int|min:0',
+            'externalTicketUrl' => 'nullable|filled|string',
+            'status'            => 'in:' . implode(',', self::STATUSES),
+        ]);
+        Invariant::that($this, strtotime($endAt) > strtotime($startAt), 'endAt', 'Must be after startAt');
+        Invariant::that($this, ($latitude === null) === ($longitude === null), 'longitude', 'Must be set together with latitude');
+        Invariant::listOf($this, 'categories', $categories, CategoryDto::class);
     }
 
     public function isPaid(): bool
@@ -65,7 +87,7 @@ final readonly class EventDto implements JsonSerializable
             'price'             => $this->price,
             'externalTicketUrl' => $this->externalTicketUrl,
             'schoolRestricted'  => $this->schoolRestricted,
-            'restrictedSchool'  => $this->restrictedSchool,
+            'isOutdoor'         => $this->isOutdoor,
             'status'            => $this->status,
             'categories'        => $this->categories,
             'creator'           => $this->creator,

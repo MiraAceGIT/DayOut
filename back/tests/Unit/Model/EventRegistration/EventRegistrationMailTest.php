@@ -17,9 +17,9 @@ final class EventRegistrationMailTest extends TestCase
     private static function event(array $row = []): EventDto
     {
         return EventMapper::toDto(EventMapperTest::eventRow($row + [
-            'title' => 'Atelier gratuit', 'start_at' => '2026-12-12T08:30:00+00:00',
+            'title' => 'Atelier gratuit', 'start_at' => '2026-12-12T08:30:00+00:00', 'end_at' => '2026-12-12T10:30:00+00:00',
             'venue_name' => 'Jardin du Luxembourg', 'address_line' => 'Rue de Medicis', 'postal_code' => '75006', 'city' => 'Paris',
-        ]));
+        ]), EventMapperTest::creator(), []);
     }
 
     public function testTheMailSaysWhatWhenWhereAndLinksToTheEvent(): void

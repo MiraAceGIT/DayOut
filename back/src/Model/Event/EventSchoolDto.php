@@ -7,7 +7,7 @@ use JsonSerializable;
 
 /**
  * Ecole a laquelle un evenement est reserve : le front l'affiche et la compare a l'ecole du compte connecte.
- * @see EventDto::$restrictedSchool
+ * @see EventDto::$schoolRestricted (null : ouvert a toutes les ecoles)
  */
 final readonly class EventSchoolDto implements JsonSerializable
 {

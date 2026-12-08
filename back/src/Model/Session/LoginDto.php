@@ -3,8 +3,9 @@ declare(strict_types=1);
 
 namespace App\Model\Session;
 
-use App\Core\Validator;
-use App\Model\User\UserCreateDto;
+use App\Core\Validation\Invariant;
+use App\Core\Validation\Validator;
+use App\Model\User\Registration\UserCreateDto;
 
 /**
  * Corps de POST /v1/sessions et POST /v1/verification-links. Pas de regle de complexite : elle vaut a l'inscription,
@@ -19,6 +20,7 @@ final readonly class LoginDto
 
     public function __construct(public string $email, public string $password)
     {
+        Invariant::check($this, self::RULES);
     }
 
     public static function fromArray(array $json): self
@@ -30,7 +32,6 @@ final readonly class LoginDto
         return new self($clean['email'], $clean['password']);
     }
 
-    /** Adresse comme en base : sans espaces autour, en minuscules (partage avec LoginRateLimit). */
     public static function normalizeEmail(string $email): string
     {
         return mb_strtolower(trim($email));

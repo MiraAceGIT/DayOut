@@ -1,6 +1,7 @@
 // Icones Lucide via createElementNS : h() cree des elements HTML, pas SVG.
 const SVG_NS = "http://www.w3.org/2000/svg";
 
+/** @type {Record<string, [string, Record<string, string | number>][]>} */
 const ICONS = {
   search: [
     ["circle", { cx: 11, cy: 11, r: 8 }],
@@ -89,12 +90,14 @@ const ICONS = {
   ],
 };
 
+/** @param {string} tag @param {Record<string, string | number | boolean>} attrs */
 function svgEl(tag, attrs) {
   const el = document.createElementNS(SVG_NS, tag);
   for (const [name, value] of Object.entries(attrs)) el.setAttribute(name, String(value));
   return el;
 }
 
+/** @param {string} name @param {{ size?: number, className?: string }} [options] */
 export function icon(name, { size = 20, className = "icon" } = {}) {
   const svg = svgEl("svg", {
     viewBox: "0 0 24 24",

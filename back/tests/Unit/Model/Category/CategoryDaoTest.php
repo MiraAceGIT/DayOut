@@ -11,7 +11,6 @@ use Tests\Support\FixturePdo;
 use Tests\Support\Ids;
 use Tests\TestCase;
 
-/** Compte les requetes preparees : verifie l'absence de N+1. */
 final class CountingPdo extends FixturePdo
 {
     public int $queries = 0;

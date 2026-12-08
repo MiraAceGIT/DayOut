@@ -7,6 +7,7 @@ import { toPrice, toPriceDto } from "../common/priceMapper.js";
 /** @typedef {import("./event.js").Event} Event */
 
 // null et non 0 : 0 est une vraie coordonnee.
+/** @param {unknown} value @returns {number|null} */
 function toCoordinate(value) {
   if (value === null || value === undefined || value === "") return null;
   const n = Number(value);
@@ -42,10 +43,10 @@ export function toEvent(dto) {
     availability: availabilityOf(remaining),
     position: latitude !== null && longitude !== null ? { lat: latitude, lng: longitude } : null,
     externalTicketUrl: dto.externalTicketUrl ?? null,
-    schoolRestricted: Boolean(dto.schoolRestricted),
-    restrictedSchool: dto.restrictedSchool
-      ? { id: String(dto.restrictedSchool.id), shortName: dto.restrictedSchool.shortName }
+    schoolRestricted: dto.schoolRestricted
+      ? { id: String(dto.schoolRestricted.id), shortName: dto.schoolRestricted.shortName }
       : null,
+    isOutdoor: Boolean(dto.isOutdoor),
     status: dto.status ?? "published",
     categories: Array.isArray(dto.categories) ? dto.categories.map(toCategory) : [],
     creator: dto.creator ? toCreator(dto.creator) : null,
@@ -79,7 +80,7 @@ export function toEventDto(event) {
     price: toPriceDto(event.priceCents, event.currency),
     externalTicketUrl: event.externalTicketUrl,
     schoolRestricted: event.schoolRestricted,
-    restrictedSchool: event.restrictedSchool,
+    isOutdoor: event.isOutdoor,
     status: event.status,
     categories: event.categories.map(toCategoryDto),
     creator: event.creator ? toCreatorDto(event.creator) : null,

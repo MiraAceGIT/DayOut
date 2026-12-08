@@ -1,6 +1,7 @@
 import { h } from "../../../shared/dom.js";
 import { categoryClass, renderCategoryDot } from "../../components/category/category.js";
 
+/** @param {Element} button */
 function toggle(button) {
   const on = button.getAttribute("aria-pressed") !== "true";
   button.setAttribute("aria-pressed", String(on));
@@ -8,6 +9,7 @@ function toggle(button) {
 }
 
 export class FilterChips {
+  /** @param {{ filtersEl: HTMLElement, categoriesEl: HTMLElement }} elements */
   constructor({ filtersEl, categoriesEl }) {
     this.filtersEl = filtersEl;
     this.categoriesEl = categoriesEl;
@@ -24,19 +26,20 @@ export class FilterChips {
   bind({ onFilter, onCategory }, signal) {
     this.onCategory = onCategory;
     this.filtersEl.addEventListener("click", (e) => {
-      const chip = e.target.closest("button[data-filter]");
+      const chip = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest("button[data-filter]"));
       if (!chip) return;
-      onFilter(chip.dataset.filter, toggle(chip));
+      onFilter(/** @type {string} */ (chip.dataset.filter), toggle(chip));
     }, { signal });
   }
 
+  /** @param {import("../../../model/event/event.js").Category[]} categories @param {Set<string>} [active] */
   renderCategories(categories, active = new Set()) {
     this.categoriesEl.replaceChildren(...categories.map((category) =>
       h("button", {
         type: "button",
         class: ["chip chip--category", categoryClass(category)],
         "aria-pressed": String(active.has(category.slug)),
-        onClick: (e) => this.onCategory(category.slug, toggle(e.currentTarget)),
+        onClick: (/** @type {MouseEvent} */ e) => this.onCategory(category.slug, toggle(/** @type {Element} */ (e.currentTarget))),
       },
         renderCategoryDot(),
         category.label,

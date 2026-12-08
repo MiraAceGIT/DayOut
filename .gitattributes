@@ -16,3 +16,6 @@
 *.xlsx binary
 *.woff binary
 *.woff2 binary
+
+# Fichiers tiers gardes octet pour octet : leurs empreintes SRI en dependent.
+front/assets/vendor/** -text

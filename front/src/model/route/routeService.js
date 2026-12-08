@@ -6,7 +6,6 @@ import { ORIGIN_DECIMALS, toRoute } from "./routeMapper.js";
 /** @typedef {import("./routeMapper.js").TravelMode} TravelMode */
 
 /**
- * Meilleur itinéraire vers l'événement ; le serveur choisit le calculateur (PRIM ou OSRM).
  * @param {string} eventId
  * @param {TravelMode} mode
  * @param {{ lat: number, lng: number }} origin

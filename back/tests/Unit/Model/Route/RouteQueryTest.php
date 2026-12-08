@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Model\Route;
 
-use App\Core\ValidationException;
+use App\Core\Validation\ValidationException;
 use App\Model\Route\RouteQuery;
 use App\Model\Route\TravelMode;
 use Tests\TestCase;

@@ -3,10 +3,14 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Model\Event;
 
-use App\Core\ValidationException;
+use App\Core\Validation\ValidationException;
+use App\Model\Category\CategoryDto;
+use App\Model\Creator\CreatorDto;
 use App\Model\Event\EventCreateDto;
+use App\Model\Event\EventDto;
 use App\Model\Event\EventMapper;
 use App\Model\Event\EventUpdateDto;
+use LogicException;
 use Tests\Support\Ids;
 use Tests\TestCase;
 
@@ -22,25 +26,34 @@ final class EventMapperTest extends TestCase
             'venue_name' => 'Le Rex', 'address_line' => '5 bd Poissonniere', 'city' => 'Paris', 'postal_code' => '75002',
             'latitude' => 48.8689, 'longitude' => 2.341, 'capacity' => 250, 'registered_count' => 12,
             'price_cents' => 1500, 'currency' => 'EUR', 'is_paid' => true, 'external_ticket_url' => null,
-            'school_restricted' => true, 'restricted_school_id' => Ids::of(1), 'status' => 'published',
+            'school_restricted' => true, 'is_outdoor' => false, 'restricted_school_id' => Ids::of(1), 'status' => 'published',
             'published_at' => '2026-10-01T09:00:00+00:00', 'created_at' => '2026-10-01T09:00:00+00:00',
-            'detail_creator_id' => self::CREATOR_ID,
-            'detail_first_name' => 'BDE', 'detail_last_name' => 'ISEP', 'detail_avatar_url' => null,
-            'detail_bio' => null, 'detail_display_name' => 'BDE ISEP', 'detail_creator_description' => null,
-            'detail_school_name' => 'Institut superieur', 'detail_school_short_name' => 'ISEP',
-            'restricted_school_name' => 'Institut superieur', 'restricted_school_short_name' => 'ISEP',
         ];
+    }
+
+    public static function creator(): CreatorDto
+    {
+        return new CreatorDto(self::CREATOR_ID, 'BDE ISEP', null, null, 'ISEP');
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @param list<CategoryDto> $categories
+     */
+    private static function toDto(array $row, array $categories = []): EventDto
+    {
+        return EventMapper::toDto($row, self::creator(), $categories);
     }
 
     public function testEventDtoExposesOnlyPublicFieldsInCamelCase(): void
     {
-        $dto = EventMapper::toDto(self::eventRow(['categories' => [['slug' => 'bde', 'label' => 'BDE / Assoc']]]));
+        $dto = self::toDto(self::eventRow(), [new CategoryDto('bde', 'BDE / Assoc')]);
         $json = $dto->jsonSerialize();
 
         $this->assertSame([
             'id', 'title', 'slug', 'description', 'coverImageUrl', 'startAt', 'endAt', 'venueName',
             'addressLine', 'city', 'postalCode', 'latitude', 'longitude', 'capacity', 'registeredCount',
-            'isPaid', 'price', 'externalTicketUrl', 'schoolRestricted', 'restrictedSchool', 'status', 'categories', 'creator',
+            'isPaid', 'price', 'externalTicketUrl', 'schoolRestricted', 'isOutdoor', 'status', 'categories', 'creator',
         ], array_keys($json));
         $this->assertSame('BDE ISEP', $json['creator']->displayName);
         $this->assertSame(12, $json['registeredCount']);
@@ -50,22 +63,22 @@ final class EventMapperTest extends TestCase
 
     public function testPriceIsADecimalStringAndIsPaidIsDerived(): void
     {
-        $json = json_decode((string) json_encode(EventMapper::toDto(self::eventRow())), true);
+        $json = json_decode((string) json_encode(self::toDto(self::eventRow())), true);
         $this->assertSame(['amount' => '15.00', 'currency' => 'EUR'], $json['price']);
         $this->assertSame(true, $json['isPaid']);
         foreach (['price_cents', 'priceCents', 'currency', 'is_paid'] as $key) {
             $this->assertArrayNotHasKey($key, $json, $key);
         }
 
-        $free = json_decode((string) json_encode(EventMapper::toDto(self::eventRow(['price_cents' => 0, 'is_paid' => false]))), true);
+        $free = json_decode((string) json_encode(self::toDto(self::eventRow(['price_cents' => 0, 'is_paid' => false]))), true);
         $this->assertSame([false, ['amount' => '0.00', 'currency' => 'EUR']], [$free['isPaid'], $free['price']]);
-        $odd = json_decode((string) json_encode(EventMapper::toDto(self::eventRow(['price_cents' => 5]))), true);
+        $odd = json_decode((string) json_encode(self::toDto(self::eventRow(['price_cents' => 5]))), true);
         $this->assertSame('0.05', $odd['price']['amount']);
     }
 
     public function testCreatorIsExposedByItsUuid(): void
     {
-        $json = json_decode((string) json_encode(EventMapper::toDto(self::eventRow())), true);
+        $json = json_decode((string) json_encode(self::toDto(self::eventRow())), true);
 
         $this->assertSame([
             'id' => self::CREATOR_ID, 'displayName' => 'BDE ISEP', 'description' => null, 'avatarUrl' => null, 'schoolName' => 'ISEP',
@@ -74,38 +87,41 @@ final class EventMapperTest extends TestCase
         $this->assertArrayNotHasKey('creator_id', $json);
     }
 
-    public function testRestrictedSchoolIsExposedByItsIdAndShortName(): void
+    public function testSchoolRestrictedHoldsTheSchoolOrNull(): void
     {
-        $json = json_decode((string) json_encode(EventMapper::toDto(self::eventRow())), true);
-        $this->assertSame(['id' => Ids::of(1), 'shortName' => 'ISEP'], $json['restrictedSchool']);
+        $creators = [self::CREATOR_ID => self::creator()];
+        $json = json_decode((string) json_encode(EventMapper::toDtos([self::eventRow()], $creators, [], [Ids::of(1) => 'ISEP'])[0]), true);
+        $this->assertSame(['id' => Ids::of(1), 'shortName' => 'ISEP'], $json['schoolRestricted']);
 
-        $withoutShortName = EventMapper::toDto(self::eventRow(['restricted_school_short_name' => null]));
-        $this->assertSame('Institut superieur', $withoutShortName->restrictedSchool?->shortName, 'full name when no short name');
+        $open = EventMapper::toDtos([self::eventRow(['school_restricted' => false, 'restricted_school_id' => null])], $creators, []);
+        $this->assertSame(null, $open[0]->schoolRestricted, 'open to every school');
 
-        $open = EventMapper::toDto(self::eventRow(['school_restricted' => false, 'restricted_school_id' => null]));
-        $this->assertSame(null, $open->restrictedSchool, 'open to every school');
+        $this->assertThrows(LogicException::class, fn () => EventMapper::toDtos([self::eventRow()], $creators, []), 'school not loaded');
     }
 
     public function testEventWithoutCategoriesNorCoordinates(): void
     {
-        $dto = EventMapper::toDto(self::eventRow(['latitude' => null, 'longitude' => null, 'capacity' => null]));
+        $dto = self::toDto(self::eventRow(['latitude' => null, 'longitude' => null, 'capacity' => null]));
 
         $this->assertSame([], $dto->categories);
         $this->assertSame(null, $dto->latitude);
         $this->assertSame(null, $dto->capacity);
     }
 
-    public function testToDtosAttachesEachEventItsCategories(): void
+    public function testToDtosAttachesEachEventItsCreatorAndCategories(): void
     {
+        $creators = [self::CREATOR_ID => self::creator()];
         $dtos = EventMapper::toDtos([
             5 => self::eventRow(['id' => Ids::of(1)]),
-            9 => self::eventRow(['id' => Ids::of(2), 'categories' => [['slug' => 'sport', 'label' => 'Sport']]]),
-        ]);
+            9 => self::eventRow(['id' => Ids::of(2)]),
+        ], $creators, [Ids::of(2) => [new CategoryDto('sport', 'Sport')]], [Ids::of(1) => 'ISEP']);
 
         $this->assertSame([Ids::of(1), Ids::of(2)], array_map(static fn ($dto): string => $dto->id, $dtos), 'list, row order kept');
         $this->assertSame([], $dtos[0]->categories, 'event without categories');
         $this->assertSame('sport', $dtos[1]->categories[0]->slug);
-        $this->assertSame([], EventMapper::toDtos([]));
+        $this->assertSame('BDE ISEP', $dtos[1]->creator->displayName);
+        $this->assertSame([], EventMapper::toDtos([], $creators, []));
+        $this->assertThrows(LogicException::class, fn () => EventMapper::toDtos([self::eventRow()], [], []), 'creator missing');
     }
 
     private static function input(array $overrides = []): array

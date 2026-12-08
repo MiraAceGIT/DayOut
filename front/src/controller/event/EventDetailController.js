@@ -1,22 +1,24 @@
 import { isApiError } from "../../core/errors.js";
 import { fetchEvent } from "../../model/event/eventService.js";
-import { EventDetailView } from "../../view/event/EventDetailView.js";
 import { PageLoader } from "../PageLoader.js";
-import { EventRegistrationController } from "./EventRegistrationController.js";
-import { RoutePlannerController } from "./RoutePlannerController.js";
 
 /** @typedef {import("../../model/event/event.js").Event} Event */
 
+/** @typedef {Pick<import("../../view/event/EventDetailView.js").EventDetailView,
+ *   "isReady" | "bind" | "showLoading" | "endLoading" | "showEvent" | "showNotFound" | "showError"
+ * >} EventDetailViewPort */
+
 export class EventDetailController {
-  /** @param {{ view?: Pick<EventDetailView, "isReady" | "bind" | "showLoading" | "endLoading" | "showEvent" | "showNotFound" | "showError">
-   *   & import("./RoutePlannerController.js").RoutePlannerView & import("./EventRegistrationController.js").RegistrationView,
-   * loadEvent?: typeof fetchEvent, routePlanner?: RoutePlannerController, registration?: EventRegistrationController }
-   * & Omit<ConstructorParameters<typeof RoutePlannerController>[0], "view">} [options] */
-  constructor({ view = new EventDetailView(), loadEvent = fetchEvent, routePlanner, registration, ...plannerOptions } = {}) {
+  /** @param {{ view: EventDetailViewPort, loadEvent?: typeof fetchEvent,
+   *   routePlanner: Pick<import("./RoutePlannerController.js").RoutePlannerController, "bind" | "show">,
+   *   planningPicker?: Pick<import("./PlanningPickerController.js").PlanningPickerController, "bind" | "show"> | null,
+   *   registration?: Pick<import("./EventRegistrationController.js").EventRegistrationController, "bind" | "show"> | null }} options */
+  constructor({ view, loadEvent = fetchEvent, routePlanner, planningPicker = null, registration = null }) {
     this.view = view;
     this.loadEvent = loadEvent;
-    this.routePlanner = routePlanner ?? new RoutePlannerController({ view, ...plannerOptions });
-    this.registration = registration ?? new EventRegistrationController({ view, loadEvent });
+    this.routePlanner = routePlanner;
+    this.planningPicker = planningPicker;
+    this.registration = registration;
     this.loader = new PageLoader(view);
     /** @type {string|null} */
     this.id = null;
@@ -31,7 +33,8 @@ export class EventDetailController {
     this.id = id || null;
     this.view.bind({ onRetry: () => this.load() }, signal);
     this.routePlanner.bind(signal);
-    this.registration.bind(signal);
+    this.planningPicker?.bind(signal);
+    this.registration?.bind(signal);
     if (this.id === null) {
       this.view.showNotFound();
       this.view.endLoading();
@@ -57,6 +60,7 @@ export class EventDetailController {
   showEvent(event) {
     this.view.showEvent(event);
     void this.routePlanner.show(event);
-    void this.registration.show(event);
+    this.planningPicker?.show(event);
+    void this.registration?.show(event);
   }
 }

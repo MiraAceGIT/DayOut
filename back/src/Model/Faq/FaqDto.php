@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Model\Faq;
 
+use App\Core\Validation\Invariant;
 use JsonSerializable;
 
 final readonly class FaqDto implements JsonSerializable
@@ -14,6 +15,12 @@ final readonly class FaqDto implements JsonSerializable
         public int $sortOrder,
         public bool $active,
     ) {
+        Invariant::check($this, [
+            'id'        => 'uuid',
+            'question'  => 'required|string',
+            'answer'    => 'required|string',
+            'sortOrder' => 'int|min:0',
+        ]);
     }
 
     /** @return array{id: string, question: string, answer: string, sortOrder: int, active: bool} */

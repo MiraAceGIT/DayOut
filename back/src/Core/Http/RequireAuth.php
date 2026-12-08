@@ -7,7 +7,6 @@ use App\Core\HttpException;
 use App\Core\Request;
 use App\Core\Response;
 
-/** Authentifie la requete (Authenticator) si rien ne l'a fait avant, puis 401 sans utilisateur. */
 final class RequireAuth implements Middleware
 {
     public const USER_ID = 'user_id';

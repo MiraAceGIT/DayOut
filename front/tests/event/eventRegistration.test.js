@@ -51,7 +51,7 @@ describe("etat du bloc d'inscription", () => {
 
   it("reserve a une ecole : bloque les comptes des autres ecoles, pas ceux de l'ecole ni les visiteurs", () => {
     const ISEP = { id: "a0000000-0000-0000-0000-000000000001" };
-    const reserved = (overrides = {}) => freeEvent({ schoolRestricted: true, restrictedSchool: { ...ISEP, shortName: "ISEP" }, ...overrides });
+    const reserved = (overrides = {}) => freeEvent({ schoolRestricted: { ...ISEP, shortName: "ISEP" }, ...overrides });
     const fromEpita = { ...STUDENT, school: { id: "a0000000-0000-0000-0000-000000000002" } };
     assert.equal(registrationState(reserved(), fromEpita, false, NOW), "restricted");
     assert.equal(registrationState(reserved(), { ...STUDENT, school: null }, false, NOW), "restricted", "compte sans ecole");

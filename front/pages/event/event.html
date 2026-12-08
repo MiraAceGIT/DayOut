@@ -121,9 +121,26 @@
         </section>
         <section id="event-planning" class="event-panel event-planning" aria-labelledby="planning-title">
           <h2 id="planning-title">Ta journée, organisée</h2>
-          <p class="event-note">Retrouve cette sortie dans ton planning pour préparer ta journée et tes trajets.</p>
-          <button class="button button--secondary" type="button" disabled aria-describedby="planning-help">Ajouter à mon planning</button>
-          <p id="planning-help" class="event-note">Le planning sera disponible prochainement. Cet aperçu n’enregistre aucun ajout.</p>
+          <p class="event-note">Ajoute cette sortie à un planning : DayOut calcule les trajets entre tes événements et te prévient des conflits d’horaire.</p>
+          <a id="event-planning-login" class="button button--secondary" hidden>Se connecter pour planifier</a>
+          <button id="event-planning-open" class="button button--secondary" type="button" aria-expanded="false" aria-controls="event-planning-form" hidden>Ajouter à mon planning</button>
+          <form id="event-planning-form" class="planning-picker" novalidate hidden>
+            <fieldset class="planning-picker__fieldset">
+              <legend class="planning-picker__legend">Dans quel planning ?</legend>
+              <div id="event-planning-choices" class="planning-picker__choices"></div>
+            </fieldset>
+            <div id="event-planning-new" class="planning-picker__new">
+              <label for="event-planning-name">Nom du nouveau planning</label>
+              <input id="event-planning-name" class="input" type="text" maxlength="120" autocomplete="off" aria-describedby="event-planning-status">
+              <div id="event-planning-day-field" class="planning-picker__day">
+                <label for="event-planning-day">Jour</label>
+                <select id="event-planning-day" class="input"></select>
+              </div>
+            </div>
+            <button id="event-planning-submit" class="button button--primary" type="submit">Ajouter</button>
+          </form>
+          <p id="event-planning-status" class="event-note planning-picker__status" role="status"></p>
+          <a id="event-planning-link" class="button button--secondary" hidden>Voir mon planning</a>
         </section>
         <section class="event-panel" aria-labelledby="organizer-title">
           <h2 id="organizer-title">L’organisateur</h2>

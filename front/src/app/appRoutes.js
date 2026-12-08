@@ -5,6 +5,9 @@ import { mountFaq } from "../pages/faq.js";
 import { mountRegister } from "../pages/user/register.js";
 import { mountConfirmEmail } from "../pages/user/confirmEmail.js";
 import { mountLogin } from "../pages/user/login.js";
+import { mountPlanning } from "../pages/planning.js";
+import { mountMyEvents } from "../pages/event/myEvents.js";
+import { mountEventForm } from "../pages/event/eventForm.js";
 import { mountAdminDashboard, mountAdminFaq, mountAdminUsers } from "../pages/admin.js";
 
 // `access` (facultatif) : "user" (connecte), "creator" (createur ou admin), "admin". Visiteur -> /login?next=,
@@ -18,6 +21,9 @@ export const ROUTES = [
   { path: "/register",      file: "pages/user/register.html",      mount: mountRegister },
   { path: "/confirm-email", file: "pages/user/confirm-email.html", mount: mountConfirmEmail },
   { path: "/login",         file: "pages/user/login.html",         mount: mountLogin },
+  { path: "/planning",      file: "pages/planning.html",           mount: mountPlanning, access: "user" },
+  { path: "/my-events",     file: "pages/event/my-events.html",    mount: mountMyEvents, access: "creator" },
+  { path: "/event-form",    file: "pages/event/event-form.html",   mount: mountEventForm, access: "creator" },
   { path: "/admin",         file: "pages/admin/admin.html",        mount: mountAdminDashboard, access: "admin" },
   { path: "/admin/users",   file: "pages/admin/users.html",        mount: mountAdminUsers,     access: "admin" },
   { path: "/admin/faq",     file: "pages/admin/faq.html",          mount: mountAdminFaq,       access: "admin" },

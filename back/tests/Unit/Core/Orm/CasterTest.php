@@ -11,7 +11,6 @@ final class CasterTest extends TestCase
 {
     public function testFloatCastsDecimalStrings(): void
     {
-        // PDO MySQL renvoie les DECIMAL en chaine : l'API doit exposer un nombre.
         $row = Caster::apply(['lat' => '48.868900', 'lng' => '-2.341000', 'zero' => '0.000000'], ['lat' => 'float', 'lng' => 'float', 'zero' => 'float'], 'Test');
 
         $this->assertSame(48.8689, $row['lat']);

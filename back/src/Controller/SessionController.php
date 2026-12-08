@@ -22,7 +22,6 @@ final class SessionController extends Controller
     ) {
     }
 
-    /** 201 : la session dans le corps, le jeton dans le cookie httpOnly. */
     public function create(Request $request): Response
     {
         $opened = $this->sessions->login(LoginDto::fromArray($request->json()), $this->authenticator->tokenOf($request));
@@ -33,18 +32,15 @@ final class SessionController extends Controller
             ->withHeader('Cache-Control', CacheControl::NO_STORE);
     }
 
-    /** `data: null` pour un visiteur, jamais 401 : le front l'appelle sur chaque page, publique comprise. */
     public function findCurrent(Request $request): Response
     {
         $session = $request->attribute(SessionAuthenticator::SESSION);
         $response = $this->ok($session)->withHeader('Cache-Control', CacheControl::NO_STORE);
-        // Cookie presente mais session finie (expiree, deconnectee ailleurs, compte suspendu) : le navigateur l'oublie.
         return $session === null && $this->cookie->read($request) !== null
             ? $response->withHeader('Set-Cookie', $this->cookie->clear())
             : $response;
     }
 
-    /** Idempotent : 204 et cookie efface, qu'une session ait existe ou non. */
     public function deleteCurrent(Request $request): Response
     {
         $userId = $request->attribute(RequireAuth::USER_ID);

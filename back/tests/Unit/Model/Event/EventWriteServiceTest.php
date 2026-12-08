@@ -8,7 +8,7 @@ use App\Core\Http\RequireAuth;
 use App\Core\Orm\Connection;
 use App\Core\Request;
 use App\Core\Response;
-use App\Core\ValidationException;
+use App\Core\Validation\ValidationException;
 use App\Model\Event\EventCreateDto;
 use App\Model\Event\EventException;
 use App\Model\Event\EventService;
@@ -40,7 +40,7 @@ final class EventWriteServiceTest extends TestCase
             start_at TEXT, end_at TEXT, venue_name TEXT, address_line TEXT, city TEXT, postal_code TEXT,
             latitude REAL, longitude REAL, capacity INTEGER, registered_count INTEGER DEFAULT 0,
             price_cents INTEGER DEFAULT 0, currency TEXT DEFAULT "EUR", is_paid INTEGER DEFAULT 0,
-            external_ticket_url TEXT, school_restricted INTEGER DEFAULT 0, restricted_school_id TEXT,
+            external_ticket_url TEXT, school_restricted INTEGER DEFAULT 0, restricted_school_id TEXT, is_outdoor INTEGER DEFAULT 0,
             status TEXT DEFAULT "draft", published_at TEXT, created_at TEXT)');
         $pdo->exec('CREATE TABLE users (id TEXT PRIMARY KEY, first_name TEXT, last_name TEXT, school_id TEXT,
             avatar_url TEXT, bio TEXT, role TEXT, creator_status TEXT, banned INTEGER DEFAULT 0, email_verified INTEGER DEFAULT 1)');
@@ -260,6 +260,7 @@ final class EventWriteServiceTest extends TestCase
         ])), self::OWNER);
         $this->assertSame('draft', $draft->status);
         $this->assertThrows(EventException::class, fn () => $this->service->findOne($draft->id), 'draft hidden');
+        $this->pdo->exec("INSERT INTO event_categories VALUES ('{$draft->id}', uuid(80))"); // publier exige une categorie
 
         $published = $this->service->update($draft->id, EventUpdateDto::fromArray(['status' => 'published']), self::OWNER);
         $this->assertSame('published', $published->status);
@@ -303,6 +304,7 @@ final class EventWriteServiceTest extends TestCase
         $draft = $this->service->create(EventCreateDto::fromArray(self::body([
             'price' => ['amount' => '10.00', 'currency' => 'EUR'], 'startAt' => '2030-05-01T18:00:00Z', 'endAt' => '2030-05-01T23:00:00Z',
         ])), self::OWNER);
+        $this->pdo->exec("INSERT INTO event_categories VALUES ('{$draft->id}', uuid(80))"); // publier exige une categorie
         $publish = fn () => $this->service->update($draft->id, EventUpdateDto::fromArray(['status' => 'published']), self::OWNER);
         $this->assertSame(['externalTicketUrl' => 'Required for a paid event'], $this->assertThrows(ValidationException::class, $publish)->errors);
 
@@ -320,7 +322,6 @@ final class EventWriteServiceTest extends TestCase
         $this->assertSame([false, null], [$nowFree->isPaid(), $nowFree->externalTicketUrl]);
     }
 
-    /** Annule par une autre requete entre la lecture et l'ecriture : l'ecriture conditionnelle le voit. */
     public function testAnEventCancelledDuringTheUpdateIsNotModified(): void
     {
         $this->pdo->beforeNextUpdate = "UPDATE events SET status = 'cancelled' WHERE id = uuid(10)";
@@ -330,7 +331,6 @@ final class EventWriteServiceTest extends TestCase
         $this->assertSame(['Soiree'], $this->column('SELECT title FROM events WHERE id = uuid(10)'));
     }
 
-    /** Inscription concurrente : la capacite verifiee avant (4 inscrits) ne suffit plus apres (5). */
     public function testARegistrationDuringTheUpdateKeepsTheCapacityAboveTheCount(): void
     {
         $this->pdo->beforeNextUpdate = 'UPDATE events SET registered_count = 5 WHERE id = uuid(11)';
@@ -339,7 +339,6 @@ final class EventWriteServiceTest extends TestCase
         $this->assertSame(['capacity' => 'Must be at least 5 (current registrations)'], $e->errors);
         $this->assertSame([null], $this->column('SELECT capacity FROM events WHERE id = uuid(11)'));
 
-        // Premiere inscription pendant un changement de date : la date est figee entre-temps.
         $this->pdo->beforeNextUpdate = 'UPDATE events SET registered_count = 1 WHERE id = uuid(10)';
         $locked = $this->assertThrows(EventException::class,
             fn () => $this->service->update(Ids::of(10), EventUpdateDto::fromArray(['startAt' => '2026-11-07T21:00:00Z']), self::OWNER));

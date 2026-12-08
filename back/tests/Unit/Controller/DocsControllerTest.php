@@ -29,7 +29,6 @@ final class DocsControllerTest extends TestCase
         $this->assertStringContains("frame-ancestors 'none'", $csp);
         $this->assertSame('nosniff', $ui->header('X-Content-Type-Options'), 'other security headers still applied');
 
-        // Le hash de la CSP doit couvrir exactement le script inline de la page.
         preg_match('#<script>(.*?)</script>#s', (string) $ui->body(), $m);
         $this->assertStringContains("'sha256-" . base64_encode(hash('sha256', $m[1], true)) . "'", $csp);
     }

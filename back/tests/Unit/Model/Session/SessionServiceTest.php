@@ -15,7 +15,7 @@ use App\Core\HttpException;
 use App\Core\Mail\Mailer;
 use App\Core\Orm\Connection;
 use App\Core\Request;
-use App\Core\ValidationException;
+use App\Core\Validation\ValidationException;
 use App\Model\Session\AuthException;
 use App\Model\Session\LoginDto;
 use App\Model\Session\SessionService;

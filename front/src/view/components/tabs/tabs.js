@@ -1,5 +1,6 @@
 /** @param {HTMLElement[]} tabs @param {{ root?: ParentNode, signal?: AbortSignal }} [options] */
 export function bindTabs(tabs, { root = document, signal } = {}) {
+  /** @param {HTMLElement} tab @param {{ focus?: boolean }} [options] */
   const select = (tab, { focus = false } = {}) => {
     for (const t of tabs) {
       const active = t === tab;

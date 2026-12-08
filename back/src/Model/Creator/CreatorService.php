@@ -18,4 +18,13 @@ final class CreatorService
 
         return PageDto::of(CreatorMapper::toDtos($rows), $params->page, $total);
     }
+
+    /**
+     * @param array<int, string> $userIds
+     * @return array<string, CreatorDto> par id
+     */
+    public function findPublicByIds(array $userIds): array
+    {
+        return array_map(CreatorMapper::toDto(...), $this->creators->listPublicByIds($userIds));
+    }
 }

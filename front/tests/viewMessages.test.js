@@ -80,7 +80,7 @@ describe("messages du bloc d'inscription", () => {
   });
 
   it("ligne « Accès » : nom de l'ecole si l'evenement est reserve", () => {
-    const reserved = presentEventDetail(toEvent({ ...eventDto({ schoolRestricted: true, restrictedSchool: { id: "a1", shortName: "ISEP" } }), creator: creatorDto() }));
+    const reserved = presentEventDetail(toEvent({ ...eventDto({ schoolRestricted: { id: "a1", shortName: "ISEP" } }), creator: creatorDto() }));
     assert.match(reserved.practicalSummary, / · Réservé aux étudiants de l’ISEP$/);
     const open = presentEventDetail(toEvent({ ...eventDto(), creator: creatorDto() }));
     assert.match(open.practicalSummary, / · Ouvert à toutes les écoles$/);

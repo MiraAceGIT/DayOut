@@ -25,6 +25,7 @@ pas de build, pas de npm : modules ES natifs servis tels quels.
 - `/confirm-email?token=...` (`pages/user/confirm-email.html`) : confirmation de l'adresse par le lien recu
 
 - `/login` (`pages/user/login.html`) : connexion, session, header selon le role et garde des pages (SCRUM-42)
+- `/planning?id=...` (`pages/planning.html`) : planning d'une journee, trajets et conflits d'horaire (G4B-60, connecte)
 
 Les inscriptions aux evenements et l'admin sont en cours.
 
@@ -50,18 +51,19 @@ Les inscriptions aux evenements et l'admin sont en cours.
 | ------------ | -------- | ------------------------------------------------- |
 | **Navigateur moderne** | ES2022+  | Modules ES natifs, fetch, async iterator |
 | **PHP**      | >= 8.2   | Uniquement pour servir les fichiers statiques (`php -S`) |
-| **Node.js**  | >= 22    | Tests (`node:test`) et types (`tsc`)              |
+| **Node.js**  | >= 22    | Tests (`node:test`), types (`tsc`), lint, bout en bout |
 
-### Dependances runtime (chargees par CDN avec SRI)
+### Dependances runtime (servies par le site)
 
-- **Leaflet 1.9.4** (UMD + CSS), epingle avec `integrity` ; tuiles **OpenStreetMap**
+- **Leaflet 1.9.4** (UMD + CSS) dans `assets/vendor/leaflet/`, charge avec `integrity` ; tuiles **OpenStreetMap**
 - **Polices auto-hebergees** (`assets/fonts/`, licence OFL) : Figtree (400-700), Fredoka (600-700) ; aucun appel a Google Fonts
 
 Aucune dependance npm installee localement : `node --test` fonctionne sans `node_modules`.
 
 ### Dependances dev (CI + types)
 
-- TypeScript (uniquement pour verifier les JSDoc, installe par `tools/typecheck.sh` dans `tools/.cache/`, ignore par git)
+- Installes par `tools/*.sh` dans `tools/.cache/` (ignore par git), versions epinglees dans chaque script : TypeScript
+  (`typecheck.sh`, verification des JSDoc), ESLint + @html-eslint (`lint.sh`), Playwright et Chromium (`e2e.sh`)
 
 ---
 
@@ -96,7 +98,7 @@ doit etre autorise par `CORS_ORIGIN` dans `back/.env` (par defaut `http://localh
 ### Fichiers ignores (.gitignore)
 
 - `src/config.local.js` (surcharge locale optionnelle)
-- `tools/.cache/` (TypeScript installe par `typecheck.sh`)
+- `tools/.cache/` (outils installes par `tools/*.sh`, resultats des tests de bout en bout)
 
 ---
 
@@ -136,11 +138,7 @@ Dans `src/types/globals.d.ts` (scripts classiques UMD, pour la verification JSDo
 
 ## 5) Lancement en local
 
-### Serveur PHP integre (recommande)
-
-```bash
-php -S localhost:5500 -t front
-```
+Commande : etape 4 de l'installation (`php -S localhost:5500 -t front`).
 
 ### Pourquoi pas `file://` ?
 
@@ -154,6 +152,7 @@ Ouvrir `index.html` directement par `file://` **ne marchera pas**.
 - **`/event?id=1`** (`pages/event/event.html`) : detail dynamique via `GET /v1/events/1`, d'apres l'ecran 02 des maquettes. Le header et le footer utilisent le gabarit partage. Bloc « Y aller » (`RoutePlannerController`) : choix du mode (transports, voiture, velo, a pied), itineraire calcule par l'API (`GET /v1/events/{id}/routes`, PRIM en transports, OSRM sinon) et trace sur la mini-carte, une section par couleur de ligne. En transports, les etapes (ligne, direction, arrets) ; sinon la duree et la distance. Depart = point deja choisi sur l'accueil s'il y en a un ; sinon position de l'appareil, cherchee au chargement sauf si la geolocalisation a ete refusee, avec l'ecole de l'utilisateur connecte en attendant (echec silencieux, « Utiliser ma position » pour reessayer). L'adresse du depart est affichee (IGN, position arrondie a ~10 m). Un seul lien « Ouvrir dans Google Maps » pour le mode choisi. Les textes (erreurs `ROUTE_NOT_FOUND`, `ROUTE_UNAVAILABLE`…) sont dans `view/event/routePresenter.js`. Les blocs meteo/discussion restent reserves et les actions desactivees.
 - **`/register`** (`pages/user/register.html`) : inscription (voir *Inscription* en section 7)
 - **`/confirm-email?token=...`** (`pages/user/confirm-email.html`) : page ouverte par le lien du mail de confirmation
+- **`/planning?id=...`** (`pages/planning.html`, `access: "user"`) : voir *Planning d'une journee* en section 7
 
 ---
 
@@ -170,6 +169,7 @@ front/
 │   ├── forbidden.html            ← page 403 (garde des pages)
 │   └── user/                     ← register.html (inscription), confirm-email.html (lien du mail), login.html (connexion)
 ├── assets/
+│   ├── vendor/leaflet/           ← Leaflet 1.9.4 (licence BSD-2), servi par le site : la CSP n'autorise aucun script tiers
 │   ├── img/dayout-logo-light.svg ← logo (blanc + orange, pour fond violet nuit)
 │   └── css/                      ← CSS global (sans JS proprietaire)
 │       ├── main.css              ← point d'entree unique (@import)
@@ -201,9 +201,11 @@ front/
 │   │   ├── layout/header/        ← renderHeader()
 │   │   ├── layout/footer/        ← renderFooter()
 │   │   ├── components/           ← category, cover, logo, icon, pill, tabs, liveStatus, searchBox ;
+│   │   │   ├── map/              ← baseMap : carte Leaflet commune (tuiles, attribution, destruction)
 │   │   │   └── event/            ← eventCard, eventMeta, eventRow, eventPopup
 │   │   ├── home/                 ← HomeView, homeMessages, PointCard, FilterChips, ResultsList, MapView (LeafletMap + MapLegend + MapStatus)
-│   │   ├── event/                ← liste (EventsView, eventsMessages) et detail (EventDetailView, eventDetailPresenter)
+│   │   ├── event/                ← liste (EventsView, eventsMessages), detail (EventDetailView, eventDetailPresenter),
+│   │   │                           « Y aller » (RoutePlannerView, routePresenter), PlanningPickerView
 │   │   ├── faq/                  ← FaqView, faqMessages
 │   │   └── user/                 ← RegisterView, registerMessages, ConfirmEmailView, confirmEmailMessages, user.css
 │   ├── controller/               ← C : mediateurs minces (Home, Faq ; event/ : Events, EventDetail ; user/ : Register, ConfirmEmail) ;
@@ -211,9 +213,11 @@ front/
 │   ├── pages/                    ← points d'entree minces (un par page HTML), appeles par le routeur ; event/ : event, events ;
 │   │                               user/ : register, confirmEmail
 │   └── types/globals.d.ts        ← declarations globales (DAYOUT_CONFIG, Leaflet)
-├── tests/                        ← node:test, aucune dependance npm ; event/, user/ : tests de ces ressources
-├── tools/typecheck.sh            ← installe TypeScript dans .cache/ et verifie les JSDoc
-├── jsconfig.json                 ← verification JSDoc de src/ (VS Code + tsc en CI) ; tests/jsconfig.json pour les tests
+├── tests/                        ← node:test, aucune dependance npm ; event/, user/ : tests de ces ressources ;
+│                                   e2e/ : Playwright (vrai navigateur, API simulee)
+├── tools/                        ← typecheck.sh (tsc), lint.sh (ESLint), e2e.sh (Playwright) : installent leur outil dans .cache/
+├── eslint.config.mjs             ← regles ESLint (JS) et @html-eslint (pages HTML)
+├── jsconfig.json                 ← verification JSDoc stricte de src/ (VS Code + tsc en CI) ; tests/jsconfig.json pour les tests
 └── README.md
 ```
 
@@ -251,7 +255,8 @@ transverses (points d'entree, demarrage, infrastructure, utilitaires).
 app/             -> pages/ (appRoutes.js), core/, shared/dom.js, view/layout/,
                     controller/session/AppSessionController.js (session au demarrage, garde, deconnexion)
 pages/           -> controller/, view/ (views de la page, construites avec `root`)
-controller/      -> model/ (services, etat, regles pures, normalizePageLimit), view/, core/ (sauf api.js), shared/LatestTask.js
+controller/      -> model/ (services, etat, regles pures, normalizePageLimit), core/ (sauf api.js), shared/LatestTask.js ;
+                    la view est recue de pages/ (seul son type est importe, en JSDoc)
 model/<ressource>/ -> model/<ressource>/, autres ressources de model/, model/common/, core/api.js (services),
                     core/apiLimits.js, shared/geo.js, shared/text.js, shared/signal.js
 model/common/    -> core/apiLimits.js uniquement (aucune ressource)
@@ -261,10 +266,10 @@ shared/          -> shared/ uniquement (utilitaires purs)
 ```
 
 - Seul `app/appRoutes.js` importe `pages/` ; pas de dependance circulaire
-- Une view n'importe **ni** `model/` **ni** `core/api.js` (un `import()` de type JSDoc est permis) ; un model n'importe **ni** `view/` **ni** `controller/` **ni** `shared/dom.js` ; `model/common/` n'importe aucune ressource (verifie par `tests/architecture.test.js`)
+- Une view n'importe **ni** `model/`, **ni** `core/api.js`, **ni** un controleur (un `import()` de type JSDoc est permis) ; un controleur n'importe **ni** `view/` **ni** `pages/` ; un model n'importe **ni** `view/` **ni** `controller/` **ni** `shared/dom.js` ; `model/common/` n'importe aucune ressource ; pas de boucle entre ressources de `model/` (verifie par `tests/architecture.test.js`)
 - Les plafonds de l'API (`limit`, `offset`, longueur de `q`) ne sont ecrits que dans `core/apiLimits.js`
 - Ce dont une view a besoin cote metier est un **champ de l'objet normalise** (`event.remainingPlaces`, `event.availability`) ou lui est **passe par le controleur**
-- Leaflet n'est lu que dans `view/home/map/LeafletMap.js`
+- Leaflet n'est lu que par les cartes de `view/` (`LeafletMap`, `EventMiniMap`, `PlanningMap`), creees par `view/components/map/baseMap.js`
 
 ---
 
@@ -286,7 +291,7 @@ shared/          -> shared/ uniquement (utilitaires purs)
 - Deux recherches distinctes : la barre du header filtre les **evenements** (titre, salle, ville, categorie) ; l'adresse se tape dans la carte du point.
 - Recherche du header : formulaire GET vers `index.html?q=` ; sur la carte, elle filtre en direct sans rechargement.
 - Onglet "Pour toi" : trois suggestions publiques d'evenements a venir avec des places, triees par date parmi les donnees deja chargees. Le texte distingue cette selection des futures recommandations personnalisees. Le chargement et les erreurs sont affiches dans les deux onglets, sans requete API supplementaire pour les suggestions.
-- **Leaflet 1.9.4** charge **a la demande** par `src/core/leaflet.js` (script UMD + CSS depuis unpkg, versions epinglees avec `integrity`/SRI), seulement sur l'accueil et le detail d'un evenement. La liste se charge en parallele ; la carte reprend l'etat courant quand elle est prete. Si Leaflet ne charge pas (hors ligne, bloque), un message s'affiche et la liste reste utilisable.
+- **Leaflet 1.9.4** charge **a la demande** par `src/core/leaflet.js` (script UMD + CSS servis par le site depuis `assets/vendor/leaflet/`, avec `integrity`/SRI : aucun script tiers), seulement sur l'accueil et le detail d'un evenement. La liste se charge en parallele ; la carte reprend l'etat courant quand elle est prete. Si Leaflet ne charge pas (hors ligne, bloque), un message s'affiche et la liste reste utilisable.
 - Le **point choisi** est garde en memoire pendant la session (`model/address/originSession.js`, rien dans le stockage du navigateur) et partage avec la page evenement : revenir sur la carte le reprend sans relancer la geolocalisation. La position de l'appareil (automatique ou "Me localiser") est nommee par l'adresse la plus proche. La position part arrondie : ~100 m vers l'API (`eventRequestMapper`), ~10 m pour nommer un point, ~1 km pour orienter la recherche d'adresse ; delai max 5 s vers l'IGN.
 - **Categories** : `view/components/category/category.js` rattache les slugs charte (`soiree`, `sport`, `conference`, `culture`, `tech`, `forum-entreprises`) a leur couleur ; les autres slugs (`concert`, `gaming`, `bde`, `exterieur`, `gastronomie`) sont gris et regroupes sous "Autres" dans la legende. Couleur d'un evenement = sa premiere categorie de la charte, sinon sa premiere categorie.
 
@@ -348,14 +353,31 @@ shared/          -> shared/ uniquement (utilitaires purs)
   garde la session dans `model/session/SessionStore.js` (`currentSession`) et fournit le `csrfToken` au client API
   (`setCsrfTokenProvider`), envoye en `X-CSRF-Token` sur chaque ecriture.
 - **Header** : visiteur = « Connexion » ; connecte = « Bonjour {prenom} » + « Deconnexion »
-  (`DELETE /v1/sessions/current`). Liens selon le role (`NAV_ITEMS`, champ `access`) : le menu d'origine pour tous,
-  plus « Administration » pour un admin.
+  (`DELETE /v1/sessions/current`). Liens selon le role (`NAV_ITEMS`, champ `access`) : seulement
+  les pages qui existent ; « Planning » reste visible d'un visiteur, que la garde envoie a la connexion.
 - **Garde des pages** : champ `access` d'une route dans `appRoutes.js` (`"user"`, `"creator"`, `"admin"` ; un admin
   passe partout ; regle `model/session/access.js`, choix de la page `guardedRoute` dans `app/navigation.js`).
   Visiteur -> `/login?next=` ; role insuffisant -> `pages/forbidden.html`. A poser sur chaque page protegee quand elle
   existera (profil, back-office, creation d'evenement). Le back refuse de toute facon (`401` / `403`).
 - Dev local : le cookie `SameSite=Lax` n'est envoye que si front et API sont sur le meme site (`localhost` avec
   `localhost`, ou `127.0.0.1` avec `127.0.0.1`).
+
+### Planning d'une journee (`pages/planning.html`, G4B-60)
+
+- **Ajout** depuis la page evenement, bloc « Ta journee, organisee » (`PlanningPickerController` +
+  `view/event/planningPicker/`) : visiteur -> lien de connexion (`?next=`) ; connecte -> plannings du jour de
+  l'evenement (`eventDays` : une soiree qui finit apres minuit propose les deux jours ; un planning complet est grise),
+  ou un nouveau planning (nom propose, jour). `POST /v1/plannings` puis `PUT /v1/plannings/{id}/events/{eventId}`
+  (idempotent). Le message de reussite previent d'un conflit et pointe vers `/planning?id=`.
+- **Page** (`PlanningController`, `view/planning/`) : selecteur de planning (le prochain par defaut, l'`id` suit dans
+  l'URL), deroule chronologique numerote, trajet entre deux evenements (duree, distance, marge, statut `ok` / `tight`
+  / `late` / `overlap` / `unknown`), conflits en rouge et comptes dans un badge, carte Leaflet (`PlanningMap` :
+  marqueurs numerotes, itineraire en trait plein, estimation en pointilles). Actions : mode de transport (`PATCH`),
+  retirer un evenement, supprimer le planning (confirmation).
+- **Deux temps** : `GET /v1/plannings/{id}` repond tout de suite avec des durees estimees (vol d'oiseau), puis
+  `GET /v1/plannings/{id}/legs` les remplace par les itineraires (PRIM, OSRM) ; en cas d'echec, les estimations restent
+  et la page le dit. L'ordre, les trajets et les conflits sont calcules par le serveur (ADR 0005) : le front ne fait que
+  les afficher. Textes dans `view/planning/planningPresenter.js`.
 
 ### Composants reutilisables (`src/view/components/`)
 
@@ -437,6 +459,7 @@ HTTP 200 et affiche l'ecran 404 en JavaScript ; l'API renvoie bien le statut HTT
 - **`address/ileDeFranceOutline.js`** : contour de la region (genere, resolution ~300 m)
 - **`event/eventFilters.js`** : un predicat par critere (gratuit, places, categories, week-end, texte), `USER_FILTERS`, `matchesCriteria`, `weekendRange`
 - **`event/eventSearch.js`** : `searchEvents` — a venir + criteres + distance/rayon + tri + comptes ; typedef `SearchItem` (`{ event, distanceKm }`)
+- **`planning/planning.js`** : typedefs `Planning`, `PlanningLeg`, `TravelTime` ; `parisDay`, `eventDays`, `planningsForEvent`, `isFull`, `conflictCount`, `isRouted`, `defaultPlanning` (journee = heure de Paris, comme le serveur)
 - **`event/eventSuggestions.js`** : `suggestEvents` — selection publique de trois evenements a venir non complets, issue du meme chargement que l'accueil
 - **`user/registration.js`** : regles du formulaire d'inscription, miroir de `UserCreateDto` (back) : `normalizeEmail` (seule normalisation de l'e-mail, reprise par le mapper), `emailDomain`, `schoolForEmail`,
   `passwordIssue`, `passwordStrength` (0-4, pour la jauge), `validateRegistration(values, schools)` -> `{ champ: code }`
@@ -557,8 +580,8 @@ front/tools/typecheck.sh
 ```
 
 - `jsconfig.json` active la verification JSDoc (VS Code en direct, `tsc` en CI)
-- Perimetre : tout `src/` (routeur, pages, views comprises) avec `strictNullChecks` : un element du DOM ou un champ qui peut manquer doit etre teste ou explicitement type (les views typent leurs elements non nuls, garantis par `isReady`)
-- Les tests ont leur config (`tests/jsconfig.json`, sans `strictNullChecks` : leurs assertions garantissent deja les valeurs)
+- Perimetre : tout `src/` (routeur, pages, views comprises) en mode `strict` : chaque parametre est type, et un element du DOM ou un champ qui peut manquer doit etre teste ou explicitement type (les views typent leurs elements non nuls, garantis par `isReady`)
+- Les tests ont leur config (`tests/jsconfig.json`, sans `strictNullChecks` ni `noImplicitAny` : leurs assertions garantissent les valeurs et leurs doublures sont des objets partiels)
 - `tools/typecheck.sh` installe TypeScript (version epinglee) dans `tools/.cache/` (ignore par git)
 
 ---
@@ -674,9 +697,15 @@ api.del(path, { signal, timeout })
 
 ```js
 // src/controller/event/EventDetailController.js (extrait)
+/** @typedef {Pick<import("../../view/event/EventDetailView.js").EventDetailView,
+ *   "isReady" | "bind" | "showLoading" | "endLoading" | "showEvent" | "showNotFound" | "showError"
+ * >} EventDetailViewPort */
+
 export class EventDetailController {
-    constructor({ view = new EventDetailView(), loadEvent = fetchEvent } = {}) {
+    // La view est toujours recue (pages/) : le controleur ne connait que son port, des doubles suffisent en test.
+    constructor({ view, routePlanner, loadEvent = fetchEvent, planningPicker = null }) {
         this.view = view;
+        this.routePlanner = routePlanner;
         this.loadEvent = loadEvent;
         this.loader = new PageLoader(view);
     }
@@ -704,12 +733,12 @@ export class EventDetailController {
 
 ```js
 // src/pages/event/event.js : appele par le routeur (app/appRoutes.js) une fois pages/event/event.html affiche
-import { EventDetailController } from "../../controller/event/EventDetailController.js";
-import { EventDetailView } from "../../view/event/EventDetailView.js";
-
 export function mountEvent({ root, signal, params }) {
     const ids = params.getAll("id");
-    return new EventDetailController({ view: new EventDetailView(root) })
+    const view = new EventDetailView(root);
+    const routePlanner = new RoutePlannerController({ view: new RoutePlannerView(root, view.miniMap) });
+    const planningPicker = new PlanningPickerController({ view: new PlanningPickerView(root) });
+    return new EventDetailController({ view, routePlanner, planningPicker })
         .start({ id: ids.length === 1 ? ids[0] : null, signal });
 }
 ```
@@ -843,8 +872,11 @@ tests/
 ├── viewMessages.test.js     ← textes de statut et presenter de la page detail
 ├── homeSearchController.test.js, faq.test.js ← controleurs avec doubles de view
 ├── contract.test.js         ← contrat avec la spec OpenAPI du back
-├── architecture.test.js     ← regles de dependances (core/shared, model, model/common, view)
-└── fixtures.js              ← eventDto(), event() : donnees communes
+├── architecture.test.js     ← regles de dependances (core/shared, model, model/common, view, controleurs, boucles)
+├── csp.test.js              ← CSP de index.html sans script tiers, identique a l'en-tete du serveur (checklist)
+├── fixtures.js              ← eventDto(), event() : donnees communes
+└── e2e/                     ← Playwright (tools/e2e.sh) : accueil et carte, detail, connexion -> page protegee ;
+                               fakeApi.js simule l'API dans le navigateur, server.mjs sert le front comme nginx
 ```
 
 ### Perimetre
@@ -882,15 +914,17 @@ test("week-end filter includes Saturday 23h59", () => {
 
 ## 16) Qualite & style
 
-### Types JSDoc
+### Lint
 
 ```bash
-front/tools/typecheck.sh
+front/tools/lint.sh          # --fix pour corriger ce qui peut l'etre
 ```
 
-- Installe TypeScript (version epinglee) dans `tools/.cache/` au premier lancement
-- Verifie les JSDoc de tout `src/` (`strictNullChecks`) puis des tests (`tests/jsconfig.json`)
-- Globales (`DAYOUT_CONFIG`, `L`) declarees dans `src/types/globals.d.ts`
+- ESLint (`eslint.config.mjs`) : regles recommandees, plus `eqeqeq`, `prefer-const`, `no-shadow`, `no-param-reassign`,
+  `prefer-template`, pas de `console.log`
+- @html-eslint sur `index.html` et `pages/` : `lang`, `title`, `alt`, `type` des boutons, labels des champs, ids uniques,
+  pas de style en ligne ni de `tabindex` positif
+- Aucun avertissement accepte (`--max-warnings 0`), comme en CI
 
 ### Conventions de nommage
 
@@ -951,13 +985,6 @@ front/tools/typecheck.sh
 
 ## 18) Commandes utiles (dev)
 
-### Servir le front
-
-```bash
-php -S localhost:5500 -t front
-# XAMPP sous Windows : C:\xampp\php\php.exe -S localhost:5500 -t front
-```
-
 ### Tests
 
 ```bash
@@ -965,12 +992,9 @@ cd front
 node --test "tests/**/*.test.js"                  # tout
 node --test tests/event/eventMapper.test.js             # un fichier
 REQUIRE_CONTRACT=1 node --test tests/contract.test.js   # force l'echec si PHP manque
-```
-
-### Types JSDoc
-
-```bash
-front/tools/typecheck.sh
+front/tools/typecheck.sh                                # types JSDoc (strict)
+front/tools/lint.sh                                     # ESLint (JS et HTML)
+front/tools/e2e.sh                                      # bout en bout (Chromium), --headed pour voir le navigateur
 ```
 
 ### Debug client API
@@ -1034,7 +1058,7 @@ avec lui, partir de `/` et naviguer par les liens.
 - [ ] `config.local.js` genere avec l'URL de l'API prod
 - [ ] Toute adresse qui n'est pas un fichier renvoie `index.html` (voir ci-dessus)
 - [ ] Dans `index.html`, remplacer `http://localhost:8000` par l'URL de l'API prod dans le `connect-src` de la balise CSP
-- [ ] Headers `Content-Security-Policy` configures aussi sur le serveur HTTP (meme valeur que la balise meta, plus `frame-ancestors 'none'` qu'une balise meta ne peut pas porter : `default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' https://unpkg.com; font-src 'self'; img-src 'self' data: https:; connect-src 'self' <API_URL> https://data.geopf.fr; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`). `unpkg.com` sert Leaflet (JS, CSS et images de ses controles), `https:` couvre les tuiles OpenStreetMap et les couvertures, `data.geopf.fr` la recherche d'adresse
+- [ ] Headers `Content-Security-Policy` configures aussi sur le serveur HTTP (meme valeur que la balise meta, plus `frame-ancestors 'none'` qu'une balise meta ne peut pas porter : `default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: https:; connect-src 'self' <API_URL> https://data.geopf.fr; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`). `https:` couvre les tuiles OpenStreetMap et les couvertures, `data.geopf.fr` la recherche d'adresse
 - [ ] `Strict-Transport-Security` (HSTS) par le serveur HTTP
 - [ ] Compression (gzip / brotli) sur `*.js`, `*.css`, `*.svg`, `*.html`
 - [ ] Cache long sur `assets/img/` (immutables) ; `Cache-Control: no-cache` (revalidation a chaque chargement, via ETag) sur `*.html`, `*.css` et `src/*.js` : les modules ES ne sont pas versionnes, un cache "court" pourrait melanger des modules de deux deploiements
@@ -1069,14 +1093,13 @@ Puis redemarrer `php -S` cote back. Localhost et 127.0.0.1 **sont des origines d
 
 ### `window.L is undefined` / "Carte indisponible"
 
-Leaflet n'a pas pu etre charge depuis unpkg. Causes :
+Leaflet n'a pas pu etre charge depuis `assets/vendor/leaflet/`. Causes :
 
-1. Pas de connexion internet / CDN bloque
-2. SRI casse (version changee sans recalcul du hash) : recalculer avec
+1. Fichiers absents du deploiement (`assets/vendor/` oublie)
+2. SRI casse (fichier change sans recalcul du hash) : recalculer avec
    ```bash
-   curl -sL https://unpkg.com/leaflet@1.9.4/dist/leaflet.js | openssl dgst -sha384 -binary | openssl base64 -A
+   openssl dgst -sha256 -binary assets/vendor/leaflet/leaflet.js | openssl base64 -A
    ```
-3. CSP du serveur trop stricte : autoriser `https://unpkg.com` dans `script-src` **et** `style-src`
 
 La liste des evenements reste fonctionnelle meme sans la carte.
 

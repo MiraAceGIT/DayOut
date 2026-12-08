@@ -5,7 +5,7 @@ namespace App\Model\Creator;
 
 use App\Core\Orm\Query\QueryBuilder;
 use App\Model\Common\Dao;
-use App\Model\Event\EventStatus;
+use App\Model\User\CreatorStatus;
 use App\Model\User\Role;
 
 final class CreatorDao extends Dao
@@ -61,8 +61,8 @@ final class CreatorDao extends Dao
         }
         if ($param->withEventsEndingAfter !== null) {
             $query->whereRaw(
-                'EXISTS (SELECT 1 FROM events AS e WHERE e.creator_id = users.id AND e.status = ? AND e.end_at > ?)',
-                [EventStatus::Published->value, $param->withEventsEndingAfter],
+                "EXISTS (SELECT 1 FROM events AS e WHERE e.creator_id = users.id AND e.status = 'published' AND e.end_at > ?)",
+                [$param->withEventsEndingAfter],
             );
         }
 

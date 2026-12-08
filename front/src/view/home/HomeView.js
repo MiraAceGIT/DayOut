@@ -26,14 +26,14 @@ export class HomeView {
     this.registerLink = /** @type {HTMLAnchorElement|null} */ (root.querySelector("#home-register-link"));
     this.point = new PointCard(root);
     this.filters = new FilterChips({
-      filtersEl:    root.querySelector("#home-filters"),
-      categoriesEl: root.querySelector("#home-categories"),
+      filtersEl:    /** @type {HTMLElement} */ (root.querySelector("#home-filters")),
+      categoriesEl: /** @type {HTMLElement} */ (root.querySelector("#home-categories")),
     });
     this.results = new ResultsList(this.listEl);
     this.suggestions = new SuggestionsList({
-      listEl: root.querySelector("#home-suggestions"),
-      statusEl: root.querySelector("#home-suggestions-status"),
-      errorEl: root.querySelector("#home-suggestions-error"),
+      listEl: /** @type {HTMLElement} */ (root.querySelector("#home-suggestions")),
+      statusEl: /** @type {HTMLElement} */ (root.querySelector("#home-suggestions-status")),
+      errorEl: /** @type {HTMLElement} */ (root.querySelector("#home-suggestions-error")),
     });
     this.status = new LiveStatus(this.statusEl);
     /** @type {(id: string) => void} */
@@ -61,10 +61,12 @@ export class HomeView {
     signal?.addEventListener("abort", () => this.status.cancel(), { once: true });
   }
 
+  /** @param {import("../../model/mapSearch/MapSearch.js").Origin} point */
   setOrigin(point) {
     this.point.setOrigin(point);
   }
 
+  /** @param {number} km */
   setRadius(km) {
     this.point.setRadius(km);
   }
@@ -78,6 +80,7 @@ export class HomeView {
     this.point.address.showError();
   }
 
+  /** @param {import("../../model/event/event.js").Category[]} categories @param {Set<string>} active */
   renderCategoryFilters(categories, active) {
     this.filters.renderCategories(categories, active);
   }
@@ -94,20 +97,24 @@ export class HomeView {
     this.suggestions.setBusy(false);
   }
 
+  /** @param {import("./homeMessages.js").SearchSummary} result @param {string|null} [selectedId] */
   showResults(result, selectedId = null) {
     this.results.render(result.items, { selectedId, keyword: result.keyword, onSelect: (id) => this.onSelect(id) });
     if (this.countEl) this.countEl.textContent = String(result.inCircle);
     this.status.set(resultsMessage(result), { delay: STATUS_DELAY_MS });
   }
 
+  /** @param {string|null} id @param {{ scroll?: boolean }} options */
   markSelected(id, options) {
     this.results.markSelected(id, options);
   }
 
+  /** @param {import("../../model/event/event.js").Event[]} events */
   showSuggestions(events) {
     this.suggestions.render(events);
   }
 
+  /** @param {string} message */
   showError(message) {
     this.results.clear();
     this.status.set("");

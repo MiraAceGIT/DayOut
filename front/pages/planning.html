@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Mon planning — DayOut</title>
+</head>
+<body>
+  <main id="app-root" class="planning-page">
+    <div class="container planning-header">
+      <h1 id="planning-page-title" tabindex="-1">Mon planning</h1>
+      <p class="planning-intro">Ta journée en un coup d’œil : tes sorties dans l’ordre, le trajet entre chacune et les conflits d’horaire.</p>
+      <p id="planning-status" class="status-message" role="status">Chargement de tes plannings…</p>
+      <p id="planning-error" class="alert alert--error" role="alert"></p>
+      <button id="planning-retry" class="button button--primary" type="button" hidden>Réessayer</button>
+      <noscript><p>Active JavaScript pour consulter ton planning.</p></noscript>
+    </div>
+
+    <section id="planning-empty" class="container planning-empty" aria-labelledby="planning-empty-title" hidden>
+      <h2 id="planning-empty-title">Aucun planning pour l’instant</h2>
+      <p>Ouvre un événement et choisis « Ajouter à mon planning » : DayOut regroupe tes sorties d’une même journée et calcule les trajets.</p>
+      <a class="button button--primary" href="events">Voir les événements</a>
+    </section>
+
+    <div id="planning-content" class="container planning-layout" hidden>
+      <section class="event-panel planning-day" aria-labelledby="planning-name">
+        <div class="planning-toolbar">
+          <label class="planning-toolbar__label" for="planning-select">Planning affiché</label>
+          <select id="planning-select" class="input planning-toolbar__select"></select>
+        </div>
+        <div class="event-section-heading">
+          <h2 id="planning-name"></h2>
+          <span id="planning-conflicts" class="planning-badge"></span>
+        </div>
+        <p id="planning-date" class="planning-date"></p>
+        <p id="planning-summary" class="event-note"></p>
+        <div id="planning-modes" class="travel-modes" role="group" aria-label="Mode de transport entre les événements">
+          <button type="button" class="travel-modes__option" data-mode="transit" aria-pressed="true">Transports</button>
+          <button type="button" class="travel-modes__option" data-mode="driving" aria-pressed="false">Voiture</button>
+          <button type="button" class="travel-modes__option" data-mode="cycling" aria-pressed="false">Vélo</button>
+          <button type="button" class="travel-modes__option" data-mode="walking" aria-pressed="false">À pied</button>
+        </div>
+        <p id="planning-legs-source" class="event-note" role="status"></p>
+        <p id="planning-action-status" class="event-note" role="status"></p>
+        <p id="planning-action-error" class="alert alert--error" role="alert"></p>
+        <ol id="planning-timeline" class="planning-timeline" aria-label="Déroulé de la journée"></ol>
+        <p id="planning-no-event" class="planning-callout" hidden>Ce planning est vide : ajoute des événements depuis leur page.</p>
+        <div class="planning-actions">
+          <a class="button button--secondary" href="events">Ajouter des événements</a>
+          <button id="planning-delete" class="button button--secondary planning-actions__delete" type="button">Supprimer ce planning</button>
+        </div>
+      </section>
+
+      <section class="event-panel planning-route" aria-labelledby="planning-map-title">
+        <h2 id="planning-map-title">Le parcours</h2>
+        <div id="planning-map" class="planning-map" role="region" aria-label="Carte du parcours de la journée. Utiliser + et − pour zoomer."></div>
+        <p class="event-note">Les numéros suivent l’ordre de la journée. Trait plein : itinéraire calculé ; pointillés : estimation à vol d’oiseau ; rouge : conflit d’horaire.</p>
+        <p id="planning-map-missing" class="event-note" hidden></p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

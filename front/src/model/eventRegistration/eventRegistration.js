@@ -29,7 +29,7 @@ export function registrationState(event, user, registered, now = new Date()) {
   // Commence ou complet : meme reponse pour un visiteur, se connecter n'y changerait rien.
   if (started) return "closed";
   // Reserve a une autre ecole : avant « complet », car meme avec une place libre ce compte ne pourrait pas s'inscrire.
-  if (user && event.restrictedSchool && user.school?.id !== event.restrictedSchool.id) return "restricted";
+  if (user && event.schoolRestricted && user.school?.id !== event.schoolRestricted.id) return "restricted";
   if (event.availability === "full") return "full";
   return user ? "open" : "visitor";
 }

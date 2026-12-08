@@ -3,7 +3,10 @@ declare(strict_types=1);
 
 namespace App\Model\Event;
 
+use App\Core\Validation\Invariant;
 use App\Model\Common\PageRequest;
+use App\Model\Common\SearchInvariants;
+use App\Shared\Geo;
 use DateTimeImmutable;
 
 final readonly class EventSearchParams
@@ -28,5 +31,18 @@ final readonly class EventSearchParams
         public ?float $radiusKm = null,
         public PageRequest $page = new PageRequest(),
     ) {
+        Invariant::check($this, [
+            'text'      => 'nullable|filled|string|max:100',
+            'city'      => 'nullable|filled|string|max:80',
+            'creatorId' => 'nullable|uuid',
+            'latitude'  => 'nullable|' . Geo::LATITUDE_RULE,
+            'longitude' => 'nullable|' . Geo::LONGITUDE_RULE,
+            'radiusKm'  => 'nullable|number|min:' . EventFindQuery::MIN_RADIUS_KM . '|max:' . EventFindQuery::MAX_RADIUS_KM,
+        ]);
+        SearchInvariants::ids($this, 'ids', $ids);
+        SearchInvariants::slugs($this, 'categories', $categories);
+        SearchInvariants::period($this, $startFrom, $startTo, 'startTo');
+        SearchInvariants::area($this, $latitude, $longitude, $radiusKm, 'radiusKm');
+        SearchInvariants::sort($this, $page, EventDao::SORT_MAP);
     }
 }

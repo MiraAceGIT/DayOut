@@ -5,6 +5,10 @@ namespace App\Shared;
 
 final class Geo
 {
+    public const LATITUDE_RULE = 'number|min:-90|max:90';
+
+    public const LONGITUDE_RULE = 'number|min:-180|max:180';
+
     private const EARTH_RADIUS_M = 6371000.0;
 
     public static function distanceMeters(float $lat1, float $lng1, float $lat2, float $lng2): float

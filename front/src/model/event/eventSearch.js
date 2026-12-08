@@ -5,7 +5,7 @@ import { matchesCriteria } from "./eventFilters.js";
 /** @typedef {import("./event.js").Event} Event */
 /** @typedef {{ event: Event, distanceKm: number|null }} SearchItem */
 
-/** @returns {(event: Event) => SearchItem} */
+/** @param {{ lat: number, lng: number } | undefined} origin @returns {(event: Event) => SearchItem} */
 export function measureFrom(origin) {
   return (event) => ({
     event,
@@ -13,20 +13,22 @@ export function measureFrom(origin) {
   });
 }
 
+/** @param {number|undefined} radiusKm @returns {(item: SearchItem) => boolean} */
 export function withinLoadedRadius(radiusKm) {
-  return ({ distanceKm: km }) => km === null || km <= radiusKm;
+  return ({ distanceKm: km }) => km === null || km <= /** @type {number} */ (radiusKm);
 }
 
+/** @param {SearchItem[]} items */
 export function countByPosition(items) {
   const inCircle = items.filter((item) => item.distanceKm !== null).length;
   return { inCircle, withoutPosition: items.length - inCircle };
 }
 
-const startTime = (item) => Date.parse(item.event.startAt) || 0;
+const startTime = (/** @type {SearchItem} */ item) => Date.parse(item.event.startAt) || 0;
 
 /**
  * @param {Event[]} events
- * @param {{ origin?: { lat: number, lng: number }, radiusKm?: number, now?: Date, [criterion: string]: unknown }} [options]
+ * @param {{ origin?: { lat: number, lng: number }, radiusKm?: number } & import("./eventFilters.js").Criteria} [options]
  * @returns {{ items: SearchItem[], inCircle: number, withoutPosition: number }}
  */
 export function searchEvents(events, { origin, radiusKm, now = new Date(), ...criteria } = {}) {

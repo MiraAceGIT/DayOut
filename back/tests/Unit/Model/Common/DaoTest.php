@@ -4,9 +4,9 @@ declare(strict_types=1);
 namespace Tests\Unit\Model\Common;
 
 use App\Core\Orm\Connection;
-use App\Core\ValidationException;
 use App\Model\Common\Dao;
 use App\Shared\Uuid7;
+use LogicException;
 use PDO;
 use Tests\TestCase;
 
@@ -50,13 +50,12 @@ final class DaoTest extends TestCase
         $this->assertSame('From server', $this->notes->byId($id)['title'] ?? null);
     }
 
-    public function testNothingWritableIsAClientError(): void
+    public function testNothingWritableIsABugTheDtoShouldHaveCaught(): void
     {
         $id = $this->notes->create(['title' => 'x']);
 
         foreach ([[], ['unknown' => 1], ['author_id' => 3]] as $input) {
-            $e = $this->assertThrows(ValidationException::class, fn () => $this->notes->updateById($id, $input), (string) json_encode($input));
-            $this->assertSame(['body' => 'No writable field (allowed: title, pinned)'], $e->errors);
+            $this->assertThrows(LogicException::class, fn () => $this->notes->updateById($id, $input), (string) json_encode($input));
         }
     }
 

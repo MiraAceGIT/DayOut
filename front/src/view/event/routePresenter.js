@@ -97,7 +97,12 @@ export function routeSteps(route) {
   return route.mode === "transit" ? route.sections.map(presentRouteSection) : [];
 }
 
-/** @param {RouteSection} section */
+/**
+ * @typedef {{ type: string, color: string|null, textColor: string|null, icon: string, badge: string|null, title: string,
+ *   detail: string, duration: string }} RouteStep
+ */
+
+/** @param {RouteSection} section @returns {RouteStep} */
 export function presentRouteSection(section) {
   const duration = formatMinutes(section.duration);
   switch (section.type) {

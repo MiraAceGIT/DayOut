@@ -7,11 +7,14 @@ import { LatestTask } from "../../shared/LatestTask.js";
 
 /** @typedef {import("../../model/event/event.js").Event} Event */
 /** @typedef {import("../../model/eventRegistration/eventRegistration.js").RegistrationState} RegistrationState */
-/** @typedef {Pick<import("../../view/event/EventDetailView.js").EventDetailView, "bindRegistration" | "showRegistration" | "showPlaces"
+/** @typedef {Pick<import("../../view/event/EventRegistrationView.js").EventRegistrationView, "bindRegistration" | "showRegistration" | "showPlaces"
  *   | "showRegistrationSuccess" | "showRegistrationError" | "clearRegistrationMessage" | "confirmUnregister"
  *   | "showRegistrationConfirmed">} RegistrationView */
 
 export class EventRegistrationController {
+  /** @param {{ view: RegistrationView, sessionStore?: typeof currentSession, loadRegistration?: typeof fetchMyRegistration,
+   *   register?: typeof registerToEvent, unregister?: typeof unregisterFromEvent, loadEvent?: typeof fetchEvent,
+   *   now?: () => Date }} options */
   constructor({ view, sessionStore = currentSession, loadRegistration = fetchMyRegistration, register = registerToEvent,
     unregister = unregisterFromEvent, loadEvent = fetchEvent, now = () => new Date() }) {
     this.view = view;
@@ -28,6 +31,7 @@ export class EventRegistrationController {
     this.checking = new LatestTask();
   }
 
+  /** @param {AbortSignal} [signal] */
   bind(signal) {
     this.signal = signal;
     this.view.bindRegistration({ onRegister: () => this.register(), onUnregister: () => this.unregister() }, signal);
@@ -40,12 +44,14 @@ export class EventRegistrationController {
 
   render() {
     const state = this.state;
-    if (state !== null) this.view.showRegistration(state, { busy: this.busy, schoolName: this.event?.restrictedSchool?.shortName ?? null });
+    if (state !== null) this.view.showRegistration(state, { busy: this.busy, schoolName: this.event?.schoolRestricted?.shortName ?? null });
   }
 
+  /** @param {Event} event */
   async show(event) {
     this.event = event;
     this.registered = false;
+    this.view.showPlaces(event);
     this.view.clearRegistrationMessage();
     const state = this.state;
     if (!this.sessionStore.user || state === "paid" || state === "own") {
@@ -91,6 +97,7 @@ export class EventRegistrationController {
     });
   }
 
+  /** @param {() => Promise<void>} action */
   async run(action) {
     this.busy = true;
     this.view.clearRegistrationMessage();
@@ -105,6 +112,7 @@ export class EventRegistrationController {
     }
   }
 
+  /** @param {unknown} error */
   async handleError(error) {
     if (!isApiError(error)) console.error(error);
     const code = isApiError(error) ? error.code : null;

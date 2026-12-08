@@ -68,7 +68,7 @@ export function toVerificationLink(dto) {
   return { demoConfirmationUrl: typeof dto?.demoConfirmationUrl === "string" ? dto.demoConfirmationUrl : null };
 }
 
-/** Saisie du formulaire de connexion -> corps de POST /v1/sessions (et /v1/verification-links). @param {LoginValues} values @returns {LoginCreateDto} */
+/** @param {LoginValues} values @returns {LoginCreateDto} */
 export function toLoginCreateDto(values) {
   return { email: normalizeEmail(values.email), password: values.password };
 }

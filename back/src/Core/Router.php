@@ -4,11 +4,7 @@ declare(strict_types=1);
 namespace App\Core;
 
 use App\Core\Http\Middleware;
-use App\Core\Http\RequireAuth;
-use App\Core\Http\RequireRole;
 use LogicException;
-use ReflectionAttribute;
-use ReflectionMethod;
 
 /**
  * @phpstan-type Handler array{0: class-string, 1: string}
@@ -99,7 +95,6 @@ final class Router
     private function run(array $route, Request $request): Response
     {
         [$class, $action] = $route['handler'];
-        $route['middlewares'] = [...$route['middlewares'], ...$this->decorators($class, $action)];
         $container = $this->container;
         $next = static function (Request $request) use ($container, $class, $action): Response {
             $response = $container->get($class)->$action($request);
@@ -121,24 +116,5 @@ final class Router
         }
 
         return $next($request);
-    }
-
-    /**
-     * Decorateurs de role de l'action (`#[RequireRole]`), apres les middlewares de la route. Un role suppose un
-     * utilisateur connecte : RequireAuth passe d'abord (sans effet si la route l'a deja fait).
-     *
-     * @param class-string $class
-     * @return list<Middleware|class-string<Middleware>>
-     */
-    private function decorators(string $class, string $action): array
-    {
-        if (!method_exists($class, $action)) {
-            return [];
-        }
-        $roles = array_map(
-            static fn (ReflectionAttribute $attribute): RequireRole => $attribute->newInstance(),
-            (new ReflectionMethod($class, $action))->getAttributes(RequireRole::class)
-        );
-        return $roles === [] ? [] : [RequireAuth::class, ...$roles];
     }
 }

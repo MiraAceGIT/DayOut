@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Model\Common;
 
+use App\Core\Validation\Invariant;
 use JsonSerializable;
 
 /** @template T of JsonSerializable */
@@ -16,6 +17,9 @@ final readonly class PageDto implements JsonSerializable
         public bool $hasMore,
         public int $total,
     ) {
+        Invariant::check($this, ['limit' => 'int|min:1', 'offset' => 'int|min:0', 'total' => 'int|min:0']);
+        Invariant::listOf($this, 'items', $items, JsonSerializable::class);
+        Invariant::that($this, count($items) <= $limit, 'items', 'Must not exceed limit');
     }
 
     /**

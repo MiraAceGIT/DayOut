@@ -3,7 +3,8 @@ declare(strict_types=1);
 
 namespace App\Model\Faq;
 
-use App\Core\Validator;
+use App\Core\Validation\Invariant;
+use App\Core\Validation\Validator;
 
 final readonly class FaqCreateDto
 {
@@ -20,6 +21,7 @@ final readonly class FaqCreateDto
         public int $sortOrder = 0,
         public bool $active = true,
     ) {
+        Invariant::check($this, self::RULES);
     }
 
     public static function fromArray(array $json): self

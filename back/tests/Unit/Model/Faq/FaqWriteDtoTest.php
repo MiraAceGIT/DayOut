@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Model\Faq;
 
-use App\Core\ValidationException;
+use App\Core\Validation\ValidationException;
 use App\Model\Faq\FaqCreateDto;
 use App\Model\Faq\FaqUpdateDto;
 use Tests\TestCase;

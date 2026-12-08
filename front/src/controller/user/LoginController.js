@@ -2,26 +2,29 @@ import { frontUrl } from "../../core/config.js";
 import { isApiError } from "../../core/errors.js";
 import { LOGIN_PATH, routeUrl, safeNext } from "../../core/routes.js";
 import { currentSession } from "../../model/session/SessionStore.js";
-import { validateLogin } from "../../model/session/login.js";
+import { isLoginRefusal, validateLogin } from "../../model/session/login.js";
 import { requestVerificationLink, signIn } from "../../model/session/sessionService.js";
 import { retryAfterSeconds } from "../../model/user/userService.js";
-import { LoginView } from "../../view/user/LoginView.js";
-import { isLoginRefusal } from "../../view/user/loginMessages.js";
 import { PageLoader } from "../PageLoader.js";
 
 /** @typedef {import("../../model/session/sessionMapper.js").Session} Session */
 
+/** @typedef {Pick<import("../../view/user/LoginView.js").LoginView,
+ *   "isReady" | "bind" | "readValues" | "showFieldErrors" | "showSubmitting" | "showResending"
+ *   | "endSubmitting" | "showError" | "showRefusal" | "showRateLimited" | "showLinkSent"
+ *   | "showAlreadyVerified" | "clearMessages"
+ * >} LoginViewPort */
+
 export class LoginController {
   /**
-   * @param {{ view?: Pick<LoginView, "isReady" | "bind" | "readValues" | "showFieldErrors" | "showSubmitting" | "showResending"
-   *   | "endSubmitting" | "showError" | "showRefusal" | "showRateLimited" | "showLinkSent" | "showAlreadyVerified" | "clearMessages">,
+   * @param {{ view: LoginViewPort,
    *   login?: typeof signIn, resend?: typeof requestVerificationLink, next?: string|null,
-   *   session?: { set: (session: Session) => void }, go?: (href: string) => void }} [options]
+   *   session?: { set: (session: Session) => void }, go?: (href: string) => void }} options
    */
   constructor({
-    view = new LoginView(), login = signIn, resend = requestVerificationLink, next = null,
+    view, login = signIn, resend = requestVerificationLink, next = null,
     session = currentSession, go = (href) => location.assign(href),
-  } = {}) {
+  }) {
     this.view = view;
     this.login = login;
     this.resend = resend;
@@ -42,7 +45,6 @@ export class LoginController {
     this.view.bind({ onSubmit: () => this.submit(), onResend: () => this.sendNewLink() }, signal);
   }
 
-  /** Verifie les champs dans le navigateur ; false (erreurs affichees) s'ils sont vides ou mal formes. */
   checked() {
     const errors = validateLogin(this.view.readValues());
     if (Object.keys(errors).length === 0) return true;
@@ -64,7 +66,6 @@ export class LoginController {
     });
   }
 
-  /** Bouton propose apres EMAIL_NOT_VERIFIED : meme e-mail et mot de passe, un nouveau lien part. */
   async sendNewLink() {
     if (this.sender.busy || this.resender.busy || !this.checked()) return;
     const values = this.view.readValues();
@@ -108,10 +109,7 @@ export class LoginController {
     return false;
   }
 
-  /**
-   * Envoi par PageLoader : un a la fois, message d'erreur, rien apres le depart de la page.
-   * @param {AbortSignal|undefined} signal @param {{ resending?: boolean }} [options]
-   */
+  /** @param {AbortSignal|undefined} signal @param {{ resending?: boolean }} [options] */
   senderFor(signal, { resending = false } = {}) {
     const view = this.view;
     return new PageLoader({

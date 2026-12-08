@@ -40,7 +40,7 @@ final class EventDetailServiceTest extends TestCase
             start_at TEXT, end_at TEXT, venue_name TEXT, address_line TEXT, city TEXT, postal_code TEXT,
             latitude REAL, longitude REAL, capacity INTEGER, registered_count INTEGER DEFAULT 0,
             price_cents INTEGER DEFAULT 0, currency TEXT DEFAULT "EUR", is_paid INTEGER DEFAULT 0,
-            external_ticket_url TEXT, school_restricted INTEGER DEFAULT 0, restricted_school_id TEXT,
+            external_ticket_url TEXT, school_restricted INTEGER DEFAULT 0, restricted_school_id TEXT, is_outdoor INTEGER DEFAULT 0,
             status TEXT, published_at TEXT, created_at TEXT)');
         $this->pdo->exec('CREATE TABLE users (id TEXT PRIMARY KEY, first_name TEXT, last_name TEXT, school_id TEXT,
             avatar_url TEXT, bio TEXT, email TEXT, password_hash TEXT, phone TEXT, reliability_score INTEGER, banned INTEGER DEFAULT 0)');
@@ -87,9 +87,13 @@ final class EventDetailServiceTest extends TestCase
 
         $detail = $this->service->findOne(Ids::of(2));
         $this->assertSame(4, $this->pdo->queries, 'event, categories, creator, school');
-        $this->assertSame(Ids::of(1), $detail->restrictedSchool?->id);
-        $this->assertSame('ISEP', $detail->restrictedSchool?->shortName);
-        $this->assertSame(null, $this->service->findOne(Ids::of(1))->restrictedSchool, 'open to every school');
+        $this->assertSame(Ids::of(1), $detail->schoolRestricted?->id);
+        $this->assertSame('ISEP', $detail->schoolRestricted?->shortName);
+        $this->assertSame(null, $this->service->findOne(Ids::of(1))->schoolRestricted, 'open to every school');
+
+        $this->pdo->exec("INSERT INTO schools VALUES (uuid(9), 'Ecole sans sigle', NULL)");
+        $this->pdo->exec('UPDATE events SET restricted_school_id = uuid(9) WHERE id = uuid(2)');
+        $this->assertSame('Ecole sans sigle', $this->service->findOne(Ids::of(2))->schoolRestricted?->shortName, 'full name when no short name');
     }
 
     public function testMissingProfileSchoolAndActiveCategoryDoNotHideTheEvent(): void

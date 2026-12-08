@@ -10,8 +10,7 @@ export function initials(name) {
 
 /** Ligne « Accès » : l'ecole quand l'evenement lui est reserve. @param {Event} event */
 function accessLabel(event) {
-  if (event.restrictedSchool) return schoolOnlyLabel(event.restrictedSchool.shortName);
-  return event.schoolRestricted ? "Accès réservé à une école" : "Ouvert à toutes les écoles";
+  return event.schoolRestricted ? schoolOnlyLabel(event.schoolRestricted.shortName) : "Ouvert à toutes les écoles";
 }
 
 /** @param {Event} event */
@@ -41,11 +40,11 @@ export function presentEventDetail(event) {
     places: formatRemainingPlaces(event.remainingPlaces),
     availability: event.availability || "unlimited",
     practicalSummary: [
-      unlimited ? "Capacité illimitée" : pluralize(event.capacity, "place"),
+      unlimited ? "Capacité illimitée" : pluralize(/** @type {number} */ (event.capacity), "place"),
       accessLabel(event),
     ].join(" · "),
     price: formatPrice(event.priceCents, { isPaid: event.isPaid, currency: event.currency }),
-    registrations: `${pluralize(event.registeredCount, "inscrit")}${unlimited ? " · Capacité illimitée" : ` sur ${pluralize(event.capacity, "place")}`}`,
+    registrations: `${pluralize(event.registeredCount, "inscrit")}${unlimited ? " · Capacité illimitée" : ` sur ${pluralize(/** @type {number} */ (event.capacity), "place")}`}`,
     capacity: event.capacity === null ? null : {
       max: event.capacity,
       value: event.registeredCount,

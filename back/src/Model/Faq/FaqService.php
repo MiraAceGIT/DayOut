@@ -5,13 +5,13 @@ namespace App\Model\Faq;
 
 use App\Core\Log\Log;
 use App\Model\Common\PageDto;
-use App\Model\User\UserDao;
+use App\Model\User\UserService;
 
 final class FaqService
 {
     public function __construct(
         private readonly FaqDao $faq,
-        private readonly UserDao $users,
+        private readonly UserService $users,
     ) {
     }
 

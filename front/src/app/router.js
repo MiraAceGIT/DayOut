@@ -20,7 +20,6 @@ import { formNavigation, guardedRoute, linkNavigation, withParam } from "./navig
  */
 
 /**
- * `accessFor` : garde des pages protegees ; "login" -> connexion (retour ensuite via ?next=), "forbidden" -> page 403.
  * @param {{ routes: Route[], notFound: Route, root: HTMLElement|null, onChange: (path: string) => void,
  *   forbidden?: Route, accessFor?: (route: Route) => "allow" | "login" | "forbidden", loginUrl?: () => string }} options
  */
@@ -29,12 +28,14 @@ export function startRouter({
 }) {
   if (!rootOrNull) return;
   const root = rootOrNull;
+  /** @type {string|null} */
   let shownLocation = null;
   /** @type {AbortController|null} */
   let leave = null;
 
   const pageLocation = () => currentRoute() + location.search;
 
+  /** @param {boolean} initial @returns {Promise<void>} */
   async function show(initial) {
     const path = currentRoute();
     if (pageLocation() === shownLocation) return;
@@ -105,6 +106,7 @@ export function startRouter({
 
 /** @param {Route} route @param {PageContext} page */
 function mount(route, page) {
+  /** @param {unknown} err */
   const report = (err) => {
     if (!page.signal.aborted) console.error(`Page ${route.file} : erreur au demarrage`, err);
   };
@@ -115,6 +117,7 @@ function mount(route, page) {
   }
 }
 
+/** @param {string} file @param {AbortSignal} signal */
 async function loadPage(file, signal) {
   try {
     const res = await fetch(frontUrl(file), { signal });

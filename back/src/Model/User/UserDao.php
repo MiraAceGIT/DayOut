@@ -5,7 +5,6 @@ namespace App\Model\User;
 
 use App\Core\Orm\Query\QueryBuilder;
 use App\Model\Common\Dao;
-use App\Model\Creator\CreatorStatus;
 use DateTimeImmutable;
 
 final class UserDao extends Dao
@@ -34,7 +33,6 @@ final class UserDao extends Dao
         $this->table()->where('id', $id)->update(['email_verified' => true, 'email_verified_at' => $at]);
     }
 
-    /** Colonnes du compte que la connexion et la session relisent (voir account()). */
     public const ACCOUNT_COLUMNS = ['id', 'first_name', 'role', 'creator_status', 'banned', 'email_verified'];
 
     /**
@@ -65,8 +63,6 @@ final class UserDao extends Dao
     }
 
     /**
-     * Ligne -> compte type, partage avec la session (SessionDao::findActive).
-     *
      * @param array<string, mixed> $row
      * @return array{id: string, first_name: string, role: string, creator_status: string, banned: bool, email_verified: bool}
      */
@@ -82,12 +78,17 @@ final class UserDao extends Dao
         ];
     }
 
-    /** Connexion reussie : date, et hash remplace s'il etait d'un ancien cout bcrypt. */
     public function recordLogin(string $id, DateTimeImmutable $at, ?string $newPasswordHash): void
     {
         $this->table()->where('id', $id)->update(
             ['last_login_at' => $at] + ($newPasswordHash === null ? [] : ['password_hash' => $newPasswordHash])
         );
+    }
+
+    public function schoolIdOf(string $id): ?string
+    {
+        $schoolId = $this->table()->where('id', $id)->value('school_id');
+        return $schoolId === null ? null : (string) $schoolId;
     }
 
     /** Ecritures du back-office : role, statut createur, suspension. @param array<string, mixed> $fields */

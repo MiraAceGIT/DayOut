@@ -3,14 +3,21 @@ declare(strict_types=1);
 
 namespace App\Model\Common;
 
-use App\Core\ValidationException;
+use App\Core\Validation\ValidationException;
 use DateTimeImmutable;
 
 trait ParsesQueryString
 {
-    private const MAX_LIST_ITEMS = 50;
-
     private const UUID_PATTERN = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/D';
+
+    /**
+     * @param array<string, string> $filters
+     * @return array<string, string>
+     */
+    private static function filterInvariants(array $filters): array
+    {
+        return array_map(static fn (string $rule): string => 'nullable|' . (str_starts_with($rule, 'string') ? 'filled|' : '') . $rule, $filters);
+    }
 
     /**
      * @param array<string, string> $sortMap
@@ -98,8 +105,8 @@ trait ParsesQueryString
             throw ValidationException::field($field, 'Must be a comma-separated list');
         }
         $parts = array_values(array_filter(array_map('trim', $value), static fn (string $v): bool => $v !== ''));
-        if (count($parts) > self::MAX_LIST_ITEMS) {
-            throw ValidationException::field($field, 'Must contain at most ' . self::MAX_LIST_ITEMS . ' items');
+        if (count($parts) > SearchInvariants::MAX_LIST_ITEMS) {
+            throw ValidationException::field($field, 'Must contain at most ' . SearchInvariants::MAX_LIST_ITEMS . ' items');
         }
         return $parts === [] ? null : $parts;
     }

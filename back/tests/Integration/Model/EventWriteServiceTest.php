@@ -5,7 +5,7 @@ namespace Tests\Integration\Model;
 
 use App\Core\Http\DbErrorMapper;
 use App\Core\Orm\Connection;
-use App\Core\ValidationException;
+use App\Core\Validation\ValidationException;
 use App\Model\Event\EventCreateDto;
 use App\Model\Event\EventException;
 use App\Model\Event\EventService;
@@ -17,7 +17,6 @@ use Tests\Support\TestContainer;
 use Tests\Support\TestDatabase;
 use Tests\TestCase;
 
-/** Ecritures contre MariaDB (triggers, CHECK, cles etrangeres) ; chaque test est annule par rollback. */
 final class EventWriteServiceTest extends TestCase
 {
     private const CREATOR = SeedIds::BDE_ISEP;
@@ -83,16 +82,16 @@ final class EventWriteServiceTest extends TestCase
     {
         $taken = (string) $this->scalar("SELECT slug FROM events WHERE id = '" . SeedIds::event(1) . "'");
         $this->assertSame(409, $this->dbError(fn () => $this->service->create(self::body(['slug' => $taken]), self::CREATOR)));
-        $this->assertSame(422, $this->dbError(fn () => $this->service->create(self::body(['restrictedSchoolId' => SeedIds::school(999999)]), self::CREATOR)));
+        $this->assertSame(422, $this->dbError(fn () => $this->service->create(self::body(['restrictedSchoolId' => SeedIds::school(999999)]), SeedIds::ADMIN)));
     }
 
     public function testDraftLifecycle(): void
     {
-        $draft = $this->service->create(self::body(['restrictedSchoolId' => SeedIds::school(1)]), self::CREATOR);
+        $draft = $this->service->create(self::body(['restrictedSchoolId' => SeedIds::school(1), 'categories' => ['soiree']]), self::CREATOR);
         $this->assertSame('draft', $draft->status);
-        $this->assertSame(true, $draft->schoolRestricted, 'trg_events_bi keeps school_restricted consistent');
+        $this->assertSame(SeedIds::school(1), $draft->schoolRestricted?->id, 'trg_events_bi keeps school_restricted consistent');
 
-        $this->assertSame(false, $this->service->update($draft->id, EventUpdateDto::fromArray(['restrictedSchoolId' => null]), self::CREATOR)->schoolRestricted);
+        $this->assertSame(null, $this->service->update($draft->id, EventUpdateDto::fromArray(['restrictedSchoolId' => null]), self::CREATOR)->schoolRestricted);
         $this->assertSame('published', $this->service->update($draft->id, EventUpdateDto::fromArray(['status' => 'published']), self::CREATOR)->status);
         $this->assertSame($draft->id, $this->service->findOne($draft->id)->id);
 
@@ -134,7 +133,6 @@ final class EventWriteServiceTest extends TestCase
         $this->pdo->exec("UPDATE events SET title = 'Autre titre' WHERE id = '$event'");
     }
 
-    /** MariaDB compte 0 ligne modifiee si rien ne change : ce n'est pas un conflit. */
     public function testAnUpdateWithIdenticalValuesSucceeds(): void
     {
         $event = (string) $this->scalar("SELECT id FROM events WHERE creator_id = '" . self::CREATOR . "' AND status = 'published' ORDER BY id LIMIT 1");

@@ -36,5 +36,4 @@ export class SessionStore {
   }
 }
 
-/** Session de l'onglet, unique : chargee au demarrage, mise a jour par la connexion et la deconnexion. */
 export const currentSession = new SessionStore();

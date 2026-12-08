@@ -14,6 +14,7 @@ const REVERSE_DECIMALS = 4;
 
 /** @typedef {import("./addressMapper.js").AddressSuggestion} AddressSuggestion */
 
+/** @param {string} text @param {{ lat: number, lng: number } | null} [near] */
 export function toGeocoderUrl(text, near) {
   const params = new URLSearchParams({
     q: text.trim().slice(0, MAX_ADDRESS_LENGTH),

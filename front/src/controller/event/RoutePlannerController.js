@@ -12,7 +12,7 @@ import { LatestTask } from "../../shared/LatestTask.js";
 /** @typedef {import("../../model/address/originSession.js").OriginPoint} OriginPoint */
 /** @typedef {import("../../view/event/routePresenter.js").OriginKind} OriginKind */
 /** @typedef {import("../../view/event/routePresenter.js").RouteErrorKind} RouteErrorKind */
-/** @typedef {Pick<import("../../view/event/EventDetailView.js").EventDetailView, "bindRoutePlanner" | "showTravelMode" | "showOrigin"
+/** @typedef {Pick<import("../../view/event/RoutePlannerView.js").RoutePlannerView, "bind" | "showTravelMode" | "showOrigin"
  *   | "showDirectionsLink" | "showLocating" | "showRouteLoading" | "showRoute" | "showRouteError">} RoutePlannerView */
 
 /** @param {unknown} error @returns {RouteErrorKind} */
@@ -24,11 +24,7 @@ export function routeErrorKind(error) {
   return "failed";
 }
 
-/**
- * Bloc « Y aller » : mode de transport, point de départ et itinéraire calculé par l'API.
- * Départ : le point déjà choisi dans la session (accueil), sinon la position de l'appareil (sauf refus),
- * avec l'école de l'utilisateur connecté en attendant.
- */
+/** Départ : le point choisi dans la session, sinon la position de l'appareil (sauf refus), l'école en attendant. */
 export class RoutePlannerController {
   /** @param {{ view: RoutePlannerView, loadRoute?: typeof fetchRoute, getPosition?: typeof currentPosition,
    *   canLocate?: typeof geolocationNotDenied, reverseGeocode?: typeof reverseGeocodeIgn,
@@ -60,7 +56,7 @@ export class RoutePlannerController {
   /** @param {AbortSignal} [signal] */
   bind(signal) {
     this.signal = signal;
-    this.view.bindRoutePlanner({ onUseMyPosition: () => this.useMyPosition(), onTravelModeChange: (mode) => this.changeMode(mode) }, signal);
+    this.view.bind({ onUseMyPosition: () => this.useMyPosition(), onTravelModeChange: (mode) => this.changeMode(mode) }, signal);
     this.view.showTravelMode(this.mode);
     signal?.addEventListener("abort", () => {
       this.locating.cancel();
@@ -126,19 +122,15 @@ export class RoutePlannerController {
     await Promise.all([this.calculate(), this.nameOrigin(point)]);
   }
 
-  /** Adresse la plus proche (IGN, position arrondie à ~10 m), affichée et gardée pour les autres pages. */
   /** @param {OriginPoint} point */
   async nameOrigin(point) {
     const task = this.namings.start();
-    try {
-      const label = await this.reverseGeocode(point, { signal: task.signal });
-      if (!label || !task.isCurrent() || this.origin !== point) return;
-      const named = { ...point, label };
-      this.origin = named;
-      if (this.session.origin === point) this.session.origin = named;
-      this.showOrigin();
-    } catch {
-    }
+    const label = await this.reverseGeocode(point, { signal: task.signal }).catch(() => null);
+    if (!label || !task.isCurrent() || this.origin !== point) return;
+    const named = { ...point, label };
+    this.origin = named;
+    if (this.session.origin === point) this.session.origin = named;
+    this.showOrigin();
   }
 
   /** @param {OriginPoint|null} origin @param {OriginKind} kind */

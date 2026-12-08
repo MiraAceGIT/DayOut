@@ -6,7 +6,6 @@ namespace Tests;
 use App\Core\Response;
 use Throwable;
 
-/** Chaque methode publique `test*` tourne sur une instance neuve ; setUp() avant chacune. */
 abstract class TestCase
 {
     public int $assertions = 0;
@@ -15,7 +14,6 @@ abstract class TestCase
     {
     }
 
-    /** Toujours appele apres le test, meme en echec (remise en etat : variables d'env...). */
     public function tearDown(): void
     {
     }

@@ -55,7 +55,7 @@ function setup() {
   };
   els.listEl.id = "home-address-list";
   els.inputEl.value = "ISEP";
-  const search = new AddressSearch(els);
+  const search = new AddressSearch(/** @type {any} */ (els));
   const events = { inputs: /** @type {string[]} */ ([]), chosen: /** @type {any[]} */ ([]), cancels: 0 };
   search.bind({
     onInput: (text) => events.inputs.push(text),
@@ -65,7 +65,7 @@ function setup() {
   return { search, els, events };
 }
 
-function type(els, text) {
+function typeText(els, text) {
   fakeDocument.activeElement = els.inputEl;
   els.inputEl.value = text;
   els.inputEl.fire("input");
@@ -76,7 +76,7 @@ beforeEach(() => { fakeDocument.activeElement = null; });
 describe("AddressSearch (vue)", () => {
   it("fleches puis Entree choisissent l'option active", () => {
     const { search, els, events } = setup();
-    type(els, "gare");
+    typeText(els, "gare");
     search.showSuggestions([HAUSSMANN, LAZARE], "gare");
     els.inputEl.fire("keydown", { key: "ArrowDown" });
     els.inputEl.fire("keydown", { key: "ArrowDown" });
@@ -89,16 +89,16 @@ describe("AddressSearch (vue)", () => {
 
   it("Entree ne choisit pas une suggestion de l'ancien texte", () => {
     const { search, els, events } = setup();
-    type(els, "haussmann");
+    typeText(els, "haussmann");
     search.showSuggestions([HAUSSMANN], "haussmann");
-    type(els, "gare saint lazare");
+    typeText(els, "gare saint lazare");
     els.formEl.fire("submit");
     assert.deepEqual(events.chosen, []);
   });
 
   it("n'ecrase pas la saisie en cours, puis reprend le point a la sortie du champ", () => {
     const { search, els, events } = setup();
-    type(els, "40 bd hau");
+    typeText(els, "40 bd hau");
     search.setValue("77 Rue de Provence 75009 Paris");
     assert.equal(els.inputEl.value, "40 bd hau");
     fakeDocument.activeElement = null;
@@ -109,7 +109,7 @@ describe("AddressSearch (vue)", () => {
 
   it("Echap ferme la liste, puis remet le point actuel", () => {
     const { search, els } = setup();
-    type(els, "hauss");
+    typeText(els, "hauss");
     search.showSuggestions([HAUSSMANN], "hauss");
     els.inputEl.fire("keydown", { key: "Escape" });
     assert.equal(els.listEl.hidden, true);

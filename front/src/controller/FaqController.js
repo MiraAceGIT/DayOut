@@ -1,14 +1,17 @@
 import { searchFaq } from "../model/faq/faqSearch.js";
 import { fetchFaq } from "../model/faq/faqService.js";
-import { FaqView } from "../view/faq/FaqView.js";
 import { PageLoader } from "./PageLoader.js";
 
 /** @typedef {import("../model/faq/faqMapper.js").FaqEntry} FaqEntry */
 
+/** @typedef {Pick<import("../view/faq/FaqView.js").FaqView,
+ *   "isReady" | "bind" | "showLoading" | "endLoading" | "showEntries" | "showError"
+ * >} FaqViewPort */
+
 export class FaqController {
-  /** @param {{ view?: Pick<FaqView, "isReady" | "bind" | "showLoading" | "endLoading" | "showEntries" | "showError">,
-   * loadFaq?: typeof fetchFaq }} [options] */
-  constructor({ view = new FaqView(), loadFaq = fetchFaq } = {}) {
+  /** @param {{ view: FaqViewPort,
+   * loadFaq?: typeof fetchFaq }} options */
+  constructor({ view, loadFaq = fetchFaq }) {
     this.view = view;
     this.loadFaq = loadFaq;
     this.loader = new PageLoader(view);

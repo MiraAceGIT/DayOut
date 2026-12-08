@@ -19,7 +19,6 @@ final class Ids
         return implode(',', array_map(self::of(...), $numbers));
     }
 
-    /** -1 pour un UUID qui ne vient pas de of() (ex. genere par l'application). */
     public static function numberOf(string $id): int
     {
         return preg_match('/^00000000-0000-7000-8000-(\d{12})$/D', $id, $m) === 1 ? (int) $m[1] : -1;
