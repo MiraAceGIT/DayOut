@@ -64,6 +64,17 @@ final class EventDao extends Dao
         $param = $params ?? new EventSearchParams();
         $query = $this->published();
 
+        $this->applyDateFilters($query, $param);
+        $this->applyTextFilter($query, $param);
+        $this->applySelectionFilters($query, $param);
+        $this->applyAvailabilityFilters($query, $param);
+        $this->applyGeoFilter($query, $param);
+
+        return $this->paginate($query, $param->page, self::SORT_MAP);
+    }
+
+    private function applyDateFilters(QueryBuilder $query, EventSearchParams $param): void
+    {
         if ($param->endingAfter !== null) {
             $query->where('end_at', '>', $param->endingAfter);
         }
@@ -73,16 +84,25 @@ final class EventDao extends Dao
         if ($param->startTo !== null) {
             $query->where('start_at', '<', $param->startTo);
         }
-        if ($param->text !== null) {
-            $like = self::containsPattern($param->text);
-            // Casse et accents ignores par la collation utf8mb4_unicode_ci des colonnes.
-            $query->whereRaw(
-                "title LIKE ? ESCAPE '!' OR description LIKE ? ESCAPE '!' OR venue_name LIKE ? ESCAPE '!' OR city LIKE ? ESCAPE '!'"
-                . ' OR EXISTS (SELECT 1 FROM event_categories AS kc JOIN categories AS kcat ON kcat.id = kc.category_id'
-                . " WHERE kc.event_id = events.id AND kcat.active = 1 AND kcat.label LIKE ? ESCAPE '!')",
-                [$like, $like, $like, $like, $like],
-            );
+    }
+
+    private function applyTextFilter(QueryBuilder $query, EventSearchParams $param): void
+    {
+        if ($param->text === null) {
+            return;
         }
+        $like = self::containsPattern($param->text);
+        // Casse et accents ignores par la collation utf8mb4_unicode_ci des colonnes.
+        $query->whereRaw(
+            "title LIKE ? ESCAPE '!' OR description LIKE ? ESCAPE '!' OR venue_name LIKE ? ESCAPE '!' OR city LIKE ? ESCAPE '!'"
+            . ' OR EXISTS (SELECT 1 FROM event_categories AS kc JOIN categories AS kcat ON kcat.id = kc.category_id'
+            . " WHERE kc.event_id = events.id AND kcat.active = 1 AND kcat.label LIKE ? ESCAPE '!')",
+            [$like, $like, $like, $like, $like],
+        );
+    }
+
+    private function applySelectionFilters(QueryBuilder $query, EventSearchParams $param): void
+    {
         if ($param->city !== null) {
             $query->where('city', $param->city);
         }
@@ -100,24 +120,31 @@ final class EventDao extends Dao
         if ($param->creatorId !== null) {
             $query->where('creator_id', $param->creatorId);
         }
+    }
+
+    private function applyAvailabilityFilters(QueryBuilder $query, EventSearchParams $param): void
+    {
         if ($param->isFree !== null) {
             $query->where('is_paid', !$param->isFree);
         }
         if ($param->onlyAvailable) {
             $query->whereRaw('capacity IS NULL OR registered_count < capacity');
         }
-        if ($param->latitude !== null && $param->longitude !== null && $param->radiusKm !== null) {
-            $box = BoundingBox::around($param->latitude, $param->longitude, $param->radiusKm);
-            $query->whereBetween('latitude', $box->minLat, $box->maxLat);
-            if (!$box->allLongitudes) {
-                $query->whereBetween('longitude', $box->minLng, $box->maxLng);
-            }
-            $query->whereRaw(self::HAVERSINE_KM_SQL, [
-                $param->latitude, $param->latitude, $param->longitude, $param->radiusKm,
-            ]);
-        }
+    }
 
-        return $this->paginate($query, $param->page, self::SORT_MAP);
+    private function applyGeoFilter(QueryBuilder $query, EventSearchParams $param): void
+    {
+        if ($param->latitude === null || $param->longitude === null || $param->radiusKm === null) {
+            return;
+        }
+        $box = BoundingBox::around($param->latitude, $param->longitude, $param->radiusKm);
+        $query->whereBetween('latitude', $box->minLat, $box->maxLat);
+        if (!$box->allLongitudes) {
+            $query->whereBetween('longitude', $box->minLng, $box->maxLng);
+        }
+        $query->whereRaw(self::HAVERSINE_KM_SQL, [
+            $param->latitude, $param->latitude, $param->longitude, $param->radiusKm,
+        ]);
     }
 
     public function findPublishedById(string $id): ?array

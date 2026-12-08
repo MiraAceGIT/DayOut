@@ -39,3 +39,16 @@ export function loadLeaflet() {
   });
   return loading;
 }
+
+/**
+ * Charge Leaflet et leve une erreur explicite si le chargement echoue.
+ * @returns {Promise<any>}
+ * @throws {Error} si Leaflet ne peut pas etre charge
+ */
+export async function requireLeaflet() {
+  const L = await loadLeaflet();
+  if (!L) {
+    throw new Error("Leaflet n'a pas pu etre charge. Verifiez votre connexion ou rechargez la page.");
+  }
+  return L;
+}

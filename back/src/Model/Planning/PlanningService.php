@@ -14,15 +14,13 @@ use App\Model\Route\TravelTime\RoutedTravelTimer;
 
 final class PlanningService
 {
-    /** Borne aussi le nombre d'appels au calculateur d'itineraire pour findLegs(). */
-    public const MAX_EVENTS = 8;
-
     public function __construct(
         private readonly PlanningDao $plannings,
         private readonly PlanningEventDao $planningEvents,
         private readonly EventService $events,
         private readonly CrowFlyTravelTimer $estimate,
         private readonly RoutedTravelTimer $routed,
+        private readonly PlanningPolicy $policy,
     ) {
     }
 
@@ -76,17 +74,14 @@ final class PlanningService
     {
         $planning = $this->owned($id, $userId);
         $eventIds = $this->planningEvents->eventIds($id);
+
         if (in_array($eventId, $eventIds, true)) {
             return $this->detail($planning);
         }
 
         $event = $this->events->findOne($eventId);
-        if (!PlanningDay::of($planning['day'])->overlaps($event->startAt, $event->endAt)) {
-            throw PlanningException::eventOutsideDay($eventId, $planning['day']);
-        }
-        if (count($eventIds) >= self::MAX_EVENTS) {
-            throw PlanningException::full(self::MAX_EVENTS);
-        }
+        $this->policy->assertCanAddEvent($planning, $eventIds, $event);
+
         $this->planningEvents->add($id, $eventId);
         Log::audit('planning.event_add', 'planning', $id, 'success', ['user_id' => $userId, 'event_id' => $eventId]);
 
@@ -96,9 +91,9 @@ final class PlanningService
     public function removeEvent(string $id, string $eventId, string $userId): PlanningDto
     {
         $planning = $this->owned($id, $userId);
-        if ($this->planningEvents->remove($id, $eventId) === 0) {
-            throw PlanningException::eventNotInPlanning($eventId);
-        }
+        $removedCount = $this->planningEvents->remove($id, $eventId);
+        $this->policy->assertEventInPlanning($eventId, $removedCount);
+
         Log::audit('planning.event_remove', 'planning', $id, 'success', ['user_id' => $userId, 'event_id' => $eventId]);
 
         return $this->detail($planning);

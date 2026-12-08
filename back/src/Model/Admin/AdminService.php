@@ -6,9 +6,7 @@ namespace App\Model\Admin;
 use App\Core\Log\Log;
 use App\Core\Orm\Connection;
 use App\Model\Common\PageDto;
-use App\Model\Creator\CreatorStatus;
 use App\Model\Session\SessionService;
-use App\Model\User\Role;
 use App\Model\User\UserDao;
 
 final class AdminService
@@ -18,13 +16,14 @@ final class AdminService
         private readonly UserDao $users,
         private readonly SessionService $sessions,
         private readonly Connection $connection,
+        private readonly AdminPolicy $policy,
     ) {
     }
 
     /** @return array{usersByRole: array{participant: int, creator: int, admin: int}, events: int, pendingReports: int} */
     public function stats(string $actorId): array
     {
-        $this->assertAdmin($actorId);
+        $this->policy->assertAdmin($actorId);
         $counts = array_map('intval', $this->adminUsers->counts());
 
         return [
@@ -37,7 +36,7 @@ final class AdminService
     /** @return PageDto<AdminUserDto> */
     public function findUsers(AdminUserFindQuery $query, string $actorId): PageDto
     {
-        $this->assertAdmin($actorId);
+        $this->policy->assertAdmin($actorId);
         [$rows, $total] = $this->adminUsers->findManyForAdmin($query);
 
         return PageDto::of(array_map(AdminUserDto::fromRow(...), $rows), $query->page, $total);
@@ -49,19 +48,18 @@ final class AdminService
      */
     public function updateUser(string $id, AdminUserUpdateDto $dto, string $actorId): AdminUserDto
     {
-        $this->assertCanManage($id, $actorId);
+        $this->policy->assertCanManage($id, $actorId);
         $before = $this->findUser($id);
-        $changes = array_filter(['role' => $dto->role, 'banned' => $dto->suspended], static fn (mixed $v): bool => $v !== null);
-        if ($dto->role !== null && $dto->role !== $before->role) {
-            $changes['creator_status'] = ($dto->role === Role::Creator->value ? CreatorStatus::Approved : CreatorStatus::None)->value;
-        }
+        $changes = $this->policy->computeChanges($before, $dto);
+
         $this->connection->transaction(function () use ($id, $changes, $dto): void {
             $this->users->updateAccess($id, $changes);
             if ($dto->suspended === true) {
                 $this->sessions->closeAllOf($id, 'account_suspended');
             }
-            $this->assertAnAdminRemains();
+            $this->policy->assertAnAdminRemains();
         });
+
         $after = $this->findUser($id);
         Log::audit('admin.user_update', 'user', $id, 'success', [
             'admin_id' => $actorId,
@@ -75,37 +73,14 @@ final class AdminService
     /** Un compte encore reference (evenements crees...) est refuse par la base : 409 CONFLICT. */
     public function deleteUser(string $id, string $actorId): void
     {
-        $this->assertCanManage($id, $actorId);
+        $this->policy->assertCanManage($id, $actorId);
         $this->connection->transaction(function () use ($id): void {
             if ($this->users->deleteById($id) === 0) {
                 throw AdminException::userNotFound($id);
             }
-            $this->assertAnAdminRemains();
+            $this->policy->assertAnAdminRemains();
         });
         Log::audit('admin.user_delete', 'user', $id, 'success', ['admin_id' => $actorId]);
-    }
-
-    /** Dans la transaction : deux admins qui se retirent l'un l'autre en meme temps ne vident pas le back-office. */
-    private function assertAnAdminRemains(): void
-    {
-        if ($this->users->countActiveAdmins() === 0) {
-            throw AdminException::lastAdmin();
-        }
-    }
-
-    private function assertAdmin(string $actorId): void
-    {
-        if (!$this->users->isAdmin($actorId)) {
-            throw AdminException::adminRequired();
-        }
-    }
-
-    private function assertCanManage(string $id, string $actorId): void
-    {
-        $this->assertAdmin($actorId);
-        if ($id === $actorId) {
-            throw AdminException::ownAccount();
-        }
     }
 
     private function findUser(string $id): AdminUserDto
