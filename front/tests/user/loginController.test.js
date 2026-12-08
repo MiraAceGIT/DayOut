@@ -126,8 +126,8 @@ describe("session de l'application", () => {
       session: role ? { ...session, user: { ...session.user, role } } : null,
     }) }).accessFor(access) === "allow").map((item) => item.label);
     assert.deepEqual(labels(null), ["Carte", "Événements"], "visiteur ne voit pas Planning");
-    assert.deepEqual(labels("participant"), ["Carte", "Événements", "Planning"]);
-    assert.deepEqual(labels("creator"), ["Carte", "Événements", "Planning", "Mes événements"]);
-    assert.deepEqual(labels("admin"), ["Carte", "Événements", "Planning", "Mes événements", "Administration"]);
+    assert.deepEqual(labels("participant"), ["Carte", "Événements", "Planning", "Mes inscriptions"]);
+    assert.deepEqual(labels("creator"), ["Carte", "Événements", "Planning", "Mes inscriptions", "Mes événements"]);
+    assert.deepEqual(labels("admin"), ["Carte", "Événements", "Planning", "Mes inscriptions", "Mes événements", "Administration"]);
   });
 });
