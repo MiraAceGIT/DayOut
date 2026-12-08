@@ -10,8 +10,10 @@ use App\Model\Event\EventException;
 use App\Model\EventRegistration\EventRegistrationDto;
 use App\Model\EventRegistration\EventRegistrationException;
 use App\Model\EventRegistration\EventRegistrationService;
+use LogicException;
 use PDO;
 use PDOException;
+use PDOStatement;
 use Tests\Support\FakeMailer;
 use Tests\Support\FixedClock;
 use Tests\Support\RacingPdo;
@@ -82,7 +84,7 @@ final class EventRegistrationServiceTest extends TestCase
             'school_restricted' => 0, 'restricted_school_id' => null, 'status' => 'published',
         ];
         $placeholders = implode(', ', array_fill(0, count($row), '?'));
-        $this->pdo->prepare('INSERT INTO events (' . implode(', ', array_keys($row)) . ") VALUES ($placeholders)")
+        $this->statement('INSERT INTO events (' . implode(', ', array_keys($row)) . ") VALUES ($placeholders)")
             ->execute(array_values($row));
         return $id;
     }
@@ -90,16 +92,21 @@ final class EventRegistrationServiceTest extends TestCase
     /** Inscription posee directement en base (les triggers s'appliquent, pas les regles du service). */
     private function insertRegistration(string $eventId, string $userId): void
     {
-        $this->pdo->prepare("INSERT INTO registrations (id, event_id, user_id, status, qr_code_hash) VALUES (UUID(), ?, ?, 'registered', ?)")
+        $this->statement("INSERT INTO registrations (id, event_id, user_id, status, qr_code_hash) VALUES (UUID(), ?, ?, 'registered', ?)")
             ->execute([$eventId, $userId, bin2hex(random_bytes(32))]);
     }
 
     /** @param list<mixed> $params */
     private function scalar(string $sql, array $params = []): mixed
     {
-        $statement = $this->pdo->prepare($sql);
+        $statement = $this->statement($sql);
         $statement->execute($params);
         return $statement->fetchColumn();
+    }
+
+    private function statement(string $sql): PDOStatement
+    {
+        return $this->pdo->prepare($sql) ?: throw new LogicException("Cannot prepare: $sql");
     }
 
     private function registeredCount(string $eventId): int
