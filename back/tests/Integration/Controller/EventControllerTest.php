@@ -173,6 +173,7 @@ final class EventControllerTest extends HttpTestCase
         $this->assertSame(250, $event['capacity']);
         $this->assertSame(false, $event['isPaid']);
         $this->assertSame(true, $event['schoolRestricted']);
+        $this->assertSame(['id' => SeedIds::school(1), 'shortName' => 'ISEP'], $event['restrictedSchool']);
         $this->assertSame('2026-11-07T20:00:00+00:00', $event['startAt']);
         $this->assertArrayHasKey('creator', $event);
         $this->assertSame(['id', 'displayName', 'description', 'avatarUrl', 'schoolName'], array_keys($event['creator']));

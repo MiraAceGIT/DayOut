@@ -28,6 +28,7 @@ final class EventMapperTest extends TestCase
             'detail_first_name' => 'BDE', 'detail_last_name' => 'ISEP', 'detail_avatar_url' => null,
             'detail_bio' => null, 'detail_display_name' => 'BDE ISEP', 'detail_creator_description' => null,
             'detail_school_name' => 'Institut superieur', 'detail_school_short_name' => 'ISEP',
+            'restricted_school_name' => 'Institut superieur', 'restricted_school_short_name' => 'ISEP',
         ];
     }
 
@@ -39,7 +40,7 @@ final class EventMapperTest extends TestCase
         $this->assertSame([
             'id', 'title', 'slug', 'description', 'coverImageUrl', 'startAt', 'endAt', 'venueName',
             'addressLine', 'city', 'postalCode', 'latitude', 'longitude', 'capacity', 'registeredCount',
-            'isPaid', 'price', 'externalTicketUrl', 'schoolRestricted', 'status', 'categories', 'creator',
+            'isPaid', 'price', 'externalTicketUrl', 'schoolRestricted', 'restrictedSchool', 'status', 'categories', 'creator',
         ], array_keys($json));
         $this->assertSame('BDE ISEP', $json['creator']->displayName);
         $this->assertSame(12, $json['registeredCount']);
@@ -71,6 +72,18 @@ final class EventMapperTest extends TestCase
         ], $json['creator']);
         $this->assertArrayNotHasKey('creatorId', $json);
         $this->assertArrayNotHasKey('creator_id', $json);
+    }
+
+    public function testRestrictedSchoolIsExposedByItsIdAndShortName(): void
+    {
+        $json = json_decode((string) json_encode(EventMapper::toDto(self::eventRow())), true);
+        $this->assertSame(['id' => Ids::of(1), 'shortName' => 'ISEP'], $json['restrictedSchool']);
+
+        $withoutShortName = EventMapper::toDto(self::eventRow(['restricted_school_short_name' => null]));
+        $this->assertSame('Institut superieur', $withoutShortName->restrictedSchool?->shortName, 'full name when no short name');
+
+        $open = EventMapper::toDto(self::eventRow(['school_restricted' => false, 'restricted_school_id' => null]));
+        $this->assertSame(null, $open->restrictedSchool, 'open to every school');
     }
 
     public function testEventWithoutCategoriesNorCoordinates(): void

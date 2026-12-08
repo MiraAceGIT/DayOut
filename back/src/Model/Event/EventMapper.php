@@ -53,9 +53,22 @@ final class EventMapper
             price: MoneyDto::fromCents($row['price_cents'], $row['currency']),
             externalTicketUrl: $row['external_ticket_url'],
             schoolRestricted: $row['school_restricted'],
+            restrictedSchool: self::restrictedSchool($row),
             status: $row['status'],
             categories: CategoryMapper::toDtos($row['categories'] ?? []),
             creator: CreatorMapper::toDto($row),
+        );
+    }
+
+    /** Nom court de l'ecole, ou son nom complet a defaut (comme l'ecole du createur). Colonnes ajoutees par EventAssembler. */
+    private static function restrictedSchool(array $row): ?EventSchoolDto
+    {
+        if (($row['restricted_school_id'] ?? null) === null) {
+            return null;
+        }
+        return new EventSchoolDto(
+            id: (string) $row['restricted_school_id'],
+            shortName: $row['restricted_school_short_name'] ?? $row['restricted_school_name'],
         );
     }
 

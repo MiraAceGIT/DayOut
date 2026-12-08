@@ -440,6 +440,17 @@ components:
         avatarUrl: { type: [string, "null"], format: uri }
         schoolName: { type: [string, "null"], examples: [ISEP] }
 
+    EventSchool:
+      type: object
+      description: >-
+        Ecole a laquelle un evenement est reserve. `shortName` est le nom court, ou le nom complet si l'ecole n'en a
+        pas. Le front la compare a l'ecole du compte connecte ; l'API refuse de toute facon l'inscription
+        (`EVENT_SCHOOL_RESTRICTED`).
+      required: [id, shortName]
+      properties:
+        id: { type: string, format: uuid, examples: ["a0000000-0000-0000-0000-000000000001"] }
+        shortName: { type: string, examples: [ISEP] }
+
     Category:
       type: object
       description: CategoryDto. Seules les categories actives sont exposees.
@@ -471,6 +482,7 @@ components:
         - price
         - externalTicketUrl
         - schoolRestricted
+        - restrictedSchool
         - status
         - categories
         - creator
@@ -501,6 +513,11 @@ components:
         price: { $ref: "#/components/schemas/Money" }
         externalTicketUrl: { type: [string, "null"], format: uri }
         schoolRestricted: { type: boolean, description: Reserve aux etudiants d'une ecole }
+        restrictedSchool:
+          description: L'ecole en question ; null si l'evenement est ouvert a toutes les ecoles.
+          oneOf:
+            - { $ref: "#/components/schemas/EventSchool" }
+            - { type: "null" }
         status:
           type: string
           enum: [draft, published, cancelled, archived]

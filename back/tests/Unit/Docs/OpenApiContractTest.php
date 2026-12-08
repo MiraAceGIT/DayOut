@@ -15,6 +15,7 @@ use App\Model\Creator\CreatorStatus;
 use App\Model\Event\EventCreateDto;
 use App\Model\Event\EventFindQuery;
 use App\Model\Event\EventMapper;
+use App\Model\Event\EventSchoolDto;
 use App\Model\Event\EventUpdateDto;
 use App\Model\EventRegistration\EventRegistrationMapper;
 use App\Model\EventRegistration\EventRegistrationRecord;
@@ -133,6 +134,19 @@ final class OpenApiContractTest extends TestCase
         $this->assertSame($keys, $schemas['Creator']['required']);
         $this->assertSame('#/components/schemas/Creator', $schemas['Event']['properties']['creator']['$ref']);
         $this->assertArrayNotHasKey('EventDetail', $schemas, 'merged into Event');
+    }
+
+    public function testEventSchoolSchemaMatchesItsDto(): void
+    {
+        $schemas = $this->spec()['components']['schemas'];
+        $keys = array_keys((new EventSchoolDto(Uuid7::generate(), 'ISEP'))->jsonSerialize());
+
+        $this->assertSame($keys, array_keys($schemas['EventSchool']['properties']));
+        $this->assertSame($keys, $schemas['EventSchool']['required']);
+        $this->assertSame(
+            [['$ref' => '#/components/schemas/EventSchool'], ['type' => 'null']],
+            $schemas['Event']['properties']['restrictedSchool']['oneOf'],
+        );
     }
 
     public function testWriteBodiesMatchTheirDtoRules(): void
