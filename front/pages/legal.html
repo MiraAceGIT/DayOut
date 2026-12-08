@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Informations légales — DayOut</title>
+</head>
+<body>
+  <main id="app-root" class="container legal-page">
+    <p id="legal-status" class="status-message" role="status"></p>
+    <p id="legal-error" class="alert alert--error" role="alert"></p>
+    <button id="legal-retry" class="button button--primary" type="button" hidden>Réessayer</button>
+
+    <article id="legal-article" class="legal-page__article" aria-busy="false" hidden>
+      <h1 id="legal-title"></h1>
+      <p id="legal-updated-at" class="legal-page__updated"></p>
+      <div id="legal-body" class="legal-page__body"></div>
+    </article>
+  </main>
+</body>
+</html>
