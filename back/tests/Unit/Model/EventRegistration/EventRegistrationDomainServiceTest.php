@@ -37,7 +37,7 @@ final class EventRegistrationDomainServiceTest extends TestCase
 
     private static function registration(EventRegistrationStatus $status): EventRegistrationRecord
     {
-        return new EventRegistrationRecord(Ids::of(7), Ids::of(5), self::student(), $status, '2030-01-01T00:00:00+00:00');
+        return new EventRegistrationRecord(Ids::of(7), Ids::of(5), self::student(), $status, '2030-01-01T00:00:00+00:00', str_repeat('a', 32));
     }
 
     private function refused(string $code, callable $check): void

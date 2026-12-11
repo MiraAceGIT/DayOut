@@ -29,8 +29,8 @@ final class RegistrationRulesTest extends TestCase
 
     private function register(int $event, int $user): void
     {
-        $this->pdo->prepare("INSERT INTO registrations (id, event_id, user_id, status, qr_code_hash) VALUES (?, ?, ?, 'registered', ?)")
-            ->execute([Uuid7::generate(), SeedIds::event($event), SeedIds::user($user), bin2hex(random_bytes(32))]);
+        $this->pdo->prepare("INSERT INTO registrations (id, event_id, user_id, status, check_in_token) VALUES (?, ?, ?, 'registered', ?)")
+            ->execute([Uuid7::generate(), SeedIds::event($event), SeedIds::user($user), bin2hex(random_bytes(16))]);
     }
 
     public function testRegistrationsHaveAMandatoryUniqueId(): void
@@ -42,11 +42,11 @@ final class RegistrationRulesTest extends TestCase
         $this->assertCount(count($ids), array_unique($ids));
 
         [$event, $user] = [SeedIds::event(7), SeedIds::user(9)];
-        $withoutId = fn () => $this->pdo->prepare("INSERT INTO registrations (event_id, user_id, status, qr_code_hash) VALUES (?, ?, 'registered', ?)")
-            ->execute([$event, $user, bin2hex(random_bytes(32))]);
+        $withoutId = fn () => $this->pdo->prepare("INSERT INTO registrations (event_id, user_id, status, check_in_token) VALUES (?, ?, 'registered', ?)")
+            ->execute([$event, $user, bin2hex(random_bytes(16))]);
         $this->assertThrows(PDOException::class, $withoutId, 'no default id');
-        $duplicate = fn () => $this->pdo->prepare("INSERT INTO registrations (id, event_id, user_id, status, qr_code_hash) VALUES (?, ?, ?, 'registered', ?)")
-            ->execute([$ids[0], $event, $user, bin2hex(random_bytes(32))]);
+        $duplicate = fn () => $this->pdo->prepare("INSERT INTO registrations (id, event_id, user_id, status, check_in_token) VALUES (?, ?, ?, 'registered', ?)")
+            ->execute([$ids[0], $event, $user, bin2hex(random_bytes(16))]);
         $this->assertThrows(PDOException::class, $duplicate, 'unique');
     }
 

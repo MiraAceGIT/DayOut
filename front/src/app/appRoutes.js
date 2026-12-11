@@ -8,6 +8,7 @@ import { mountLogin } from "../pages/user/login.js";
 import { mountPlanning } from "../pages/planning.js";
 import { mountMyEvents } from "../pages/event/myEvents.js";
 import { mountMyRegistrations } from "../pages/event/myRegistrations.js";
+import { mountCheckIn } from "../pages/event/checkIn.js";
 import { mountEventForm } from "../pages/event/eventForm.js";
 import { mountAdminDashboard, mountAdminFaq, mountAdminUsers } from "../pages/admin.js";
 import { mountLegal } from "../pages/legal.js";
@@ -29,6 +30,7 @@ export const ROUTES = [
   { path: "/my-registrations", file: "pages/event/my-registrations.html", mount: mountMyRegistrations, access: "user" },
   { path: "/my-events",     file: "pages/event/my-events.html",    mount: mountMyEvents, access: "creator" },
   { path: "/event-form",    file: "pages/event/event-form.html",   mount: mountEventForm, access: "creator" },
+  { path: "/check-in",      file: "pages/event/check-in.html",     mount: mountCheckIn,   access: "creator" },
   { path: "/admin",         file: "pages/admin/admin.html",        mount: mountAdminDashboard, access: "admin" },
   { path: "/admin/users",   file: "pages/admin/users.html",        mount: mountAdminUsers,     access: "admin" },
   { path: "/admin/faq",     file: "pages/admin/faq.html",          mount: mountAdminFaq,       access: "admin" },

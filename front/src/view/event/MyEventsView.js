@@ -6,7 +6,10 @@ import { cancelConfirmation, deleteConfirmation, EVENT_ACTION_DONE, publishConfi
 
 /** @typedef {import("../../model/event/event.js").Event} Event */
 /** @typedef {import("./eventActionsPresenter.js").EventAction} EventAction */
-/** @typedef {{ onPublish: (e: Event) => void, onCancel: (e: Event) => void, onDelete: (e: Event) => void }} EventHandlers */
+/**
+ * @typedef {{ canCheckIn: (e: Event) => boolean, onPublish: (e: Event) => void, onCancel: (e: Event) => void,
+ *   onDelete: (e: Event) => void }} EventHandlers
+ */
 
 const STATUS_LABELS = { draft: "Brouillon", published: "Publié", cancelled: "Annulé", archived: "Archivé" };
 
@@ -48,7 +51,7 @@ export class MyEventsView {
   }
 
   /** @param {Event} event @param {EventHandlers} handlers */
-  item(event, { onPublish, onCancel, onDelete }) {
+  item(event, { canCheckIn, onPublish, onCancel, onDelete }) {
     const button = (/** @type {string} */ label, /** @type {() => void} */ action) =>
       h("button", { class: "button button--secondary button--small", type: "button", onClick: action }, label);
     const places = event.capacity === null ? "" : ` / ${event.capacity}`;
@@ -60,6 +63,7 @@ export class MyEventsView {
         h("p", {}, `${formatEventWhen(event.startAt, event.endAt, { withYear: true })} · ${STATUS_LABELS[event.status] ?? event.status}`),
         h("p", {}, `${event.registeredCount}${places} inscrit${event.registeredCount > 1 ? "s" : ""}`)),
       h("div", { class: "my-events__actions" },
+        canCheckIn(event) ? h("a", { class: "button button--primary button--small", href: link("/check-in", { id: event.id }) }, "Scanner les entrées") : null,
         event.status === "published" ? h("a", { class: "button button--secondary button--small", href: link("/event", { id: event.id }) }, "Voir") : null,
         editable ? h("a", { class: "button button--secondary button--small", href: link("/event-form", { id: event.id }) }, "Modifier") : null,
         event.status === "draft" ? button("Publier", () => onPublish(event)) : null,

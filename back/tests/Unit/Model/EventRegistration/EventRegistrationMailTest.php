@@ -13,6 +13,8 @@ final class EventRegistrationMailTest extends TestCase
 {
     private const FRONT = 'http://front.test';
 
+    private const TOKEN = '3f9a1c0b77de0a419b2ec5f04d18e6a3';
+
     /** @param array<string, mixed> $row */
     private static function event(array $row = []): EventDto
     {
@@ -25,7 +27,7 @@ final class EventRegistrationMailTest extends TestCase
     public function testTheMailSaysWhatWhenWhereAndLinksToTheEvent(): void
     {
         $event = self::event();
-        $body = EventRegistrationMail::body('Jakub', $event, self::FRONT);
+        $body = EventRegistrationMail::body('Jakub', $event, self::TOKEN, self::FRONT);
 
         $this->assertSame('Inscription confirmée : Atelier gratuit', EventRegistrationMail::subject($event));
         $this->assertStringContains("Bonjour Jakub,\n", $body);
@@ -35,9 +37,17 @@ final class EventRegistrationMailTest extends TestCase
         $this->assertStringContains(self::FRONT . "/my-registrations\n", $body);
     }
 
+    public function testTheMailGivesTheCheckInCodeInReadableGroups(): void
+    {
+        $body = EventRegistrationMail::body('Jakub', self::event(), self::TOKEN, self::FRONT);
+
+        $this->assertStringContains("code d'entrée : 3f9a 1c0b 77de 0a41 9b2e c5f0 4d18 e6a3\n", $body);
+        $this->assertStringContains('le QR code affiché dans « Mes événements »', $body);
+    }
+
     public function testAnIncompletePlaceKeepsOnlyItsKnownParts(): void
     {
-        $body = EventRegistrationMail::body('Jakub', self::event(['venue_name' => null, 'address_line' => null]), self::FRONT);
+        $body = EventRegistrationMail::body('Jakub', self::event(['venue_name' => null, 'address_line' => null]), self::TOKEN, self::FRONT);
 
         $this->assertStringContains("à 9 h 30\n75006 Paris\n", $body);
         $this->assertStringNotContains(', 75006', $body);

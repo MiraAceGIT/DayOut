@@ -11,6 +11,8 @@ final readonly class EventRegistrationRecord
         public string $userId,
         public EventRegistrationStatus $status,
         public string $registeredAt,
+        public string $checkInToken,
+        public ?string $checkedInAt = null,
     ) {
     }
 
@@ -22,6 +24,8 @@ final readonly class EventRegistrationRecord
             userId:       $row['user_id'],
             status:       EventRegistrationStatus::from($row['status']),
             registeredAt: $row['registered_at'],
+            checkInToken: $row['check_in_token'],
+            checkedInAt:  $row['checked_in_at'],
         );
     }
 }

@@ -1,0 +1,114 @@
+/* Page « Scanner les entrees » (createur, sur smartphone) et QR code d'entree (« Mes evenements »). */
+.check-in {
+  padding-block: var(--space-6);
+  max-width: 36rem;
+}
+
+.check-in__event { font-weight: 600; }
+
+.check-in__panel {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.check-in__camera {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+
+.check-in__viewport {
+  width: 100%;
+  aspect-ratio: 1;
+  max-height: 60vh;
+  border-radius: var(--radius-card);
+  background: var(--color-brand);
+  overflow: hidden;
+}
+
+.check-in__video {
+  display: none;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.check-in__video--on { display: block; }
+
+.check-in__hint:empty { display: none; }
+
+.check-in__result {
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  border: 2px solid var(--color-border-light);
+  background: var(--color-surface);
+}
+
+.check-in__result[data-tone="success"] { border-color: var(--color-success); }
+.check-in__result[data-tone="warning"] { border-color: var(--color-warning); }
+.check-in__result[data-tone="error"] { border-color: var(--color-error); background: var(--color-error-bg); }
+
+.check-in__result-title {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-h3);
+  font-weight: 700;
+}
+
+.check-in__manual {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+
+.check-in__manual .field { width: 100%; }
+
+.check-in__history {
+  padding-left: var(--space-5);
+  font-size: var(--font-size-detail);
+}
+
+.check-in__history-item--success { color: var(--color-success); }
+.check-in__history-item--warning { color: var(--color-warning); }
+.check-in__history-item--error { color: var(--color-error); }
+
+.my-registration {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+}
+
+.entry-pass {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  text-align: center;
+}
+
+.entry-pass__qr {
+  width: min(100%, 16rem);
+  aspect-ratio: 1;
+}
+
+.qr-code {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.entry-pass__code {
+  font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+  letter-spacing: .05em;
+  user-select: all;
+}
+
+.entry-pass__note {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--font-size-detail);
+}
+
+.entry-pass--done { color: var(--color-success); font-weight: 600; }

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { EVENT, PLANNING, fakeApi } from "./fakeApi.js";
+import { CHECK_IN_CODE, EVENT, ONGOING, PLANNING, fakeApi } from "./fakeApi.js";
 
 /** Les violations de CSP et les erreurs JS font echouer le test. @param {import("@playwright/test").Page} page */
 function failOnPageErrors(page) {
@@ -49,4 +49,32 @@ test("connexion : mauvais mot de passe, puis retour a la page demandee", async (
   await expect(page).toHaveURL(/\/planning$/);
   await expect(page.getByRole("heading", { level: 2, name: PLANNING.name })).toBeVisible();
   await expect(page.locator("#planning-map.leaflet-container")).toBeVisible();
+});
+
+test("mes evenements a venir : le QR code d'entree s'affiche avec son code de secours", async ({ page }) => {
+  const errors = failOnPageErrors(page);
+  await fakeApi(page, { signedIn: true });
+  await page.goto("my-registrations");
+
+  await expect(page.getByRole("img", { name: `QR code d’entrée : ${EVENT.title}` })).toBeVisible();
+  await expect(page.locator(".entry-pass__code")).toHaveText("3f9a 1c0b 77de 0a41 9b2e c5f0 4d18 e6a3");
+  expect(errors).toEqual([]);
+});
+
+test("scanner les entrees : le createur valide un code a la main, puis un code faux est refuse", async ({ page }) => {
+  const errors = failOnPageErrors(page);
+  await fakeApi(page, { signedIn: true, creator: true });
+  await page.goto(`check-in?id=${ONGOING.id}`);
+
+  await expect(page.locator("#check-in-event")).toContainText(ONGOING.title);
+  await page.getByLabel(/Code d’entrée/).fill(CHECK_IN_CODE.toUpperCase().match(/.{4}/g).join(" "));
+  await page.getByRole("button", { name: "Valider le code" }).click();
+  await expect(page.locator("#check-in-result")).toContainText("✅ Présent");
+  await expect(page.locator("#check-in-result")).toContainText("Lina Martin · ISEP");
+
+  await page.getByLabel(/Code d’entrée/).fill("0".repeat(32));
+  await page.getByRole("button", { name: "Valider le code" }).click();
+  await expect(page.locator("#check-in-result")).toContainText("❌ Code invalide");
+  await expect(page.locator("#check-in-history li")).toHaveCount(2);
+  expect(errors).toEqual([]);
 });

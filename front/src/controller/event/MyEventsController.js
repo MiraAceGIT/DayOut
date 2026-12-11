@@ -1,4 +1,5 @@
 import { messageFor } from "../../core/errors.js";
+import { isCheckInOpen } from "../../model/checkIn/checkInWindow.js";
 import { changeEventStatus, deleteEvent, fetchMyEvents } from "../../model/event/eventWriteService.js";
 import { PageLoader } from "../PageLoader.js";
 
@@ -33,6 +34,7 @@ export class MyEventsController {
         const upcoming = events.filter((e) => new Date(e.endAt) > now).reverse(); // le plus proche d'abord
         const past = events.filter((e) => new Date(e.endAt) <= now);
         this.view.showEvents({ upcoming, past }, {
+          canCheckIn: (e) => isCheckInOpen(e, now),
           onPublish: (e) => this.act(() => this.view.confirmPublish(e), () => this.api.changeStatus(e.id, "published"), "published"),
           onCancel: (e) => this.act(() => this.view.confirmCancel(e), () => this.api.changeStatus(e.id, "cancelled"), "cancelled"),
           onDelete: (e) => this.act(() => this.view.confirmDelete(e), () => this.api.remove(e.id), "deleted"),

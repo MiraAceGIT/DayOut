@@ -1,0 +1,107 @@
+tags:
+  - name: check-ins
+    description: >-
+      Controle des presences aux evenements gratuits : le createur scanne le QR code d'entree de chaque participant.
+
+paths:
+  /v1/events/{id}/check-ins:
+    post:
+      tags: [check-ins]
+      summary: Valider l'entree d'un participant
+      description: >-
+        Le createur de l'evenement (lui seul, pas un admin) envoie le code d'entree lu dans le QR code du participant
+        ou tape a la main (`checkInToken` de son inscription ; espaces, tirets et majuscules toleres). Possible
+        uniquement le jour de l'evenement (des minuit, heure de Paris) et jusqu'a sa fin ; un code ne se valide
+        qu'une fois. Un code inconnu, modifie, d'un autre evenement ou d'une inscription annulee donne la meme
+        reponse 422 `CHECK_IN_TOKEN_INVALID`. Apres la fin de l'evenement, les inscrits non scannes passent absents
+        (`no_show`). 60 scans refuses par createur et par quart d'heure (429 au-dela, en-tete Retry-After).
+      operationId: createCheckIn
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identifiant de l'evenement (UUID). Toute valeur invalide donne 404.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CheckInCreate" }
+      responses:
+        "201":
+          description: Entree validee, l'inscription passe a `attended`
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/CheckIn" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: >-
+            Role createur requis (`ROLE_REQUIRED`), evenement d'un autre (`CHECK_IN_FORBIDDEN`) ou en-tete
+            `X-CSRF-Token` absent avec le cookie de session (`CSRF_TOKEN_INVALID`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "404":
+          description: Evenement inexistant ou non publie (`EVENT_NOT_FOUND`), ou `id` invalide (`NOT_FOUND`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "409":
+          description: >-
+            Deja scanne (`ALREADY_CHECKED_IN`, avec `checkIn` : qui et a quelle heure) ou controle ferme
+            (`CHECK_IN_NOT_OPEN`, avec `opensAt` et `closesAt`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "422":
+          description: >-
+            Code mal forme (`VALIDATION_ERROR` sur `token`) ou qui ne correspond a aucune inscription active a cet
+            evenement (`CHECK_IN_TOKEN_INVALID`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+components:
+  schemas:
+    CheckInCreate:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+          maxLength: 64
+          description: Code d'entree, 32 caracteres hexadecimaux une fois espaces et tirets retires
+          examples: ["3f9a 1c0b 77de 0a41 9b2e c5f0 4d18 e6a3"]
+
+    CheckIn:
+      type: object
+      description: Entree validee
+      required: [registrationId, checkedInAt, participant]
+      properties:
+        registrationId:
+          type: string
+          format: uuid
+        checkedInAt:
+          type: string
+          format: date-time
+          description: Heure du scan (UTC)
+        participant: { $ref: "#/components/schemas/CheckInParticipant" }
+
+    CheckInParticipant:
+      type: object
+      description: De quoi reconnaitre la personne a l'entree
+      required: [firstName, lastName, school]
+      properties:
+        firstName: { type: string }
+        lastName: { type: string }
+        school:
+          type: [string, "null"]
+          description: Nom court de l'ecole (nom complet a defaut)

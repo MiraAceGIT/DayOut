@@ -58,6 +58,7 @@ L'admin est en cours.
 ### Dependances runtime (servies par le site)
 
 - **Leaflet 1.9.4** (UMD + CSS) dans `assets/vendor/leaflet/`, charge avec `integrity` ; tuiles **OpenStreetMap**
+- **qrcode-generator 1.4.4** (MIT) et **jsQR 1.4.0** (Apache-2.0) dans `assets/vendor/`, charges a la demande par `src/core/vendorScript.js` avec `integrity`
 - **Polices auto-hebergees** (`assets/fonts/`, licence OFL) : Figtree (400-700), Fredoka (600-700) ; aucun appel a Google Fonts
 
 Aucune dependance npm installee localement : `node --test` fonctionne sans `node_modules`.
@@ -168,11 +169,14 @@ front/
 ├── index.html                    ← carte "Que faire autour de toi ?" (plein ecran, sans footer)
 ├── pages/                        ← HTML des pages (seul le <main> est affiche, par le routeur)
 │   ├── home.html, faq.html, not-found.html
-│   ├── event/                    ← events.html (liste), event.html (detail), my-registrations.html (mes inscriptions)
+│   ├── event/                    ← events.html (liste), event.html (detail), my-registrations.html (mes inscriptions),
+│   │                               check-in.html (scanner les entrees)
 │   ├── forbidden.html            ← page 403 (garde des pages)
 │   └── user/                     ← register.html (inscription), confirm-email.html (lien du mail), login.html (connexion)
 ├── assets/
 │   ├── vendor/leaflet/           ← Leaflet 1.9.4 (licence BSD-2), servi par le site : la CSP n'autorise aucun script tiers
+│   ├── vendor/qrcode-generator/  ← generation des QR codes d'entree (MIT)
+│   ├── vendor/jsqr/              ← lecture de QR code si BarcodeDetector est absent (iOS, Firefox ; Apache-2.0)
 │   ├── img/dayout-logo-light.svg ← logo (blanc + orange, pour fond violet nuit)
 │   └── css/                      ← CSS global (sans JS proprietaire)
 │       ├── main.css              ← point d'entree unique (@import)
@@ -403,7 +407,14 @@ shared/          -> shared/ uniquement (utilitaires purs)
 - **Mes evenements a venir** (`/my-registrations`, `MyRegistrationsController` + `MyRegistrationsView`) :
   `GET /v1/me/registrations`, une carte `renderEventCard` par evenement (en cours compris, le plus proche d'abord),
   message et lien « Decouvrir les evenements » si la liste est vide. Lien « Mes inscriptions » dans le menu ; le mail
-  de confirmation pointe aussi vers cette page.
+  de confirmation pointe aussi vers cette page. Sous chaque carte, le **QR code d'entree** (SVG, composant `qrCode`)
+  et son code lisible en groupes de 4 (secours si le QR ne s'affiche pas) ; « Entree validee » une fois scanne.
+- **Scanner les entrees** (`/check-in?id=`, `access: "creator"`, G4B-74) : bouton dans « Mes evenements » le jour J
+  seulement (`isCheckInOpen` : gratuit, publie, de minuit heure de Paris a la fin). `CheckInController` +
+  `CheckInView` : camera arriere (`QrScanner` : `BarcodeDetector` natif, sinon jsQR charge a la demande ; HTTPS
+  obligatoire), saisie manuelle du code en secours, un scan a la fois, meme QR ignore 3 s. Resultat annonce
+  (`aria-live`) et vibration : ✅ present (nom, ecole), ⚠️ deja scanne (qui, a quelle heure), ❌ code invalide ou
+  controle ferme ; 10 derniers scans listes. `checkInParticipant` ne contacte pas l'API pour un QR etranger.
 
 ### Composants reutilisables (`src/view/components/`)
 
@@ -413,6 +424,8 @@ shared/          -> shared/ uniquement (utilitaires purs)
 | `logo`        | `renderLogo()`, seul endroit qui connait le fichier du logo         |
 | `icon`        | `icon(name)`, `pinIcon()` : SVG Lucide via `createElementNS`         |
 | `pill`        | `renderCategoryPill`, `renderPricePill`, `renderPlacesPill` (+ `.pill`) |
+| `qrCode`      | `renderQrCode(container, text, { label })` : QR code en SVG accessible |
+| `qrScanner`   | `QrScanner` : camera arriere + lecture continue de QR codes          |
 | `eventMeta`   | `joinMeta`, `distanceText` (lignes de details)                       |
 | `cover`       | `setCover(img, url)` : couverture de l'API si son URL est sure, sinon illustration par defaut (aussi si l'image ne charge pas) |
 | `searchBox`   | `renderSearchBox()` (header, accueil) et `SearchBox` (champs synchronises, relus a chaque appel) |

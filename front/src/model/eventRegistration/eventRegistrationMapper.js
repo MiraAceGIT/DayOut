@@ -9,6 +9,7 @@ export function toEventRegistration(dto) {
     id: dto.id,
     status: dto.status,
     registeredAt: dto.registeredAt,
+    checkInToken: dto.checkInToken,
     event: toEvent(dto.event),
   };
 }

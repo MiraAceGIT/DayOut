@@ -9,8 +9,8 @@ use App\Core\Log\Log;
 use App\Core\Mail\Mailer;
 use App\Model\Event\EventDto;
 use App\Model\Event\EventService;
+use App\Model\EventRegistration\Attendance\CheckInToken;
 use App\Model\User\UserService;
-use App\Shared\SecureToken;
 use PDOException;
 use Throwable;
 
@@ -35,11 +35,11 @@ final class EventRegistrationService
         $registration = $this->registrations->findByEventAndUser($eventId, $userId);
         EventRegistrationDomainService::checkCanRegister($event, $registration, $userId, $now);
 
-        $qrCodeHash = SecureToken::hash(SecureToken::generate());
+        $checkInToken = CheckInToken::generate();
         try {
             if ($registration === null) {
-                $id = $this->registrations->register($eventId, $userId, $qrCodeHash, $now);
-            } elseif ($this->registrations->reactivate($registration->id, $qrCodeHash, $now) === 0) {
+                $id = $this->registrations->register($eventId, $userId, $checkInToken, $now);
+            } elseif ($this->registrations->reactivate($registration->id, $checkInToken, $now) === 0) {
                 throw EventRegistrationException::alreadyRegistered($eventId);
             } else {
                 $id = $registration->id;
@@ -54,7 +54,7 @@ final class EventRegistrationService
             ['event_id' => $eventId, 'user_id' => $userId, 'reactivated' => $registration !== null]);
 
         $created = $this->findMine($eventId, $userId);
-        $this->sendConfirmation($userId, $created->event);
+        $this->sendConfirmation($userId, $created);
 
         return $created;
     }
@@ -103,16 +103,16 @@ final class EventRegistrationService
         );
     }
 
-    private function sendConfirmation(string $userId, EventDto $event): void
+    private function sendConfirmation(string $userId, EventRegistrationDto $registration): void
     {
         try {
             $user = $this->users->findContact($userId);
             if ($user !== null) {
-                $this->mailer->send($user['email'], EventRegistrationMail::subject($event),
-                    EventRegistrationMail::body($user['first_name'], $event, $this->config->frontUrl));
+                $this->mailer->send($user['email'], EventRegistrationMail::subject($registration->event), EventRegistrationMail::body(
+                    $user['first_name'], $registration->event, $registration->checkInToken, $this->config->frontUrl));
             }
         } catch (Throwable $e) {
-            Log::error('Registration confirmation mail failed', ['exception' => $e, 'event_id' => $event->id]);
+            Log::error('Registration confirmation mail failed', ['exception' => $e, 'event_id' => $registration->event->id]);
         }
     }
 }

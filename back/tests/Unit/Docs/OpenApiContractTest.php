@@ -16,6 +16,10 @@ use App\Model\Event\EventFindQuery;
 use App\Model\Event\EventMapper;
 use App\Model\Event\EventSchoolDto;
 use App\Model\Event\EventUpdateDto;
+use App\Model\EventRegistration\Attendance\CheckInCreateDto;
+use App\Model\EventRegistration\Attendance\CheckInDto;
+use App\Model\EventRegistration\Attendance\CheckInParticipantDto;
+use App\Model\EventRegistration\Attendance\CheckInToken;
 use App\Model\EventRegistration\EventRegistrationMapper;
 use App\Model\EventRegistration\EventRegistrationRecord;
 use App\Model\EventRegistration\EventRegistrationStatus;
@@ -227,7 +231,8 @@ final class OpenApiContractTest extends TestCase
     {
         $schemas = $this->spec()['components']['schemas'];
         $dto = EventRegistrationMapper::toDto(
-            new EventRegistrationRecord(Ids::of(7), Ids::of(1), Ids::of(9), EventRegistrationStatus::Registered, '2030-01-01T00:00:00+00:00'),
+            new EventRegistrationRecord(Ids::of(7), Ids::of(1), Ids::of(9), EventRegistrationStatus::Registered, '2030-01-01T00:00:00+00:00',
+                str_repeat('a', 32)),
             EventMapper::toDto(EventMapperTest::eventRow(), EventMapperTest::creator(), []),
         );
         $dtoKeys = array_keys($dto->jsonSerialize());
@@ -236,6 +241,21 @@ final class OpenApiContractTest extends TestCase
         $this->assertSame($dtoKeys, $schemas['EventRegistration']['required'], 'every field is always present');
         $this->assertSame(['$ref' => '#/components/schemas/Event'], $schemas['EventRegistration']['properties']['event']);
         $this->assertSame(['$ref' => '#/components/schemas/EventRegistration'], $schemas['EventRegistrationList']['properties']['items']['items']);
+    }
+
+    public function testCheckInSchemasMatchTheirDtos(): void
+    {
+        $schemas = $this->spec()['components']['schemas'];
+        $checkIn = (array) json_decode((string) json_encode(new CheckInDto(Ids::of(7), '2030-01-12T18:30:00+00:00',
+            new CheckInParticipantDto('Yovanne', 'Ponnou', null))), true);
+
+        $this->assertSame(array_keys($checkIn), $schemas['CheckIn']['required']);
+        $this->assertSame(array_keys($checkIn), array_keys($schemas['CheckIn']['properties']));
+        $this->assertSame(array_keys($checkIn['participant']), $schemas['CheckInParticipant']['required']);
+        $this->assertSame(array_keys(CheckInCreateDto::RULES), $schemas['CheckInCreate']['required']);
+        $this->assertSame(array_keys(CheckInCreateDto::RULES), array_keys($schemas['CheckInCreate']['properties']));
+        $pattern = '/' . $schemas['EventRegistration']['properties']['checkInToken']['pattern'] . '/';
+        $this->assertSame(1, preg_match($pattern, CheckInToken::generate()));
     }
 
     public function testPlanningSchemasMatchTheirDtos(): void

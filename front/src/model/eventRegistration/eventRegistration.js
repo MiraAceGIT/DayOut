@@ -6,6 +6,7 @@
  * @property {string} id
  * @property {string} status
  * @property {string} registeredAt
+ * @property {string} checkInToken  code d'entree, a presenter en QR code le jour J
  * @property {Event} event
  */
 

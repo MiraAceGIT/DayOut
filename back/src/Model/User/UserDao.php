@@ -28,6 +28,22 @@ final class UserDao extends Dao
         return $row === null ? null : ['email' => (string) $row['email'], 'first_name' => (string) $row['first_name']];
     }
 
+    /** @return array{first_name: string, last_name: string, school: ?string}|null ecole : nom court, sinon nom complet */
+    public function findIdentity(string $id): ?array
+    {
+        $row = $this->table()
+            ->select('users.first_name', 'users.last_name')
+            ->selectRaw('COALESCE(schools.short_name, schools.name) AS school')
+            ->leftJoin('schools', 'schools.id', '=', 'users.school_id')
+            ->where('users.id', $id)
+            ->first();
+        return $row === null ? null : [
+            'first_name' => (string) $row['first_name'],
+            'last_name'  => (string) $row['last_name'],
+            'school'     => $row['school'] === null ? null : (string) $row['school'],
+        ];
+    }
+
     public function markEmailVerified(string $id, DateTimeImmutable $at): void
     {
         $this->table()->where('id', $id)->update(['email_verified' => true, 'email_verified_at' => $at]);

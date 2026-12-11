@@ -140,6 +140,7 @@ manquante, un entier invalide, un booleen malforme (`true`/`false`, `1`/`0`,
 | `TRUSTED_PROXIES`      | _(vide)_          | Reverse proxies devant l'API (IP ou CIDR, separees par des virgules) : `X-Forwarded-For` n'est lu que derriere eux. **A renseigner en prod derriere un proxy.** |
 | `RATE_LIMIT_REGISTRATIONS_PER_HOUR` | `5` | Inscriptions reussies par client et par heure |
 | `RATE_LIMIT_REGISTRATION_ATTEMPTS_PER_HOUR` | `30` | Tentatives d'inscription (refusees ou non) par client et par heure |
+| `RATE_LIMIT_CHECK_IN_FAILURES_PER_15_MIN` | `60` | Scans refuses (code faux, deja scanne…) par createur et par quart d'heure |
 | `RATE_LIMIT_EMAIL_VERIFICATIONS_PER_HOUR` | `30` | Essais de confirmation par client et par heure |
 | `RATE_LIMIT_PUBLIC_SEARCH_PER_HOUR` | `300` | Recherches publiques (`GET /v1/events` et `GET /v1/creators`, compteur commun) par client et par heure |
 | `HEALTH_TOKEN`         | _(vide)_          | Optionnel. `GET /health` avec `X-Health-Token: <jeton>` renvoie aussi l'etat de la base ; vide = jamais. 32 caracteres au moins en prod |
@@ -260,6 +261,8 @@ back/
 │   │   │                 EventRegistrationDomainService (regles pures), EventRegistrationDao + EventRegistrationRecord,
 │   │   │                 EventRegistrationDto, EventRegistrationMapper, EventRegistrationMail, EventRegistrationStatus,
 │   │   │                 EventRegistrationException
+│   │   │   └── Attendance/ ← presence (G4B-74) : CheckInService, CheckInDomainService, CheckInWindow, CheckInToken,
+│   │   │                     CheckInCreateDto, CheckInDto, AttendanceClosureService, CheckInException
 │   │   ├── Session/    ← connexion (SessionService, LoginPolicy, SessionDao, LoginDto, SessionDto, AuthException)
 │   │   ├── Creator/    ← annuaire public des createurs (CreatorService, CreatorDao, CreatorMapper)
 │   │   ├── Faq/  Category/  School/
@@ -521,8 +524,8 @@ regles sont reparties entre PHP et SQL, chacune a un seul endroit :
 | | payant : billetterie externe uniquement | `409 EVENT_EXTERNAL_TICKETING` |
 | | reserve a une ecole, e-mail confirme, compte non banni, score de fiabilite | `403 EVENT_SCHOOL_RESTRICTED` / `EMAIL_NOT_VERIFIED` / `USER_BANNED` / `RELIABILITY_TOO_LOW` |
 
-- **Reinscription** : une inscription annulee est reactivee (meme ligne, nouveau `registered_at`, nouveau hash de QR
-  code) ; le compteur `registered_count` suit par les triggers.
+- **Reinscription** : une inscription annulee est reactivee (meme ligne, nouveau `registered_at`, nouveau jeton
+  d'entree) ; le compteur `registered_count` suit par les triggers.
 - **Audit** : `registration.create` (avec `reactivated`) et `registration.cancel` dans `audit-AAAA-MM-JJ.log`.
 - **Mail** : `EventRegistrationMail` (sujet et texte : titre, date en francais via `Shared\DateFormatter`, lieu, liens
   vers l'evenement et vers `/my-registrations`). Il part apres l'inscription ; un echec est journalise et ne l'annule
@@ -532,6 +535,34 @@ regles sont reparties entre PHP et SQL, chacune a un seul endroit :
 - **Ecole reservee** : `Event.schoolRestricted` vaut `null` (ouvert a toutes les ecoles) ou `{ id, shortName }`
   (`EventSchoolDto`, nom court de l'ecole, sinon son nom). Il remplace l'ancien booleen ; le formulaire de creation
   envoie toujours `restrictedSchoolId`, et la base garde ses deux colonnes.
+
+### Presence aux evenements (QR code, G4B-74)
+
+Chaque inscription porte un `checkInToken` (32 hex, `bin2hex(random_bytes(16))`, stocke en clair : voir ADR 0007), rendu
+dans `GET /v1/me/registrations` pour afficher le QR code, et donne en clair (groupes de 4) dans le mail de confirmation.
+Les evenements payants n'ont jamais d'inscription, donc jamais de QR code.
+
+`POST /v1/events/{id}/check-ins` `{ "token": "…" }` (createur connecte, `CheckInController` -> `CheckInService`) :
+
+| Regle | Code |
+| --- | --- |
+| evenement publie | `404 EVENT_NOT_FOUND` |
+| seul son createur scanne (un admin aussi est refuse) | `403 CHECK_IN_FORBIDDEN` |
+| de minuit (Paris) le jour du debut jusqu'a `end_at` | `409 CHECK_IN_NOT_OPEN` (`opensAt`, `closesAt`) |
+| jeton mal forme, inconnu, d'un autre evenement ou annule (meme reponse) | `422 CHECK_IN_TOKEN_INVALID` |
+| une seule validation (`UPDATE … WHERE status = 'registered'`, sur aussi en double scan simultane) | `409 ALREADY_CHECKED_IN` (`checkIn` : qui, quand) |
+| 60 refus par quart d'heure et par createur | `429` |
+
+Succes : `201` `{ registrationId, checkedInAt, participant: { firstName, lastName, school } }` ; audit
+`registration.check_in` (sans nom ni jeton).
+
+**Absents** : `php bin/close-attendance.php` passe en `no_show` les inscrits non scannes des evenements termines
+(publies ou archives ; une desinscription n'est jamais une absence). Idempotent ; code de sortie 1 en cas d'echec.
+**En prod, l'installer en cron** :
+
+```
+*/15 * * * * cd /chemin/vers/back && php bin/close-attendance.php >> storage/logs/cron.log 2>&1
+```
 
 ### Connexion et sessions
 

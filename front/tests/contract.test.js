@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { toCategory } from "../src/model/category/categoryMapper.js";
 import { toEvent, toEventDto } from "../src/model/event/eventMapper.js";
 import { toEventRegistration } from "../src/model/eventRegistration/eventRegistrationMapper.js";
+import { toCheckIn, toCheckInCreateDto } from "../src/model/checkIn/checkInMapper.js";
 import { toCreator } from "../src/model/creator/creatorMapper.js";
 import { toSchool } from "../src/model/school/schoolMapper.js";
 import { toEmailVerification, toRegisteredUser } from "../src/model/user/userMapper.js";
@@ -181,5 +182,19 @@ describe("contrat avec la spec OpenAPI du back", { skip }, () => {
     const dto = Object.fromEntries(fields.map((f) => [f, f === "event" ? eventDto() : sample(schemas.EventRegistration.properties[f])]));
     const read = keysReadBy(toEventRegistration, dto);
     assert.deepEqual(fields.filter((f) => !read.has(f)), [], "champs de l'API ignores par toEventRegistration");
+  });
+
+  it("le controle des entrees suit les schemas CheckInCreate, CheckIn et CheckInParticipant", () => {
+    assert.deepEqual(typedefProperties("checkIn/checkInDto.js", "CheckInCreateDto"), Object.keys(schemas.CheckInCreate.properties));
+    assert.deepEqual(Object.keys(toCheckInCreateDto("x")), Object.keys(schemas.CheckInCreate.properties));
+    const fields = Object.keys(schemas.CheckIn.properties);
+    const participantFields = Object.keys(schemas.CheckInParticipant.properties);
+    assert.deepEqual(typedefProperties("checkIn/checkInDto.js", "CheckInDto"), fields);
+    assert.deepEqual(typedefProperties("checkIn/checkInDto.js", "CheckInParticipantDto"), participantFields);
+
+    const participant = Object.fromEntries(participantFields.map((f) => [f, "x"]));
+    const dto = Object.fromEntries(fields.map((f) => [f, f === "participant" ? participant : "x"]));
+    assert.deepEqual(fields.filter((f) => !keysReadBy(toCheckIn, dto).has(f)), [], "champs de l'API ignores par toCheckIn");
+    assert.deepEqual(participantFields.filter((f) => !keysReadBy((p) => toCheckIn({ ...dto, participant: p }), participant).has(f)), []);
   });
 });

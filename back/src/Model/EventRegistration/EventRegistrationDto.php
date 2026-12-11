@@ -12,6 +12,7 @@ final readonly class EventRegistrationDto implements JsonSerializable
         public string $id,
         public string $status,
         public string $registeredAt,
+        public string $checkInToken,
         public EventDto $event,
     ) {
     }
@@ -22,6 +23,7 @@ final readonly class EventRegistrationDto implements JsonSerializable
             'id'           => $this->id,
             'status'       => $this->status,
             'registeredAt' => $this->registeredAt,
+            'checkInToken' => $this->checkInToken,
             'event'        => $this->event,
         ];
     }

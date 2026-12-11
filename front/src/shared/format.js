@@ -115,3 +115,8 @@ export function formatCoordinates({ lat, lng }, { locale = LOCALE } = {}) {
   const coord = (/** @type {number} */ n) => n.toLocaleString(locale, { maximumFractionDigits: 4 });
   return `${coord(lat)} ; ${coord(lng)}`;
 }
+
+/** Code d'entree en groupes de 4 : "3f9a 1c0b 77de 0a41 …", lisible et facile a dicter. @param {string} code */
+export function formatCheckInCode(code) {
+  return code.match(/.{1,4}/g)?.join(" ") ?? "";
+}

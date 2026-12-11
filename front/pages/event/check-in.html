@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Scanner les entrées — DayOut</title>
+</head>
+<body>
+  <main id="app-root" class="container check-in">
+    <p><a href="my-events">← Mes événements</a></p>
+    <h1>Scanner les entrées</h1>
+    <p id="check-in-event" class="check-in__event"></p>
+    <p id="check-in-status" class="status-message" role="status"></p>
+    <p id="check-in-error" class="alert alert--error" role="alert"></p>
+
+    <div id="check-in-panel" class="check-in__panel" hidden>
+      <section class="check-in__camera" aria-label="Caméra">
+        <div class="check-in__viewport">
+          <video id="check-in-video" class="check-in__video" muted playsinline></video>
+        </div>
+        <p id="check-in-camera-status" class="check-in__hint"></p>
+        <button id="check-in-camera" class="button button--primary" type="button">Activer la caméra</button>
+      </section>
+
+      <div id="check-in-result" class="check-in__result" role="status" aria-live="assertive" hidden>
+        <p id="check-in-result-title" class="check-in__result-title"></p>
+        <p id="check-in-result-detail"></p>
+      </div>
+
+      <form id="check-in-form" class="check-in__manual" novalidate>
+        <div class="field">
+          <label for="check-in-code">Code d’entrée (si la caméra ne lit pas le QR code)</label>
+          <input id="check-in-code" class="input" name="code" type="text" maxlength="64" required
+            autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="3f9a 1c0b 77de 0a41 …">
+        </div>
+        <button class="button button--secondary" type="submit">Valider le code</button>
+      </form>
+
+      <section aria-labelledby="check-in-history-title">
+        <h2 id="check-in-history-title">Derniers scans</h2>
+        <ol id="check-in-history" class="check-in__history"></ol>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

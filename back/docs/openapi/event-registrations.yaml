@@ -159,7 +159,7 @@ components:
     EventRegistration:
       type: object
       description: Inscription active du compte connecte, avec l'evenement complet.
-      required: [id, status, registeredAt, event]
+      required: [id, status, registeredAt, checkInToken, event]
       properties:
         id:
           type: string
@@ -167,11 +167,17 @@ components:
         status:
           type: string
           enum: [registered, attended, no_show]
-          description: registered tant que la presence n'est pas relevee
+          description: >-
+            registered jusqu'au scan a l'entree (attended) ; non scanne a la fin de l'evenement : no_show
         registeredAt:
           type: string
           format: date-time
           description: Date de l'inscription, ou de la reinscription apres une desinscription (UTC)
+        checkInToken:
+          type: string
+          pattern: "^[0-9a-f]{32}$"
+          description: >-
+            Code d'entree personnel, seul contenu du QR code a presenter le jour J. Nouveau a chaque reinscription.
         event: { $ref: "#/components/schemas/Event" }
 
     EventRegistrationList:

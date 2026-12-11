@@ -13,6 +13,7 @@ final class EventRegistrationMapper
             id:           $registration->id,
             status:       $registration->status->value,
             registeredAt: $registration->registeredAt,
+            checkInToken: $registration->checkInToken,
             event:        $event,
         );
     }

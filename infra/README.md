@@ -136,7 +136,7 @@ si `schema/` a changé depuis la création de ta base, `migrate.sh` refuse de co
 ### Après le premier déploiement
 
 Une base de serveur ne se recrée pas : `schema/` sera alors **gelé** et chaque modification passera par un fichier
-de `migrations/` (vide aujourd'hui), appliqué par `migrate.sh` sur chaque environnement :
+de `migrations/`, appliqué par `migrate.sh` sur chaque environnement :
 
 ```bash
 ./infra/sql/migrate.sh --new add_event_tagline   # -> migrations/AAAAMMJJHHMMSS_add_event_tagline.sql
@@ -146,6 +146,14 @@ DB_HOST=... DB_NAME=... ./infra/sql/migrate.sh   # sur le serveur, avant le code
 
 Une migration mergée ne se modifie plus : la corriger, c'est en écrire une nouvelle. À ce moment-là, remettre en CI
 la vérification qu'aucun fichier déjà mergé de `schema/` ou de `migrations/` n'est modifié.
+
+## Jeton d'entrée `registrations.check_in_token`
+
+Migration `20261211100000_registration_check_in_token` : `qr_code_hash` est remplacé par `check_in_token CHAR(32)`
+(hex, unique, en clair pour réafficher le QR code ; voir `docs/adr/0007-G4B-74-qr-code-presence.md`). Les lignes
+existantes reçoivent un jeton aléatoire. Un scan passe `registered` → `attended` (+ `checked_in_at`) ; le cron
+`back/bin/close-attendance.php` passe les non-scannés en `no_show` après la fin. Les deux restent des inscriptions
+actives : une absence garde sa place dans `registered_count`.
 
 ## Compteur `events.registered_count`
 
@@ -291,7 +299,7 @@ infra/
     │   ├── 13_triggers_admin_roles.sql   ← FK vers users réservées aux admins
     │   ├── 14_triggers_fk_checks.sql     ← règles impossibles en CHECK sur une FK (MariaDB #1901)
     │   └── 15_triggers_planning.sql      ← 8 événements au plus par planning, même en ajouts simultanés
-    ├── migrations/       ← vide ; servira après le premier déploiement
+    ├── migrations/       ← évolutions après le baseline (journal schema_migrations)
     ├── migrate.sh        ← joue schema/ sur une base vide, puis les migrations manquantes (journal schema_migrations)
     ├── build_schema.sh   ← concatène schema/ + migrations/ → dist/schema.sql (phpMyAdmin)
     ├── reset_db.sh       ← recrée une base, migrate.sh, puis seed, en une commande

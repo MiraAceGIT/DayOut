@@ -28,4 +28,10 @@ final class UserService
     {
         return $this->users->findContact($userId);
     }
+
+    /** @return array{first_name: string, last_name: string, school: ?string}|null */
+    public function findIdentity(string $userId): ?array
+    {
+        return $this->users->findIdentity($userId);
+    }
 }

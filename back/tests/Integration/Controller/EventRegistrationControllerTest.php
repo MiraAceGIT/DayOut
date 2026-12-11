@@ -76,7 +76,7 @@ final class EventRegistrationControllerTest extends HttpTestCase
         $created = $this->post(self::path($event), null, $auth);
         $this->assertStatus(201, $created);
         $data = $created->json()['data'];
-        $this->assertSame(['id', 'status', 'registeredAt', 'event'], array_keys($data));
+        $this->assertSame(['id', 'status', 'registeredAt', 'checkInToken', 'event'], array_keys($data));
         $this->assertSame(['registered', $event, 1], [$data['status'], $data['event']['id'], $data['event']['registeredCount']]);
 
         $mine = $this->get(self::path($event), $auth);

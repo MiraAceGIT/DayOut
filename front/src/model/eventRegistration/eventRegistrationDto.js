@@ -8,6 +8,7 @@
  * @property {string} id
  * @property {string} status          - registered | attended | no_show
  * @property {string} registeredAt    - ISO 8601 UTC
+ * @property {string} checkInToken    - code d'entree personnel, seul contenu du QR code
  * @property {EventDto} event
  */
 

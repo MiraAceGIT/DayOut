@@ -32,6 +32,20 @@ export const EVENT = {
   creator: { id: "0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0a1b", displayName: "BDE ISEP", description: null, avatarUrl: null, schoolName: "ISEP" },
 };
 
+/** Evenement du createur, en cours : le controle des entrees est ouvert. */
+export const ONGOING = {
+  ...EVENT,
+  id: "0193a1b2-0000-7000-8000-000000000002",
+  title: "Afterwork BDE",
+  startAt: new Date(Date.now() - 3600e3).toISOString(),
+  endAt: new Date(Date.now() + 2 * 3600e3).toISOString(),
+};
+
+export const CHECK_IN_CODE = "3f9a1c0b77de0a419b2ec5f04d18e6a3";
+
+export const REGISTRATION = { id: "0193a1b2-0000-7000-8000-0000000000e1", status: "registered",
+  registeredAt: inDays(-1, 10), checkInToken: CHECK_IN_CODE, event: EVENT };
+
 export const SESSION = {
   user: { id: "01a19467-efd0-7cb8-b5c0-682a6cd52880", firstName: "Lina", role: "participant", creatorStatus: "none", school: null },
   csrfToken: "c".repeat(64),
@@ -56,10 +70,11 @@ const page = (items) => ({ items, limit: items.length || 20, offset: 0, hasMore:
 /**
  * API simulee dans le navigateur ; tout autre appel externe (tuiles, IGN) est coupe.
  * @param {import("@playwright/test").Page} pw
- * @param {{ signedIn?: boolean, password?: string }} [options]
+ * @param {{ signedIn?: boolean, creator?: boolean, password?: string }} [options]
  */
-export async function fakeApi(pw, { signedIn = false, password = "Password!2026" } = {}) {
-  let session = signedIn ? SESSION : null;
+export async function fakeApi(pw, { signedIn = false, creator = false, password = "Password!2026" } = {}) {
+  const user = creator ? { ...SESSION.user, role: "creator", creatorStatus: "approved" } : SESSION.user;
+  let session = signedIn ? { ...SESSION, user } : null;
   await pw.route((url) => url.hostname !== "127.0.0.1" && !url.href.startsWith(API), (route) => route.abort());
   await pw.route(`${API}**`, async (route) => {
     const request = route.request();
@@ -80,6 +95,12 @@ export async function fakeApi(pw, { signedIn = false, password = "Password!2026"
         return route.fulfill(json(200, page([{ id: PLANNING.id, name: PLANNING.name, day: PLANNING.day, travelMode: "transit", eventCount: 1 }])));
       case `GET /plannings/${PLANNING.id}`: return route.fulfill(json(200, PLANNING));
       case `GET /plannings/${PLANNING.id}/legs`: return route.fulfill(json(200, []));
+      case "GET /me/registrations": return route.fulfill(json(200, { items: [REGISTRATION] }));
+      case `GET /events/mine/${ONGOING.id}`: return route.fulfill(json(200, ONGOING));
+      case `POST /events/${ONGOING.id}/check-ins`:
+        if (request.postDataJSON().token !== CHECK_IN_CODE) return route.fulfill(problem(422, "CHECK_IN_TOKEN_INVALID"));
+        return route.fulfill(json(201, { registrationId: REGISTRATION.id, checkedInAt: new Date().toISOString(),
+          participant: { firstName: "Lina", lastName: "Martin", school: "ISEP" } }));
       default: return route.fulfill(problem(404, "NOT_FOUND"));
     }
   });

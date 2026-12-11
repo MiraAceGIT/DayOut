@@ -92,8 +92,8 @@ final class EventRegistrationServiceTest extends TestCase
     /** Inscription posee directement en base (les triggers s'appliquent, pas les regles du service). */
     private function insertRegistration(string $eventId, string $userId): void
     {
-        $this->statement("INSERT INTO registrations (id, event_id, user_id, status, qr_code_hash) VALUES (UUID(), ?, ?, 'registered', ?)")
-            ->execute([$eventId, $userId, bin2hex(random_bytes(32))]);
+        $this->statement("INSERT INTO registrations (id, event_id, user_id, status, check_in_token) VALUES (UUID(), ?, ?, 'registered', ?)")
+            ->execute([$eventId, $userId, bin2hex(random_bytes(16))]);
     }
 
     /** @param list<mixed> $params */
@@ -114,9 +114,9 @@ final class EventRegistrationServiceTest extends TestCase
         return (int) $this->scalar('SELECT registered_count FROM events WHERE id = ?', [$eventId]);
     }
 
-    private function qrCodeHash(string $registrationId): string
+    private function checkInToken(string $registrationId): string
     {
-        return (string) $this->scalar('SELECT qr_code_hash FROM registrations WHERE id = ?', [$registrationId]);
+        return (string) $this->scalar('SELECT check_in_token FROM registrations WHERE id = ?', [$registrationId]);
     }
 
     private function refusedWith(string $code, callable $write): void
@@ -133,7 +133,7 @@ final class EventRegistrationServiceTest extends TestCase
         return [$http->status, $http->errorCode];
     }
 
-    public function testRegisteringTakesASeatStoresAQrCodeHashAndSendsOneMail(): void
+    public function testRegisteringTakesASeatGivesACheckInCodeAndMailsIt(): void
     {
         $event = $this->event(1);
 
@@ -142,10 +142,12 @@ final class EventRegistrationServiceTest extends TestCase
         $this->assertSame(['registered', '2030-01-10T10:00:00+00:00', 1],
             [$registration->status, $registration->registeredAt, $registration->event->registeredCount]);
         $this->assertSame(1, $this->registeredCount($event));
-        $this->assertSame(1, preg_match('/^[0-9a-f]{64}$/D', $this->qrCodeHash($registration->id)), 'QR code hash');
+        $this->assertSame(1, preg_match('/^[0-9a-f]{32}$/D', $registration->checkInToken), 'check-in code');
+        $this->assertSame($registration->checkInToken, $this->checkInToken($registration->id));
         $this->assertCount(1, $this->mailer->sent);
         $this->assertSame([self::STUDENT_EMAIL, 'Inscription confirmée : Test inscription 1'],
             [$this->mailer->sent[0]['to'], $this->mailer->sent[0]['subject']]);
+        $this->assertStringContains(implode(' ', str_split($registration->checkInToken, 4)), $this->mailer->sent[0]['body']);
     }
 
     public function testRegisteringTwiceKeepsOneSeatAndOneMail(): void
@@ -174,18 +176,18 @@ final class EventRegistrationServiceTest extends TestCase
         $this->refusedWith('REGISTRATION_NOT_FOUND', fn () => $this->service->findMine($event, self::STUDENT));
     }
 
-    public function testRegisteringAgainReactivatesTheSameRegistrationWithANewQrCode(): void
+    public function testRegisteringAgainReactivatesTheSameRegistrationWithANewCheckInCode(): void
     {
         $event = $this->event(1);
         $first = $this->service->register($event, self::STUDENT);
-        $firstHash = $this->qrCodeHash($first->id);
+        $firstToken = $this->checkInToken($first->id);
         $this->service->unregister($event, self::STUDENT);
         $this->clock->advance('PT1H');
 
         $again = $this->service->register($event, self::STUDENT);
 
         $this->assertSame([$first->id, '2030-01-10T11:00:00+00:00'], [$again->id, $again->registeredAt]);
-        $this->assertNotSame($firstHash, $this->qrCodeHash($again->id));
+        $this->assertNotSame($firstToken, $again->checkInToken);
         $this->assertSame(1, $this->registeredCount($event));
         $this->assertCount(2, $this->mailer->sent);
     }
