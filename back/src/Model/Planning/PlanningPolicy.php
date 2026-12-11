@@ -9,7 +9,10 @@ final class PlanningPolicy
 {
     public const MAX_EVENTS = 8;
 
-    /** @param array<string, mixed> $planning @param list<string> $currentEventIds */
+    /**
+     * @param array<string, mixed> $planning
+     * @param list<string> $currentEventIds
+     */
     public function assertCanAddEvent(array $planning, array $currentEventIds, EventDto $event): void
     {
         $this->assertEventOverlapsDay($planning, $event);
