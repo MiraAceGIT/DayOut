@@ -84,6 +84,10 @@ jobs:
           php-version: "8.5"
           coverage: none
 
+      - name: Dependances Composer du back (spec OpenAPI du test de contrat)
+        working-directory: back
+        run: composer install --no-interaction --prefer-dist --no-progress --no-dev
+
       - name: Tests (node --test), contrat avec l'API compris
         working-directory: front
         env:
