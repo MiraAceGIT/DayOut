@@ -11,6 +11,7 @@ import { cancelConfirmation, deleteConfirmation, EVENT_ACTION_DONE, publishConfi
  *   onDelete: (e: Event) => void }} EventHandlers
  */
 
+/** @type {Record<string, string>} */
 const STATUS_LABELS = { draft: "Brouillon", published: "Publié", cancelled: "Annulé", archived: "Archivé" };
 
 /** @param {string} path @param {Record<string, string>} [params] */

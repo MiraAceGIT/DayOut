@@ -107,6 +107,7 @@ async function apiFetch(path, {
   const hasBody = body !== undefined && body !== null;
   // Un fichier part tel quel, avec son type (ex. image de couverture) ; le reste en JSON.
   const isFile = typeof Blob !== "undefined" && body instanceof Blob;
+  /** @type {Record<string, string>} */
   const finalHeaders = {
     Accept: "application/json",
     ...(hasBody ? { "Content-Type": isFile ? body.type : "application/json" } : {}),

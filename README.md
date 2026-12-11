@@ -58,7 +58,7 @@ dayout/
 ├── .githooks/        ← commit-msg (format conventionnel), post-merge (migrations)
 ├── .github/
 │   └── workflows/
-│       └── ci.yml    ← tests back (PHP 8.2/8.5), tests front (Node 22), PHPStan 6
+│       └── ci.yml    ← tests back (PHP 8.5), tests front (Node 22), PHPStan 6
 └── README.md         ← ce fichier
 ```
 
@@ -66,7 +66,7 @@ dayout/
 
 | Outil        | Version    | Role                                              |
 | ------------ | ---------- | ------------------------------------------------- |
-| **PHP**      | >= 8.2     | Backend (teste sur 8.2 et 8.5)                    |
+| **PHP**      | >= 8.2     | Backend (teste en CI sur 8.5)                     |
 | **MariaDB**  | >= 10.11   | Base de donnees (MySQL 8+ compatible)             |
 | **Composer** | >= 2.5     | Autoload + deps (telecharge via `tools/composer.phar` au besoin) |
 | **Node.js**  | >= 22      | Runner de tests front (`node:test`)               |
@@ -148,7 +148,7 @@ A chaque push sur `dev` / `main` et a chaque PR, `.github/workflows/ci.yml` lanc
 
 | Job      | Verifie                                                                                      |
 | -------- | -------------------------------------------------------------------------------------------- |
-| Back     | `php -l`, tests unitaires + integration (MariaDB 10.11) sur PHP 8.2 et 8.5, PHPStan niveau 6 |
+| Back     | `php -l`, tests unitaires + integration (MariaDB 10.11) sur PHP 8.5, PHPStan niveau 6 |
 | Front    | `node --test` (dont le contrat avec la spec OpenAPI du back), types JSDoc via `tsc`          |
 | Commits  | (PR) chaque message suit la convention `type(scope): description`                            |
 

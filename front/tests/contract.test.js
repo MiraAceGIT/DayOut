@@ -195,6 +195,6 @@ describe("contrat avec la spec OpenAPI du back", { skip }, () => {
     const participant = Object.fromEntries(participantFields.map((f) => [f, "x"]));
     const dto = Object.fromEntries(fields.map((f) => [f, f === "participant" ? participant : "x"]));
     assert.deepEqual(fields.filter((f) => !keysReadBy(toCheckIn, dto).has(f)), [], "champs de l'API ignores par toCheckIn");
-    assert.deepEqual(participantFields.filter((f) => !keysReadBy((p) => toCheckIn({ ...dto, participant: p }), participant).has(f)), []);
+    assert.deepEqual(participantFields.filter((f) => !keysReadBy((p) => toCheckIn(/** @type {any} */ ({ ...dto, participant: p })), participant).has(f)), []);
   });
 });

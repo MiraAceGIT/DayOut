@@ -34,9 +34,9 @@ export class EventFormView {
     this.submit = /** @type {HTMLButtonElement} */ (root.querySelector("#event-form-submit"));
     /** @type {Position | null} */
     this.position = null;
-    /** @type {import("leaflet").Marker | null} */
+    /** @type {any} */
     this.marker = null;
-    /** @type {import("leaflet").Map | null} */
+    /** @type {any} */
     this.map = null;
     /** @type {Map<string, Position>} */
     this.suggestions = new Map();

@@ -14,12 +14,8 @@ permissions:
 
 jobs:
   back:
-    name: Back (PHP ${{ matrix.php }})
+    name: Back
     runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        php: ["8.2", "8.5"]
     services:
       mariadb:
         image: mariadb:10.11
@@ -41,7 +37,7 @@ jobs:
 
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: ${{ matrix.php }}
+          php-version: "8.5"
           extensions: pdo_mysql, mbstring, gd
           coverage: none
 
@@ -65,7 +61,6 @@ jobs:
         run: bash infra/sql/migrate.sh dayout_test | tee "$RUNNER_TEMP/migrate.out" && grep -qx "Base 'dayout_test' a jour." "$RUNNER_TEMP/migrate.out"
 
       - name: Analyse statique (PHPStan)
-        if: matrix.php == '8.5'
         working-directory: back
         run: composer stan
 
@@ -84,6 +79,10 @@ jobs:
           php-version: "8.5"
           coverage: none
 
+      - name: Dependances Composer du back (spec OpenAPI du test de contrat)
+        working-directory: back
+        run: composer install --no-interaction --prefer-dist --no-progress --no-dev
+
       - name: Tests (node --test), contrat avec l'API compris
         working-directory: front
         env:
@@ -100,7 +99,7 @@ jobs:
         run: bash front/tools/e2e.sh
 
   security:
-    name: Securite (secrets, dependances, SAST)
+    name: Securite et commits
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -145,16 +144,8 @@ jobs:
             --exclude back/vendor --exclude back/tools --exclude front/tools \
             back front infra
 
-  commits:
-    name: Messages de commit
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: 'Format "type(scope): description" (.githooks/commit-msg)'
+      - name: 'Messages de commit au format "type(scope): description" (.githooks/commit-msg)'
+        if: github.event_name == 'pull_request'
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}

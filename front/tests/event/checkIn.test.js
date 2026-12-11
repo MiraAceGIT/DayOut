@@ -50,6 +50,7 @@ describe("ouverture du controle des entrees", () => {
 
 describe("validation d'une entree (API)", () => {
   it("envoie le code normalise et renvoie le participant", async (t) => {
+    /** @type {any} */
     let sent;
     t.mock.method(globalThis, "fetch", async (url, options) => {
       sent = { url: String(url), method: options.method, body: JSON.parse(options.body) };
@@ -93,7 +94,7 @@ function viewStub() {
     showError(message) { this.error = message; },
     showUnavailable(message) { this.unavailable = message; },
     showScanner(shownEvent, handlers) { this.scanner = { event: shownEvent, handlers }; },
-    async startCamera(onCode) { this.onCode = onCode; return "started"; },
+    async startCamera(onCode) { this.onCode = onCode; return /** @type {const} */ ("started"); },
     stopCamera() { this.stopped++; },
     showCameraState(state) { this.camera.push(state); },
     showChecking() {},

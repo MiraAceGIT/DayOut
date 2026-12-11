@@ -8,7 +8,8 @@ const { MyRegistrationsController } = await import("../../src/controller/event/M
 delete globalThis.window;
 
 /** @param {string} id */
-const registrationOf = (id) => ({ id: `r-${id}`, status: "registered", registeredAt: "2030-01-10T09:00:00+00:00", event: event({ id }) });
+const registrationOf = (id) => ({ id: `r-${id}`, status: "registered", registeredAt: "2030-01-10T09:00:00+00:00",
+  checkInToken: "3f9a1c0b77de0a419b2ec5f04d18e6a3", event: event({ id }) });
 
 function viewStub({ isReady = true } = {}) {
   return {

@@ -1,0 +1,39 @@
+tags:
+  - name: legal
+    description: Pages legales publiques (mentions legales, CGU)
+
+paths:
+  /v1/legal/{slug}:
+    get:
+      tags: [legal]
+      summary: Lire une page legale
+      operationId: getLegalPage
+      security: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[a-z0-9-]+$", examples: [mentions-legales] }
+      responses:
+        "200":
+          description: La page demandee
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/LegalPage" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+components:
+  schemas:
+    LegalPage:
+      type: object
+      required: [slug, title, content, updatedAt]
+      properties:
+        slug: { type: string, examples: [mentions-legales] }
+        title: { type: string, examples: [Mentions legales] }
+        content: { type: string, description: Contenu en Markdown }
+        updatedAt: { type: string }

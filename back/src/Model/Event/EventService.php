@@ -6,7 +6,7 @@ namespace App\Model\Event;
 use App\Core\Log\Log;
 use App\Core\Orm\Connection;
 use App\Core\Validation\ValidationException;
-use App\Model\Category\CategoryDao;
+use App\Model\Category\CategoryService;
 use App\Model\Common\PageDto;
 use App\Model\Common\PageRequest;
 use DateTimeImmutable;
@@ -19,7 +19,7 @@ final class EventService
         private readonly EventDao $events,
         private readonly EventPolicy $policy,
         private readonly EventAssembler $assembler,
-        private readonly CategoryDao $categories,
+        private readonly CategoryService $categories,
         private readonly EventCategoryDao $eventCategories,
         private readonly EventCover $cover,
         private readonly Connection $connection,

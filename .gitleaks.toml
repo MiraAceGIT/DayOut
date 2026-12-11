@@ -6,3 +6,9 @@ description = "Faux secret de test (suite 0123456789abcdef) dans les tests de Co
 condition = "AND"
 paths = ['''^back/tests/Unit/Core/ConfigTest\.php$''']
 regexes = ['''^[0-9a-f]*0123456789abcdef[0-9a-f]*$''']
+
+[[allowlists]]
+description = "Faux mot de passe et faux jeton de test (inscription, check-in), jamais de vrais secrets"
+condition = "AND"
+paths = ['''^(back|front)/tests/''']
+regexes = ['''^(SoireeDayOut2026|3f9a1c0b77de0a419b2ec5f04d18e6a3)$''']

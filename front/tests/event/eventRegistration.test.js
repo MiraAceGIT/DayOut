@@ -23,7 +23,7 @@ const freeEventDto = (overrides = {}) => eventDto({
 const freeEvent = (overrides = {}) => toEvent(freeEventDto(overrides));
 const registrationDto = (overrides = {}) => ({
   id: "e5200000-0000-0000-0000-000000000001", status: "registered", registeredAt: "2030-01-10T09:00:00+00:00",
-  event: freeEventDto({ registeredCount: 13 }), ...overrides,
+  checkInToken: "3f9a1c0b77de0a419b2ec5f04d18e6a3", event: freeEventDto({ registeredCount: 13 }), ...overrides,
 });
 
 describe("etat du bloc d'inscription", () => {

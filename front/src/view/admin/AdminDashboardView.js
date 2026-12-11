@@ -28,7 +28,7 @@ export class AdminDashboardView {
   /** @param {AdminStats} stats */
   showStats({ usersByRole, events, pendingReports }) {
     const tiles = [
-      ...Object.entries(ROLE_LABELS).map(([role, label]) => [`${label}s`, usersByRole[role]]),
+      ...Object.entries(ROLE_LABELS).map(([role, label]) => [`${label}s`, usersByRole[/** @type {keyof typeof usersByRole} */ (role)]]),
       ["Événements", events],
       ["Signalements en attente", pendingReports],
     ];
