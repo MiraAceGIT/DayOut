@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Model\Admin;
 
 use App\Core\Orm\Connection;
-use App\Core\ValidationException;
+use App\Core\Validation\ValidationException;
 use App\Model\Admin\AdminException;
 use App\Model\Admin\AdminService;
 use App\Model\Admin\AdminUserDto;
