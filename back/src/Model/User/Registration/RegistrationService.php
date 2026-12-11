@@ -5,6 +5,7 @@ namespace App\Model\User\Registration;
 
 use App\Core\Config;
 use App\Core\Log\Log;
+use App\Core\Mail\MailMessage;
 use App\Core\Mail\Mailer;
 use App\Core\Orm\Connection;
 use App\Core\RateLimiter;
@@ -81,7 +82,7 @@ final class RegistrationService
         if ($this->limiter->count(self::ACCOUNT_EXISTS_BUCKET, $dto->email, self::ACCOUNT_EXISTS_WINDOW) > 1) {
             $this->limiter->cancel($hitId);
         } else {
-            $this->mailer->send($dto->email, AccountExistsMail::SUBJECT, AccountExistsMail::body($this->config->frontUrl));
+            $this->mailer->send(new MailMessage($dto->email, AccountExistsMail::SUBJECT, AccountExistsMail::body($this->config->frontUrl)));
         }
         Log::audit('user.register', 'user', $existingId, 'denied', ['reason' => 'email_taken']);
 

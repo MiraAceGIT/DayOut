@@ -31,6 +31,7 @@ final class EventDetailServiceTest extends TestCase
 {
     private DetailCountingPdo $pdo;
     private EventService $service;
+    private EventController $controller;
 
     public function setUp(): void
     {
@@ -65,7 +66,9 @@ final class EventDetailServiceTest extends TestCase
         $this->pdo->exec("INSERT INTO registrations VALUES (uuid(1), uuid(1), 'registered'), (uuid(2), uuid(1), 'attended'),
             (uuid(3), uuid(1), 'no_show'), (uuid(4), uuid(1), 'cancelled'), (uuid(5), uuid(2), 'cancelled')");
         $connection = new Connection($this->pdo);
-        $this->service = TestContainer::create($connection)->get(EventService::class);
+        $container = TestContainer::create($connection);
+        $this->service = $container->get(EventService::class);
+        $this->controller = $container->get(EventController::class);
     }
 
     public function testLoadsEventCategoriesAndCreatorLikeAListItem(): void
@@ -121,7 +124,7 @@ final class EventDetailServiceTest extends TestCase
 
     public function testControllerSerializesOnlyPublicData(): void
     {
-        $response = (new EventController($this->service))->findOne(new Request('GET', '/events/' . Ids::of(1), params: ['id' => Ids::of(1)]));
+        $response = $this->controller->findOne(new Request('GET', '/events/' . Ids::of(1), params: ['id' => Ids::of(1)]));
         $this->assertSame(200, $response->status);
         $json = (string) json_encode($response->payload());
         $data = json_decode($json, true)['data'];

@@ -59,15 +59,22 @@ d'auth (base) sont prets pour la suite.
 ```json
 "require": {
     "php": "^8.2",
+    "ext-gd": "*",
     "ext-json": "*",
     "ext-mbstring": "*",
     "ext-pdo": "*",
+    "chillerlan/php-qrcode": "^5.0",
+    "symfony/mailer": "^7.4",
     "symfony/yaml": "^7.4"
 },
 "require-dev": {
     "phpstan/phpstan": "2.1.17"
 }
 ```
+
+`config.platform.php` est fixe a `8.2.0` : Composer ne choisit que des versions qui tournent sur le minimum supporte
+(symfony 7.4, et non 8.x qui demande PHP 8.4). **GD** sert aux couvertures d'evenements et au QR code envoye par mail :
+sous XAMPP, decommenter `extension=gd` dans `C:\xampp\php\php.ini`.
 
 ---
 
@@ -136,6 +143,8 @@ manquante, un entier invalide, un booleen malforme (`true`/`false`, `1`/`0`,
 | `LOG_RETENTION_DAYS`   | `30`              | Purge des `error-*.log` et `info-*.log`                             |
 | `AUDIT_RETENTION_DAYS` | `90`              | Purge des `audit-*.log` (IP tronquee /24 ou /48, jamais l'adresse brute) |
 | `FRONT_URL`            | `http://localhost:5500` | Adresse du front (URL http(s), `https` obligatoire en prod) : base des liens envoyes par mail |
+| `MAIL_DSN`             | _(vide)_          | Serveur d'envoi (ex. `smtp://user:pass@smtp.exemple.fr:587`, `smtps://...:465`). Vide = mails ecrits dans `mail-AAAA-MM-JJ.log` (dev). **Obligatoire en prod** |
+| `MAIL_FROM`            | `DayOut <no-reply@dayout.localhost>` | Expediteur (`adresse` ou `Nom <adresse>`), sur un domaine autorise par le serveur d'envoi (SPF/DKIM). **Obligatoire en prod** |
 | `MAIL_DEMO`            | `false`           | `true` : `POST /v1/users` renvoie aussi le lien de confirmation (`demoConfirmationUrl`, demo sans serveur de mail). **`false` en prod.** |
 | `TRUSTED_PROXIES`      | _(vide)_          | Reverse proxies devant l'API (IP ou CIDR, separees par des virgules) : `X-Forwarded-For` n'est lu que derriere eux. **A renseigner en prod derriere un proxy.** |
 | `RATE_LIMIT_REGISTRATIONS_PER_HOUR` | `5` | Inscriptions reussies par client et par heure |
@@ -235,7 +244,7 @@ back/
 │   │   │                 Authenticator (interface) + Authenticate / RequireAuth / RequireRole (middlewares de route), SessionCookie
 │   │   ├── HttpClient/ ← appels HTTP sortants : HttpClient (interface) + StreamHttpClient (OSRM, PRIM)
 │   │   ├── Log/        ← journalisation (error / info / audit) + ErrorHandler
-│   │   ├── Mail/       ← Mailer (interface commune des mails) + LogMailer (mails ecrits dans mail-AAAA-MM-JJ.log)
+│   │   ├── Mail/       ← Mailer (interface), MailMessage + InlineImage, SmtpMailer (MAIL_DSN), LogMailer (mail-AAAA-MM-JJ.log)
 │   │   └── Orm/        ← moteur ORM maison (Connection, Caster, QueryBuilder, Compiler, Grammar)
 │   ├── Shared/         ← petits utilitaires purs, sans dependance a Core ni Model :
 │   │                     Password, SecureToken, Uuid7, Geo, DateFormatter
@@ -482,14 +491,22 @@ Securite : route publique sans session, donc sans jeton CSRF. Un formulaire HTML
 du texte ou du multipart (`415`, corps JSON obligatoire) ; un `fetch` JSON d'un autre site passe par une
 verification CORS refusee hors de `CORS_ORIGIN`. La connexion (SCRUM-42) devra refuser un compte `email_verified = 0`.
 
-**Mails** : `App\Core\Mail\Mailer` (`send($to, $subject, $body)`) est l'interface commune, a reutiliser pour le
-mot de passe oublie (SCRUM-56). Sans serveur de mail dans le projet, `LogMailer` ecrit chaque mail (une ligne JSON :
-destinataire, sujet, corps) dans `LOG_PATH/mail-AAAA-MM-JJ.log`, a part des logs `info` / `audit`. En production
-(`APP_ENV=prod`), le corps (qui contient le lien) n'est **pas** ecrit. En demo, `MAIL_DEMO=true` renvoie aussi le
-lien dans `demoConfirmationUrl` pour l'afficher a l'ecran ; `APP_ENV=prod` avec `MAIL_DEMO=true` est refuse au
-demarrage. Un vrai envoi (SMTP) = une autre classe qui implemente `Mailer`, declaree dans `config/container.php` ;
-le mail part aujourd'hui dans la transaction (un echec annule l'inscription), ce qui est instantane avec `LogMailer` :
-avec SMTP, passer par une table d'envoi (outbox) pour ne pas garder la transaction ouverte pendant l'envoi reseau.
+**Mails** : `App\Core\Mail\Mailer::send(MailMessage)` est l'interface commune, a reutiliser pour le mot de passe
+oublie (SCRUM-56). Un `MailMessage` a toujours une version texte, et au besoin une version HTML avec ses images
+(`InlineImage`, PNG/JPEG/GIF, affichee par `<img src="cid:nom">` ; le message refuse une image que le HTML n'utilise
+pas, ou un sujet sur plusieurs lignes). `config/container.php` choisit l'envoi :
+
+- `MAIL_DSN` vide (dev) : `LogMailer` ecrit chaque mail (une ligne JSON : destinataire, sujet, texte, HTML, nom et
+  taille des images) dans `LOG_PATH/mail-AAAA-MM-JJ.log`, a part des logs `info` / `audit`. En production, le texte
+  et le HTML (qui contiennent les liens) ne sont **pas** ecrits ;
+- `MAIL_DSN` renseigne : `SmtpMailer` (Symfony Mailer) envoie un vrai mail MIME (texte + HTML + images integrees).
+  Pour voir les mails en dev sans rien envoyer : [Mailpit](https://mailpit.axllent.org/) (`mailpit`, puis
+  `MAIL_DSN=smtp://localhost:1025` et l'interface sur http://localhost:8025).
+
+En demo, `MAIL_DEMO=true` renvoie aussi le lien dans `demoConfirmationUrl` pour l'afficher a l'ecran ;
+`APP_ENV=prod` avec `MAIL_DEMO=true` est refuse au demarrage. Le mail de confirmation d'adresse part dans la
+transaction (un echec annule l'inscription) : avec un SMTP lent, passer par une table d'envoi (outbox) pour ne pas
+garder la transaction ouverte pendant l'envoi reseau.
 
 **Limitation de debit** (`Core\Http\RateLimit` + `Core\RateLimiter`) : middleware generique par client, compteur en base
 (`rate_limit_hits`, cle en HMAC-SHA256 avec `RATE_LIMIT_SECRET`, purge a chaque ajout). Une sous-classe par usage dans `src/Controller/Middleware/`
@@ -527,9 +544,11 @@ regles sont reparties entre PHP et SQL, chacune a un seul endroit :
 - **Reinscription** : une inscription annulee est reactivee (meme ligne, nouveau `registered_at`, nouveau jeton
   d'entree) ; le compteur `registered_count` suit par les triggers.
 - **Audit** : `registration.create` (avec `reactivated`) et `registration.cancel` dans `audit-AAAA-MM-JJ.log`.
-- **Mail** : `EventRegistrationMail` (sujet et texte : titre, date en francais via `Shared\DateFormatter`, lieu, liens
-  vers l'evenement et vers `/my-registrations`). Il part apres l'inscription ; un echec est journalise et ne l'annule
-  jamais. En dev, `LogMailer` l'ecrit dans `storage/logs/mail-AAAA-MM-JJ.log`.
+- **Mail** : `EventRegistrationMail` (sujet, texte et HTML : titre, date en francais via `Shared\DateFormatter`, lieu,
+  liens vers l'evenement et vers `/my-registrations`, **QR code d'entree en image** (`CheckInQrCode`, PNG ~300 px)
+  et code d'entree en texte). Il part apres l'inscription ; un echec est journalise et ne l'annule jamais. Si l'image ne
+  peut pas etre generee (GD absent), le mail part sans elle, avec le code en texte. En dev sans `MAIL_DSN`,
+  `LogMailer` l'ecrit dans `storage/logs/mail-AAAA-MM-JJ.log`.
 - **Dependances** : `EventRegistrationService` lit les evenements par `EventService` (`findPublishedRecord`,
   `findOne`, `findUnfinishedPublished`) et le destinataire du mail par `UserService::findContact`, jamais par leurs DAO.
 - **Ecole reservee** : `Event.schoolRestricted` vaut `null` (ouvert a toutes les ecoles) ou `{ id, shortName }`
@@ -556,13 +575,16 @@ Les evenements payants n'ont jamais d'inscription, donc jamais de QR code.
 Succes : `201` `{ registrationId, checkedInAt, participant: { firstName, lastName, school } }` ; audit
 `registration.check_in` (sans nom ni jeton).
 
-**Absents** : `php bin/close-attendance.php` passe en `no_show` les inscrits non scannes des evenements termines
-(publies ou archives ; une desinscription n'est jamais une absence). Idempotent ; code de sortie 1 en cas d'echec.
-**En prod, l'installer en cron** :
+**Absents** : `AttendanceClosureService::closeEndedEvents()` passe en `no_show` les inscrits non scannes des evenements
+termines (publies ou archives ; une desinscription n'est jamais une absence). Pas de cron : elle est lancee juste avant
+de lire une donnee qui depend des absences :
 
-```
-*/15 * * * * cd /chemin/vers/back && php bin/close-attendance.php >> storage/logs/cron.log 2>&1
-```
+- au debut de chaque inscription (la base y verifie le score de fiabilite) ;
+- a l'ouverture de « Mes evenements » cote createur (`GET /v1/events/mine`) et de « Mes evenements a venir » cote
+  participant (`GET /v1/me/registrations`) ;
+- a ajouter avant le calcul du score (D14) et le suivi des inscrits (D5).
+
+Idempotente : une seule requete indexee, qui ne modifie rien si tout est deja a jour.
 
 ### Connexion et sessions
 
@@ -1342,7 +1364,7 @@ tests/
 │   ├── Core/                   ← ConfigTest, ContainerTest, EnvTest, RequestTest, ResponseTest, RouterTest
 │   │   ├── Validation/         ← ValidatorTest, InvariantTest
 │   │   ├── Http/               ← KernelTest, ExceptionRendererTest, RateLimitTest
-│   │   ├── Mail/               ← LogMailerTest (contenu jamais journalise en production)
+│   │   ├── Mail/               ← LogMailerTest (contenu jamais journalise en production), SmtpMailerTest (MIME, images)
 │   │   ├── Log/                ← ContextSanitizerTest, ErrorHandlerTest (processus a part)
 │   │   └── Orm/                ← CasterTest, ConnectionTest (transactions), Query/QueryBuilderTest
 │   ├── Docs/                   ← OpenApiSpecTest, OpenApiContractTest
@@ -1557,6 +1579,8 @@ AUDIT_RETENTION_DAYS=90
 APP_ENV=prod
 FRONT_URL=https://app.dayout.example
 MAIL_DEMO=false
+MAIL_DSN=smtp://<utilisateur>:<mot-de-passe>@smtp.exemple.fr:587
+MAIL_FROM="DayOut <no-reply@dayout.example>"
 TRUSTED_PROXIES=127.0.0.1
 RATE_LIMIT_SECRET=<openssl-rand-hex-32>
 HEALTH_TOKEN=<openssl-rand-hex-32>   # optionnel : supervision de la base via /health
@@ -1569,7 +1593,7 @@ aucune execution de script dedans, `X-Content-Type-Options: nosniff` et `Content
 sont deja re-encodes et renommes par l'API (`EventCover`).
 
 L'API **refuse de demarrer** en `APP_ENV=prod` si `DB_USER=root`, `DB_PASSWORD` vide, `DOCS_ENABLED=true`,
-`FRONT_URL` ou une origine de `CORS_ORIGIN` en `http`, `MAIL_DEMO=true`, `RATE_LIMIT_SECRET` absent ou trop court,
+`FRONT_URL` ou une origine de `CORS_ORIGIN` en `http`, `MAIL_DEMO=true`, `MAIL_DSN` ou `MAIL_FROM` absent, `RATE_LIMIT_SECRET` absent ou trop court,
 `HEALTH_TOKEN` renseigne mais trop court (500 journalise avec la cause).
 
 ### Checklist avant mise en prod
@@ -1580,6 +1604,8 @@ L'API **refuse de demarrer** en `APP_ENV=prod` si `DB_USER=root`, `DB_PASSWORD` 
 - [ ] `RATE_LIMIT_SECRET` genere (`openssl rand -hex 32`) ; l'API refuse de demarrer sans en prod
 - [ ] Front et API sur le meme site (ex. `app.dayout.example` et `api.dayout.example`) : le cookie de session `SameSite=Lax` n'est pas envoye entre deux sites
 - [ ] `APP_DEBUG=false`
+- [ ] `MAIL_DSN` et `MAIL_FROM` renseignes (l'API refuse de demarrer sans en prod) ; domaine d'envoi avec SPF et DKIM
+- [ ] Extension PHP **GD** active (couvertures, QR code des mails)
 - [ ] `CORS_ORIGIN` ne contient que les origines prod
 - [ ] `composer install --no-dev --optimize-autoloader`
 - [ ] Permissions sur `storage/logs/` : ecriture par l'utilisateur Apache/PHP

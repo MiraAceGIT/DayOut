@@ -37,6 +37,7 @@ export const ONGOING = {
   ...EVENT,
   id: "0193a1b2-0000-7000-8000-000000000002",
   title: "Afterwork BDE",
+  creator: { ...EVENT.creator, id: "01a19467-efd0-7cb8-b5c0-682a6cd52880" },
   startAt: new Date(Date.now() - 3600e3).toISOString(),
   endAt: new Date(Date.now() + 2 * 3600e3).toISOString(),
 };
@@ -96,7 +97,9 @@ export async function fakeApi(pw, { signedIn = false, creator = false, password 
       case `GET /plannings/${PLANNING.id}`: return route.fulfill(json(200, PLANNING));
       case `GET /plannings/${PLANNING.id}/legs`: return route.fulfill(json(200, []));
       case "GET /me/registrations": return route.fulfill(json(200, { items: [REGISTRATION] }));
-      case `GET /events/mine/${ONGOING.id}`: return route.fulfill(json(200, ONGOING));
+      case `GET /events/mine/${ONGOING.id}`:
+      case `GET /events/${ONGOING.id}`: return route.fulfill(json(200, ONGOING));
+      case `GET /me/registrations/${ONGOING.id}`: return route.fulfill(problem(404, "REGISTRATION_NOT_FOUND"));
       case `POST /events/${ONGOING.id}/check-ins`:
         if (request.postDataJSON().token !== CHECK_IN_CODE) return route.fulfill(problem(422, "CHECK_IN_TOKEN_INVALID"));
         return route.fulfill(json(201, { registrationId: REGISTRATION.id, checkedInAt: new Date().toISOString(),

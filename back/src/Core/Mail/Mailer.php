@@ -5,5 +5,5 @@ namespace App\Core\Mail;
 
 interface Mailer
 {
-    public function send(string $to, string $subject, string $body): void;
+    public function send(MailMessage $message): void;
 }

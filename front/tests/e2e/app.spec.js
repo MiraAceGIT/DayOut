@@ -78,3 +78,15 @@ test("scanner les entrees : le createur valide un code a la main, puis un code f
   await expect(page.locator("#check-in-history li")).toHaveCount(2);
   expect(errors).toEqual([]);
 });
+
+test("page de son evenement, le jour J : le createur passe au scan des entrees", async ({ page }) => {
+  const errors = failOnPageErrors(page);
+  await fakeApi(page, { signedIn: true, creator: true });
+  await page.goto(`event?id=${ONGOING.id}`);
+
+  await expect(page.getByRole("link", { name: "Gérer mes événements" })).toBeVisible();
+  await page.getByRole("link", { name: "Scanner les entrées" }).click();
+  await expect(page).toHaveURL((url) => url.pathname.endsWith("/check-in") && url.searchParams.get("id") === ONGOING.id);
+  await expect(page.getByRole("heading", { level: 1, name: "Scanner les entrées" })).toBeVisible();
+  expect(errors).toEqual([]);
+});

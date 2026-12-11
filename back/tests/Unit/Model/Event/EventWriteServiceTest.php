@@ -31,6 +31,7 @@ final class EventWriteServiceTest extends TestCase
 
     private RacingPdo $pdo;
     private EventService $service;
+    private EventController $controller;
 
     public function setUp(): void
     {
@@ -65,7 +66,9 @@ final class EventWriteServiceTest extends TestCase
             (uuid(13), uuid(2), 'Annule', 'annule', 'd', '2030-01-01 20:00:00', '2030-01-02 02:00:00', 'cancelled', 0, 0, 0)");
 
         $connection = new Connection($pdo);
-        $this->service = TestContainer::create($connection)->get(EventService::class);
+        $container = TestContainer::create($connection);
+        $this->service = $container->get(EventService::class);
+        $this->controller = $container->get(EventController::class);
     }
 
     /** @return array<int, mixed> */
@@ -169,7 +172,7 @@ final class EventWriteServiceTest extends TestCase
 
     public function testControllerReturns201And204WithTheAuthenticatedUser(): void
     {
-        $controller = new EventController($this->service);
+        $controller = $this->controller;
         $auth = [RequireAuth::USER_ID => self::OWNER];
 
         $json = ['content-type' => 'application/json'];

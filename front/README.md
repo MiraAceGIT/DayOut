@@ -409,7 +409,8 @@ shared/          -> shared/ uniquement (utilitaires purs)
   message et lien « Decouvrir les evenements » si la liste est vide. Lien « Mes inscriptions » dans le menu ; le mail
   de confirmation pointe aussi vers cette page. Sous chaque carte, le **QR code d'entree** (SVG, composant `qrCode`)
   et son code lisible en groupes de 4 (secours si le QR ne s'affiche pas) ; « Entree validee » une fois scanne.
-- **Scanner les entrees** (`/check-in?id=`, `access: "creator"`, G4B-74) : bouton dans « Mes evenements » le jour J
+- **Scanner les entrees** (`/check-in?id=`, `access: "creator"`, G4B-74) : bouton sur la page de l'evenement vue par son
+  createur (avec « Gérer mes événements », etat `own` du bloc d'inscription) et dans « Mes evenements », le jour J
   seulement (`isCheckInOpen` : gratuit, publie, de minuit heure de Paris a la fin). `CheckInController` +
   `CheckInView` : camera arriere (`QrScanner` : `BarcodeDetector` natif, sinon jsQR charge a la demande ; HTTPS
   obligatoire), saisie manuelle du code en secours, un scan a la fois, meme QR ignore 3 s. Resultat annonce

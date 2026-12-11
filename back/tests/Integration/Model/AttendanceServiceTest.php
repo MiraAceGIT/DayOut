@@ -3,12 +3,16 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Model;
 
+use App\Controller\EventController;
 use App\Core\Clock;
+use App\Core\Http\RequireAuth;
+use App\Core\Request;
 use App\Model\Event\EventException;
 use App\Model\EventRegistration\Attendance\AttendanceClosureService;
 use App\Model\EventRegistration\Attendance\CheckInCreateDto;
 use App\Model\EventRegistration\Attendance\CheckInException;
 use App\Model\EventRegistration\Attendance\CheckInService;
+use App\Model\EventRegistration\EventRegistrationService;
 use LogicException;
 use PDO;
 use PDOStatement;
@@ -29,11 +33,15 @@ final class AttendanceServiceTest extends TestCase
     private const NOW = '2030-01-12 18:30:00';
     private const CREATOR = SeedIds::ORGA_EPITA;
     private const STUDENT = SeedIds::YOVANNE;
+    /** Evenement deja termine a NOW. */
+    private const MORNING = ['start_at' => '2030-01-12 08:00:00', 'end_at' => '2030-01-12 12:00:00'];
 
     private RacingPdo $pdo;
     private FixedClock $clock;
     private CheckInService $checkIns;
     private AttendanceClosureService $closure;
+    private EventRegistrationService $registrations;
+    private EventController $events;
 
     public function setUp(): void
     {
@@ -52,6 +60,8 @@ final class AttendanceServiceTest extends TestCase
         $container->set(Clock::class, fn (): Clock => $this->clock);
         $this->checkIns = $container->get(CheckInService::class);
         $this->closure = $container->get(AttendanceClosureService::class);
+        $this->registrations = $container->get(EventRegistrationService::class);
+        $this->events = $container->get(EventController::class);
     }
 
     public function tearDown(): void
@@ -189,7 +199,7 @@ final class AttendanceServiceTest extends TestCase
     public function testCheckInIsOnlyOpenOnTheDayOfTheEventUntilItEnds(): void
     {
         $tomorrow = $this->event(1, ['start_at' => '2030-01-13 18:00:00', 'end_at' => '2030-01-13 22:00:00']);
-        $ended = $this->event(2, ['start_at' => '2030-01-12 08:00:00', 'end_at' => '2030-01-12 18:00:00']);
+        $ended = $this->event(2, ['end_at' => '2030-01-12 18:00:00'] + self::MORNING);
         $laterToday = $this->event(3, ['start_at' => '2030-01-12 21:00:00', 'end_at' => '2030-01-12 23:00:00']);
 
         $this->refusedWith('CHECK_IN_NOT_OPEN', fn () => $this->checkIn($tomorrow, $this->register($tomorrow, self::STUDENT)));
@@ -210,9 +220,9 @@ final class AttendanceServiceTest extends TestCase
 
     public function testClosingMarksUnscannedRegistrantsOfEndedEventsAbsentOnly(): void
     {
-        $ended = $this->event(1, ['start_at' => '2030-01-12 08:00:00', 'end_at' => '2030-01-12 12:00:00']);
+        $ended = $this->event(1, self::MORNING);
         $ongoing = $this->event(2);
-        $cancelledEvent = $this->event(3, ['start_at' => '2030-01-12 08:00:00', 'end_at' => '2030-01-12 12:00:00']);
+        $cancelledEvent = $this->event(3, self::MORNING);
         $this->register($ended, self::STUDENT);
         $this->register($ended, SeedIds::user(7), 'attended');
         $this->register($ended, SeedIds::user(8), 'cancelled');
@@ -240,5 +250,29 @@ final class AttendanceServiceTest extends TestCase
 
         $this->refusedWith('CHECK_IN_NOT_OPEN', fn () => $this->checkIn($event, $token));
         $this->assertSame('no_show', $this->statusOf($event, self::STUDENT));
+    }
+
+    public function testRegisteringClosesEndedEventsFirst(): void
+    {
+        $ended = $this->event(1, self::MORNING);
+        $upcoming = $this->event(2, ['start_at' => '2030-01-20 18:00:00', 'end_at' => '2030-01-20 22:00:00']);
+        $this->register($ended, self::STUDENT);
+
+        $this->registrations->register($upcoming, self::STUDENT);
+
+        $this->assertSame(['no_show', 'registered'], [$this->statusOf($ended, self::STUDENT), $this->statusOf($upcoming, self::STUDENT)]);
+    }
+
+    public function testOpeningMyRegistrationsOrMyEventsClosesEndedEventsFirst(): void
+    {
+        $seenByStudent = $this->event(1, self::MORNING);
+        $this->register($seenByStudent, self::STUDENT);
+        $this->registrations->findUpcoming(self::STUDENT);
+        $this->assertSame('no_show', $this->statusOf($seenByStudent, self::STUDENT), 'GET /me/registrations');
+
+        $seenByCreator = $this->event(2, self::MORNING);
+        $this->register($seenByCreator, self::STUDENT);
+        $this->events->findMine(new Request('GET', '/events/mine', attributes: [RequireAuth::USER_ID => self::CREATOR]));
+        $this->assertSame('no_show', $this->statusOf($seenByCreator, self::STUDENT), 'GET /events/mine');
     }
 }

@@ -20,11 +20,12 @@ Choix associés :
 - **Réponses** : jeton mal formé, inconnu, d'un autre événement ou d'une inscription annulée → même `422 CHECK_IN_TOKEN_INVALID` (on ne révèle pas lequel). Déjà scanné → `409 ALREADY_CHECKED_IN` avec qui et quand, pour repérer une capture d'écran partagée.
 - **Concurrence** : `UPDATE … WHERE status = 'registered'` ; le perdant d'un double scan reçoit le 409.
 - **Anti-énumération** : 60 échecs / 15 min par créateur (`CheckInRateLimit`).
-- **Absents** : `bin/close-attendance.php` (cron, idempotent) passe en `no_show` les inscrits non scannés des événements terminés. Les désinscrits (`cancelled`) ne sont jamais absents.
-- **Mail** : texte seul (le mailer n'envoie pas d'image) : lien vers « Mes événements » et code lisible en groupes de 4, saisissable à la main.
+- **Absents** : `AttendanceClosureService` passe en `no_show` les inscrits non scannés des événements terminés, sans cron : à la demande, juste avant de lire une donnée qui dépend des absences (chaque inscription, où la base vérifie le score de fiabilité ; l'ouverture de « Mes événements » côté créateur et côté participant ; demain le calcul du score, D14, et le suivi des inscrits, D5). Idempotent. Les désinscrits (`cancelled`) ne sont jamais absents.
+- **Mail** : HTML avec le QR code en image PNG intégrée (`cid:`, généré côté serveur par chillerlan/php-qrcode : les clients mail n'affichent pas le SVG), plus une version texte. Les deux donnent aussi le code en groupes de 4, saisissable à la main. Envoi réel par Symfony Mailer (`MAIL_DSN`), obligatoire en prod.
+- **Accès au scan** : bouton « Scanner les entrées » sur la page de l'événement (vue par son créateur) et dans « Mes événements », le jour J seulement.
 - **Scan** : `BarcodeDetector` natif si présent, sinon jsQR (servi par le site, SRI) ; QR généré en SVG par qrcode-generator (servi par le site, SRI). Pas de html5-qrcode (non maintenu, lourd).
 
 ## Conséquences
 - Positives : QR toujours disponible, sans dépendance au mail ; une seule requête indexée par scan ; règles testées (unitaires, intégration avec scans concurrents, E2E).
-- Négatives / dette acceptée : jeton lisible en base ; un cron à installer en prod ; l'administrateur ne peut pas scanner à la place du créateur.
+- Négatives / dette acceptée : jeton lisible en base ; un absent n'est marqué qu'à la prochaine lecture qui en dépend (sans effet visible : rien ne le lit entre-temps) ; l'administrateur ne peut pas scanner à la place du créateur ; l'extension GD devient nécessaire pour l'image du QR (sans elle, le mail part avec le code en texte).
 - Ce qui nous ferait revenir dessus : un jeton qui donnerait un jour d'autres droits (paiement, accès à un compte), ou une exigence de chiffrement des données au repos.

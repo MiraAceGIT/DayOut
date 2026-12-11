@@ -1,4 +1,4 @@
-import { loginUrl } from "../../core/routes.js";
+import { loginUrl, routeUrl } from "../../core/routes.js";
 import { confirmDialog, infoDialog } from "../components/dialog/dialog.js";
 import { presentEventDetail } from "./eventDetailPresenter.js";
 import { presentRegistration, REGISTRATION_SUCCESS_MESSAGES, registrationConfirmation, registrationErrorMessage,
@@ -16,6 +16,8 @@ export class EventRegistrationView {
     this.registerEl = /** @type {HTMLButtonElement} */ (root.querySelector("#event-register"));
     this.unregisterEl = /** @type {HTMLButtonElement} */ (root.querySelector("#event-unregister"));
     this.registerLoginEl = /** @type {HTMLAnchorElement} */ (root.querySelector("#event-register-login"));
+    this.checkInEl = /** @type {HTMLAnchorElement} */ (root.querySelector("#event-check-in"));
+    this.manageEl = /** @type {HTMLAnchorElement} */ (root.querySelector("#event-manage"));
     this.registrationStatusEl = /** @type {HTMLElement} */ (root.querySelector("#event-registration-status"));
     this.registrationHelpEl = /** @type {HTMLElement} */ (root.querySelector("#registration-help"));
     this.registrationSuccessEl = /** @type {HTMLElement} */ (root.querySelector("#event-registration-success"));
@@ -53,10 +55,12 @@ export class EventRegistrationView {
   /**
    * Pendant une requete (`busy`), les boutons restent focusables mais signales indisponibles (aria-disabled) :
    * un vrai `disabled` ferait perdre le focus clavier. Le controleur ignore les clics pendant ce temps.
-   * @param {RegistrationState} state @param {{ busy?: boolean, schoolName?: string | null }} [options] schoolName : ecole de l'evenement
+   * @param {RegistrationState} state
+   * @param {{ busy?: boolean, schoolName?: string | null, checkInEventId?: string | null }} [options]
+   *   schoolName : ecole de l'evenement ; checkInEventId : evenement dont le controle des entrees est ouvert
    */
-  showRegistration(state, { busy = false, schoolName = null } = {}) {
-    const { register, unregister, login, banner, help } = presentRegistration(state, { schoolName });
+  showRegistration(state, { busy = false, schoolName = null, checkInEventId = null } = {}) {
+    const { register, unregister, login, manage, banner, help } = presentRegistration(state, { schoolName });
     const buttons = [this.unregisterEl, this.registerEl];
     const focused = buttons.find((button) => button === document.activeElement) ?? null;
 
@@ -64,6 +68,13 @@ export class EventRegistrationView {
     this.unregisterEl.hidden = !unregister;
     this.registerLoginEl.hidden = !login;
     if (login) this.registerLoginEl.href = loginUrl();
+    this.manageEl.hidden = !manage;
+    this.checkInEl.hidden = !manage || checkInEventId === null;
+    if (checkInEventId !== null) {
+      const url = new URL(routeUrl("/check-in"));
+      url.searchParams.set("id", checkInEventId);
+      this.checkInEl.href = url.href;
+    }
     this.registrationStatusEl.hidden = banner === null;
     if (banner !== null) {
       this.registrationStatusEl.textContent = banner.text;

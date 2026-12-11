@@ -5,11 +5,14 @@ namespace Tests\Integration\Model;
 
 use App\Core\Clock;
 use App\Core\Http\DbErrorMapper;
+use App\Core\Mail\InlineImage;
 use App\Core\Mail\Mailer;
 use App\Model\Event\EventException;
 use App\Model\EventRegistration\EventRegistrationDto;
 use App\Model\EventRegistration\EventRegistrationException;
+use App\Model\EventRegistration\EventRegistrationMail;
 use App\Model\EventRegistration\EventRegistrationService;
+use chillerlan\QRCode\QRCode;
 use LogicException;
 use PDO;
 use PDOException;
@@ -148,6 +151,9 @@ final class EventRegistrationServiceTest extends TestCase
         $this->assertSame([self::STUDENT_EMAIL, 'Inscription confirmée : Test inscription 1'],
             [$this->mailer->sent[0]['to'], $this->mailer->sent[0]['subject']]);
         $this->assertStringContains(implode(' ', str_split($registration->checkInToken, 4)), $this->mailer->sent[0]['body']);
+        $images = $this->mailer->sent[0]['message']->images;
+        $this->assertSame([EventRegistrationMail::QR_IMAGE], array_map(static fn (InlineImage $i): string => $i->name, $images));
+        $this->assertSame($registration->checkInToken, (string) (new QRCode())->readFromBlob($images[0]->bytes), 'the QR code holds the token');
     }
 
     public function testRegisteringTwiceKeepsOneSeatAndOneMail(): void

@@ -6,6 +6,7 @@ namespace App\Model\User\EmailConfirmation;
 use App\Core\Clock;
 use App\Core\Config;
 use App\Core\Log\Log;
+use App\Core\Mail\MailMessage;
 use App\Core\Mail\Mailer;
 use App\Core\Orm\Connection;
 use App\Model\User\CreatorStatus;
@@ -34,7 +35,7 @@ final class EmailConfirmationService
         $this->verifications->createFor($userId, $token->hash, $token->expiresAt);
         // Fragment (#) : jamais envoye au serveur, donc absent des logs d'acces, du Referer et des proxies.
         $link = $this->config->frontUrl . '/confirm-email#token=' . $token->value;
-        $this->mailer->send($email, ConfirmationMail::SUBJECT, ConfirmationMail::body($firstName, $creator, $link));
+        $this->mailer->send(new MailMessage($email, ConfirmationMail::SUBJECT, ConfirmationMail::body($firstName, $creator, $link)));
         return $link;
     }
 

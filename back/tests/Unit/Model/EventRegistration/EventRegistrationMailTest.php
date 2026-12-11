@@ -53,6 +53,29 @@ final class EventRegistrationMailTest extends TestCase
         $this->assertStringNotContains(', 75006', $body);
     }
 
+    public function testTheHtmlMailShowsTheQrCodeImageAndEscapesEventData(): void
+    {
+        $event = self::event(['title' => 'Soirée <script>alert(1)</script> & co']);
+        $message = EventRegistrationMail::message('jakub@isep.fr', 'Jakub "J"', $event, self::TOKEN, self::FRONT, 'PNGBYTES');
+
+        $this->assertSame([EventRegistrationMail::QR_IMAGE], array_map(static fn ($i): string => $i->name, $message->images));
+        $this->assertStringContains('src="cid:' . EventRegistrationMail::QR_IMAGE . '"', (string) $message->html);
+        $this->assertStringContains('3f9a 1c0b 77de 0a41 9b2e c5f0 4d18 e6a3', (string) $message->html, 'code kept as a fallback');
+        $this->assertStringContains('Soirée &lt;script&gt;alert(1)&lt;/script&gt; &amp; co', (string) $message->html);
+        $this->assertStringContains('Bonjour Jakub &quot;J&quot;,', (string) $message->html);
+        $this->assertStringNotContains('<script>', (string) $message->html);
+        $this->assertStringContains("code d'entrée : 3f9a", $message->text, 'text version for clients without HTML');
+    }
+
+    public function testWithoutAnImageTheMailStillGivesTheCode(): void
+    {
+        $message = EventRegistrationMail::message('jakub@isep.fr', 'Jakub', self::event(), self::TOKEN, self::FRONT, null);
+
+        $this->assertSame([], $message->images);
+        $this->assertStringNotContains('cid:', (string) $message->html);
+        $this->assertStringContains('3f9a 1c0b', (string) $message->html);
+    }
+
     public function testATitleCannotAddLinesToTheSubject(): void
     {
         $subject = EventRegistrationMail::subject(self::event(['title' => "Soiree\r\nBcc: pirate@example.com"]));

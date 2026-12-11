@@ -49,6 +49,8 @@ final class Config
         public readonly int $sessionTtlHours = 8,
         public readonly int $sessionIdleMinutes = 30,
         public readonly string $uploadPath = '',
+        public readonly ?string $mailDsn = null,
+        public readonly string $mailFrom = self::MAIL_FROM_DEFAULT,
     ) {
     }
 
@@ -65,6 +67,8 @@ final class Config
     public const OSRM_URL_DEFAULT = 'https://routing.openstreetmap.de';
 
     public const PRIM_URL_DEFAULT = 'https://prim.iledefrance-mobilites.fr/marketplace/v2/navitia';
+
+    public const MAIL_FROM_DEFAULT = 'DayOut <no-reply@dayout.localhost>';
 
     public function isProduction(): bool
     {
@@ -139,6 +143,8 @@ final class Config
             sessionTtlHours: self::positiveInt('SESSION_TTL_HOURS', 8),
             sessionIdleMinutes: self::positiveInt('SESSION_IDLE_MINUTES', 30),
             uploadPath: self::path($appRoot, self::env('UPLOAD_PATH') ?? 'public/uploads/events'),
+            mailDsn: self::env('MAIL_DSN'),
+            mailFrom: self::mailFrom(),
         );
     }
 
@@ -169,9 +175,26 @@ final class Config
         if (self::env('IDFM_API_KEY') === null) {
             throw new RuntimeException('IDFM_API_KEY must be set when APP_ENV=prod (public transport routes)');
         }
+        if (self::env('MAIL_DSN') === null) {
+            throw new RuntimeException('MAIL_DSN must be set when APP_ENV=prod (otherwise no mail is ever sent)');
+        }
+        if (self::env('MAIL_FROM') === null) {
+            throw new RuntimeException('MAIL_FROM must be set when APP_ENV=prod (sender of a domain you own)');
+        }
         if ($healthToken !== null && strlen($healthToken) < self::SECRET_MIN_LENGTH) {
             throw new RuntimeException('HEALTH_TOKEN must be at least ' . self::SECRET_MIN_LENGTH . ' characters when APP_ENV=prod');
         }
+    }
+
+    /** « Nom <adresse> » ou « adresse ». */
+    private static function mailFrom(): string
+    {
+        $from = self::env('MAIL_FROM') ?? self::MAIL_FROM_DEFAULT;
+        $address = preg_match('/<([^<>]+)>\s*$/', $from, $match) === 1 ? $match[1] : $from;
+        if (filter_var(trim($address), FILTER_VALIDATE_EMAIL) === false || preg_match('/[\r\n]/', $from) === 1) {
+            throw new RuntimeException("MAIL_FROM must be an address or 'Name <address>', got '$from'");
+        }
+        return $from;
     }
 
     private static function httpUrl(string $key, string $default): string

@@ -1,4 +1,5 @@
 import { isApiError, messageFor } from "../../core/errors.js";
+import { isCheckInOpen } from "../../model/checkIn/checkInWindow.js";
 import { fetchEvent } from "../../model/event/eventService.js";
 import { registrationState } from "../../model/eventRegistration/eventRegistration.js";
 import { fetchMyRegistration, registerToEvent, unregisterFromEvent } from "../../model/eventRegistration/eventRegistrationService.js";
@@ -44,7 +45,13 @@ export class EventRegistrationController {
 
   render() {
     const state = this.state;
-    if (state !== null) this.view.showRegistration(state, { busy: this.busy, schoolName: this.event?.schoolRestricted?.shortName ?? null });
+    if (state === null || !this.event) return;
+    const event = this.event;
+    this.view.showRegistration(state, {
+      busy: this.busy,
+      schoolName: event.schoolRestricted?.shortName ?? null,
+      checkInEventId: state === "own" && isCheckInOpen(event, this.now()) ? event.id : null,
+    });
   }
 
   /** @param {Event} event */

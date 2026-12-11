@@ -151,8 +151,8 @@ la vérification qu'aucun fichier déjà mergé de `schema/` ou de `migrations/`
 
 Migration `20261211100000_registration_check_in_token` : `qr_code_hash` est remplacé par `check_in_token CHAR(32)`
 (hex, unique, en clair pour réafficher le QR code ; voir `docs/adr/0007-G4B-74-qr-code-presence.md`). Les lignes
-existantes reçoivent un jeton aléatoire. Un scan passe `registered` → `attended` (+ `checked_in_at`) ; le cron
-`back/bin/close-attendance.php` passe les non-scannés en `no_show` après la fin. Les deux restent des inscriptions
+existantes reçoivent un jeton aléatoire. Un scan passe `registered` → `attended` (+ `checked_in_at`) ; après la fin,
+`AttendanceClosureService` passe les non-scannés en `no_show` (à la demande, sans cron). Les deux restent des inscriptions
 actives : une absence garde sa place dans `registered_count`.
 
 ## Compteur `events.registered_count`

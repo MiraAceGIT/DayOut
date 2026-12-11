@@ -7,7 +7,6 @@ parameters:
         - routes
         - config
         - public
-        - bin
         - tests
     bootstrapFiles:
         - tools/phpstan-bootstrap.php

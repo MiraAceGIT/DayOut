@@ -12,7 +12,7 @@ final class ConfigTest extends TestCase
 {
     private const KEYS = ['DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'APP_DEBUG', 'APP_TIMEZONE', 'DOCS_ENABLED', 'APP_ENV', 'MAIL_DEMO', 'FRONT_URL', 'TRUSTED_PROXIES', 'RATE_LIMIT_REGISTRATIONS_PER_HOUR', 'RATE_LIMIT_SECRET',
         'DB_PASSWORD', 'CORS_ORIGIN', 'HEALTH_TOKEN', 'AUDIT_RETENTION_DAYS', 'RATE_LIMIT_PUBLIC_SEARCH_PER_HOUR', 'CACHE_PATH', 'OSRM_URL', 'PRIM_URL', 'IDFM_API_KEY', 'RATE_LIMIT_ROUTES_PER_HOUR',
-        'SESSION_TTL_HOURS', 'SESSION_IDLE_MINUTES', 'RATE_LIMIT_LOGIN_FAILURES_PER_ACCOUNT', 'RATE_LIMIT_LOGIN_FAILURES_PER_CLIENT'];
+        'SESSION_TTL_HOURS', 'SESSION_IDLE_MINUTES', 'RATE_LIMIT_LOGIN_FAILURES_PER_ACCOUNT', 'RATE_LIMIT_LOGIN_FAILURES_PER_CLIENT', 'MAIL_DSN', 'MAIL_FROM'];
 
     private const PROD_SECRET = '0123456789abcdef0123456789abcdef';
 
@@ -32,6 +32,7 @@ final class ConfigTest extends TestCase
             'RATE_LIMIT_PUBLIC_SEARCH_PER_HOUR' => null, 'CACHE_PATH' => null, 'OSRM_URL' => null, 'PRIM_URL' => null, 'IDFM_API_KEY' => null,
             'RATE_LIMIT_ROUTES_PER_HOUR' => null,
             'SESSION_TTL_HOURS' => null, 'SESSION_IDLE_MINUTES' => null, 'RATE_LIMIT_LOGIN_FAILURES_PER_ACCOUNT' => null, 'RATE_LIMIT_LOGIN_FAILURES_PER_CLIENT' => null,
+            'MAIL_DSN' => null, 'MAIL_FROM' => null,
         ]);
     }
 
@@ -48,6 +49,7 @@ final class ConfigTest extends TestCase
             'APP_ENV' => 'prod', 'DB_USER' => 'dayout_app', 'DB_PASSWORD' => 'mot-de-passe-fort', 'DOCS_ENABLED' => 'false',
             'FRONT_URL' => 'https://app.dayout.example', 'CORS_ORIGIN' => 'https://app.dayout.example',
             'RATE_LIMIT_SECRET' => self::PROD_SECRET, 'IDFM_API_KEY' => 'prim-key', 'OSRM_URL' => null, 'PRIM_URL' => null,
+            'MAIL_DSN' => 'smtp://dayout:secret@smtp.example:587', 'MAIL_FROM' => 'DayOut <no-reply@dayout.example>',
         ]);
     }
 
@@ -157,6 +159,8 @@ final class ConfigTest extends TestCase
             'OSRM_URL'     => ['OSRM_URL' => 'http://osrm.example'],
             'PRIM_URL'     => ['PRIM_URL' => 'http://prim.example'],
             'IDFM_API_KEY' => ['IDFM_API_KEY' => null],
+            'MAIL_DSN'     => ['MAIL_DSN' => null],
+            'MAIL_FROM'    => ['MAIL_FROM' => null],
         ];
         foreach ($cases as $key => $vars) {
             self::prodEnv();
@@ -214,6 +218,21 @@ final class ConfigTest extends TestCase
         foreach (['SESSION_TTL_HOURS', 'SESSION_IDLE_MINUTES'] as $name) {
             self::env([$name => '0'] + ['SESSION_TTL_HOURS' => null, 'SESSION_IDLE_MINUTES' => null]);
             $this->assertThrows(RuntimeException::class, fn () => Config::fromEnv('/app'), $name);
+        }
+    }
+
+    public function testMailIsLoggedInDevelopmentAndSentOnceAServerIsSet(): void
+    {
+        $default = Config::fromEnv('/app');
+        $this->assertSame([null, Config::MAIL_FROM_DEFAULT], [$default->mailDsn, $default->mailFrom], 'dev: mails written to the log');
+
+        self::env(['MAIL_DSN' => 'smtp://localhost:1025', 'MAIL_FROM' => 'contact@dayout.example']);
+        $config = Config::fromEnv('/app');
+        $this->assertSame(['smtp://localhost:1025', 'contact@dayout.example'], [$config->mailDsn, $config->mailFrom]);
+
+        foreach (['pas une adresse', 'DayOut <pas une adresse>', "a@b.fr\r\nBcc: x@y.fr"] as $from) {
+            self::env(['MAIL_FROM' => $from]);
+            $this->assertThrows(RuntimeException::class, fn () => Config::fromEnv('/app'), $from);
         }
     }
 }

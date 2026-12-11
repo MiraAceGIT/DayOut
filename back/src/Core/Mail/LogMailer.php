@@ -7,6 +7,7 @@ use App\Core\Clock;
 use App\Core\Config;
 use App\Core\Log\LogWriter;
 
+/** Sans MAIL_DSN : le mail est ecrit dans storage/logs/mail-AAAA-MM-JJ.log au lieu d'etre envoye. */
 final class LogMailer implements Mailer
 {
     public const CHANNEL = 'mail';
@@ -20,13 +21,23 @@ final class LogMailer implements Mailer
         $this->writer = new LogWriter($config->logPath, [self::CHANNEL => $config->logRetentionDays]);
     }
 
-    public function send(string $to, string $subject, string $body): void
+    public function send(MailMessage $message): void
     {
-        $this->writer->append(self::CHANNEL, json_encode([
+        $hidden = $this->config->isProduction();
+        $entry = [
             'timestamp' => $this->clock->now()->format('Y-m-d\TH:i:s.v\Z'),
-            'to'        => $to,
-            'subject'   => $subject,
-            'body'      => $this->config->isProduction() ? self::BODY_OMITTED : $body,
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+            'to'        => $message->to,
+            'subject'   => $message->subject,
+            'body'      => $hidden ? self::BODY_OMITTED : $message->text,
+        ];
+        if ($message->html !== null) {
+            $entry['html'] = $hidden ? self::BODY_OMITTED : $message->html;
+        }
+        if ($message->images !== []) {
+            $entry['images'] = array_map(static fn (InlineImage $image): array => [
+                'name' => $image->name, 'contentType' => $image->contentType, 'bytes' => strlen($image->bytes),
+            ], $message->images);
+        }
+        $this->writer->append(self::CHANNEL, json_encode($entry, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
     }
 }

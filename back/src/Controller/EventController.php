@@ -12,11 +12,14 @@ use App\Model\Event\EventCreateDto;
 use App\Model\Event\EventFindQuery;
 use App\Model\Event\EventService;
 use App\Model\Event\EventUpdateDto;
+use App\Model\EventRegistration\Attendance\AttendanceClosureService;
 
 final class EventController extends Controller
 {
-    public function __construct(private readonly EventService $events)
-    {
+    public function __construct(
+        private readonly EventService $events,
+        private readonly AttendanceClosureService $attendance,
+    ) {
     }
 
     public function findMany(Request $request): Response
@@ -47,6 +50,8 @@ final class EventController extends Controller
             'offset' => 'int|min:0|max:' . PageRequest::MAX_OFFSET,
         ]);
         $page = new PageRequest('startAt', 'desc', $query['limit'] ?? PageRequest::DEFAULT_LIMIT, $query['offset'] ?? 0);
+        // Le createur voit ici ses evenements passes : leurs absents doivent etre a jour.
+        $this->attendance->closeEndedEvents();
 
         return $this->ok($this->events->findMine($this->userId($request), $page));
     }

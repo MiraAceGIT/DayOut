@@ -9,6 +9,8 @@ use App\Core\Log\Log;
 use App\Core\Mail\Mailer;
 use App\Model\Event\EventDto;
 use App\Model\Event\EventService;
+use App\Model\EventRegistration\Attendance\AttendanceClosureService;
+use App\Model\EventRegistration\Attendance\CheckInQrCode;
 use App\Model\EventRegistration\Attendance\CheckInToken;
 use App\Model\User\UserService;
 use PDOException;
@@ -25,11 +27,14 @@ final class EventRegistrationService
         private readonly UserService $users,
         private readonly Mailer $mailer,
         private readonly Config $config,
+        private readonly AttendanceClosureService $attendance,
     ) {
     }
 
     public function register(string $eventId, string $userId): EventRegistrationDto
     {
+        // La base verifie le score de fiabilite a l'inscription : les absences passees doivent y etre a jour.
+        $this->attendance->closeEndedEvents();
         $now = $this->clock->now();
         $event = $this->events->findPublishedRecord($eventId);
         $registration = $this->registrations->findByEventAndUser($eventId, $userId);
@@ -88,6 +93,7 @@ final class EventRegistrationService
 
     public function findUpcoming(string $userId): array
     {
+        $this->attendance->closeEndedEvents();
         $byEvent = [];
         foreach ($this->registrations->findActiveByUser($userId) as $registration) {
             $byEvent[$registration->eventId] = $registration;
@@ -108,11 +114,22 @@ final class EventRegistrationService
         try {
             $user = $this->users->findContact($userId);
             if ($user !== null) {
-                $this->mailer->send($user['email'], EventRegistrationMail::subject($registration->event), EventRegistrationMail::body(
-                    $user['first_name'], $registration->event, $registration->checkInToken, $this->config->frontUrl));
+                $this->mailer->send(EventRegistrationMail::message($user['email'], $user['first_name'], $registration->event,
+                    $registration->checkInToken, $this->config->frontUrl, $this->qrCodeImage($registration)));
             }
         } catch (Throwable $e) {
             Log::error('Registration confirmation mail failed', ['exception' => $e, 'event_id' => $registration->event->id]);
+        }
+    }
+
+    /** Sans image (GD absent...), le mail part quand meme : le code d'entree y est aussi en texte. */
+    private function qrCodeImage(EventRegistrationDto $registration): ?string
+    {
+        try {
+            return CheckInQrCode::png($registration->checkInToken);
+        } catch (Throwable $e) {
+            Log::warning('Check-in QR code image failed, mail sent without it', ['exception' => $e, 'event_id' => $registration->event->id]);
+            return null;
         }
     }
 }

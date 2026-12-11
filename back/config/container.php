@@ -12,6 +12,7 @@ use App\Core\HttpClient\HttpClient;
 use App\Core\HttpClient\StreamHttpClient;
 use App\Core\Mail\LogMailer;
 use App\Core\Mail\Mailer;
+use App\Core\Mail\SmtpMailer;
 use App\Core\Orm\Connection;
 use App\Core\SystemClock;
 use App\Model\Event\EventCover;
@@ -22,7 +23,9 @@ return static function (Config $config): Container {
     $container->set(Config::class, static fn (): Config => $config);
     $container->set(Connection::class, static fn (): Connection => Database::connection($config));
     $container->set(Clock::class, static fn (): Clock => new SystemClock());
-    $container->set(Mailer::class, static fn (Container $c): Mailer => $c->get(LogMailer::class));
+    $container->set(Mailer::class, static fn (Container $c): Mailer => $config->mailDsn === null
+        ? $c->get(LogMailer::class)
+        : SmtpMailer::fromDsn($config->mailDsn, $config->mailFrom));
     $container->set(HttpClient::class, static fn (): HttpClient => new StreamHttpClient());
     $container->set(FileCache::class, static fn (Container $c): FileCache => new FileCache($config->cachePath, $c->get(Clock::class)));
     $container->set(EventCover::class, static fn (): EventCover => new EventCover($config->uploadPath));

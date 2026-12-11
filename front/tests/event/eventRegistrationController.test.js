@@ -24,7 +24,9 @@ function viewStub(answer = true) {
   return {
     state: null, busy: false, places: null, success: null, error: null, handlers: null, confirmed: null, questions: 0,
     bindRegistration(handlers) { this.handlers = handlers; },
-    showRegistration(state, { busy = false, schoolName = null } = {}) { this.state = state; this.busy = busy; this.schoolName = schoolName; },
+    showRegistration(state, { busy = false, schoolName = null, checkInEventId = null } = {}) {
+      this.state = state; this.busy = busy; this.schoolName = schoolName; this.checkInEventId = checkInEventId;
+    },
     showPlaces(event) { this.places = event; },
     showRegistrationSuccess(kind) { this.success = kind; this.error = null; },
     showRegistrationError(code, fallback) { this.error = { code, fallback }; this.success = null; },
@@ -66,6 +68,20 @@ describe("affichage du bloc d'inscription", () => {
       assert.equal(view.state, expected);
       assert.equal(view.busy, false);
       assert.equal(calls.lookups, 0, expected);
+    }
+  });
+
+  it("son propre evenement, le jour J : lien « Scanner les entrées » ; avant, ou pour un participant : aucun", async () => {
+    const creator = { id: creatorDto().id };
+    const cases = [
+      { user: creator, now: new Date("2030-01-12T18:30:00Z"), expected: "d5200000-0000-0000-0000-000000000001" },
+      { user: creator, now: NOW, expected: null },
+      { user: STUDENT, now: new Date("2030-01-12T18:30:00Z"), expected: null },
+    ];
+    for (const { user, now, expected } of cases) {
+      const { view, controller } = setup({ user, now: () => now });
+      await controller.show(freeEvent({ status: "published" }));
+      assert.equal(view.checkInEventId, expected, `${user.id} ${now.toISOString()}`);
     }
   });
 
