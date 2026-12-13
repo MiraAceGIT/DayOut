@@ -206,5 +206,5 @@ export const api = {
   post:  (/** @type {string} */ path, /** @type {unknown} */ body, /** @type {RequestOptions} */ options = {}) => apiFetch(path, { ...options, method: "POST",   body }),
   put:   (/** @type {string} */ path, /** @type {unknown} */ body, /** @type {RequestOptions} */ options = {}) => apiFetch(path, { ...options, method: "PUT",    body }),
   patch: (/** @type {string} */ path, /** @type {unknown} */ body, /** @type {RequestOptions} */ options = {}) => apiFetch(path, { ...options, method: "PATCH",  body }),
-  del:   (/** @type {string} */ path, /** @type {RequestOptions & { body?: unknown }} */ options = {}) => apiFetch(path, { ...options, method: "DELETE" }),
+  del:   (/** @type {string} */ path, /** @type {RequestOptions} */ options = {})       => apiFetch(path, { ...options, method: "DELETE" }),
 };

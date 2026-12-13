@@ -2,10 +2,11 @@ import { isApiError, messageFor } from "../../core/errors.js";
 import { loginUrl, routeUrl } from "../../core/routes.js";
 import { fetchCategories } from "../../model/category/categoryService.js";
 import {
-  canRequestCreator, validateCreatorRequest, validateEmailChange, validatePasswordChange, validateProfile,
+  canRequestCreator, validateAvatar, validateCreatorRequest, validateEmailChange, validatePasswordChange, validateProfile,
 } from "../../model/profile/profile.js";
 import {
-  changePassword, deleteAccount, fetchProfile, requestCreatorStatus, requestEmailChange, updateProfile,
+  changePassword, deleteAccount, fetchProfile, removeAvatar, requestCreatorStatus, requestEmailChange, updateProfile,
+  uploadAvatar,
 } from "../../model/profile/profileService.js";
 import { fetchSchools } from "../../model/school/schoolService.js";
 import { currentSession } from "../../model/session/SessionStore.js";
@@ -19,7 +20,8 @@ import { PageLoader } from "../PageLoader.js";
 
 /** @typedef {Pick<import("../../view/profile/ProfileView.js").ProfileView,
  *   "isReady" | "bind" | "showLoading" | "endLoading" | "showError" | "showProfile" | "showSummary"
- *   | "showCreator" | "readInfo" | "readEmail" | "readPassword" | "readCreator" | "readDeletePassword"
+ *   | "showCreator" | "readInfo" | "readAvatar" | "showAvatarRemoved" | "readEmail" | "readPassword" | "readCreator"
+ *   | "readDeletePassword"
  *   | "confirmDeletion" | "showFieldErrors" | "showBusy" | "showSaved" | "showEmailPending" | "showRefusal"
  *   | "showRateLimited"
  * >} ProfileViewPort */
@@ -30,18 +32,20 @@ export class ProfileController {
   /**
    * @param {{ view: ProfileViewPort,
    *   load?: typeof fetchProfile, loadCategories?: typeof fetchCategories, loadSchools?: typeof fetchSchools,
-   *   update?: typeof updateProfile, updatePassword?: typeof changePassword, changeEmail?: typeof requestEmailChange,
+   *   update?: typeof updateProfile, uploadPhoto?: typeof uploadAvatar, removePhoto?: typeof removeAvatar,
+   *   updatePassword?: typeof changePassword, changeEmail?: typeof requestEmailChange,
    *   askCreator?: typeof requestCreatorStatus, remove?: typeof deleteAccount,
    *   session?: { clear: () => void }, go?: (href: string) => void }} options
    */
   constructor({
     view, load = fetchProfile, loadCategories = fetchCategories, loadSchools = fetchSchools,
-    update = updateProfile, updatePassword = changePassword, changeEmail = requestEmailChange,
+    update = updateProfile, uploadPhoto = uploadAvatar, removePhoto = removeAvatar,
+    updatePassword = changePassword, changeEmail = requestEmailChange,
     askCreator = requestCreatorStatus, remove = deleteAccount,
     session = currentSession, go = (href) => location.assign(href),
   }) {
     this.view = view;
-    this.api = { load, loadCategories, loadSchools, update, updatePassword, changeEmail, askCreator, remove };
+    this.api = { load, loadCategories, loadSchools, update, uploadPhoto, removePhoto, updatePassword, changeEmail, askCreator, remove };
     this.session = session;
     this.go = go;
     this.loader = new PageLoader(view);
@@ -63,7 +67,9 @@ export class ProfileController {
     this.started = true;
     this.signal = signal;
     this.loader = new PageLoader(this.view, { signal });
-    this.view.bind({ onSubmit: (form) => this.submit(form), onRetry: () => this.load() }, signal);
+    this.view.bind({
+      onSubmit: (form) => this.submit(form), onRemoveAvatar: () => this.removeAvatar(), onRetry: () => this.load(),
+    }, signal);
     await this.load();
   }
 
@@ -92,10 +98,18 @@ export class ProfileController {
           this.view.showSaved(form);
         });
       }
+      case "avatar": {
+        const file = this.view.readAvatar();
+        return this.send(form, validateAvatar(file),
+          (signal) => this.api.uploadPhoto(/** @type {File} */ (file), { signal }), (updated) => {
+            this.showUpdated(updated);
+            this.view.showSaved(form);
+          });
+      }
       case "email": {
-        const email = this.view.readEmail();
-        return this.send(form, validateEmailChange(email, this.schools, profile.email),
-          (signal) => this.api.changeEmail(email, { signal }), (change) => {
+        const values = this.view.readEmail();
+        return this.send(form, validateEmailChange(values, this.schools, profile.email),
+          (signal) => this.api.changeEmail(values, { signal }), (change) => {
             this.showUpdated({ ...profile, pendingEmail: change.pendingEmail });
             this.view.showEmailPending(change.pendingEmail, change.demoConfirmationUrl);
           });
@@ -122,6 +136,13 @@ export class ProfileController {
       default:
         return Promise.resolve();
     }
+  }
+
+  removeAvatar() {
+    return this.send("avatar", {}, (signal) => this.api.removePhoto({ signal }), (updated) => {
+      this.showUpdated(updated);
+      this.view.showAvatarRemoved();
+    });
   }
 
   async deleteAccount() {

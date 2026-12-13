@@ -1,6 +1,6 @@
 import { ownValue } from "../../shared/lookup.js";
 
-/** @typedef {"info" | "email" | "password" | "creator" | "delete"} ProfileForm */
+/** @typedef {"info" | "avatar" | "email" | "password" | "creator" | "delete"} ProfileForm */
 
 const ROLES = { participant: "Participant", creator: "Créateur", admin: "Administrateur" };
 
@@ -18,6 +18,12 @@ const FIELD_MESSAGES = {
   lastName: { required: "Indique ton nom.", too_long: "Ton nom doit faire 80 caractères au plus." },
   interests: { required: "Choisis au moins un centre d'intérêt.", rejected: "Une catégorie n'existe plus : recharge la page." },
   searchRadiusKm: { out_of_range: "Choisis un rayon entre 1 et 20 km." },
+  avatar: {
+    required: "Choisis une image.",
+    invalid_type: "Choisis une image JPEG, PNG ou WebP.",
+    too_large: "Ton image doit faire 2 Mo au plus.",
+    rejected: "Cette image n'est pas acceptée : JPEG, PNG ou WebP, 2 Mo et 4000 pixels de côté au plus.",
+  },
   email: {
     required: "Indique ta nouvelle adresse e-mail.",
     invalid: "Cette adresse e-mail n'est pas valide (exemple : prenom.nom@ecole.fr).",
@@ -54,6 +60,7 @@ const REFUSALS = {
 /** @type {Record<ProfileForm, string>} */
 const SAVED = {
   info: "Modifications enregistrées.",
+  avatar: "Photo enregistrée.",
   email: "",
   password: "Mot de passe changé : reconnecte-toi avec le nouveau.",
   creator: "Demande envoyée : un administrateur va l'examiner.",
@@ -71,6 +78,8 @@ export const DELETE_CONFIRMATION = {
 export const DEMO_LINK_LABEL = "Mode démo : ouvrir le lien de confirmation";
 export const NO_SCHOOL = "Aucune";
 export const NONE = "Aucun";
+export const AVATAR_ALT = "Ta photo de profil";
+export const AVATAR_REMOVED = "Photo retirée.";
 
 /** @param {string} role */
 export function roleLabel(role) {

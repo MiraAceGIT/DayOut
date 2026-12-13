@@ -35,6 +35,15 @@
 .profile-form__fieldset legend { margin-bottom: var(--space-3); font-weight: 600; }
 .profile-form__fields { display: grid; gap: var(--space-4); }
 .profile-form__fields[hidden] { display: none; }
+.profile-avatar {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.profile-avatar[hidden] { display: none; }
+.profile-form__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.profile-form__actions [hidden] { display: none; }
 .profile-form__submit { justify-self: start; white-space: normal; }
 .profile-form .status-message { margin-block: 0; }
 .profile-form .status-message.is-error { color: var(--color-error); }

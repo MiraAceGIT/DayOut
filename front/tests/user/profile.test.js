@@ -6,9 +6,9 @@ globalThis.location = /** @type {any} */ (new URL("https://dayout.example/profil
 const { ProfileController } = await import("../../src/controller/profile/ProfileController.js");
 const { ApiError } = await import("../../src/core/api.js");
 const {
-  canRequestCreator, validateCreatorRequest, validateEmailChange, validatePasswordChange, validateProfile,
+  canRequestCreator, validateAvatar, validateCreatorRequest, validateEmailChange, validatePasswordChange, validateProfile,
 } = await import("../../src/model/profile/profile.js");
-const { toCreatorRequestCreateDto, toProfile, toProfileUpdateDto } = await import("../../src/model/profile/profileMapper.js");
+const { toCreatorRequestCreateDto, toEmailChangeCreateDto, toProfile, toProfileUpdateDto } = await import("../../src/model/profile/profileMapper.js");
 const { fieldMessages } = await import("../../src/view/profile/profileMessages.js");
 delete globalThis.window;
 
@@ -17,7 +17,7 @@ const schools = [{ id: "s1", name: "ISEP", shortName: "ISEP", emailDomain: "isep
 
 /** @type {import("../../src/model/profile/profileMapper.js").Profile} */
 const profile = {
-  id: "u6", firstName: "Yovanne", lastName: "Durand", email: "yovanne@isep.fr", pendingEmail: null, role: "participant",
+  id: "u6", firstName: "Yovanne", lastName: "Durand", email: "yovanne@isep.fr", avatarUrl: null, pendingEmail: null, role: "participant",
   creatorStatus: "none", school: { id: "s1", name: "ISEP" }, interests: ["concert"], searchRadiusKm: 3,
 };
 
@@ -37,11 +37,15 @@ describe("profil : regles du formulaire", () => {
   });
 
   it("n'accepte qu'une autre adresse d'une ecole partenaire", () => {
-    assert.deepEqual(validateEmailChange("", schools, profile.email), { email: "required" });
-    assert.deepEqual(validateEmailChange("pas-une-adresse", schools, profile.email), { email: "invalid" });
-    assert.deepEqual(validateEmailChange(" Yovanne@ISEP.fr ", schools, profile.email), { email: "same" });
-    assert.deepEqual(validateEmailChange("yovanne@gmail.com", schools, profile.email), { email: "domain_not_allowed" });
-    assert.deepEqual(validateEmailChange("yovanne@efrei.net", schools, profile.email), {});
+    assert.deepEqual(validateEmailChange({ email: "", currentPassword: "Password!2026" }, schools, profile.email), { email: "required" });
+    assert.deepEqual(validateEmailChange({ email: "pas-une-adresse", currentPassword: "Password!2026" }, schools, profile.email), { email: "invalid" });
+    assert.deepEqual(validateEmailChange({ email: " Yovanne@ISEP.fr ", currentPassword: "Password!2026" }, schools, profile.email), { email: "same" });
+    assert.deepEqual(validateEmailChange({ email: "yovanne@gmail.com", currentPassword: "Password!2026" }, schools, profile.email), { email: "domain_not_allowed" });
+    assert.deepEqual(validateEmailChange({ email: "yovanne@efrei.net", currentPassword: "Password!2026" }, schools, profile.email), {});
+    assert.deepEqual(validateEmailChange({ email: "yovanne@efrei.net", currentPassword: "" }, schools, profile.email),
+      { currentPassword: "required" }, "le mot de passe actuel est exige");
+    assert.deepEqual(toEmailChangeCreateDto({ email: " Yovanne@EFREI.net ", currentPassword: "Password!2026" }),
+      { email: "yovanne@efrei.net", currentPassword: "Password!2026" });
   });
 
   it("demande createur : une organisation ou a titre individuel, pour un participant seulement", () => {
@@ -55,9 +59,19 @@ describe("profil : regles du formulaire", () => {
     assert.equal(canRequestCreator({ ...profile, role: "creator", creatorStatus: "approved" }), false);
   });
 
+  it("n'accepte qu'une image JPEG, PNG ou WebP de 2 Mo au plus", () => {
+    const image = (/** @type {string} */ type, /** @type {number} */ size) => /** @type {File} */ (/** @type {unknown} */ ({ type, size }));
+    assert.deepEqual(validateAvatar(null), { avatar: "required" });
+    assert.deepEqual(validateAvatar(image("image/gif", 10)), { avatar: "invalid_type" });
+    assert.deepEqual(validateAvatar(image("image/png", 2 * 1024 * 1024 + 1)), { avatar: "too_large" });
+    assert.deepEqual(validateAvatar(image("image/webp", 2 * 1024 * 1024)), {});
+  });
+
   it("mappe la reponse de l'API et le corps de la modification", () => {
     const mapped = toProfile({ ...profile, school: { id: "s1", name: "ISEP", shortName: "ISEP" }, interests: ["a", "b"] });
     assert.deepEqual(mapped.school, { id: "s1", name: "ISEP" });
+    assert.equal(mapped.avatarUrl, null);
+    assert.equal(toProfile({ ...profile, school: null, avatarUrl: "/uploads/avatars/a.webp" }).avatarUrl, "/uploads/avatars/a.webp");
     assert.deepEqual(toProfileUpdateDto({ firstName: " Yo ", lastName: " D ", interests: ["a", "a", "b"], searchRadiusKm: 4 }),
       { firstName: "Yo", lastName: "D", interests: ["a", "b"], searchRadiusKm: 4 });
   });
@@ -69,10 +83,10 @@ describe("profil : regles du formulaire", () => {
   });
 });
 
-function profileView({ info = { firstName: "Yo", lastName: "D", interests: ["concert"], searchRadiusKm: 5 }, confirm = true } = {}) {
+function profileView({ info = { firstName: "Yo", lastName: "D", interests: ["concert"], searchRadiusKm: 5 }, confirm = true, avatar = /** @type {File|null} */ (null) } = {}) {
   return {
     isReady: true, handlers: null, shown: null, summary: null, errors: {}, saved: [], refusal: null, rateLimited: undefined,
-    pending: null, loadError: "", busy: false, creator: null,
+    pending: null, loadError: "", busy: false, creator: null, avatarRemoved: false,
     password: { currentPassword: "Password!2026", newPassword: "NouveauMotDePasse1", newPasswordConfirm: "NouveauMotDePasse1" },
     bind(handlers) { this.handlers = handlers; },
     showLoading() {}, endLoading() {},
@@ -81,7 +95,9 @@ function profileView({ info = { firstName: "Yo", lastName: "D", interests: ["con
     showSummary(p) { this.summary = p; },
     showCreator(status) { this.creator = status; },
     readInfo() { return info; },
-    readEmail() { return "yovanne@efrei.net"; },
+    readAvatar() { return avatar; },
+    showAvatarRemoved() { this.avatarRemoved = true; },
+    readEmail() { return { email: "yovanne@efrei.net", currentPassword: "Password!2026" }; },
     readPassword() { return this.password; },
     readCreator() { return { organizationName: "", individual: true }; },
     readDeletePassword() { return "Password!2026"; },
@@ -179,6 +195,34 @@ describe("profil : controleur", () => {
     await deleted.view.handlers.onSubmit("delete");
     assert.equal(deleted.cleared.length, 1);
     assert.equal(deleted.visited.length, 1);
+  });
+
+  it("envoie la photo choisie, et la retire", async () => {
+    const photo = /** @type {File} */ (/** @type {unknown} */ ({ type: "image/png", size: 10 }));
+    /** @type {unknown[]} */
+    const sent = [];
+    const url = "/uploads/avatars/a.webp";
+    const { view } = await started({
+      view: profileView({ avatar: photo }),
+      uploadPhoto: async (file) => { sent.push(file); return { ...profile, avatarUrl: url }; },
+      removePhoto: async () => ({ ...profile, avatarUrl: null }),
+    });
+    await view.handlers.onSubmit("avatar");
+    assert.deepEqual(sent, [photo]);
+    assert.equal(view.summary?.avatarUrl, url);
+    assert.deepEqual(view.saved, ["avatar"]);
+
+    await view.handlers.onRemoveAvatar();
+    assert.equal(view.summary?.avatarUrl, null);
+    assert.equal(view.avatarRemoved, true);
+  });
+
+  it("demande une image avant tout envoi", async () => {
+    let calls = 0;
+    const { view } = await started({ uploadPhoto: async () => { calls++; return profile; } });
+    await view.handlers.onSubmit("avatar");
+    assert.equal(calls, 0);
+    assert.deepEqual(view.errors, { avatar: "required" });
   });
 
   it("met a jour le statut createur apres la demande", async () => {

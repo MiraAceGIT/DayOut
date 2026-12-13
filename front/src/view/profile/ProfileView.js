@@ -1,22 +1,24 @@
+import { API_BASE_URL } from "../../core/config.js";
 import { h } from "../../shared/dom.js";
 import { clearFieldErrors, showFieldErrors } from "../../shared/forms.js";
 import { confirmDialog } from "../components/dialog/dialog.js";
 import { passwordToggle } from "../components/passwordToggle/passwordToggle.js";
 import { rateLimitedText } from "../user/userMessages.js";
 import {
-  creatorRequestText, creatorStatusLabel, DELETE_CONFIRMATION, DEMO_LINK_LABEL, emailPendingText, emailWithPendingText,
-  fieldMessages, NO_SCHOOL, NONE, PROFILE_LOADING, radiusText, refusalText, roleLabel, savedText, SENDING,
+  AVATAR_ALT, AVATAR_REMOVED, creatorRequestText, creatorStatusLabel, DELETE_CONFIRMATION, DEMO_LINK_LABEL, emailPendingText,
+  emailWithPendingText, fieldMessages, NO_SCHOOL, NONE, PROFILE_LOADING, radiusText, refusalText, roleLabel, savedText, SENDING,
 } from "./profileMessages.js";
 
 /** @typedef {import("./profileMessages.js").ProfileForm} ProfileForm */
 /** @typedef {import("../../model/profile/profileMapper.js").Profile} Profile */
 /** @typedef {import("../../model/profile/profile.js").ProfileValues} ProfileValues */
 /** @typedef {import("../../model/profile/profile.js").PasswordValues} PasswordValues */
+/** @typedef {import("../../model/profile/profile.js").EmailChangeValues} EmailChangeValues */
 /** @typedef {import("../../model/profile/profile.js").CreatorRequestValues} CreatorRequestValues */
 /** @typedef {{ slug: string, label: string }} CategoryOption */
 
 /** @type {ProfileForm[]} */
-const FORMS = ["info", "email", "password", "creator", "delete"];
+const FORMS = ["info", "avatar", "email", "password", "creator", "delete"];
 
 export class ProfileView {
   /** @param {ParentNode} [root] */
@@ -36,6 +38,8 @@ export class ProfileView {
       interests: el("profile-interests"),
       radius: el("profile-radius"),
     };
+    this.avatar = /** @type {HTMLImageElement} */ (el("profile-avatar"));
+    this.avatarRemove = /** @type {HTMLButtonElement} */ (el("profile-avatar-remove"));
     this.interestList = el("profile-interest-list");
     this.radius = /** @type {HTMLInputElement} */ (el("profile-radius-input"));
     this.radiusValue = el("profile-radius-value");
@@ -51,12 +55,15 @@ export class ProfileView {
 
   get isReady() {
     return Boolean(this.status && this.error && this.errorText && this.retry && this.content && this.interestList
-      && this.radius && this.radiusValue && this.creatorText && this.creatorFields
+      && this.avatar && this.avatarRemove && this.radius && this.radiusValue && this.creatorText && this.creatorFields
       && Object.values(this.summary).every(Boolean) && FORMS.every((form) => this.forms[form] && this.messages[form]));
   }
 
-  /** @param {{ onSubmit: (form: ProfileForm) => void, onRetry: () => void }} handlers @param {AbortSignal} [signal] */
-  bind({ onSubmit, onRetry }, signal) {
+  /**
+   * @param {{ onSubmit: (form: ProfileForm) => void, onRemoveAvatar: () => void, onRetry: () => void }} handlers
+   * @param {AbortSignal} [signal]
+   */
+  bind({ onSubmit, onRemoveAvatar, onRetry }, signal) {
     for (const input of this.content.querySelectorAll(".password-field > input")) {
       input.after(passwordToggle(/** @type {HTMLInputElement} */ (input)));
     }
@@ -68,6 +75,7 @@ export class ProfileView {
       }, { signal });
     }
     this.radius.addEventListener("input", () => this.showRadius(Number(this.radius.value)), { signal });
+    this.avatarRemove.addEventListener("click", onRemoveAvatar, { signal });
     this.retry.addEventListener("click", onRetry, { signal });
   }
 
@@ -103,6 +111,7 @@ export class ProfileView {
   /** @param {Profile} profile */
   showSummary(profile) {
     const interests = profile.interests.map((slug) => this.categoryLabels.get(slug) ?? slug);
+    this.showAvatar(profile.avatarUrl);
     this.summary.name.textContent = `${profile.firstName} ${profile.lastName}`;
     this.summary.email.textContent = profile.pendingEmail ? emailWithPendingText(profile.email, profile.pendingEmail) : profile.email;
     this.summary.school.textContent = profile.school?.name ?? NO_SCHOOL;
@@ -110,6 +119,19 @@ export class ProfileView {
     this.summary.creatorStatus.textContent = creatorStatusLabel(profile.creatorStatus);
     this.summary.interests.textContent = interests.length ? interests.join(", ") : NONE;
     this.summary.radius.textContent = radiusText(profile.searchRadiusKm);
+  }
+
+  /** @param {string|null} url */
+  showAvatar(url) {
+    const shown = typeof url === "string" && url.startsWith("/uploads/");
+    if (shown) {
+      this.avatar.src = new URL(url, API_BASE_URL).href;
+      this.avatar.alt = AVATAR_ALT;
+    } else {
+      this.avatar.removeAttribute("src");
+    }
+    this.avatar.hidden = !shown;
+    this.avatarRemove.hidden = !shown;
   }
 
   /** @param {Profile} profile */
@@ -149,8 +171,14 @@ export class ProfileView {
     };
   }
 
+  readAvatar() {
+    return /** @type {HTMLInputElement} */ (this.forms.avatar.elements.namedItem("avatar")).files?.[0] ?? null;
+  }
+
+  /** @returns {EmailChangeValues} */
   readEmail() {
-    return String(new FormData(this.forms.email).get("email") ?? "");
+    const data = new FormData(this.forms.email);
+    return { email: String(data.get("email") ?? ""), currentPassword: String(data.get("currentPassword") ?? "") };
   }
 
   /** @returns {PasswordValues} */
@@ -193,7 +221,13 @@ export class ProfileView {
 
   /** @param {ProfileForm} form */
   showSaved(form) {
+    if (form === "avatar") this.forms.avatar.reset();
     this.setMessage(form, savedText(form));
+  }
+
+  showAvatarRemoved() {
+    this.forms.avatar.reset();
+    this.setMessage("avatar", AVATAR_REMOVED);
   }
 
   /** @param {string} email @param {string|null} demoUrl */

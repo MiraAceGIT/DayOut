@@ -7,6 +7,7 @@ import { normalizeEmail } from "../user/registration.js";
 /** @typedef {import("./profileDto.js").CreatorRequestCreateDto} CreatorRequestCreateDto */
 /** @typedef {import("./profile.js").ProfileValues} ProfileValues */
 /** @typedef {import("./profile.js").PasswordValues} PasswordValues */
+/** @typedef {import("./profile.js").EmailChangeValues} EmailChangeValues */
 /** @typedef {import("./profile.js").CreatorRequestValues} CreatorRequestValues */
 
 /**
@@ -15,6 +16,7 @@ import { normalizeEmail } from "../user/registration.js";
  * @property {string} firstName
  * @property {string} lastName
  * @property {string} email
+ * @property {string|null} avatarUrl
  * @property {string|null} pendingEmail
  * @property {string} role
  * @property {string} creatorStatus
@@ -30,6 +32,7 @@ export function toProfile(dto) {
     firstName: String(dto.firstName ?? ""),
     lastName: String(dto.lastName ?? ""),
     email: String(dto.email ?? ""),
+    avatarUrl: typeof dto.avatarUrl === "string" ? dto.avatarUrl : null,
     pendingEmail: typeof dto.pendingEmail === "string" ? dto.pendingEmail : null,
     role: String(dto.role ?? "participant"),
     creatorStatus: String(dto.creatorStatus ?? "none"),
@@ -54,9 +57,9 @@ export function toPasswordChangeDto(values) {
   return { currentPassword: values.currentPassword, newPassword: values.newPassword };
 }
 
-/** @param {string} email @returns {{ email: string }} */
-export function toEmailChangeCreateDto(email) {
-  return { email: normalizeEmail(email) };
+/** @param {EmailChangeValues} values @returns {{ email: string, currentPassword: string }} */
+export function toEmailChangeCreateDto(values) {
+  return { email: normalizeEmail(values.email), currentPassword: values.currentPassword };
 }
 
 /** @param {EmailChangeDto} dto @returns {EmailChangeDto} */

@@ -21,12 +21,21 @@ import {
  */
 
 /**
+ * @typedef {object} EmailChangeValues
+ * @property {string} email
+ * @property {string} currentPassword
+ */
+
+/**
  * @typedef {object} CreatorRequestValues
  * @property {string} organizationName
  * @property {boolean} individual
  */
 
 /** @typedef {Record<string, string>} FieldErrors */
+
+export const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
+export const AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 /** @param {FieldErrors} errors @param {string} field @param {string|null} code */
 function set(errors, field, code) {
@@ -45,6 +54,16 @@ export function validateProfile(values) {
   return errors;
 }
 
+/** @param {File|null} file @returns {FieldErrors} */
+export function validateAvatar(file) {
+  /** @type {FieldErrors} */
+  const errors = {};
+  if (file === null) set(errors, "avatar", "required");
+  else if (!AVATAR_TYPES.includes(file.type)) set(errors, "avatar", "invalid_type");
+  else if (file.size > AVATAR_MAX_BYTES) set(errors, "avatar", "too_large");
+  return errors;
+}
+
 /** @param {PasswordValues} values @returns {FieldErrors} */
 export function validatePasswordChange(values) {
   /** @type {FieldErrors} */
@@ -59,16 +78,17 @@ export function validatePasswordChange(values) {
 }
 
 /**
- * @param {string} email
+ * @param {EmailChangeValues} values
  * @param {School[]} schools
  * @param {string} currentEmail
  * @returns {FieldErrors}
  */
-export function validateEmailChange(email, schools, currentEmail) {
+export function validateEmailChange(values, schools, currentEmail) {
   /** @type {FieldErrors} */
   const errors = {};
-  const normalized = normalizeEmail(email);
+  const normalized = normalizeEmail(values.email);
   set(errors, "email", normalized !== "" && normalized === normalizeEmail(currentEmail) ? "same" : emailIssue(normalized, schools));
+  if (values.currentPassword === "") set(errors, "currentPassword", "required");
   return errors;
 }
 

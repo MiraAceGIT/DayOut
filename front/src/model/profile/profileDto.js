@@ -11,6 +11,7 @@
  * @property {string} firstName
  * @property {string} lastName
  * @property {string} email
+ * @property {string|null} avatarUrl
  * @property {string|null} pendingEmail
  * @property {string} role
  * @property {string} creatorStatus

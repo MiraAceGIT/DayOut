@@ -27,6 +27,20 @@
         </dl>
       </section>
 
+      <form id="profile-avatar-form" class="register-form__group profile-form" method="post" novalidate aria-busy="false">
+        <h2>Ma photo de profil</h2>
+        <img id="profile-avatar" class="profile-avatar" alt="" width="96" height="96" hidden>
+        <div class="field">
+          <label for="profile-avatar-input">Image (JPEG, PNG ou WebP, 2 Mo max)</label>
+          <input id="profile-avatar-input" class="input" name="avatar" type="file" accept="image/jpeg,image/png,image/webp">
+        </div>
+        <p id="profile-avatar-message" class="status-message" role="status"></p>
+        <div class="profile-form__actions">
+          <button class="button button--primary profile-form__submit" type="submit">Enregistrer la photo</button>
+          <button id="profile-avatar-remove" class="button button--secondary" type="button" hidden>Retirer la photo</button>
+        </div>
+      </form>
+
       <form id="profile-info-form" class="register-form__group profile-form" method="post" novalidate aria-busy="false">
         <h2>Mes informations</h2>
         <div class="register-form__row">
@@ -58,6 +72,12 @@
           <label for="profile-new-email">Nouvelle adresse e-mail</label>
           <input id="profile-new-email" class="input" name="email" type="email" autocomplete="email" maxlength="190" required
             placeholder="prenom.nom@ecole.fr">
+        </div>
+        <div class="field">
+          <label for="profile-email-current-password">Mot de passe actuel</label>
+          <div class="password-field">
+            <input id="profile-email-current-password" class="input" name="currentPassword" type="password" autocomplete="current-password" required>
+          </div>
         </div>
         <p id="profile-email-message" class="status-message" role="status"></p>
         <button class="button button--primary profile-form__submit" type="submit">Envoyer le lien de confirmation</button>
