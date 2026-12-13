@@ -575,6 +575,26 @@ Sessions expirees purgees a chaque connexion (pas de cron).
 `POST /v1/verification-links` (mot de passe exige, `Model/Session/VerificationLinkService`) partage ces compteurs :
 anciens liens non utilises supprimes, nouveau lien 24 h, `201` ; adresse deja confirmee : `409 EMAIL_ALREADY_VERIFIED`.
 
+### Profil
+
+`Model/Profile` (fonctionnalite a part : elle ferme les sessions, donc depend de Session, qui depend deja de User).
+Toutes les routes sont sous `/v1/users/me` avec `RequireAuth` : l'id vient de la session, jamais de l'URL.
+
+| Route | Effet |
+| ----- | ----- |
+| `GET /v1/users/me` | Profil : infos, ecole, role, statut createur, centres d'interet, rayon, `pendingEmail` |
+| `PATCH /v1/users/me` | Nom, prenom, centres d'interet (liste remplacee), rayon ; corps vide refuse |
+| `PUT /v1/users/me/password` | Ancien mot de passe exige (`422` sur `currentPassword`), regles de l'inscription ; ferme toutes les sessions (`204`, cookie efface) |
+| `POST /v1/users/me/email-changes` | Domaine d'une ecole partenaire ; lien 24 h envoye a la nouvelle adresse (`202`). Adresse deja prise : meme reponse, sans lien envoye (comme l'inscription, la reponse ne revele pas les comptes) |
+| `POST /v1/email-change-confirmations` | Jeton du lien, sans session : l'adresse change, et l'ecole avec elle (trigger `trg_users_bu_whitelist`) (`204`) ; adresse prise entre-temps : `409 EMAIL_TAKEN` |
+| `POST /v1/users/me/creator-request` | Participant sans demande en cours ni validee ; `creator_status` passe a `pending` (`202`) |
+| `DELETE /v1/users/me` | Mot de passe exige ; refuse a un admin (`403 ADMIN_ACCOUNT`) et a un createur qui a des evenements (`409 ACCOUNT_HAS_EVENTS`) |
+
+L'ecole ne se choisit pas a part : un domaine = une ecole (`schools.email_domain` unique). La demande de changement
+d'e-mail vit dans `email_changes` (une par compte), hors de `email_verifications` reserve a l'inscription.
+Mot de passe faux (changement, suppression) : 5 echecs par compte en 15 min, puis `429` (`PasswordCheckRateLimit`) ;
+5 demandes de changement d'e-mail par heure (`EmailChangeRateLimit`).
+
 ### Declarer un DAO
 
 ```php
