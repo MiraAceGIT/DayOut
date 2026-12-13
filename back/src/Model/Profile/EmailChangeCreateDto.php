@@ -8,7 +8,7 @@ use App\Model\User\Registration\UserCreateDto;
 
 final readonly class EmailChangeCreateDto
 {
-    public function __construct(public string $email)
+    public function __construct(public string $email, public string $currentPassword)
     {
     }
 
@@ -17,8 +17,11 @@ final readonly class EmailChangeCreateDto
         if (isset($json['email']) && is_string($json['email'])) {
             $json['email'] = mb_strtolower(trim($json['email']));
         }
-        $clean = Validator::check($json, ['email' => UserCreateDto::RULES['email']]);
-        return new self($clean['email']);
+        $clean = Validator::check($json, [
+            'email'           => UserCreateDto::RULES['email'],
+            'currentPassword' => PasswordChangeDto::RULES['currentPassword'],
+        ]);
+        return new self($clean['email'], $clean['currentPassword']);
     }
 
     public function domain(): string

@@ -13,6 +13,7 @@ use App\Model\Profile\CreatorRequestCreateDto;
 use App\Model\Profile\EmailChangeCreateDto;
 use App\Model\Profile\EmailChangeService;
 use App\Model\Profile\PasswordChangeDto;
+use App\Model\Profile\ProfileAvatar;
 use App\Model\Profile\ProfileService;
 use App\Model\Profile\ProfileUpdateDto;
 
@@ -34,6 +35,16 @@ final class ProfileController extends Controller
     public function update(Request $request): Response
     {
         return $this->ok($this->profiles->update($this->userId($request), ProfileUpdateDto::fromArray($request->json())));
+    }
+
+    public function updateAvatar(Request $request): Response
+    {
+        return $this->ok($this->profiles->setAvatar($this->userId($request), $request->body(ProfileAvatar::MEDIA_TYPES)));
+    }
+
+    public function deleteAvatar(Request $request): Response
+    {
+        return $this->ok($this->profiles->removeAvatar($this->userId($request)));
     }
 
     public function updatePassword(Request $request): Response

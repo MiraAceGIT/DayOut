@@ -9,6 +9,7 @@ use App\Core\Log\Log;
 use App\Core\Mail\Mailer;
 use App\Core\Orm\Connection;
 use App\Model\User\EmailConfirmation\ConfirmationTokenIssuer;
+use Throwable;
 
 final class EmailChangeService
 {
@@ -27,6 +28,7 @@ final class EmailChangeService
     public function request(string $userId, EmailChangeCreateDto $dto): EmailChangeDto
     {
         $profile = $this->profiles->findFor($userId) ?? throw ProfileException::notFound();
+        $this->policy->assertPassword($userId, $dto->currentPassword, 'currentPassword');
         $this->policy->assertEmailChangeAllowed($dto, (string) $profile['email']);
 
         $token = $this->tokens->issue();
@@ -54,14 +56,26 @@ final class EmailChangeService
             throw ProfileException::emailChangeTokenExpired();
         }
 
-        $this->connection->transaction(function () use ($change): void {
+        $profile = $this->connection->transaction(function () use ($change): array {
+            $profile = $this->profiles->findFor($change['user_id']) ?? throw ProfileException::emailChangeTokenInvalid();
             if ($this->profiles->emailExists($change['new_email'])) {
                 throw ProfileException::emailTaken();
             }
             $this->profiles->changeEmail($change['user_id'], $change['new_email'], $this->clock->now());
             $this->emailChanges->deleteFor($change['user_id']);
+            return $profile;
         });
 
         Log::audit('profile.email_change_confirmed', 'user', $change['user_id']);
+        $this->notifyPreviousAddress((string) $profile['email'], (string) $profile['first_name'], $change['new_email']);
+    }
+
+    private function notifyPreviousAddress(string $previousEmail, string $firstName, string $newEmail): void
+    {
+        try {
+            $this->mailer->send($previousEmail, EmailChangeMail::NOTICE_SUBJECT, EmailChangeMail::notice($firstName, $newEmail));
+        } catch (Throwable $e) {
+            Log::error('Email change notice not sent', ['exception' => $e]);
+        }
     }
 }

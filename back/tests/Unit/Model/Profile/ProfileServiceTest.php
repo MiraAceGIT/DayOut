@@ -15,6 +15,7 @@ use App\Model\Profile\CreatorRequestCreateDto;
 use App\Model\Profile\EmailChangeCreateDto;
 use App\Model\Profile\EmailChangeService;
 use App\Model\Profile\PasswordChangeDto;
+use App\Model\Profile\ProfileAvatar;
 use App\Model\Profile\ProfileException;
 use App\Model\Profile\ProfileService;
 use App\Model\Profile\ProfileUpdateDto;
@@ -28,6 +29,7 @@ use Tests\Support\FixturePdo;
 use Tests\Support\Ids;
 use Tests\Support\TestContainer;
 use Tests\TestCase;
+use Tests\Unit\Model\Event\EventCoverTest;
 
 final class ProfileServiceTest extends TestCase
 {
@@ -40,6 +42,7 @@ final class ProfileServiceTest extends TestCase
     private Container $container;
     private ProfileService $profiles;
     private EmailChangeService $emailChanges;
+    private string $avatarDir;
 
     public function setUp(): void
     {
@@ -49,7 +52,7 @@ final class ProfileServiceTest extends TestCase
         $this->pdo->exec('CREATE TABLE categories (id TEXT PRIMARY KEY, slug TEXT UNIQUE, label TEXT, icon TEXT, active INTEGER DEFAULT 1)');
         $this->pdo->exec('CREATE TABLE users (id TEXT PRIMARY KEY, email TEXT UNIQUE, password_hash TEXT, first_name TEXT, last_name TEXT,
             role TEXT, creator_status TEXT, email_verified INTEGER, email_verified_at TEXT, banned INTEGER DEFAULT 0, search_radius_km INTEGER DEFAULT 3,
-            school_id TEXT REFERENCES schools(id))');
+            avatar_url TEXT, school_id TEXT REFERENCES schools(id))');
         $this->pdo->exec('CREATE TABLE user_interests (user_id TEXT REFERENCES users(id) ON DELETE CASCADE, category_id TEXT REFERENCES categories(id),
             created_at TEXT DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (user_id, category_id))');
         $this->pdo->exec('CREATE TABLE creator_profiles (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, display_name TEXT,
@@ -80,8 +83,16 @@ final class ProfileServiceTest extends TestCase
         $this->container->set(Clock::class, fn (): Clock => $this->clock);
         $this->container->set(Mailer::class, fn (): Mailer => $this->mailer);
         $this->container->set(Config::class, static fn (): Config => new Config(frontUrl: 'https://front.dayout.test'));
+        $this->avatarDir = sys_get_temp_dir() . '/dayout-avatar-' . bin2hex(random_bytes(4));
+        $this->container->set(ProfileAvatar::class, fn (): ProfileAvatar => new ProfileAvatar($this->avatarDir));
         $this->profiles = $this->container->get(ProfileService::class);
         $this->emailChanges = $this->container->get(EmailChangeService::class);
+    }
+
+    public function tearDown(): void
+    {
+        array_map('unlink', glob("$this->avatarDir/*") ?: []);
+        @rmdir($this->avatarDir);
     }
 
     private function sql(string $sql): PDOStatement
@@ -93,7 +104,7 @@ final class ProfileServiceTest extends TestCase
     {
         $profile = $this->profiles->find(Ids::of(6))->jsonSerialize();
 
-        $this->assertSame(['id', 'firstName', 'lastName', 'email', 'pendingEmail', 'role', 'creatorStatus', 'school', 'interests', 'searchRadiusKm'],
+        $this->assertSame(['id', 'firstName', 'lastName', 'email', 'avatarUrl', 'pendingEmail', 'role', 'creatorStatus', 'school', 'interests', 'searchRadiusKm'],
             array_keys($profile));
         $this->assertSame(['Yovanne', 'Durand', 'yovanne@isep.fr', null, 'participant', 'none', ['concert'], 3],
             [$profile['firstName'], $profile['lastName'], $profile['email'], $profile['pendingEmail'], $profile['role'],
@@ -130,6 +141,27 @@ final class ProfileServiceTest extends TestCase
         $this->assertSame(['concert'], $this->profiles->find(Ids::of(6))->interests);
     }
 
+    public function testAPhotoIsStoredReplacedAndRemovedWithItsFile(): void
+    {
+        $png = (string) base64_decode(EventCoverTest::PNG);
+        $first = (string) $this->profiles->setAvatar(Ids::of(6), $png)->avatarUrl;
+        $this->assertSame(1, preg_match('#^/uploads/avatars/[0-9a-f]{32}\.webp$#', $first), $first);
+        $this->assertSame($first, $this->profiles->find(Ids::of(6))->avatarUrl, 'saved and shown again');
+
+        $second = (string) $this->profiles->setAvatar(Ids::of(6), $png)->avatarUrl;
+        $this->assertNotSame($first, $second);
+        $this->assertSame([basename($second)], array_map('basename', glob("$this->avatarDir/*") ?: []), 'the previous file is deleted');
+
+        $refused = $this->assertThrows(ValidationException::class, fn () => $this->profiles->setAvatar(Ids::of(6), '<?php echo 1; ?>'));
+        $this->assertArrayHasKey('avatar', $refused->errors);
+        $this->assertSame($second, $this->profiles->find(Ids::of(6))->avatarUrl, 'a refused image keeps the current one');
+
+        $this->assertSame(null, $this->profiles->removeAvatar(Ids::of(6))->avatarUrl);
+        $this->assertSame([], glob("$this->avatarDir/*") ?: []);
+        $this->assertSame('PROFILE_NOT_FOUND',
+            $this->assertThrows(ProfileException::class, fn () => $this->profiles->setAvatar(Ids::of(99), $png))->errorCode);
+    }
+
     public function testThePasswordChangesOnlyWithTheCurrentOneAndClosesEverySession(): void
     {
         $this->pdo->exec("INSERT INTO user_sessions (id, user_id, token_hash, csrf_token, expires_at, last_seen_at) VALUES
@@ -156,25 +188,34 @@ final class ProfileServiceTest extends TestCase
     {
         foreach (['yovanne@isep.fr', 'yovanne@gmail.com'] as $email) {
             $this->assertThrows(ValidationException::class,
-                fn () => $this->emailChanges->request(Ids::of(6), EmailChangeCreateDto::fromArray(['email' => $email])), $email);
+                fn () => $this->emailChanges->request(Ids::of(6), EmailChangeCreateDto::fromArray(['email' => $email, 'currentPassword' => self::PASSWORD])), $email);
         }
+        $wrong = $this->assertThrows(ValidationException::class, fn () => $this->emailChanges->request(Ids::of(6),
+            EmailChangeCreateDto::fromArray(['email' => 'yovanne@efrei.net', 'currentPassword' => 'Mauvais!2026'])));
+        $this->assertArrayHasKey('currentPassword', $wrong->errors, 'the current password is required');
+        $this->assertThrows(ValidationException::class,
+            fn () => EmailChangeCreateDto::fromArray(['email' => 'yovanne@efrei.net']), 'no password, no change');
         $this->assertSame([], $this->mailer->sent);
 
-        $taken = $this->emailChanges->request(Ids::of(6), EmailChangeCreateDto::fromArray(['email' => 'bde@isep.fr']));
+        $taken =$this->emailChanges->request(Ids::of(6), EmailChangeCreateDto::fromArray(['email' => 'bde@isep.fr', 'currentPassword' => self::PASSWORD]));
         $this->assertSame(['bde@isep.fr', null], [$taken->pendingEmail, $taken->demoConfirmationUrl], 'a taken address gets the same answer');
         $this->assertSame([], $this->mailer->sent, 'but no link is sent');
 
-        $requested = $this->emailChanges->request(Ids::of(6), EmailChangeCreateDto::fromArray(['email' => ' Yovanne@EFREI.net ']));
+        $requested = $this->emailChanges->request(Ids::of(6), EmailChangeCreateDto::fromArray(['email' => ' Yovanne@EFREI.net ', 'currentPassword' => self::PASSWORD]));
         $this->assertSame(['yovanne@efrei.net', null], [$requested->pendingEmail, $requested->demoConfirmationUrl]);
         $this->assertSame('yovanne@efrei.net', $this->mailer->sent[0]['to'], 'the link goes to the new address');
         $this->assertSame(['yovanne@isep.fr', 'yovanne@efrei.net'],
             [$this->profiles->find(Ids::of(6))->email, $this->profiles->find(Ids::of(6))->pendingEmail], 'the current address stays until confirmed');
 
-        $this->emailChanges->confirm($this->mailer->lastToken());
+        $token = $this->mailer->lastToken();
+        $this->emailChanges->confirm($token);
         $profile = $this->profiles->find(Ids::of(6));
         $this->assertSame(['yovanne@efrei.net', null], [$profile->email, $profile->pendingEmail]);
+        $notice = $this->mailer->sent[1];
+        $this->assertSame('yovanne@isep.fr', $notice['to'], 'the previous address is told about the change');
+        $this->assertTrue(str_contains($notice['body'], 'yovanne@efrei.net'));
 
-        $used = $this->assertThrows(ProfileException::class, fn () => $this->emailChanges->confirm($this->mailer->lastToken()));
+        $used = $this->assertThrows(ProfileException::class, fn () => $this->emailChanges->confirm($token));
         $this->assertSame('EMAIL_CHANGE_TOKEN_INVALID', $used->errorCode, 'a link works once');
         $this->assertSame('EMAIL_CHANGE_TOKEN_INVALID',
             $this->assertThrows(ProfileException::class, fn () => $this->emailChanges->confirm('../x'))->errorCode);
@@ -182,12 +223,12 @@ final class ProfileServiceTest extends TestCase
 
     public function testAnEmailChangeLinkExpiresAfter24HoursAndATakenAddressIsRefusedAtConfirmation(): void
     {
-        $this->emailChanges->request(Ids::of(6), EmailChangeCreateDto::fromArray(['email' => 'yovanne@efrei.net']));
+        $this->emailChanges->request(Ids::of(6), EmailChangeCreateDto::fromArray(['email' => 'yovanne@efrei.net', 'currentPassword' => self::PASSWORD]));
         $this->clock->advance('PT25H');
         $expired = $this->assertThrows(ProfileException::class, fn () => $this->emailChanges->confirm($this->mailer->lastToken()));
         $this->assertSame([ErrorKind::Gone, 'EMAIL_CHANGE_TOKEN_EXPIRED'], [$expired->kind, $expired->errorCode]);
 
-        $this->emailChanges->request(Ids::of(6), EmailChangeCreateDto::fromArray(['email' => 'yovanne@efrei.net']));
+        $this->emailChanges->request(Ids::of(6), EmailChangeCreateDto::fromArray(['email' => 'yovanne@efrei.net', 'currentPassword' => self::PASSWORD]));
         $this->pdo->exec("UPDATE users SET email = 'yovanne@efrei.net' WHERE id = uuid(2)");
         $taken = $this->assertThrows(ProfileException::class, fn () => $this->emailChanges->confirm($this->mailer->lastToken()));
         $this->assertSame('EMAIL_TAKEN', $taken->errorCode);
@@ -223,8 +264,10 @@ final class ProfileServiceTest extends TestCase
             fn () => $this->profiles->delete(Ids::of(6), AccountDeleteDto::fromArray(['password' => 'Mauvais!2026'])));
         $this->assertArrayHasKey('password', $wrong->errors);
 
+        $this->profiles->setAvatar(Ids::of(6), (string) base64_decode(EventCoverTest::PNG));
         $this->profiles->delete(Ids::of(6), AccountDeleteDto::fromArray(['password' => self::PASSWORD]));
         $this->assertSame(0, (int) $this->sql('SELECT COUNT(*) FROM users WHERE id = uuid(6)')->fetchColumn());
+        $this->assertSame([], glob("$this->avatarDir/*") ?: [], 'the photo is deleted with the account');
         $this->assertSame(0, (int) $this->sql('SELECT COUNT(*) FROM user_interests')->fetchColumn(), 'personal data deleted with the account');
     }
 }

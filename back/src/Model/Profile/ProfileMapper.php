@@ -25,6 +25,7 @@ final class ProfileMapper
             firstName: (string) $row['first_name'],
             lastName: (string) $row['last_name'],
             email: (string) $row['email'],
+            avatarUrl: $row['avatar_url'] === null ? null : (string) $row['avatar_url'],
             pendingEmail: $pendingEmail,
             role: Role::from((string) $row['role']),
             creatorStatus: CreatorStatus::from((string) $row['creator_status']),

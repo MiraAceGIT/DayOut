@@ -16,25 +16,26 @@ final readonly class ProfileDto implements JsonSerializable
         public string $firstName,
         public string $lastName,
         public string $email,
+        public ?string $avatarUrl,
         public ?string $pendingEmail,
         public Role $role,
         public CreatorStatus $creatorStatus,
         public ?ProfileSchoolDto $school,
         public array $interests,
         public int $searchRadiusKm,
-        // TODO photo de profil (users.avatar_url) : ticket a part, il faut d'abord generaliser EventCover qui appartient aux evenements.
     ) {
         Invariant::check($this, [
             'id'           => 'uuid',
             'firstName'    => 'required|string',
             'lastName'     => 'required|string',
             'email'        => 'required|string',
+            'avatarUrl'    => 'nullable|filled|string',
             'pendingEmail' => 'nullable|filled|string',
         ]);
     }
 
     /**
-     * @return array{id: string, firstName: string, lastName: string, email: string, pendingEmail: ?string, role: string,
+     * @return array{id: string, firstName: string, lastName: string, email: string, avatarUrl: ?string, pendingEmail: ?string, role: string,
      *               creatorStatus: string, school: ?ProfileSchoolDto, interests: list<string>, searchRadiusKm: int}
      */
     public function jsonSerialize(): array
@@ -44,6 +45,7 @@ final readonly class ProfileDto implements JsonSerializable
             'firstName' => $this->firstName,
             'lastName' => $this->lastName,
             'email' => $this->email,
+            'avatarUrl' => $this->avatarUrl,
             'pendingEmail' => $this->pendingEmail,
             'role' => $this->role->value,
             'creatorStatus' => $this->creatorStatus->value,

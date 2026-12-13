@@ -17,7 +17,7 @@ final class ProfileDao extends Dao
     public function findFor(string $userId): ?array
     {
         return $this->table()
-            ->select('users.id', 'users.first_name', 'users.last_name', 'users.email', 'users.role', 'users.creator_status',
+            ->select('users.id', 'users.first_name', 'users.last_name', 'users.email', 'users.avatar_url', 'users.role', 'users.creator_status',
                 'users.search_radius_km', 's.id AS school_id', 's.name AS school_name', 's.short_name AS school_short_name')
             ->leftJoin('schools AS s', 's.id', '=', 'users.school_id')
             ->where('users.id', $userId)
@@ -49,6 +49,11 @@ final class ProfileDao extends Dao
     public function changeEmail(string $userId, string $email, DateTimeImmutable $at): void
     {
         $this->table()->where('id', $userId)->update(['email' => $email, 'email_verified' => true, 'email_verified_at' => $at]);
+    }
+
+    public function updateAvatar(string $userId, ?string $avatarUrl): void
+    {
+        $this->table()->where('id', $userId)->update(['avatar_url' => $avatarUrl]);
     }
 
     public function markCreatorPending(string $userId): void

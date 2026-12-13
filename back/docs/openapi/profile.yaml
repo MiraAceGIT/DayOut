@@ -57,13 +57,16 @@ paths:
         "415": { $ref: "#/components/responses/UnsupportedMediaType" }
         "422": { $ref: "#/components/responses/ValidationError" }
         "500": { $ref: "#/components/responses/InternalError" }
-    delete:
+
+  /v1/users/me/deletion:
+    post:
       tags: [profile]
       summary: Supprimer mon compte
       description: >-
         Mot de passe exige. Supprime le compte et ses donnees (inscriptions, planning, sessions) puis efface le cookie.
         Refuse a un admin (`403 ADMIN_ACCOUNT`) et a un createur qui a encore des evenements (`409 ACCOUNT_HAS_EVENTS`).
-        5 mots de passe faux en 15 minutes, puis `429`.
+        5 mots de passe faux en 15 minutes, puis `429`. `POST` et non `DELETE /v1/users/me` : le mot de passe voyage
+        dans le corps, et un corps de `DELETE` n'a pas de sens defini en HTTP (des proxies le retirent).
       operationId: deleteMyAccount
       parameters:
         - $ref: "#/components/parameters/CsrfToken"
@@ -85,6 +88,63 @@ paths:
         "415": { $ref: "#/components/responses/UnsupportedMediaType" }
         "422": { $ref: "#/components/responses/ValidationError" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /v1/users/me/avatar:
+    put:
+      tags: [profile]
+      summary: Envoyer ma photo de profil
+      description: >-
+        Le corps est l'image elle-meme (JPEG, PNG ou WebP, 2 Mo max). Le type est lu dans le contenu, 4000 px de cote
+        au plus ; l'image est re-encodee en WebP (metadonnees EXIF et GPS retirees) sous un nom aleatoire, et
+        `avatarUrl` devient un chemin `/uploads/avatars/...` relatif a l'API. La photo precedente est supprimee.
+        20 envois par heure et par compte, puis `429`.
+      operationId: updateMyAvatar
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          image/jpeg: { schema: { type: string, format: binary } }
+          image/png: { schema: { type: string, format: binary } }
+          image/webp: { schema: { type: string, format: binary } }
+      responses:
+        "200":
+          description: Profil avec sa nouvelle photo
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Profile" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/CsrfTokenInvalid" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "500": { $ref: "#/components/responses/InternalError" }
+    delete:
+      tags: [profile]
+      summary: Retirer ma photo de profil
+      description: Le fichier est supprime et `avatarUrl` repasse a null.
+      operationId: deleteMyAvatar
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+      responses:
+        "200":
+          description: Profil sans photo
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Profile" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/CsrfTokenInvalid" }
+        "404": { $ref: "#/components/responses/NotFound" }
         "500": { $ref: "#/components/responses/InternalError" }
 
   /v1/users/me/password:
@@ -122,10 +182,11 @@ paths:
       tags: [profile]
       summary: Demander un changement d'e-mail
       description: >-
-        La nouvelle adresse doit appartenir a une ecole partenaire. Un lien (24 h) est envoye a la nouvelle adresse ;
-        l'adresse actuelle reste active jusqu'a la confirmation (`POST /v1/email-change-confirmations`), qui change
-        aussi l'ecole. Adresse deja utilisee : meme reponse, sans lien envoye, pour ne pas reveler les comptes. Une
-        nouvelle demande remplace la precedente. 5 demandes par heure.
+        Mot de passe actuel exige (`422` sur `currentPassword`). La nouvelle adresse doit appartenir a une ecole
+        partenaire. Un lien (24 h) est envoye a la nouvelle adresse ; l'adresse actuelle reste active jusqu'a la
+        confirmation (`POST /v1/email-change-confirmations`), qui change aussi l'ecole et previent l'ancienne adresse.
+        Adresse deja utilisee : meme reponse, sans lien envoye, pour ne pas reveler les comptes. Une nouvelle demande
+        remplace la precedente. 5 demandes par heure, et 5 mots de passe faux en 15 minutes, puis `429`.
       operationId: createEmailChange
       parameters:
         - $ref: "#/components/parameters/CsrfToken"
@@ -196,12 +257,13 @@ components:
         shortName: { type: [string, "null"], examples: [ISEP] }
     Profile:
       type: object
-      required: [id, firstName, lastName, email, pendingEmail, role, creatorStatus, school, interests, searchRadiusKm]
+      required: [id, firstName, lastName, email, avatarUrl, pendingEmail, role, creatorStatus, school, interests, searchRadiusKm]
       properties:
         id: { type: string, format: uuid }
         firstName: { type: string }
         lastName: { type: string }
         email: { type: string, format: email }
+        avatarUrl: { type: [string, "null"], description: "Chemin /uploads/avatars/... relatif a l'API, null sans photo" }
         pendingEmail: { type: [string, "null"], format: email }
         role: { type: string, enum: [participant, creator, admin] }
         creatorStatus: { type: string, enum: [none, pending, approved, rejected] }
@@ -231,9 +293,10 @@ components:
           description: Une majuscule et un chiffre au moins, different de l'ancien
     EmailChangeCreate:
       type: object
-      required: [email]
+      required: [email, currentPassword]
       properties:
         email: { type: string, format: email, maxLength: 190 }
+        currentPassword: { type: string, format: password, maxLength: 72 }
     EmailChange:
       type: object
       required: [pendingEmail, demoConfirmationUrl]

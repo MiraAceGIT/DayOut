@@ -10,6 +10,7 @@ use App\Model\Session\SessionService;
 use App\Model\User\Registration\CreatorDisplayName;
 use App\Shared\Password;
 use PDOException;
+use Throwable;
 
 final class ProfileService
 {
@@ -21,6 +22,7 @@ final class ProfileService
         private readonly ProfileCreatorDao $creators,
         private readonly EmailChangeDao $emailChanges,
         private readonly ProfilePolicy $policy,
+        private readonly ProfileAvatar $avatar,
         private readonly SessionService $sessions,
         private readonly Connection $connection,
         private readonly Clock $clock,
@@ -53,6 +55,32 @@ final class ProfileService
         return $this->find($userId);
     }
 
+    public function setAvatar(string $userId, string $bytes): ProfileDto
+    {
+        $previous = $this->avatarOf($userId);
+        $url = $this->avatar->store($bytes);
+        try {
+            $this->profiles->updateAvatar($userId, $url);
+        } catch (Throwable $e) {
+            $this->avatar->delete($url);
+            throw $e;
+        }
+        $this->avatar->delete($previous);
+
+        Log::audit('profile.avatar', 'user', $userId);
+        return $this->find($userId);
+    }
+
+    public function removeAvatar(string $userId): ProfileDto
+    {
+        $previous = $this->avatarOf($userId);
+        $this->profiles->updateAvatar($userId, null);
+        $this->avatar->delete($previous);
+
+        Log::audit('profile.avatar_removed', 'user', $userId);
+        return $this->find($userId);
+    }
+
     public function changePassword(string $userId, PasswordChangeDto $dto): void
     {
         $this->policy->assertPassword($userId, $dto->currentPassword, 'currentPassword');
@@ -81,15 +109,23 @@ final class ProfileService
 
     public function delete(string $userId, AccountDeleteDto $dto): void
     {
-        $this->policy->assertCanDelete($this->profile($userId));
+        $profile = $this->profile($userId);
+        $this->policy->assertCanDelete($profile);
         $this->policy->assertPassword($userId, $dto->password, 'password');
         try {
             $this->profiles->deleteAccount($userId);
         } catch (PDOException $e) {
             throw ($e->errorInfo[1] ?? null) === self::ROW_STILL_REFERENCED ? ProfileException::accountHasEvents() : $e;
         }
+        $this->avatar->delete(isset($profile['avatar_url']) ? (string) $profile['avatar_url'] : null);
 
         Log::audit('profile.delete', 'user', $userId);
+    }
+
+    private function avatarOf(string $userId): ?string
+    {
+        $url = $this->profile($userId)['avatar_url'] ?? null;
+        return $url === null ? null : (string) $url;
     }
 
     /** @return array<string, mixed> */

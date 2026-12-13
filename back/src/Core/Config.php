@@ -48,6 +48,7 @@ final class Config
         public readonly int $sessionTtlHours = 8,
         public readonly int $sessionIdleMinutes = 30,
         public readonly string $uploadPath = '',
+        public readonly string $avatarUploadPath = '',
     ) {
     }
 
@@ -137,6 +138,7 @@ final class Config
             sessionTtlHours: self::positiveInt('SESSION_TTL_HOURS', 8),
             sessionIdleMinutes: self::positiveInt('SESSION_IDLE_MINUTES', 30),
             uploadPath: self::path($appRoot, self::env('UPLOAD_PATH') ?? 'public/uploads/events'),
+            avatarUploadPath: self::path($appRoot, self::env('AVATAR_UPLOAD_PATH') ?? 'public/uploads/avatars'),
         );
     }
 
