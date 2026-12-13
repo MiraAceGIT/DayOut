@@ -5,6 +5,8 @@ import { mountFaq } from "../pages/faq.js";
 import { mountRegister } from "../pages/user/register.js";
 import { mountConfirmEmail } from "../pages/user/confirmEmail.js";
 import { mountLogin } from "../pages/user/login.js";
+import { mountProfile } from "../pages/user/profile.js";
+import { mountConfirmEmailChange } from "../pages/user/confirmEmailChange.js";
 import { mountPlanning } from "../pages/planning.js";
 import { mountMyEvents } from "../pages/event/myEvents.js";
 import { mountMyRegistrations } from "../pages/event/myRegistrations.js";
@@ -25,6 +27,8 @@ export const ROUTES = [
   { path: "/login",         file: "pages/user/login.html",         mount: mountLogin },
   { path: "/cgu",           file: "pages/legal.html",              mount: (ctx) => mountLegal(ctx, "cgu") },
   { path: "/legal-notice",  file: "pages/legal.html",              mount: (ctx) => mountLegal(ctx, "mentions-legales") },
+  { path: "/confirm-email-change", file: "pages/user/confirm-email-change.html", mount: mountConfirmEmailChange },
+  { path: "/profile",       file: "pages/user/profile.html",       mount: mountProfile, access: "user" },
   { path: "/planning",      file: "pages/planning.html",           mount: mountPlanning, access: "user" },
   { path: "/my-registrations", file: "pages/event/my-registrations.html", mount: mountMyRegistrations, access: "user" },
   { path: "/my-events",     file: "pages/event/my-events.html",    mount: mountMyEvents, access: "creator" },
