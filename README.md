@@ -58,7 +58,8 @@ dayout/
 ├── .githooks/        ← commit-msg (format conventionnel), post-merge (migrations)
 ├── .github/
 │   └── workflows/
-│       └── ci.yml    ← tests back (PHP 8.5), tests front (Node 22), PHPStan 6
+│       └── ci.yml    ← tests back (PHP 8.5), tests front (Node 22), PHPStan 6, SonarCloud
+├── sonar-project.properties ← analyse SonarCloud (sources, exclusions, couverture)
 └── README.md         ← ce fichier
 ```
 
@@ -151,6 +152,33 @@ A chaque push sur `dev` / `main` et a chaque PR, `.github/workflows/ci.yml` lanc
 | Back     | `php -l`, tests unitaires + integration (MariaDB 10.11) sur PHP 8.5, PHPStan niveau 6 |
 | Front    | `node --test` (dont le contrat avec la spec OpenAPI du back), types JSDoc via `tsc`          |
 | Commits  | (PR) chaque message suit la convention `type(scope): description`                            |
+| Qualite  | analyse **SonarCloud** (bugs, failles, duplication, couverture du front) : Quality Gate affiche sur chaque PR |
+
+### SonarCloud
+
+Configuration dans `sonar-project.properties` (sources, exclusions, rapport de couverture du front).
+Mise en place, une fois, par un admin du depot :
+
+1. Sur [sonarcloud.io](https://sonarcloud.io), se connecter avec GitHub et importer `MiraAceGIT/DayOut`
+   (gratuit pour un depot public). Verifier que l'organisation et la cle du projet sont celles de
+   `sonar-project.properties` (`miraacegit`, `MiraAceGIT_DayOut`).
+2. Dans le projet SonarCloud : **Administration > Analysis Method**, desactiver **Automatic Analysis**
+   (l'analyse passe par la CI).
+3. **My Account > Security** : generer un token, puis le mettre dans GitHub, **Settings > Secrets and
+   variables > Actions**, sous le nom `SONAR_TOKEN`. Sans ce secret, l'etape d'analyse est sautee.
+
+### Sentry (erreurs en production)
+
+Les erreurs inattendues sont envoyees a [Sentry](https://sentry.io), avec la pile d'appels, sans donnees
+personnelles. Desactive tant qu'aucun DSN n'est renseigne (dev et tests).
+
+| Cote  | Ce qui est envoye                                        | Configuration                                |
+| ----- | -------------------------------------------------------- | -------------------------------------------- |
+| Back  | erreurs 500 et erreurs fatales, avec le `requestId`      | `SENTRY_DSN` dans `back/.env`                |
+| Front | erreurs JS non rattrapees                                | `sentryDsn` dans `front/src/config.local.js` |
+
+Un projet Sentry par cote (plateformes **PHP** et **Browser JavaScript**), DSN dans **Settings > Client Keys**.
+Le `requestId` d'une erreur Sentry du back est celui des logs et de l'en-tete `X-Request-Id`.
 
 Les memes commandes en local :
 
