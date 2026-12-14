@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 // Les tests d'integration ne tournent que si TEST_DB_NAME est defini (fait par run.sh).
+// COVERAGE_CLOVER=fichier.xml : couverture de back/src ecrite au format Clover (extension pcov).
 
 use Tests\TestCase;
 use Tests\TestServer;
@@ -64,7 +65,14 @@ try {
         ], "$tmpDir/server.out");
         putenv('TEST_BASE_URL=' . $server->baseUrl);
     }
+    $clover = (string) getenv('COVERAGE_CLOVER');
+    if ($clover !== '') {
+        Tests\Support\Coverage::start();
+    }
     $exit = runSuites($suites, $filter);
+    if ($clover !== '') {
+        Tests\Support\Coverage::writeClover($clover, APP_ROOT . '/src');
+    }
 } finally {
     $server?->stop();
     removeDir($tmpDir);

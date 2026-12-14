@@ -183,6 +183,20 @@ jobs:
           # Chemins relatifs a front/ : SonarCloud les attend depuis la racine du depot.
           sed -i 's#^SF:#SF:front/#' coverage/lcov.info
 
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          extensions: mbstring
+          coverage: pcov
+
+      - name: Couverture des tests unitaires back (Clover)
+        working-directory: back
+        env:
+          COVERAGE_CLOVER: ${{ github.workspace }}/back/coverage/clover.xml
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          php -d pcov.enabled=1 -d pcov.directory="$PWD/src" tests/run.php --unit
+
       - name: Analyse SonarCloud (Quality Gate visible sur la PR)
         if: env.SONAR_TOKEN != ''
         uses: SonarSource/sonarqube-scan-action@v8
