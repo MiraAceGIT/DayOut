@@ -5,7 +5,8 @@ import { problem } from "./fixtures.js";
 globalThis.window = /** @type {Window & typeof globalThis} */ ({});
 const { fetchAdminUsers, updateAdminUser } = await import("../src/model/admin/adminService.js");
 const { AdminUsersController } = await import("../src/controller/admin/AdminUsersController.js");
-const { adminRefusal, usersRange } = await import("../src/view/admin/adminMessages.js");
+const { adminErrorMessage, adminRefusal, deleteQuestion, roleQuestion, suspendQuestion, usersRange } =
+  await import("../src/view/admin/adminMessages.js");
 const { ApiError } = await import("../src/core/api.js");
 delete globalThis.window;
 
@@ -19,7 +20,11 @@ function viewStub(answer = true) {
     isReady: true, shown: 0, error: "", questions: [],
     showFilters() {}, showSchools() {}, showLoading() { this.error = ""; }, endLoading() {},
     showUsers(_page, _params, handlers, selfId) { this.shown += 1; this.handlers = handlers; this.selfId = selfId; },
-    confirm(question) { this.questions.push(question); return answer; },
+    ask(question) { this.questions.push(question); return answer; },
+    confirmRoleChange(u, role) { return this.ask(roleQuestion(u, role)); },
+    confirmSuspend(u) { return this.ask(suspendQuestion(u)); },
+    confirmDelete(u) { return this.ask(deleteQuestion(u)); },
+    showActionError(error) { this.error = adminErrorMessage(error); },
     showError(message) { this.error = message; },
   };
 }

@@ -1,8 +1,6 @@
-import { isApiError, messageFor } from "../../core/errors.js";
 import { deleteAdminUser, fetchAdminUsers, updateAdminUser } from "../../model/admin/adminService.js";
 import { fetchSchools } from "../../model/school/schoolService.js";
 import { currentSession } from "../../model/session/SessionStore.js";
-import { adminRefusal, ROLE_LABELS } from "../../view/admin/adminMessages.js";
 import { PageLoader } from "../PageLoader.js";
 
 /** @typedef {import("../../model/admin/adminService.js").AdminUser} AdminUser */
@@ -50,27 +48,23 @@ export class AdminUsersController {
 
   /** @param {AdminUser} user @param {Role} role */
   changeRole(user, role) {
-    return this.act(`Passer ${user.firstName} ${user.lastName} en « ${ROLE_LABELS[role]} » ?`, () => this.api.updateUser(user.id, { role }));
+    return this.act(() => this.view.confirmRoleChange(user, role), () => this.api.updateUser(user.id, { role }));
   }
 
   /** @param {AdminUser} user */
   toggleSuspended(user) {
-    const question = user.suspended
-      ? `Réactiver le compte de ${user.firstName} ${user.lastName} ?`
-      : `Suspendre le compte de ${user.firstName} ${user.lastName} ? Il sera déconnecté et ne pourra plus se connecter.`;
-    return this.act(question, () => this.api.updateUser(user.id, { suspended: !user.suspended }));
+    return this.act(() => this.view.confirmSuspend(user), () => this.api.updateUser(user.id, { suspended: !user.suspended }));
   }
 
   /** @param {AdminUser} user */
   remove(user) {
-    return this.act(`Supprimer définitivement le compte de ${user.firstName} ${user.lastName} ? Cette action est irréversible.`,
-      () => this.api.deleteUser(user.id));
+    return this.act(() => this.view.confirmDelete(user), () => this.api.deleteUser(user.id));
   }
 
-  /** Confirmation, action, puis relecture (annuler remet aussi le select de role a sa valeur). @param {string} question @param {() => Promise<unknown>} action */
-  async act(question, action) {
+  /** Confirmation, action, puis relecture (annuler remet aussi le select de role a sa valeur). @param {() => boolean} confirm @param {() => Promise<unknown>} action */
+  async act(confirm, action) {
     let failure = null;
-    if (this.view.confirm(question)) {
+    if (confirm()) {
       try {
         await action();
       } catch (error) {
@@ -79,6 +73,6 @@ export class AdminUsersController {
     }
     if (this.signal?.aborted) return;
     await this.load();
-    if (failure) this.view.showError((isApiError(failure) && adminRefusal(failure.code)) || messageFor(failure));
+    if (failure) this.view.showActionError(failure);
   }
 }

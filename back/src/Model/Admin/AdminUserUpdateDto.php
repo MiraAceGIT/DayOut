@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 namespace App\Model\Admin;
 
-use App\Core\ValidationException;
-use App\Core\Validator;
+use App\Core\Validation\ValidationException;
+use App\Core\Validation\Validator;
 
 /** Changement de role et/ou suspension ; seuls les champs fournis changent. */
 final readonly class AdminUserUpdateDto

@@ -7,13 +7,13 @@ use App\Core\Log\Log;
 use App\Core\Orm\Connection;
 use App\Model\Common\PageDto;
 use App\Model\Session\SessionService;
-use App\Model\User\UserDao;
+use App\Model\User\UserService;
 
 final class AdminService
 {
     public function __construct(
         private readonly AdminUserDao $adminUsers,
-        private readonly UserDao $users,
+        private readonly UserService $users,
         private readonly SessionService $sessions,
         private readonly Connection $connection,
         private readonly AdminPolicy $policy,
@@ -75,7 +75,7 @@ final class AdminService
     {
         $this->policy->assertCanManage($id, $actorId);
         $this->connection->transaction(function () use ($id): void {
-            if ($this->users->deleteById($id) === 0) {
+            if (!$this->users->delete($id)) {
                 throw AdminException::userNotFound($id);
             }
             $this->policy->assertAnAdminRemains();

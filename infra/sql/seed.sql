@@ -338,14 +338,11 @@ INSERT INTO faq_entries (id, question, answer, sort_order, active) VALUES
    'Utilise la fonction de signalement associee au contenu concerne et precise le motif pour aider l''equipe de moderation a examiner la situation.',
    10, 1);
 
+-- cgu et mentions-legales : migration 20261205191404_update_legal_pages_cgu_mentions.
 INSERT INTO legal_pages (slug, title, body_md) VALUES
-  ('cgu',             'Conditions Generales d''Utilisation',
-   '# CGU DayOut\n\nEn utilisant DayOut, vous acceptez les presentes conditions...'),
   ('privacy',         'Politique de confidentialite',
    '# Vie privee\n\nDayOut collecte le minimum de donnees necessaire au service...'),
-  ('mentions-legales','Mentions legales',
-   '# Mentions legales\n\nDayOut est un projet etudiant ISEP A1 Dev Web...'),
-  ('cookies',         'Cookies',
+  ('cookies',        'Cookies',
    '# Cookies\n\nDayOut utilise uniquement des cookies techniques (session).');
 
 INSERT INTO contact_messages (id, user_id, email, subject, body, handled, handled_at, handled_by, created_at) VALUES

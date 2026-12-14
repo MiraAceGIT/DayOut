@@ -24,7 +24,7 @@ describe("CSP", () => {
 
   it("l'en-tete du serveur (README) reprend la balise meta, plus frame-ancestors", () => {
     assert.notEqual(serverPolicy, "", "politique du serveur introuvable dans le README");
-    const server = directives(serverPolicy.replace("<API_URL>", "http://localhost:8000"));
+    const server = directives(serverPolicy.replaceAll("<API_URL>", "http://localhost:8000"));
     assert.deepEqual(server.get("frame-ancestors"), ["'none'"]);
     server.delete("frame-ancestors");
     assert.deepEqual(server, directives(metaPolicy));

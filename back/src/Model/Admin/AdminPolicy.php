@@ -5,11 +5,11 @@ namespace App\Model\Admin;
 
 use App\Model\User\CreatorStatus;
 use App\Model\User\Role;
-use App\Model\User\UserDao;
+use App\Model\User\UserService;
 
 final class AdminPolicy
 {
-    public function __construct(private readonly UserDao $users)
+    public function __construct(private readonly UserService $users)
     {
     }
 

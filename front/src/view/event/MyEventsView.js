@@ -8,6 +8,7 @@ import { cancelConfirmation, deleteConfirmation, EVENT_ACTION_DONE, publishConfi
 /** @typedef {import("./eventActionsPresenter.js").EventAction} EventAction */
 /** @typedef {{ onPublish: (e: Event) => void, onCancel: (e: Event) => void, onDelete: (e: Event) => void }} EventHandlers */
 
+/** @type {Record<string, string>} */
 const STATUS_LABELS = { draft: "Brouillon", published: "Publié", cancelled: "Annulé", archived: "Archivé" };
 
 /** @param {string} path @param {Record<string, string>} [params] */

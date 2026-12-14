@@ -1,4 +1,31 @@
+import { isApiError, messageFor } from "../../core/errors.js";
+
+/** @typedef {import("../../model/admin/adminService.js").AdminUser} AdminUser */
+/** @typedef {import("../../model/admin/adminService.js").Role} Role */
+
 export const ROLE_LABELS = { participant: "Participant", creator: "Créateur", admin: "Administrateur" };
+
+/** @param {AdminUser} user @param {Role} role */
+export function roleQuestion(user, role) {
+  return `Passer ${user.firstName} ${user.lastName} en « ${ROLE_LABELS[role]} » ?`;
+}
+
+/** @param {AdminUser} user */
+export function suspendQuestion(user) {
+  return user.suspended
+    ? `Réactiver le compte de ${user.firstName} ${user.lastName} ?`
+    : `Suspendre le compte de ${user.firstName} ${user.lastName} ? Il sera déconnecté et ne pourra plus se connecter.`;
+}
+
+/** @param {AdminUser} user */
+export function deleteQuestion(user) {
+  return `Supprimer définitivement le compte de ${user.firstName} ${user.lastName} ? Cette action est irréversible.`;
+}
+
+/** @param {unknown} error */
+export function adminErrorMessage(error) {
+  return (isApiError(error) && adminRefusal(error.code)) || messageFor(error);
+}
 
 /** Refus de l'API sur une action du back-office (codes : back/docs/openapi/admin.yaml). */
 const REFUSALS = {

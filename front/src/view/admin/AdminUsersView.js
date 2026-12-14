@@ -1,7 +1,7 @@
 import { routeUrl } from "../../core/routes.js";
 import { h } from "../../shared/dom.js";
 import { formatDate } from "../../shared/format.js";
-import { ROLE_LABELS, usersRange } from "./adminMessages.js";
+import { adminErrorMessage, deleteQuestion, ROLE_LABELS, roleQuestion, suspendQuestion, usersRange } from "./adminMessages.js";
 
 /** @typedef {import("../../model/admin/adminService.js").AdminUser} AdminUser */
 /** @typedef {import("../../model/admin/adminService.js").AdminUserPage} AdminUserPage */
@@ -67,8 +67,8 @@ export class AdminUsersView {
   /** @param {AdminUser} user @param {RowHandlers} handlers @param {boolean} self */
   row(user, { onRole, onSuspend, onDelete }, self) {
     const name = `${user.firstName} ${user.lastName}`;
-    const role = h("select", { class: "input", "aria-label": `Rôle de ${name}` },
-      Object.entries(ROLE_LABELS).map(([value, label]) => h("option", { value, selected: value === user.role }, label)));
+    const role = /** @type {HTMLSelectElement} */ (h("select", { class: "input", "aria-label": `Rôle de ${name}` },
+      Object.entries(ROLE_LABELS).map(([value, label]) => h("option", { value, selected: value === user.role }, label))));
     role.addEventListener("change", () => onRole(user, /** @type {Role} */ (role.value)));
 
     return h("tr", {},
@@ -85,9 +85,24 @@ export class AdminUsersView {
     );
   }
 
-  /** @param {string} message @returns {boolean} */
-  confirm(message) {
-    return window.confirm(message);
+  /** @param {AdminUser} user @param {Role} role */
+  confirmRoleChange(user, role) {
+    return window.confirm(roleQuestion(user, role));
+  }
+
+  /** @param {AdminUser} user */
+  confirmSuspend(user) {
+    return window.confirm(suspendQuestion(user));
+  }
+
+  /** @param {AdminUser} user */
+  confirmDelete(user) {
+    return window.confirm(deleteQuestion(user));
+  }
+
+  /** @param {unknown} error */
+  showActionError(error) {
+    this.showError(adminErrorMessage(error));
   }
 
   /** @param {string} message */

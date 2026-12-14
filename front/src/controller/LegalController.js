@@ -1,13 +1,12 @@
 import { isApiError, messageFor } from "../core/errors.js";
 import { fetchLegalPage } from "../model/legal/legalService.js";
-import { LegalView } from "../view/legal/LegalView.js";
 import { PageLoader } from "./PageLoader.js";
 
 export class LegalController {
   /**
-   * @param {{ view?: LegalView, loadPage?: typeof fetchLegalPage }} [deps]
+   * @param {{ view: import("../view/legal/LegalView.js").LegalView, loadPage?: typeof fetchLegalPage }} deps
    */
-  constructor({ view = new LegalView(), loadPage = fetchLegalPage } = {}) {
+  constructor({ view, loadPage = fetchLegalPage }) {
     this.view = view;
     this.loadPage = loadPage;
     this.started = false;

@@ -44,7 +44,7 @@ d'auth (base) sont prets pour la suite.
 
 | Outil        | Version  | Role                                              |
 | ------------ | -------- | ------------------------------------------------- |
-| **PHP**      | >= 8.2   | Teste sur 8.2 et 8.5 (CI)                         |
+| **PHP**      | >= 8.2   | Teste en CI sur 8.5                               |
 | **MariaDB**  | >= 10.11 | MySQL 8+ compatible                               |
 | **Composer** | >= 2.5   | Autoload PSR-4 + deps ; phar fourni dans `tools/` |
 

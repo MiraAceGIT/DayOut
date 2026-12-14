@@ -14,6 +14,22 @@ final class UserService
         return $this->users->isAdmin($userId);
     }
 
+    public function countActiveAdmins(): int
+    {
+        return $this->users->countActiveAdmins();
+    }
+
+    /** @param array<string, mixed> $fields */
+    public function updateAccess(string $userId, array $fields): void
+    {
+        $this->users->updateAccess($userId, $fields);
+    }
+
+    public function delete(string $userId): bool
+    {
+        return $this->users->deleteById($userId) > 0;
+    }
+
     public function canPublish(string $userId): bool
     {
         return $this->users->canPublish($userId);
