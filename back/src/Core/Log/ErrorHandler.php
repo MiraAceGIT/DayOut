@@ -31,6 +31,7 @@ final class ErrorHandler
     public static function handleException(Throwable $e): void
     {
         Log::critical('Uncaught exception', ['exception' => $e]);
+        ErrorReporter::exception($e);
         self::sendInternalError();
     }
 
@@ -41,6 +42,7 @@ final class ErrorHandler
             return;
         }
         Log::critical('Fatal error', ['message' => $error['message'], 'file' => $error['file'] . ':' . $error['line']]);
+        ErrorReporter::fatal($error['message'] . ' (' . $error['file'] . ':' . $error['line'] . ')');
         self::sendInternalError();
     }
 
