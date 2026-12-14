@@ -6,7 +6,7 @@ const SENTRY_JS = {
   integrity: "sha256-Dbqmhyh9kBZjaf3i43b1vW3nSEBq5TqBqBW60umXxcY=",
 };
 
-/** Seuls les hotes d'ingestion de Sentry sont ouverts dans connect-src (index.html). */
+/** Forme d'un hote d'ingestion Sentry ; connect-src (index.html) n'ouvre que celui de l'organisation du projet. */
 const INGEST_HOST = /^o\d+\.ingest(\.[a-z]{2})?\.sentry\.io$/;
 
 /**

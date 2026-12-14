@@ -139,8 +139,9 @@ rattrapees sont alors envoyees au projet Sentry, sans donnees personnelles (`sen
 
 - Le DSN n'est pas un secret (il ne permet que d'envoyer des erreurs), mais il reste hors du depot :
   `config.local.js` est ignore par git.
-- Seuls les hotes `oNNN.ingest[.de|.us].sentry.io` sont acceptes, ce sont les seuls ouverts par
-  `connect-src` dans la CSP.
+- `connect-src` n'ouvre que l'hote d'ingestion de **l'organisation Sentry du projet**
+  (`o4512599628054528.ingest.de.sentry.io`), sans joker : un script injecte ne pourrait pas envoyer de donnees
+  vers un autre compte Sentry. Changer d'organisation Sentry = mettre a jour cet hote dans `index.html` et ici.
 - Mise a jour du SDK : remplacer `bundle.min.js` par celui de `https://browser.sentry-cdn.com/<version>/bundle.min.js`
   et recalculer l'empreinte (`openssl dgst -sha256 -binary bundle.min.js | openssl base64 -A`).
 
@@ -1103,7 +1104,7 @@ avec lui, partir de `/` et naviguer par les liens.
 - [ ] `config.local.js` genere avec l'URL de l'API prod
 - [ ] Toute adresse qui n'est pas un fichier renvoie `index.html` (voir ci-dessus)
 - [ ] Dans `index.html`, remplacer `http://localhost:8000` par l'URL de l'API prod dans le `connect-src` de la balise CSP
-- [ ] Headers `Content-Security-Policy` configures aussi sur le serveur HTTP (meme valeur que la balise meta, plus `frame-ancestors 'none'` qu'une balise meta ne peut pas porter : `default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: https: <API_URL>; connect-src 'self' <API_URL> https://data.geopf.fr https://*.ingest.sentry.io https://*.ingest.de.sentry.io https://*.ingest.us.sentry.io; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`). `https:` couvre les tuiles OpenStreetMap et les couvertures, `data.geopf.fr` la recherche d'adresse, `*.ingest.*sentry.io` la remontee des erreurs
+- [ ] Headers `Content-Security-Policy` configures aussi sur le serveur HTTP (meme valeur que la balise meta, plus `frame-ancestors 'none'` qu'une balise meta ne peut pas porter : `default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: https: <API_URL>; connect-src 'self' <API_URL> https://data.geopf.fr https://o4512599628054528.ingest.de.sentry.io; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`). `https:` couvre les tuiles OpenStreetMap et les couvertures, `data.geopf.fr` la recherche d'adresse, `o4512599628054528.ingest.de.sentry.io` la remontee des erreurs (organisation Sentry du projet)
 - [ ] `Strict-Transport-Security` (HSTS) par le serveur HTTP
 - [ ] Compression (gzip / brotli) sur `*.js`, `*.css`, `*.svg`, `*.html`
 - [ ] Cache long sur `assets/img/` (immutables) ; `Cache-Control: no-cache` (revalidation a chaque chargement, via ETag) sur `*.html`, `*.css` et `src/*.js` : les modules ES ne sont pas versionnes, un cache "court" pourrait melanger des modules de deux deploiements
