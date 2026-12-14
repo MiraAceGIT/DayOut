@@ -38,6 +38,8 @@ final readonly class EventDto implements JsonSerializable
         public string $status,
         public array $categories,
         public CreatorDto $creator,
+        public int $ticketClicksCount = 0,
+        public float $participationsEstimees = 0.0,
     ) {
         Invariant::check($this, [
             'id'                => 'uuid',
@@ -91,6 +93,8 @@ final readonly class EventDto implements JsonSerializable
             'status'            => $this->status,
             'categories'        => $this->categories,
             'creator'           => $this->creator,
+            'ticketClicksCount'      => $this->ticketClicksCount,
+            'participationsEstimees' => $this->participationsEstimees,
         ];
     }
 }

@@ -50,6 +50,8 @@ export function toEvent(dto) {
     status: dto.status ?? "published",
     categories: Array.isArray(dto.categories) ? dto.categories.map(toCategory) : [],
     creator: dto.creator ? toCreator(dto.creator) : null,
+    ticketClicksCount: dto.ticketClicksCount ?? 0,
+    participationsEstimees: dto.participationsEstimees ?? 0,
   };
 }
 

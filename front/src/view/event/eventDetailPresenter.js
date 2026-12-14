@@ -51,6 +51,8 @@ export function presentEventDetail(event) {
       label: `${event.registeredCount} / ${event.capacity}`,
     },
     showFreeEntry: !event.isPaid,
+    showFreeReliability: !event.isPaid,
+    ticketUrl: event.isPaid ? event.externalTicketUrl : null,
     tags: [...event.categories.map((category) => category.label), event.isPaid ? "Payant" : "Gratuit"],
     coverImageUrl: event.coverImageUrl,
   };

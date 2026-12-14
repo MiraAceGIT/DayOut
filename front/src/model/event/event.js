@@ -38,6 +38,8 @@
  * @property {string} status
  * @property {Category[]} categories
  * @property {Creator|null} creator
+ * @property {number} ticketClicksCount
+ * @property {number} participationsEstimees
  */
 
 /** @typedef {"full"|"last"|"open"} Availability */

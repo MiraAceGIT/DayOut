@@ -15,7 +15,7 @@
  */
 
 /**
- * @typedef {object} EventDto
+* @typedef {object} EventDto
  * @property {string} id
  * @property {string} title
  * @property {string} slug
@@ -34,11 +34,13 @@
  * @property {boolean} isPaid
  * @property {PriceDto} price
  * @property {string|null} externalTicketUrl
- * @property {EventSchoolDto|null} schoolRestricted  null : ouvert a toutes les ecoles, sinon l'ecole a laquelle il est reserve
+ * @property {EventSchoolDto|null} schoolRestricted
  * @property {boolean} isOutdoor
  * @property {"draft"|"published"|"cancelled"|"archived"} status
  * @property {CategoryDto[]} categories
  * @property {CreatorDto} creator
+ * @property {number} [ticketClicksCount]
+ * @property {number} [participationsEstimees]
  */
 
 /**

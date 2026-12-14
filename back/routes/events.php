@@ -8,6 +8,7 @@ use App\Controller\RouteController;
 use App\Core\Http\RequireAuth;
 use App\Core\Http\RequireRole;
 use App\Model\User\Role;
+use App\Controller\PaidEventClickController;
 
 /** @var \App\Core\Router $router */
 
@@ -20,3 +21,4 @@ $router->post('/events',            [EventController::class, 'create'], [Require
 $router->patch('/events/{id:[0-9a-f-]{36}}',  [EventController::class, 'update'], [RequireAuth::class, new RequireRole(Role::Creator->value)]);
 $router->delete('/events/{id:[0-9a-f-]{36}}', [EventController::class, 'delete'], [RequireAuth::class, new RequireRole(Role::Creator->value)]);
 $router->put('/events/{id:[0-9a-f-]{36}}/cover', [EventController::class, 'updateCover'], [RequireAuth::class, new RequireRole(Role::Creator->value)]);
+$router->post('/events/{id:[0-9a-f-]{36}}/ticket-click', [PaidEventClickController::class, 'record'], [RequireAuth::class]);

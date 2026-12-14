@@ -53,7 +53,15 @@ export class MyEventsView {
       h("button", { class: "button button--secondary button--small", type: "button", onClick: action }, label);
     const places = event.capacity === null ? "" : ` / ${event.capacity}`;
     const editable = event.status === "draft" || event.status === "published";
-
+    const clicks = Number(event.ticketClicksCount ?? 0);
+    const estimated = Number(event.participationsEstimees ?? clicks * 0.5).toLocaleString("fr-FR", {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 1,
+    });
+    const paidStatsLine = event.isPaid
+      ? h("p", {}, `${clicks} ${clicks > 1 ? "clics" : "clic"} – ${estimated} participants estimés`)
+      : null;
+    
     return h("li", { class: "my-events__item" },
       h("div", {},
         h("h3", {}, event.title),

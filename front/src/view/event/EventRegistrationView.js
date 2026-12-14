@@ -20,6 +20,7 @@ export class EventRegistrationView {
     this.registrationHelpEl = /** @type {HTMLElement} */ (root.querySelector("#registration-help"));
     this.registrationSuccessEl = /** @type {HTMLElement} */ (root.querySelector("#event-registration-success"));
     this.registrationErrorEl = /** @type {HTMLElement} */ (root.querySelector("#event-registration-error"));
+    this.ticketLinkEl = /** @type {HTMLAnchorElement|null} */ (root.querySelector("#event-ticket-link"));
   }
 
   /** @param {string} selector @returns {HTMLElement} */
@@ -53,12 +54,20 @@ export class EventRegistrationView {
   /**
    * Pendant une requete (`busy`), les boutons restent focusables mais signales indisponibles (aria-disabled) :
    * un vrai `disabled` ferait perdre le focus clavier. Le controleur ignore les clics pendant ce temps.
-   * @param {RegistrationState} state @param {{ busy?: boolean, schoolName?: string | null }} [options] schoolName : ecole de l'evenement
+   * @param {RegistrationState} state @param {{ busy?: boolean, schoolName?: string | null, ticketUrl?: string | null }} [options] schoolName : ecole de l'evenement
    */
-  showRegistration(state, { busy = false, schoolName = null } = {}) {
-    const { register, unregister, login, banner, help } = presentRegistration(state, { schoolName });
+  showRegistration(state, { busy = false, schoolName = null, ticketUrl = null } = {}) {
+    const { register, unregister, login, ticket, banner, help } = presentRegistration(state, { schoolName });
     const buttons = [this.unregisterEl, this.registerEl];
     const focused = buttons.find((button) => button === document.activeElement) ?? null;
+    const hasTicketUrl = ticket && Boolean(ticketUrl);
+
+    if (this.ticketLinkEl) {
+      this.ticketLinkEl.hidden = !hasTicketUrl;
+      if (hasTicketUrl && ticketUrl) {
+        this.ticketLinkEl.href = ticketUrl;
+      }
+    }
 
     this.registerEl.hidden = !register;
     this.unregisterEl.hidden = !unregister;
@@ -101,6 +110,12 @@ export class EventRegistrationView {
   showRegistrationConfirmed(event) {
     this.clearRegistrationMessage();
     void infoDialog(registrationConfirmation(event));
+  }
+
+  /** @param {{ onTicketClick?: () => void }} handlers @param {AbortSignal} [signal] */
+  bindTicketClick({ onTicketClick }, signal) {
+    if (!this.ticketLinkEl || !onTicketClick) return;
+    this.ticketLinkEl.addEventListener("click", onTicketClick, { signal });
   }
 
   clearRegistrationMessage() {

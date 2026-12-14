@@ -470,6 +470,40 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
+  
+  /v1/events/{id}/ticket-click:
+    post:
+      tags: [events]
+      summary: Enregistrer un clic sur la billetterie externe d'un evenement payant
+      description: >-
+        Enregistre de facon unique par couple (utilisateur, evenement) un clic sur la billetterie externe.
+        N'impacte ni l'inscription ni le score de fiabilite.
+      operationId: recordPaidEventTicketClick
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "201":
+          description: Statistiques de clics uniques et participations estimees
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/PaidEventClickStats" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: Evenement inexistant ou non publie (`EVENT_NOT_FOUND`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "500": { $ref: "#/components/responses/InternalError" }
 
 components:
   responses:
@@ -499,6 +533,15 @@ components:
       properties:
         amount: { type: string, pattern: "^(0|[1-9][0-9]*)(\\.[0-9]{1,2})?$", examples: ["15.00"] }
         currency: { type: string, enum: [EUR] }
+    
+    PaidEventClickStats:
+      type: object
+      required: [eventId, uniqueClicks, participationsEstimees, recordedNow]
+      properties:
+        eventId: { type: string, format: uuid }
+        uniqueClicks: { type: integer, minimum: 0 }
+        participationsEstimees: { type: number, minimum: 0 }
+        recordedNow: { type: boolean }
 
     EventCreate:
       type: object

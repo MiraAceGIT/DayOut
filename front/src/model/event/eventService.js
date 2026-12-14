@@ -33,3 +33,12 @@ export async function fetchEvent(id, { signal } = {}) {
   const dto = await api.get(toEventPath(id), { signal });
   return toEvent(dto);
 }
+
+/**
+ * Enregistre un clic billetterie pour l'utilisateur connecte.
+ * @param {string} id
+ * @param {{ signal?: AbortSignal }} [options]
+ */
+export async function recordTicketClick(id, { signal } = {}) {
+  return api.post(`${toEventPath(id)}/ticket-click`, {}, { signal });
+}

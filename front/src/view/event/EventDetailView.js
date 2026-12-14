@@ -105,6 +105,9 @@ export class EventDetailView {
     text("#event-description", view.description);
     text("#event-practical-summary", view.practicalSummary);
     text("#registration-title", view.price);
+    text("#registration-title", view.price);
+    this.el("#event-free-entry").toggleAttribute("hidden", !view.showFreeEntry);
+    this.el("#event-free-reliability").toggleAttribute("hidden", !view.showFreeReliability);
     this.el("#event-free-entry").toggleAttribute("hidden", !view.showFreeEntry);
     this.el("#event-free-reliability").toggleAttribute("hidden", !view.showFreeEntry);
     this.el("#event-tags").replaceChildren(...view.tags.map((label) => h("span", {}, label)));

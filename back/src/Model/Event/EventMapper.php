@@ -60,6 +60,8 @@ final class EventMapper
             status: $row['status'],
             categories: $categories,
             creator: $creator,
+            ticketClicksCount: (int) ($row['ticket_clicks_count'] ?? 0),
+            participationsEstimees: (float) ($row['participations_estimees'] ?? 0.0),
         );
     }
 

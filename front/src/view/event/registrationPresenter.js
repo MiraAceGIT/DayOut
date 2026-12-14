@@ -14,6 +14,7 @@
  * @property {boolean} register    bouton « Je m’inscris »
  * @property {boolean} unregister  bouton « Me désinscrire »
  * @property {boolean} login       lien vers la connexion (visiteur)
+ * @property {boolean} ticket      lien vers la billetterie externe
  * @property {RegistrationBanner | null} banner
  * @property {string} help         explication sous le bouton
  */
@@ -21,11 +22,11 @@
 /** Confirmation dans la page ; l'inscription, elle, est confirmee par une fenetre (registrationConfirmation). */
 /** @typedef {"unregistered"} RegistrationSuccess */
 
-const NOTHING = { register: false, unregister: false, login: false, banner: null };
+const NOTHING = { register: false, unregister: false, login: false, ticket: false, banner: null };
 const REGISTERED = /** @type {RegistrationBanner} */ ({ text: "Tu es inscrit à cet événement.", tone: "success" });
 
 export const REGISTRATION_DISPLAYS = /** @type {Record<RegistrationState, RegistrationDisplay>} */ ({
-  paid: { ...NOTHING, help: "Événement payant : l’inscription se fait sur la billetterie de l’organisateur." },
+  paid: { ...NOTHING, ticket: true, help: "Événement payant : l’inscription se fait sur la billetterie de l’organisateur." },
   visitor: { ...NOTHING, login: true, help: "Inscription gratuite, avec ton compte DayOut." },
   own: { ...NOTHING, help: "C’est ton événement : tu ne peux pas t’y inscrire." },
   open: { ...NOTHING, register: true, help: "Gratuit. Tu pourras te désinscrire jusqu’au début de l’événement." },
