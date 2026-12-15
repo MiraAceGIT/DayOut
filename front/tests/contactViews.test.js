@@ -129,7 +129,10 @@ describe("contact : vue du formulaire", () => {
   });
 
   it("le point d'entree ne demarre rien sans formulaire dans la page", async () => {
-    await mountContact(/** @type {any} */ ({ root: rootOf({}), signal: new AbortController().signal }));
+    const lookedUp = /** @type {string[]} */ ([]);
+    const root = /** @type {any} */ ({ querySelector: (/** @type {string} */ sel) => { lookedUp.push(sel); return null; } });
+    assert.equal(await mountContact(/** @type {any} */ ({ root, signal: new AbortController().signal })), undefined);
+    assert.ok(lookedUp.includes("#contact-form"));
   });
 });
 
