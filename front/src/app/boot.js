@@ -1,11 +1,14 @@
 import { setCsrfTokenProvider, setUnauthorizedHandler } from "../core/api.js";
 import { frontUrl } from "../core/config.js";
+import { startErrorReporting } from "../core/errorReporting.js";
 import { LOGIN_PATH, loginUrl, routeUrl } from "../core/routes.js";
 import { AppSessionController } from "../controller/session/AppSessionController.js";
 import { renderHeader } from "../view/layout/header/header.js";
 import { renderFooter } from "../view/layout/footer/footer.js";
 import { ROUTES, NOT_FOUND, FORBIDDEN } from "./appRoutes.js";
 import { startRouter } from "./router.js";
+
+startErrorReporting();
 
 const appSession = new AppSessionController();
 /** @param {import("../model/session/access.js").Access | undefined} access */

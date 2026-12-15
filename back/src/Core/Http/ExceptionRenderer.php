@@ -6,6 +6,7 @@ namespace App\Core\Http;
 use App\Core\BusinessException;
 use App\Core\ErrorKind;
 use App\Core\HttpException;
+use App\Core\Log\ErrorReporter;
 use App\Core\Log\Log;
 use App\Core\Response;
 use App\Core\Validation\ValidationException;
@@ -47,6 +48,7 @@ final class ExceptionRenderer
         }
 
         Log::error('Unhandled exception', ['exception' => $e]);
+        ErrorReporter::exception($e);
         return Response::problem(500, 'INTERNAL_ERROR', 'Something went wrong', $instance, $requestId);
     }
 
