@@ -11,8 +11,9 @@ import { mountPlanning } from "../pages/planning.js";
 import { mountMyEvents } from "../pages/event/myEvents.js";
 import { mountMyRegistrations } from "../pages/event/myRegistrations.js";
 import { mountEventForm } from "../pages/event/eventForm.js";
-import { mountAdminDashboard, mountAdminFaq, mountAdminUsers } from "../pages/admin.js";
+import { mountAdminContactMessage, mountAdminContactMessages, mountAdminDashboard, mountAdminFaq, mountAdminUsers } from "../pages/admin.js";
 import { mountLegal } from "../pages/legal.js";
+import { mountContact } from "../pages/contact.js";
 
 // `access` (facultatif) : "user" (connecte), "creator" (createur ou admin), "admin". Visiteur -> /login?next=,
 // role insuffisant -> page 403. A poser sur chaque page protegee (profil, back-office, creation d'evenement...).
@@ -27,6 +28,7 @@ export const ROUTES = [
   { path: "/login",         file: "pages/user/login.html",         mount: mountLogin },
   { path: "/cgu",           file: "pages/legal.html",              mount: (ctx) => mountLegal(ctx, "cgu") },
   { path: "/legal-notice",  file: "pages/legal.html",              mount: (ctx) => mountLegal(ctx, "mentions-legales") },
+  { path: "/contact",       file: "pages/contact.html",            mount: mountContact },
   { path: "/confirm-email-change", file: "pages/user/confirm-email-change.html", mount: mountConfirmEmailChange },
   { path: "/profile",       file: "pages/user/profile.html",       mount: mountProfile, access: "user" },
   { path: "/planning",      file: "pages/planning.html",           mount: mountPlanning, access: "user" },
@@ -36,6 +38,8 @@ export const ROUTES = [
   { path: "/admin",         file: "pages/admin/admin.html",        mount: mountAdminDashboard, access: "admin" },
   { path: "/admin/users",   file: "pages/admin/users.html",        mount: mountAdminUsers,     access: "admin" },
   { path: "/admin/faq",     file: "pages/admin/faq.html",          mount: mountAdminFaq,       access: "admin" },
+  { path: "/admin/contact-messages", file: "pages/admin/contact-messages.html", mount: mountAdminContactMessages, access: "admin" },
+  { path: "/admin/contact-message",  file: "pages/admin/contact-message.html",  mount: mountAdminContactMessage,  access: "admin" },
 ];
 
 export const NOT_FOUND = { file: "pages/not-found.html" };
