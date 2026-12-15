@@ -12,7 +12,7 @@ final class ConfigTest extends TestCase
 {
     private const KEYS = ['DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'APP_DEBUG', 'APP_TIMEZONE', 'DOCS_ENABLED', 'APP_ENV', 'MAIL_DEMO', 'FRONT_URL', 'TRUSTED_PROXIES', 'RATE_LIMIT_REGISTRATIONS_PER_HOUR', 'RATE_LIMIT_SECRET',
         'DB_PASSWORD', 'CORS_ORIGIN', 'HEALTH_TOKEN', 'AUDIT_RETENTION_DAYS', 'RATE_LIMIT_PUBLIC_SEARCH_PER_HOUR', 'CACHE_PATH', 'OSRM_URL', 'PRIM_URL', 'IDFM_API_KEY', 'RATE_LIMIT_ROUTES_PER_HOUR',
-        'SESSION_TTL_HOURS', 'SESSION_IDLE_MINUTES', 'RATE_LIMIT_LOGIN_FAILURES_PER_ACCOUNT', 'RATE_LIMIT_LOGIN_FAILURES_PER_CLIENT'];
+        'SESSION_TTL_HOURS', 'SESSION_IDLE_MINUTES', 'RATE_LIMIT_LOGIN_FAILURES_PER_ACCOUNT', 'RATE_LIMIT_LOGIN_FAILURES_PER_CLIENT', 'SENTRY_DSN'];
 
     private const PROD_SECRET = '0123456789abcdef0123456789abcdef';
 
@@ -32,6 +32,7 @@ final class ConfigTest extends TestCase
             'RATE_LIMIT_PUBLIC_SEARCH_PER_HOUR' => null, 'CACHE_PATH' => null, 'OSRM_URL' => null, 'PRIM_URL' => null, 'IDFM_API_KEY' => null,
             'RATE_LIMIT_ROUTES_PER_HOUR' => null,
             'SESSION_TTL_HOURS' => null, 'SESSION_IDLE_MINUTES' => null, 'RATE_LIMIT_LOGIN_FAILURES_PER_ACCOUNT' => null, 'RATE_LIMIT_LOGIN_FAILURES_PER_CLIENT' => null,
+            'SENTRY_DSN' => null,
         ]);
     }
 
@@ -157,6 +158,7 @@ final class ConfigTest extends TestCase
             'OSRM_URL'     => ['OSRM_URL' => 'http://osrm.example'],
             'PRIM_URL'     => ['PRIM_URL' => 'http://prim.example'],
             'IDFM_API_KEY' => ['IDFM_API_KEY' => null],
+            'SENTRY_DSN'   => ['SENTRY_DSN' => 'http://cle@sentry.example/1'],
         ];
         foreach ($cases as $key => $vars) {
             self::prodEnv();
@@ -171,6 +173,17 @@ final class ConfigTest extends TestCase
         self::env(['APP_ENV' => 'dev', 'DB_USER' => 'root', 'DB_PASSWORD' => null, 'DOCS_ENABLED' => 'true',
             'FRONT_URL' => 'http://localhost:5500', 'CORS_ORIGIN' => 'http://localhost:5500']);
         $this->assertSame(false, Config::fromEnv('/app')->isProduction(), 'XAMPP defaults still work in dev');
+    }
+
+    public function testSentryIsOptionalAndNeedsAnUrl(): void
+    {
+        $this->assertSame(null, Config::fromEnv('/app')->sentryDsn, 'disabled by default');
+
+        self::env(['SENTRY_DSN' => ' https://cle@o1.ingest.de.sentry.io/2 ']);
+        $this->assertSame('https://cle@o1.ingest.de.sentry.io/2', Config::fromEnv('/app')->sentryDsn);
+
+        self::env(['SENTRY_DSN' => 'pas-une-url']);
+        $this->assertThrows(RuntimeException::class, fn () => Config::fromEnv('/app'), 'SENTRY_DSN');
     }
 
     public function testPublicSearchLimitHealthTokenAndAuditRetention(): void
