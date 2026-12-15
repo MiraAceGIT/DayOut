@@ -212,7 +212,56 @@ VALUES
    '2027-03-14 20:00:00','2027-03-15 03:00:00',
    'Pavillon Vendome', 'A definir', 'Paris', '75000', NULL, NULL,
    400, 4500, 'EUR', 1, NULL,
-   1, 'a0000000-0000-0000-0000-000000000001', 'draft', NULL);
+   1, 'a0000000-0000-0000-0000-000000000001', 'draft', NULL),
+
+  ('d0000000-0000-0000-0000-000000000011', 'c0000000-0000-0000-0000-000000000002', 'Soiree de Noel ISEP', 'soiree-noel-isep-2026',
+   'Soiree de Noel avec buffet, DJ et tombola. Tenue de fete exigee !', NULL,
+   '2026-12-19 20:00:00','2026-12-20 02:00:00',
+   'Le Pavillon Champs-Elysees', '1 avenue Dutuit', 'Paris', '75008', 48.866200, 2.313800,
+   200, 2500, 'EUR', 1, 'https://billetterie.example.com/noel-isep-2026',
+   1, 'a0000000-0000-0000-0000-000000000001', 'published', '2026-11-01 10:00:00'),
+
+  ('d0000000-0000-0000-0000-000000000012', 'c0000000-0000-0000-0000-000000000003', 'Festival Musique Electronique', 'festival-electro-epita',
+   'Festival electro avec 3 scenes, food trucks et zone chill.', NULL,
+   '2026-12-27 18:00:00','2026-12-28 04:00:00',
+   'La Machine du Moulin Rouge', '90 boulevard de Clichy', 'Paris', '75018', 48.884300, 2.332100,
+   500, 3500, 'EUR', 1, 'https://billetterie.example.com/festival-electro',
+   0, NULL, 'published', '2026-11-05 09:00:00'),
+
+  ('d0000000-0000-0000-0000-000000000013', 'c0000000-0000-0000-0000-000000000004', 'Degustation Vins & Fromages', 'degustation-vins-fromages',
+   'Initiation a l''oenologie avec sommelier professionnel. 6 vins, 8 fromages.', NULL,
+   '2026-12-18 19:00:00','2026-12-18 22:00:00',
+   'Cave de l''Os a Moelle', '181 rue de Lourmel', 'Paris', '75015', 48.840600, 2.286700,
+   30, 4500, 'EUR', 1, 'https://billetterie.example.com/degustation-vins',
+   0, NULL, 'published', '2026-11-10 10:00:00'),
+
+  ('d0000000-0000-0000-0000-000000000014', 'c0000000-0000-0000-0000-000000000003', 'Escape Game Geant', 'escape-game-geant-epita',
+   'Escape game grandeur nature dans les locaux de l''EPITA. Equipes de 5.', NULL,
+   '2027-01-10 14:00:00','2027-01-10 18:00:00',
+   'EPITA', '14-16 rue Voltaire', 'Le Kremlin-Bicetre', '94270', 48.815600, 2.363000,
+   50, 1200, 'EUR', 1, 'https://billetterie.example.com/escape-game-epita',
+   0, NULL, 'published', '2026-11-15 11:00:00'),
+
+  ('d0000000-0000-0000-0000-000000000015', 'c0000000-0000-0000-0000-000000000002', 'Brunch Networking Startups', 'brunch-networking-startups',
+   'Brunch avec pitchs de startups etudiantes et rencontres avec des investisseurs.', NULL,
+   '2027-01-18 10:30:00','2027-01-18 14:00:00',
+   'Station F', '5 Parvis Alan Turing', 'Paris', '75013', 48.834100, 2.370700,
+   80, 2000, 'EUR', 1, 'https://billetterie.example.com/brunch-startups',
+   0, NULL, 'published', '2026-11-20 09:00:00'),
+
+  ('d0000000-0000-0000-0000-000000000016', 'c0000000-0000-0000-0000-000000000004', 'Karting Challenge Inter-Ecoles', 'karting-challenge-inter-ecoles',
+   'Course de karting entre ecoles. Trophee et podium. Combinaison fournie.', NULL,
+   '2027-01-25 10:00:00','2027-01-25 17:00:00',
+   'Kart''in Paris', 'ZI Paris Nord 2', 'Gonesse', '95500', 48.993600, 2.448700,
+   60, 3000, 'EUR', 1, 'https://billetterie.example.com/karting-challenge',
+   0, NULL, 'published', '2026-11-25 10:00:00'),
+
+  ('d0000000-0000-0000-0000-000000000017', 'c0000000-0000-0000-0000-000000000003', 'Cours de Cuisine Japonaise', 'cours-cuisine-japonaise',
+   'Atelier sushi, maki et gyoza avec un chef japonais. Ingredients inclus.', NULL,
+   '2027-02-01 11:00:00','2027-02-01 14:00:00',
+   'Atelier des Chefs', '10 rue de Penthievre', 'Paris', '75008', 48.872500, 2.312800,
+   16, 5500, 'EUR', 1, 'https://billetterie.example.com/cuisine-japonaise',
+   0, NULL, 'published', '2026-12-01 09:00:00');
 
 INSERT INTO event_categories (event_id, category_id) VALUES
   ('d0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001'),
@@ -229,7 +278,19 @@ INSERT INTO event_categories (event_id, category_id) VALUES
   ('d0000000-0000-0000-0000-000000000008', 'b0000000-0000-0000-0000-000000000001'),
   ('d0000000-0000-0000-0000-000000000009', 'b0000000-0000-0000-0000-000000000007'),
   ('d0000000-0000-0000-0000-000000000010', 'b0000000-0000-0000-0000-000000000001'),
-  ('d0000000-0000-0000-0000-000000000010', 'b0000000-0000-0000-0000-000000000008');
+  ('d0000000-0000-0000-0000-000000000010', 'b0000000-0000-0000-0000-000000000008'),
+  ('d0000000-0000-0000-0000-000000000011', 'b0000000-0000-0000-0000-000000000001'),
+  ('d0000000-0000-0000-0000-000000000011', 'b0000000-0000-0000-0000-000000000008'),
+  ('d0000000-0000-0000-0000-000000000012', 'b0000000-0000-0000-0000-000000000001'),
+  ('d0000000-0000-0000-0000-000000000012', 'b0000000-0000-0000-0000-000000000002'),
+  ('d0000000-0000-0000-0000-000000000013', 'b0000000-0000-0000-0000-000000000010'),
+  ('d0000000-0000-0000-0000-000000000013', 'b0000000-0000-0000-0000-000000000005'),
+  ('d0000000-0000-0000-0000-000000000014', 'b0000000-0000-0000-0000-000000000006'),
+  ('d0000000-0000-0000-0000-000000000015', 'b0000000-0000-0000-0000-000000000007'),
+  ('d0000000-0000-0000-0000-000000000015', 'b0000000-0000-0000-0000-000000000010'),
+  ('d0000000-0000-0000-0000-000000000016', 'b0000000-0000-0000-0000-000000000004'),
+  ('d0000000-0000-0000-0000-000000000017', 'b0000000-0000-0000-0000-000000000010'),
+  ('d0000000-0000-0000-0000-000000000017', 'b0000000-0000-0000-0000-000000000005');
 
 INSERT INTO registrations
   (id, event_id, user_id, status, qr_code_hash, registered_at, cancelled_at, checked_in_at)
