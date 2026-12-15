@@ -135,6 +135,7 @@ manquante, un entier invalide, un booleen malforme (`true`/`false`, `1`/`0`,
 | `LOG_PATH`             | `storage/logs`    | Relatif a `back/` ou absolu                                         |
 | `LOG_RETENTION_DAYS`   | `30`              | Purge des `error-*.log` et `info-*.log`                             |
 | `AUDIT_RETENTION_DAYS` | `90`              | Purge des `audit-*.log` (IP tronquee /24 ou /48, jamais l'adresse brute) |
+| `SENTRY_DSN`           | _(vide)_          | DSN du projet Sentry : erreurs 500 et fatales envoyees avec le `requestId`, sans donnees de requete. Vide = desactive. `https` obligatoire en prod. |
 | `FRONT_URL`            | `http://localhost:5500` | Adresse du front (URL http(s), `https` obligatoire en prod) : base des liens envoyes par mail |
 | `MAIL_DEMO`            | `false`           | `true` : `POST /v1/users` renvoie aussi le lien de confirmation (`demoConfirmationUrl`, demo sans serveur de mail). **`false` en prod.** |
 | `TRUSTED_PROXIES`      | _(vide)_          | Reverse proxies devant l'API (IP ou CIDR, separees par des virgules) : `X-Forwarded-For` n'est lu que derriere eux. **A renseigner en prod derriere un proxy.** |
@@ -1172,6 +1173,10 @@ differents des `XxxFindQuery`, chemin metier hors `/v1`, reponse d'erreur qui n'
 
 Aucun `try/catch` necessaire dans les controllers : `Kernel` confie toute exception
 a `App\Core\Http\ExceptionRenderer`.
+
+Une exception inattendue (500) ou une erreur fatale est ecrite dans `error-*.log` **et**, si `SENTRY_DSN`
+est renseigne, envoyee a Sentry par `App\Core\Log\ErrorReporter` (tag `request_id`). Les erreurs metier
+et de validation (4xx) restent dans les logs seulement.
 
 ### Types d'exception
 

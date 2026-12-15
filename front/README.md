@@ -122,12 +122,28 @@ cp front/src/config.local.example.js front/src/config.local.js
 ```js
 // config.local.js — charge en <script> classique avant les modules
 window.DAYOUT_CONFIG = {
-    apiBaseUrl: "https://api.dayout.dev"
+    apiBaseUrl: "https://api.dayout.dev",
+    sentryDsn: "",        // DSN du projet Sentry front ; vide = pas de remontee d'erreurs
+    environment: "dev",   // dev | prod, affiche dans Sentry
 };
 ```
 
 Absent, le navigateur signale un 404 dans l'onglet Reseau, sans effet : les valeurs
 par defaut s'appliquent.
+
+### Remontee des erreurs (Sentry)
+
+`src/core/errorReporting.js` charge le SDK Sentry (`assets/vendor/sentry/bundle.min.js`, version
+epinglee avec SRI, comme Leaflet) **seulement si `sentryDsn` est renseigne**. Les erreurs JS non
+rattrapees sont alors envoyees au projet Sentry, sans donnees personnelles (`sendDefaultPii: false`).
+
+- Le DSN n'est pas un secret (il ne permet que d'envoyer des erreurs), mais il reste hors du depot :
+  `config.local.js` est ignore par git.
+- `connect-src` n'ouvre que l'hote d'ingestion de **l'organisation Sentry du projet**
+  (`o4512599628054528.ingest.de.sentry.io`), sans joker : un script injecte ne pourrait pas envoyer de donnees
+  vers un autre compte Sentry. Changer d'organisation Sentry = mettre a jour cet hote dans `index.html` et ici.
+- Mise a jour du SDK : remplacer `bundle.min.js` par celui de `https://browser.sentry-cdn.com/<version>/bundle.min.js`
+  et recalculer l'empreinte (`openssl dgst -sha256 -binary bundle.min.js | openssl base64 -A`).
 
 ### Globales declarees
 
@@ -135,6 +151,7 @@ Dans `src/types/globals.d.ts` (scripts classiques UMD, pour la verification JSDo
 
 - `DAYOUT_CONFIG` (config.local.js)
 - `L` (Leaflet UMD)
+- `Sentry` (SDK Sentry, charge si un DSN est configure)
 
 ---
 
@@ -990,7 +1007,7 @@ front/tools/lint.sh          # --fix pour corriger ce qui peut l'etre
 - **Construire les URL avec `encodeURIComponent`** pour chaque segment variable (`/events/${encodeURIComponent(id)}`) ou `URLSearchParams` pour la query string.
 - **Leaflet** charge via UMD + CSS epingles avec **SRI** (`src/core/leaflet.js`) : un `import` ESM depuis un CDN ne peut pas porter d'empreinte.
 - **Polices** servies par le front (`assets/css/fonts.css`) : pas d'IP des visiteurs envoyee a Google (RGPD).
-- **CSP** : le back pose `default-src 'none'` sur toutes les reponses API ; `/docs` a la sienne. Le front pose la sienne dans `index.html` (`<meta http-equiv="Content-Security-Policy">`, plus `<meta name="referrer">`) : aucun script ni style inline, `connect-src` limite a l'API et a l'IGN, images en https seulement (couvertures refusees en http, `cover.js`).
+- **CSP** : le back pose `default-src 'none'` sur toutes les reponses API ; `/docs` a la sienne. Le front pose la sienne dans `index.html` (`<meta http-equiv="Content-Security-Policy">`, plus `<meta name="referrer">`) : aucun script ni style inline, `connect-src` limite a l'API, a l'IGN et a l'ingestion Sentry, images en https seulement (couvertures refusees en http, `cover.js`).
 - Tables indexees par une valeur venue du serveur (codes d'erreur, champs) : lues avec `ownValue` (`src/shared/lookup.js`), jamais `table[cle]` (pollution de prototype).
 - **Jamais de secret cote client** (l'API utilise des sessions cookies httpOnly ou JWT avec expiration courte).
 
@@ -1074,7 +1091,9 @@ avec lui, partir de `/` et naviguer par les liens.
 1. Copier `src/config.local.example.js` -> `config.local.js` avec l'URL de l'API prod :
    ```js
    window.DAYOUT_CONFIG = {
-       apiBaseUrl: "https://api.dayout.example"
+       apiBaseUrl: "https://api.dayout.example",
+       sentryDsn: "https://<cle>@oNNN.ingest.de.sentry.io/<projet>",
+       environment: "prod",
    };
    ```
 2. S'assurer que le back a `CORS_ORIGIN` qui inclut le domaine du front
@@ -1085,7 +1104,7 @@ avec lui, partir de `/` et naviguer par les liens.
 - [ ] `config.local.js` genere avec l'URL de l'API prod
 - [ ] Toute adresse qui n'est pas un fichier renvoie `index.html` (voir ci-dessus)
 - [ ] Dans `index.html`, remplacer `http://localhost:8000` par l'URL de l'API prod dans le `connect-src` de la balise CSP
-- [ ] Headers `Content-Security-Policy` configures aussi sur le serveur HTTP (meme valeur que la balise meta, plus `frame-ancestors 'none'` qu'une balise meta ne peut pas porter : `default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: https: <API_URL>; connect-src 'self' <API_URL> https://data.geopf.fr; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`). `https:` couvre les tuiles OpenStreetMap et les couvertures, `data.geopf.fr` la recherche d'adresse
+- [ ] Headers `Content-Security-Policy` configures aussi sur le serveur HTTP (meme valeur que la balise meta, plus `frame-ancestors 'none'` qu'une balise meta ne peut pas porter : `default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: https: <API_URL>; connect-src 'self' <API_URL> https://data.geopf.fr https://o4512599628054528.ingest.de.sentry.io; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`). `https:` couvre les tuiles OpenStreetMap et les couvertures, `data.geopf.fr` la recherche d'adresse, `o4512599628054528.ingest.de.sentry.io` la remontee des erreurs (organisation Sentry du projet)
 - [ ] `Strict-Transport-Security` (HSTS) par le serveur HTTP
 - [ ] Compression (gzip / brotli) sur `*.js`, `*.css`, `*.svg`, `*.html`
 - [ ] Cache long sur `assets/img/` (immutables) ; `Cache-Control: no-cache` (revalidation a chaque chargement, via ETag) sur `*.html`, `*.css` et `src/*.js` : les modules ES ne sont pas versionnes, un cache "court" pourrait melanger des modules de deux deploiements

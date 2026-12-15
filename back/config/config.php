@@ -18,4 +18,6 @@ App\Core\Log\Log::configure(
     [$config->dbPassword],
 );
 
+App\Core\Log\ErrorReporter::configure($config->sentryDsn, $config->appEnv, APP_ROOT);
+
 return $config;

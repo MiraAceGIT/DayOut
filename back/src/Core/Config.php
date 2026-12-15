@@ -49,6 +49,7 @@ final class Config
         public readonly int $sessionIdleMinutes = 30,
         public readonly string $uploadPath = '',
         public readonly string $avatarUploadPath = '',
+        public readonly ?string $sentryDsn = null,
     ) {
     }
 
@@ -139,6 +140,7 @@ final class Config
             sessionIdleMinutes: self::positiveInt('SESSION_IDLE_MINUTES', 30),
             uploadPath: self::path($appRoot, self::env('UPLOAD_PATH') ?? 'public/uploads/events'),
             avatarUploadPath: self::path($appRoot, self::env('AVATAR_UPLOAD_PATH') ?? 'public/uploads/avatars'),
+            sentryDsn: self::env('SENTRY_DSN') === null ? null : self::httpUrl('SENTRY_DSN', ''),
         );
     }
 
@@ -168,6 +170,9 @@ final class Config
         }
         if (self::env('IDFM_API_KEY') === null) {
             throw new RuntimeException('IDFM_API_KEY must be set when APP_ENV=prod (public transport routes)');
+        }
+        if (self::env('SENTRY_DSN') !== null && strtolower((string) parse_url((string) self::env('SENTRY_DSN'), PHP_URL_SCHEME)) !== 'https') {
+            throw new RuntimeException('SENTRY_DSN must be an https URL when APP_ENV=prod');
         }
         if ($healthToken !== null && strlen($healthToken) < self::SECRET_MIN_LENGTH) {
             throw new RuntimeException('HEALTH_TOKEN must be at least ' . self::SECRET_MIN_LENGTH . ' characters when APP_ENV=prod');
