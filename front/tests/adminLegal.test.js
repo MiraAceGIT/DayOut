@@ -62,10 +62,10 @@ describe("back-office des pages legales (SCRUM-80 / SCRUM-48)", () => {
 
   it("refuse comme le back un champ vide, fait d'espaces insecables ou trop long (en caracteres)", () => {
     assert.deepEqual(validateLegalUpdate({ title: "CGU", content: "# CGU" }), {});
-    assert.deepEqual(Object.keys(validateLegalUpdate({ title: "", content: "  ​" })), ["title", "content"]);
+    assert.deepEqual(Object.keys(validateLegalUpdate({ title: "", content: "\u00A0\u00A0\u200B" })), ["title", "content"]);
     assert.deepEqual(validateLegalUpdate({ title: "é".repeat(LEGAL_LIMITS.title), content: "😀".repeat(LEGAL_LIMITS.content) }), {});
     assert.deepEqual(Object.keys(validateLegalUpdate({ title: "a".repeat(161), content: "x" })), ["title"]);
-    assert.deepEqual(validateLegalUpdate({ title: "CGU", content: " Texte" }), {});
+    assert.deepEqual(validateLegalUpdate({ title: "CGU", content: "\u00A0Texte" }), {});
   });
 
   it("n'edite que les CGU ou les mentions legales, CGU par defaut", () => {

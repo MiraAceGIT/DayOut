@@ -8,7 +8,7 @@ export const EDITABLE_LEGAL_PAGES = [
 export const LEGAL_LIMITS = { title: 160, content: 100000 };
 
 /** Blanc Unicode (espace insecable, espaces fines, BOM, zero-width) : refuse comme le back. */
-const BLANK = /^[\s\p{Z}​-‍⁠﻿]*$/u;
+const BLANK = /^[\s\p{Z}\u200B-\u200D\u2060\uFEFF]*$/u;
 
 /** @param {string | null} slug @returns {string} slug modifiable, CGU par defaut */
 export function editableLegalSlug(slug) {
