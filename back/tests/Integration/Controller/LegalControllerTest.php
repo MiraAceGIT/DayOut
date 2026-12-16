@@ -42,8 +42,10 @@ final class LegalControllerTest extends HttpTestCase
             $this->assertTrue($after['updatedAt'] >= $before['updatedAt'], "{$after['updatedAt']} after {$before['updatedAt']}");
 
             $audit = array_values(array_filter($this->readLog('audit'), static fn (array $e): bool => $e['message'] === 'legal.update'));
-            $this->assertSame(['type' => 'legal_page', 'id' => 'cgu'], end($audit)['context']['resource']);
-            $this->assertSame(['content'], end($audit)['context']['fields']);
+            $this->assertTrue($audit !== [], 'legal.update audited');
+            $last = $audit[count($audit) - 1]['context'];
+            $this->assertSame(['type' => 'legal_page', 'id' => 'cgu'], $last['resource']);
+            $this->assertSame(['content'], $last['fields']);
         } finally {
             $this->restore('cgu', $before);
         }
