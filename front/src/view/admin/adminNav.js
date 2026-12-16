@@ -6,6 +6,7 @@ export const ADMIN_NAV = [
   { label: "Tableau de bord", path: "/admin" },
   { label: "Utilisateurs",    path: "/admin/users" },
   { label: "FAQ",             path: "/admin/faq" },
+  { label: "Pages légales",   path: "/admin/legal" },
 ];
 
 /** Menu lateral du back-office dans `#admin-nav`, page courante marquee. @param {ParentNode} root @param {string} current */

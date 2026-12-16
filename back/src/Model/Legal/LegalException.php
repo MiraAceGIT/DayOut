@@ -17,4 +17,9 @@ final class LegalException extends BusinessException
             ['slug' => $slug],
         );
     }
+
+    public static function adminRequired(): self
+    {
+        return new self(ErrorKind::Forbidden, 'LEGAL_ADMIN_REQUIRED', 'Only administrators can edit legal pages');
+    }
 }

@@ -3,10 +3,18 @@ declare(strict_types=1);
 
 namespace App\Model\Legal;
 
+use App\Core\Clock;
+use App\Core\Log\Log;
+use App\Model\User\UserService;
+
+/** CGU et mentions legales : meme lecture, meme edition, seul le slug change. */
 final class LegalService
 {
-    public function __construct(private readonly LegalDao $legal)
-    {
+    public function __construct(
+        private readonly LegalDao $legal,
+        private readonly UserService $users,
+        private readonly Clock $clock,
+    ) {
     }
 
     public function findBySlug(string $slug): LegalDto
@@ -14,5 +22,18 @@ final class LegalService
         $row = $this->legal->findBySlug($slug);
 
         return LegalMapper::toDto($row ?? throw LegalException::notFound($slug));
+    }
+
+    /** updated_at pose ici : ON UPDATE CURRENT_TIMESTAMP ne bouge pas si le texte envoye est identique. */
+    public function update(string $slug, LegalUpdateDto $dto, string $userId): LegalDto
+    {
+        if (!$this->users->isAdmin($userId)) {
+            throw LegalException::adminRequired();
+        }
+        $this->findBySlug($slug);
+        $this->legal->updateById($slug, LegalMapper::toUpdateRow($dto), ['updated_at' => $this->clock->now()]);
+        Log::audit('legal.update', 'legal_page', $slug, 'success', ['user_id' => $userId, 'fields' => $dto->provided]);
+
+        return $this->findBySlug($slug);
     }
 }

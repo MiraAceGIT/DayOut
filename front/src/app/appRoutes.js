@@ -9,7 +9,7 @@ import { mountPlanning } from "../pages/planning.js";
 import { mountMyEvents } from "../pages/event/myEvents.js";
 import { mountMyRegistrations } from "../pages/event/myRegistrations.js";
 import { mountEventForm } from "../pages/event/eventForm.js";
-import { mountAdminDashboard, mountAdminFaq, mountAdminUsers } from "../pages/admin.js";
+import { mountAdminDashboard, mountAdminFaq, mountAdminLegal, mountAdminUsers } from "../pages/admin.js";
 import { mountLegal } from "../pages/legal.js";
 
 // `access` (facultatif) : "user" (connecte), "creator" (createur ou admin), "admin". Visiteur -> /login?next=,
@@ -32,6 +32,7 @@ export const ROUTES = [
   { path: "/admin",         file: "pages/admin/admin.html",        mount: mountAdminDashboard, access: "admin" },
   { path: "/admin/users",   file: "pages/admin/users.html",        mount: mountAdminUsers,     access: "admin" },
   { path: "/admin/faq",     file: "pages/admin/faq.html",          mount: mountAdminFaq,       access: "admin" },
+  { path: "/admin/legal",   file: "pages/admin/legal.html",        mount: mountAdminLegal,     access: "admin" },
 ];
 
 export const NOT_FOUND = { file: "pages/not-found.html" };
