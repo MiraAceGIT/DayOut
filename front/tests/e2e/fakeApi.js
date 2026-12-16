@@ -32,6 +32,25 @@ export const EVENT = {
   creator: { id: "0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0a1b", displayName: "BDE ISEP", description: null, avatarUrl: null, schoolName: "ISEP" },
 };
 
+/** Date AAAA-MM-JJ dans $days jours (UTC : assez proche de Paris pour un test). */
+const dayIn = (days) => inDays(days, 12).slice(0, 10);
+
+/** Deux jours en exterieur : pluie probable le second. */
+export const WEATHER = {
+  status: "forecast",
+  isOutdoor: true,
+  availableFrom: null,
+  days: [
+    { date: dayIn(2), available: true, availableFrom: null, weatherCode: 1, temperatureMin: 6, temperatureMax: 12,
+      precipitationProbability: 10, windSpeedMax: 15, rainLikely: false,
+      hours: [19, 20, 21, 22].map((hour) => ({ time: inDays(2, hour), weatherCode: 1, temperature: 9, precipitationProbability: 10 })) },
+    { date: dayIn(3), available: true, availableFrom: null, weatherCode: 63, temperatureMin: 5, temperatureMax: 8,
+      precipitationProbability: 90, windSpeedMax: 30, rainLikely: true,
+      hours: [{ time: inDays(3, 9), weatherCode: 63, temperature: 6, precipitationProbability: 90 }] },
+  ],
+  source: { name: "Open-Meteo", url: "https://open-meteo.com/" },
+};
+
 export const SESSION = {
   user: { id: "01a19467-efd0-7cb8-b5c0-682a6cd52880", firstName: "Lina", role: "participant", creatorStatus: "none", school: null },
   csrfToken: "c".repeat(64),
@@ -74,6 +93,7 @@ export async function fakeApi(pw, { signedIn = false, password = "Password!2026"
       }
       case "GET /events": return route.fulfill(json(200, page([EVENT])));
       case `GET /events/${EVENT.id}`: return route.fulfill(json(200, EVENT));
+      case `GET /events/${EVENT.id}/weather`: return route.fulfill(json(200, WEATHER));
       case "GET /categories": return route.fulfill(json(200, [{ slug: "soiree", label: "Soirée" }]));
       case "GET /plannings":
         if (!session) return route.fulfill(problem(401, "AUTHENTICATION_REQUIRED"));

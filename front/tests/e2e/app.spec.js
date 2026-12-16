@@ -34,6 +34,27 @@ test("detail d'un evenement depuis la liste, avec sa carte", async ({ page }) =>
   expect(errors).toEqual([]);
 });
 
+test("meteo de l'evenement : un clic sur un jour montre son detail et l'alerte pluie", async ({ page }) => {
+  const errors = failOnPageErrors(page);
+  await fakeApi(page);
+  await page.goto(`event?id=${EVENT.id}`);
+
+  const weather = page.locator("#event-weather");
+  await expect(weather.getByText("En extérieur")).toBeVisible();
+  await expect(weather.getByRole("link", { name: "Open-Meteo.com" })).toBeVisible();
+  await expect(weather.locator(".event-hours li")).toHaveCount(4);
+  await expect(weather.getByText(/Forte probabilité de pluie/)).toBeVisible();
+
+  const days = weather.getByRole("group", { name: "Jour de l’événement" }).getByRole("button");
+  await expect(days).toHaveCount(2);
+  await expect(days.first()).toHaveAttribute("aria-pressed", "true");
+  await days.nth(1).click();
+  await expect(days.nth(1)).toHaveAttribute("aria-pressed", "true");
+  await expect(weather.locator(".event-hours li")).toHaveCount(1);
+  await expect(weather.locator(".event-weather__summary").getByText("Pluie", { exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test("connexion : mauvais mot de passe, puis retour a la page demandee", async ({ page }) => {
   await fakeApi(page);
   await page.goto("planning");
