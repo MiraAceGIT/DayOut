@@ -49,8 +49,10 @@
           <p id="event-description" class="event-description"></p>
         </section>
         <section id="event-weather" class="event-panel" aria-labelledby="weather-title">
-          <div class="event-section-heading"><h2 id="weather-title">Météo prévue</h2><span class="event-placeholder-badge">À venir</span></div>
-          <p class="event-note">Les prévisions pour le lieu et la date de l’événement seront disponibles prochainement.</p>
+          <div class="event-section-heading"><h2 id="weather-title">Météo prévue</h2><span id="event-weather-outdoor" class="pill pill--neutral" hidden>En extérieur</span></div>
+          <p id="event-weather-status" class="event-note" role="status">Chargement de la météo…</p>
+          <div id="event-weather-days" class="weather-days" role="group" aria-label="Jour de l’événement" hidden></div>
+          <div id="event-weather-detail" class="event-weather" hidden></div>
         </section>
         <section id="event-transports" class="event-panel" aria-labelledby="transport-title">
           <div class="event-section-heading"><h2 id="transport-title">Y aller</h2><a href="#event-map">Voir la mini-carte</a></div>

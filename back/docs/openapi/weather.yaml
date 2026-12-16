@@ -1,0 +1,96 @@
+tags:
+  - name: weather
+    description: Meteo prevue sur le lieu et aux dates d'un evenement (D7, Open-Meteo)
+
+paths:
+  /v1/events/{id}/weather:
+    get:
+      tags: [weather]
+      summary: Meteo prevue pour un evenement publie
+      description: >-
+        Previsions Open-Meteo pour chaque jour de l'evenement (7 au plus, heure de Paris) : resume du jour et
+        jusqu'a 5 creneaux pendant l'evenement. `rainLikely` : pluie a 60 % ou plus pendant l'evenement.
+        Au-dela de 16 jours : `available: false` et `availableFrom`. Cache serveur 1 h, panne retenue 5 min.
+      operationId: getEventWeather
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identifiant de l'evenement. Toute valeur invalide donne 404.
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: La meteo de l'evenement, ou la raison de son absence (`status`)
+          headers:
+            Cache-Control:
+              schema: { type: string, examples: ["no-store"] }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Weather" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503":
+          description: >-
+            Open-Meteo injoignable ou en panne depuis moins de 5 min (`WEATHER_UNAVAILABLE`) ; reessayer apres
+            `Retry-After` secondes. La page de l'evenement reste utilisable.
+          headers:
+            Retry-After:
+              schema: { type: integer, examples: [300] }
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+
+components:
+  schemas:
+    Weather:
+      type: object
+      required: [status, isOutdoor, availableFrom, days, source]
+      properties:
+        status: { type: string, enum: [forecast, too_far, past, no_location] }
+        isOutdoor: { type: boolean }
+        availableFrom:
+          type: [string, "null"]
+          format: date
+          description: Jour (heure de Paris) ou la prevision arrivera ; seulement pour `too_far`
+          examples: ["2027-01-15"]
+        days:
+          type: array
+          maxItems: 7
+          items: { $ref: "#/components/schemas/WeatherDay" }
+        source:
+          type: object
+          required: [name, url]
+          properties:
+            name: { type: string, examples: [Open-Meteo] }
+            url: { type: string, examples: ["https://open-meteo.com/"] }
+    WeatherDay:
+      type: object
+      required: [date, available, availableFrom, weatherCode, temperatureMin, temperatureMax,
+        precipitationProbability, windSpeedMax, rainLikely, hours]
+      properties:
+        date: { type: string, format: date, description: Jour en heure de Paris, examples: ["2027-01-16"] }
+        available: { type: boolean, description: false si le jour est trop loin ou sans donnees }
+        availableFrom: { type: [string, "null"], format: date }
+        weatherCode: { type: [integer, "null"], description: Code meteo WMO, examples: [61] }
+        temperatureMin: { type: [integer, "null"], examples: [3] }
+        temperatureMax: { type: [integer, "null"], examples: [9] }
+        precipitationProbability: { type: [integer, "null"], minimum: 0, maximum: 100, examples: [70] }
+        windSpeedMax: { type: [integer, "null"], minimum: 0, description: km/h, examples: [24] }
+        rainLikely: { type: boolean }
+        hours:
+          type: array
+          maxItems: 5
+          items: { $ref: "#/components/schemas/WeatherHour" }
+    WeatherHour:
+      type: object
+      required: [time, weatherCode, temperature, precipitationProbability]
+      properties:
+        time: { type: string, format: date-time, examples: ["2027-01-16T17:00:00+00:00"] }
+        weatherCode: { type: integer, examples: [61] }
+        temperature: { type: integer, examples: [6] }
+        precipitationProbability: { type: integer, minimum: 0, maximum: 100, examples: [70] }

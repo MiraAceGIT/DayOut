@@ -145,10 +145,11 @@ manquante, un entier invalide, un booleen malforme (`true`/`false`, `1`/`0`,
 | `RATE_LIMIT_PUBLIC_SEARCH_PER_HOUR` | `300` | Recherches publiques (`GET /v1/events` et `GET /v1/creators`, compteur commun) par client et par heure |
 | `HEALTH_TOKEN`         | _(vide)_          | Optionnel. `GET /health` avec `X-Health-Token: <jeton>` renvoie aussi l'etat de la base ; vide = jamais. 32 caracteres au moins en prod |
 | `UPLOAD_PATH`          | `public/uploads/events` | Images de couverture envoyees (re-encodees en WebP). Relatif a `back/` ou absolu ; servi sous `/uploads/events/`. En prod : voir « Images envoyees » |
-| `CACHE_PATH`           | `storage/cache`   | Cache fichier (itineraires 3 min, etat des fournisseurs). Relatif a `back/` ou absolu ; a rendre inscriptible par PHP |
+| `CACHE_PATH`           | `storage/cache`   | Cache fichier (itineraires 3 min, meteo 1 h, etat des fournisseurs). Relatif a `back/` ou absolu ; a rendre inscriptible par PHP |
 | `IDFM_API_KEY`         | _(vide)_          | Cle PRIM (« Calculateur IDFM - Acces generique v2 ») pour les itineraires en transports en commun. Vide = mode `transit` en 503. **Obligatoire en prod** |
 | `PRIM_URL`             | `https://prim.iledefrance-mobilites.fr/marketplace/v2/navitia` | API Navitia de PRIM. `https` obligatoire en prod |
 | `OSRM_URL`             | `https://routing.openstreetmap.de` | Serveur OSRM (a pied, velo, voiture), un chemin par profil (`routed-foot`, `routed-bike`, `routed-car`). `https` obligatoire en prod |
+| `OPEN_METEO_URL`       | `https://api.open-meteo.com` | API meteo Open-Meteo (sans cle) : previsions de la page d'un evenement. `https` obligatoire en prod |
 | `RATE_LIMIT_ROUTES_PER_HOUR` | `60`        | Calculs d'itineraire par client et par heure (compteur a part : chaque appel consomme le quota PRIM) |
 | `SESSION_TTL_HOURS`    | `8`               | Duree maximale d'une session de connexion (cookie et base), meme active |
 | `SESSION_IDLE_MINUTES` | `30`              | Session fermee apres ce temps sans requete |
@@ -255,6 +256,10 @@ back/
 │   │   │   │                 CircuitBreaker
 │   │   │   └── TravelTime/ ← duree d'un trajet : TravelTimer (interface), CrowFlyTravelTimer (estimation),
 │   │   │                     RoutedTravelTimer (itineraire), TravelTime, TravelSource
+│   │   ├── Weather/    ← meteo d'un evenement (G4B-58) : WeatherService (cache 1 h, panne retenue 5 min),
+│   │   │                 WeatherDomainService (jours, creneaux, alerte pluie), WeatherDto/WeatherDayDto/WeatherHourDto,
+│   │   │                 WeatherStatus, WeatherException
+│   │   │   └── Provider/   ← OpenMeteoClient (appel serveur, sans cle)
 │   │   ├── Planning/   ← journee planifiee : PlanningService, PlanningSchedule (ordre, trajets, conflits), PlanningDay,
 │   │   │                 LegStatus, PlanningDao, PlanningEventDao, DTO
 │   │   ├── EventRegistration/ ← inscription a un evenement (SCRUM-52) : EventRegistrationService (cas d'usage, mail),
@@ -903,6 +908,7 @@ $items   = array_map(fn ($e) => $e + ['categories' => $byEvent[$e['id']] ?? []],
 | GET     | `/v1/events`         | `limit` (1-100, def. 20), `offset` (0-10000, def. 0), `from` (ISO 8601, def. maintenant) + filtres (`EventFindQuery`, voir ci-dessous) | `{ items: Event[], limit, offset, hasMore, total }` | `422 VALIDATION_ERROR` (param invalide ou hors bornes), `429` (recherche publique) |
 | GET     | `/v1/events/{id}`    | — (`id` entier via regex `\d+`)                | `Event` (avec `creator`)                | `404 EVENT_NOT_FOUND`, `404 NOT_FOUND` si `{id}` non num. |
 | GET     | `/v1/events/{id}/routes` | `mode` (`transit`, `walking`, `cycling`, `driving`), `fromLat`, `fromLng` (arrondis a ~10 m) | `Route[]` (le meilleur ; en transports, arrivee visee a l'heure de debut) | `404 EVENT_NOT_FOUND` / `ROUTE_NOT_FOUND`, `422 VALIDATION_ERROR` / `EVENT_LOCATION_MISSING`, `429`, `503 ROUTE_UNAVAILABLE` + `Retry-After` |
+| GET     | `/v1/events/{id}/weather` | — ; public                          | `Weather` : `status` (`forecast`, `too_far`, `past`, `no_location`), `isOutdoor`, jours de l'evenement (7 au plus, heure de Paris) avec resume et jusqu'a 5 creneaux, `rainLikely` (60 % ou plus), `availableFrom` au-dela de 16 jours, `source` (credit Open-Meteo) ; cache serveur 1 h | `404 EVENT_NOT_FOUND`, `503 WEATHER_UNAVAILABLE` + `Retry-After` |
 | POST    | `/v1/events`         | — ; body `EventCreate` ; **auth**              | `201` `Event` (cree en `draft`)       | `401`, `403 ROLE_REQUIRED` / `CREATOR_REQUIRED`, `409 CONFLICT` (slug), `415`, `422` |
 | PATCH   | `/v1/events/{id}`    | — ; body `EventUpdate` (partiel, ou `{"status": ...}` seul) ; **auth** | `Event`                               | `401`, `403`, `404`, `409 EVENT_INVALID_STATUS` / `EVENT_FIELDS_LOCKED`, `415`, `422` |
 | DELETE  | `/v1/events/{id}`    | — ; **auth** ; brouillons uniquement           | `204`                                 | `401`, `403`, `404`, `409 EVENT_INVALID_STATUS` |

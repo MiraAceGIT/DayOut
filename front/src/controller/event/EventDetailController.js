@@ -11,12 +11,14 @@ import { PageLoader } from "../PageLoader.js";
 export class EventDetailController {
   /** @param {{ view: EventDetailViewPort, loadEvent?: typeof fetchEvent,
    *   routePlanner: Pick<import("./RoutePlannerController.js").RoutePlannerController, "bind" | "show">,
+   *   weather?: Pick<import("./WeatherController.js").WeatherController, "bind" | "show"> | null,
    *   planningPicker?: Pick<import("./PlanningPickerController.js").PlanningPickerController, "bind" | "show"> | null,
    *   registration?: Pick<import("./EventRegistrationController.js").EventRegistrationController, "bind" | "show"> | null }} options */
-  constructor({ view, loadEvent = fetchEvent, routePlanner, planningPicker = null, registration = null }) {
+  constructor({ view, loadEvent = fetchEvent, routePlanner, weather = null, planningPicker = null, registration = null }) {
     this.view = view;
     this.loadEvent = loadEvent;
     this.routePlanner = routePlanner;
+    this.weather = weather;
     this.planningPicker = planningPicker;
     this.registration = registration;
     this.loader = new PageLoader(view);
@@ -33,6 +35,7 @@ export class EventDetailController {
     this.id = id || null;
     this.view.bind({ onRetry: () => this.load() }, signal);
     this.routePlanner.bind(signal);
+    this.weather?.bind(signal);
     this.planningPicker?.bind(signal);
     this.registration?.bind(signal);
     if (this.id === null) {
@@ -60,6 +63,7 @@ export class EventDetailController {
   showEvent(event) {
     this.view.showEvent(event);
     void this.routePlanner.show(event);
+    void this.weather?.show(event);
     this.planningPicker?.show(event);
     void this.registration?.show(event);
   }

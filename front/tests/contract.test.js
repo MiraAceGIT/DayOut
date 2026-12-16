@@ -13,6 +13,7 @@ import { toUserCreateDto } from "../src/model/user/userRequestMapper.js";
 import { toRoute, toRouteSection } from "../src/model/route/routeMapper.js";
 import { toLoginCreateDto, toSession } from "../src/model/session/sessionMapper.js";
 import { toPlanning, toPlanningCreateDto, toPlanningLeg, toPlanningSummary, toTravelTime } from "../src/model/planning/planningMapper.js";
+import { toWeather, toWeatherDay, toWeatherHour } from "../src/model/weather/weatherMapper.js";
 import { eventDto } from "./fixtures.js";
 
 const BACK = fileURLToPath(new URL("../../back/", import.meta.url));
@@ -123,6 +124,21 @@ describe("contrat avec la spec OpenAPI du back", { skip }, () => {
       const read = keysReadBy(mapper, dto);
       assert.deepEqual(fields.filter((f) => !read.has(f)), [], `${name} : champs ignores par le mapper`);
     }
+  });
+
+  it("la meteo suit les schemas Weather, WeatherDay et WeatherHour", () => {
+    for (const [name, schema, mapper, overrides] of /** @type {Array<[string, string, (dto: any) => unknown, object]>} */ ([
+      ["WeatherDto", "Weather", toWeather, { status: "forecast", availableFrom: "2027-01-15", days: [], source: { name: "Open-Meteo", url: "https://open-meteo.com/" } }],
+      ["WeatherDayDto", "WeatherDay", toWeatherDay, { date: "2027-01-16", availableFrom: "2027-01-01", hours: [] }],
+      ["WeatherHourDto", "WeatherHour", toWeatherHour, { time: "2027-01-16T17:00:00+00:00" }],
+    ])) {
+      const fields = Object.keys(schemas[schema].properties);
+      assert.deepEqual(typedefProperties("weather/weatherDto.js", name), fields, name);
+      const dto = { ...Object.fromEntries(fields.map((f) => [f, sample(schemas[schema].properties[f])])), ...overrides };
+      const read = keysReadBy(mapper, dto);
+      assert.deepEqual(fields.filter((f) => !read.has(f)), [], `${name} : champs ignores par le mapper`);
+    }
+    assert.deepEqual(schemas.Weather.properties.status.enum, ["forecast", "too_far", "past", "no_location"]);
   });
 
   it("la connexion et la session suivent leurs schemas", () => {
