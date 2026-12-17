@@ -1277,11 +1277,8 @@ Fichier : [`infra/sql/seed.sql`](../infra/sql/seed.sql).
 Contient :
 - 15 ecoles (domaines d'inscription whitelist)
 - 14 utilisateurs
-- 10 evenements
+- 21 evenements, dont une journee de planning complete le samedi 2027-01-16 (18 a 21, voir `infra/README.md`)
 - 13 inscriptions (aucune sur les events payants 3 et 4 : billetterie externe)
-
-`seed_demo.sql` (joue par `reset_db.sh`, jamais par les tests : `--no-demo`) ajoute une journee de planning complete,
-le samedi 2027-01-16 (voir `infra/README.md`).
 
 Les donnees sont **datees par rapport au 2026-10-19** : les tests d'integration qui listent
 des events passent `from=2026-10-19T00:00:00Z` pour ne pas dependre du jour du test.

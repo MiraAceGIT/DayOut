@@ -24,7 +24,7 @@ Ordre option 2, trajets option 2.
 - Statut d'un trajet (`LegStatus`) : `overlap` si le suivant commence avant la fin du précédent, `late` si la marge est négative, `tight` sous 10 min de marge, `unknown` sans coordonnées, sinon `ok`. `late` et `overlap` sont des **conflits**. Un événement annulé reste affiché mais sort du calcul.
 - Seul le propriétaire voit ou modifie un planning : pour les autres, **404** (pas 403), afin de ne pas révéler qu'il existe. Ajout réservé aux événements publiés, idempotent ; 8 événements au plus (`409 PLANNING_FULL`) : le service refuse avant d'écrire, et le trigger `trg_planning_events_bi` (errno 50501, verrou `FOR UPDATE` sur le planning) tient la limite face à deux ajouts simultanés.
 - La règle (ordre, trajets, conflits) vit dans le service PHP, testée sur SQLite ; le front ne fait que l'afficher.
-- `infra/sql/seed_demo.sql` ajoute une journée de démonstration (4 événements, deux conflits). `reset_db.sh` la joue par défaut, les tests la sautent (`--no-demo`).
+- `infra/sql/seed.sql` contient une journée de démonstration (4 événements, deux conflits).
 
 ## Conséquences
 - Positives : aucune donnée d'ordre à garder cohérente ; la page s'affiche même sans fournisseur d'itinéraire ; une seule implémentation du calcul (`TravelTimer`), remplaçable (OpenRouteService, instance OSRM dédiée) sans toucher au planning.

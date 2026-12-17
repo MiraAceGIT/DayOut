@@ -261,6 +261,36 @@ VALUES
    '2027-02-01 11:00:00','2027-02-01 14:00:00',
    'Atelier des Chefs', '10 rue de Penthievre', 'Paris', '75008', 48.872500, 2.312800,
    16, 5500, 'EUR', 1, 'https://billetterie.example.com/cuisine-japonaise',
+   0, NULL, 'published', '2026-12-01 09:00:00'),
+
+  -- Journee complete du samedi 2027-01-16 pour le planning (G4B-60) : un trajet trop long
+  -- (Cite U -> La Defense) et un chevauchement (expo / concert). Heures en UTC (Paris = UTC+1 en janvier).
+  ('d0000000-0000-0000-0000-000000000018', 'c0000000-0000-0000-0000-000000000002', 'Brunch des assos', 'brunch-des-assos-2027',
+   'Les associations etudiantes se presentent autour d''un brunch : viennoiseries, jus et rencontres.', NULL,
+   '2027-01-16 09:00:00', '2027-01-16 11:00:00',
+   'Cafe des Assos', '12 place de la Republique', 'Paris', '75011', 48.867500, 2.363600,
+   80, 0, 'EUR', 0, NULL,
+   0, NULL, 'published', '2026-12-01 09:00:00'),
+
+  ('d0000000-0000-0000-0000-000000000019', 'c0000000-0000-0000-0000-000000000003', 'Tournoi de baby-foot inter-ecoles', 'tournoi-baby-foot-2027',
+   'Equipes de deux, phases de poules puis elimination directe. Inscription des equipes sur place.', NULL,
+   '2027-01-16 12:00:00', '2027-01-16 14:30:00',
+   'Cite internationale universitaire', '17 boulevard Jourdan', 'Paris', '75014', 48.819600, 2.338700,
+   64, 0, 'EUR', 0, NULL,
+   0, NULL, 'published', '2026-12-01 09:00:00'),
+
+  ('d0000000-0000-0000-0000-000000000020', 'c0000000-0000-0000-0000-000000000004', 'Expo photo etudiante', 'expo-photo-etudiante-2027',
+   'Vernissage des photos du concours inter-ecoles, en presence des laureats.', NULL,
+   '2027-01-16 14:45:00', '2027-01-16 17:00:00',
+   'Espace Grande Arche', '1 parvis de la Defense', 'Puteaux', '92800', 48.892600, 2.236000,
+   NULL, 0, 'EUR', 0, NULL,
+   0, NULL, 'published', '2026-12-01 09:00:00'),
+
+  ('d0000000-0000-0000-0000-000000000021', 'c0000000-0000-0000-0000-000000000002', 'Concert de cloture', 'concert-cloture-2027',
+   'Trois groupes etudiants pour finir la journee en musique.', NULL,
+   '2027-01-16 16:30:00', '2027-01-16 21:00:00',
+   'Peniche Concert', '7 port de la Rapee', 'Paris', '75012', 48.846000, 2.372000,
+   200, 0, 'EUR', 0, NULL,
    0, NULL, 'published', '2026-12-01 09:00:00');
 
 INSERT INTO event_categories (event_id, category_id) VALUES
@@ -290,7 +320,12 @@ INSERT INTO event_categories (event_id, category_id) VALUES
   ('d0000000-0000-0000-0000-000000000015', 'b0000000-0000-0000-0000-000000000010'),
   ('d0000000-0000-0000-0000-000000000016', 'b0000000-0000-0000-0000-000000000004'),
   ('d0000000-0000-0000-0000-000000000017', 'b0000000-0000-0000-0000-000000000010'),
-  ('d0000000-0000-0000-0000-000000000017', 'b0000000-0000-0000-0000-000000000005');
+  ('d0000000-0000-0000-0000-000000000017', 'b0000000-0000-0000-0000-000000000005'),
+  ('d0000000-0000-0000-0000-000000000018', 'b0000000-0000-0000-0000-000000000010'),
+  ('d0000000-0000-0000-0000-000000000018', 'b0000000-0000-0000-0000-000000000008'),
+  ('d0000000-0000-0000-0000-000000000019', 'b0000000-0000-0000-0000-000000000004'),
+  ('d0000000-0000-0000-0000-000000000020', 'b0000000-0000-0000-0000-000000000005'),
+  ('d0000000-0000-0000-0000-000000000021', 'b0000000-0000-0000-0000-000000000002');
 
 INSERT INTO registrations
   (id, event_id, user_id, status, qr_code_hash, registered_at, cancelled_at, checked_in_at)
@@ -341,10 +376,15 @@ INSERT INTO attendance_events (id, user_id, event_id, kind, score_delta, weight,
 VALUES ('f1000000-0000-0000-0000-000000000009', 'c0000000-0000-0000-0000-000000000007', 'd0000000-0000-0000-0000-000000000008', 'corrected', 5, 1.00, 'Correction absence acceptee par admin');
 
 INSERT INTO plannings (id, user_id, name, day, travel_mode) VALUES
-  ('f3000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000006', 'Soiree de rentree', '2026-11-07', 'transit');
+  ('f3000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000006', 'Soiree de rentree', '2026-11-07', 'transit'),
+  ('f3000000-0000-0000-0000-000000000002', 'c0000000-0000-0000-0000-000000000006', 'Samedi inter-ecoles', '2027-01-16', 'transit');
 
 INSERT INTO planning_events (planning_id, event_id) VALUES
-  ('f3000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-000000000001');
+  ('f3000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-000000000001'),
+  ('f3000000-0000-0000-0000-000000000002', 'd0000000-0000-0000-0000-000000000018'),
+  ('f3000000-0000-0000-0000-000000000002', 'd0000000-0000-0000-0000-000000000019'),
+  ('f3000000-0000-0000-0000-000000000002', 'd0000000-0000-0000-0000-000000000020'),
+  ('f3000000-0000-0000-0000-000000000002', 'd0000000-0000-0000-0000-000000000021');
 
 INSERT INTO suggestion_dismissals (user_id, event_id, dismissed_at) VALUES
   ('c0000000-0000-0000-0000-000000000006', 'd0000000-0000-0000-0000-000000000005', '2026-10-14 10:00:00'),

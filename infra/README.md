@@ -89,11 +89,9 @@ Pour repartir d'une base propre (seed modifié, base locale incohérente...), de
 ./infra/sql/reset_db.sh dayout_test    # une autre base (utilisée par back/tests/run.sh)
 ./infra/sql/reset_db.sh --yes          # sans confirmation
 ./infra/sql/reset_db.sh --no-seed      # schéma seul
-./infra/sql/reset_db.sh --no-demo      # sans seed_demo.sql (utilisé par back/tests/run.sh)
 ```
 
-Le script supprime et recrée la base, la monte à jour avec `migrate.sh` (`schema/`), joue `seed.sql` puis
-`seed_demo.sql` (une journée complète pour le planning, voir plus bas), et
+Le script supprime et recrée la base, la monte à jour avec `migrate.sh` (`schema/`), joue `seed.sql` (dont une journée complète pour le planning, voir plus bas) et
 affiche les comptages attendus. Connexion lue dans `back/.env` (`DB_HOST`, `DB_PORT`,
 `DB_USER`, `DB_PASSWORD`). Client : `mysql` du PATH, sinon `C:\xampp\mysql\bin\mysql.exe`
 (ou `MYSQL=/chemin/mysql`). MySQL doit être démarré dans XAMPP.
@@ -247,10 +245,9 @@ VALUES ('Nom complet', 'Alias', 'domaine-email.fr', 'Ville', 1);
 
 Pour le seed initial, éditer directement `infra/sql/seed.sql` (section 1).
 
-## Données de démonstration (`seed_demo.sql`)
+## Journée de démonstration du planning
 
-Jouées par `reset_db.sh` après `seed.sql`, sauf avec `--no-demo` : les tests d'intégration comptent les lignes du seed
-et n'en dépendent pas. Elles ajoutent le samedi **2027-01-16** au planning de `yovanne@isep.fr` (« Samedi inter-écoles ») :
+Les événements 18 à 21 de `seed.sql` ajoutent le samedi **2027-01-16** au planning de `yovanne@isep.fr` (« Samedi inter-écoles ») :
 4 événements (République → Cité U → La Défense → Bercy), dont un trajet trop long pour arriver à l'heure et deux
 événements qui se chevauchent, pour voir les deux sortes de conflit sur la page *Mon planning*.
 
