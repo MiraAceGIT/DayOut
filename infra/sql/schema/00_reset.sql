@@ -8,6 +8,7 @@ SET FOREIGN_KEY_CHECKS = 0;
 DROP VIEW  IF EXISTS v_user_reliability;
 
 DROP TABLE IF EXISTS rate_limit_hits;
+DROP TABLE IF EXISTS email_changes;
 DROP TABLE IF EXISTS user_sessions;
 DROP TABLE IF EXISTS contact_messages;
 DROP TABLE IF EXISTS legal_pages;

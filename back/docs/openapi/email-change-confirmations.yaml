@@ -1,0 +1,45 @@
+tags:
+  - name: email-change-confirmations
+    description: Confirmation d'une nouvelle adresse e-mail par le lien recu
+
+paths:
+  /v1/email-change-confirmations:
+    post:
+      tags: [email-change-confirmations]
+      summary: Confirmer une nouvelle adresse e-mail
+      description: >-
+        Le jeton vient du lien du mail (page front /confirm-email-change#token=...). Usage unique, valable 24 h ; sans
+        session, le lien peut etre ouvert sur un autre appareil. L'adresse du compte et son ecole changent. 30 essais
+        par adresse IP et par heure.
+      operationId: confirmEmailChange
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmailVerificationCreate" }
+      responses:
+        "204":
+          description: Adresse changee
+        "400": { $ref: "#/components/responses/UserBadRequest" }
+        "409": { $ref: "#/components/responses/ProfileConflict" }
+        "410": { $ref: "#/components/responses/EmailChangeTokenExpired" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/EmailChangeTokenRejected" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+components:
+  responses:
+    EmailChangeTokenExpired:
+      description: Lien expire (`EMAIL_CHANGE_TOKEN_EXPIRED`) ; refaire la demande depuis le profil
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    EmailChangeTokenRejected:
+      description: >-
+        Jeton absent (`VALIDATION_ERROR`), inconnu ou deja utilise (`EMAIL_CHANGE_TOKEN_INVALID`), ou domaine qui n'est
+        plus accepte (`EMAIL_DOMAIN_NOT_ALLOWED`)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }

@@ -145,6 +145,7 @@ manquante, un entier invalide, un booleen malforme (`true`/`false`, `1`/`0`,
 | `RATE_LIMIT_PUBLIC_SEARCH_PER_HOUR` | `300` | Recherches publiques (`GET /v1/events` et `GET /v1/creators`, compteur commun) par client et par heure |
 | `HEALTH_TOKEN`         | _(vide)_          | Optionnel. `GET /health` avec `X-Health-Token: <jeton>` renvoie aussi l'etat de la base ; vide = jamais. 32 caracteres au moins en prod |
 | `UPLOAD_PATH`          | `public/uploads/events` | Images de couverture envoyees (re-encodees en WebP). Relatif a `back/` ou absolu ; servi sous `/uploads/events/`. En prod : voir « Images envoyees » |
+| `AVATAR_UPLOAD_PATH`   | `public/uploads/avatars` | Photos de profil envoyees (re-encodees en WebP). Relatif a `back/` ou absolu ; servi sous `/uploads/avatars/`. En prod : voir « Images envoyees » |
 | `CACHE_PATH`           | `storage/cache`   | Cache fichier (itineraires 3 min, meteo 1 h, etat des fournisseurs). Relatif a `back/` ou absolu ; a rendre inscriptible par PHP |
 | `IDFM_API_KEY`         | _(vide)_          | Cle PRIM (« Calculateur IDFM - Acces generique v2 ») pour les itineraires en transports en commun. Vide = mode `transit` en 503. **Obligatoire en prod** |
 | `PRIM_URL`             | `https://prim.iledefrance-mobilites.fr/marketplace/v2/navitia` | API Navitia de PRIM. `https` obligatoire en prod |
@@ -580,6 +581,28 @@ Sessions expirees purgees a chaque connexion (pas de cron).
 `LoginAttemptRateLimit` les echecs par client tous comptes confondus (30) ; une connexion reussie ne compte pas.
 `POST /v1/verification-links` (mot de passe exige, `Model/Session/VerificationLinkService`) partage ces compteurs :
 anciens liens non utilises supprimes, nouveau lien 24 h, `201` ; adresse deja confirmee : `409 EMAIL_ALREADY_VERIFIED`.
+
+### Profil
+
+`Model/Profile` (fonctionnalite a part : elle ferme les sessions, donc depend de Session, qui depend deja de User).
+Toutes les routes sont sous `/v1/users/me` avec `RequireAuth` : l'id vient de la session, jamais de l'URL.
+
+| Route | Effet |
+| ----- | ----- |
+| `GET /v1/users/me` | Profil : infos, photo, ecole, role, statut createur, centres d'interet, rayon, `pendingEmail` |
+| `PATCH /v1/users/me` | Nom, prenom, centres d'interet (liste remplacee), rayon ; corps vide refuse |
+| `PUT /v1/users/me/avatar` | Photo de profil : corps = l'image (JPEG, PNG ou WebP, 2 Mo), re-encodee en WebP sans metadonnees comme les couvertures d'evenements (`Model/Common/UploadedImage`) ; l'ancienne est supprimee ; 20 envois par heure et par compte (`429`) |
+| `DELETE /v1/users/me/avatar` | Retire la photo (fichier supprime, `avatarUrl` a null) |
+| `PUT /v1/users/me/password` | Ancien mot de passe exige (`422` sur `currentPassword`), regles de l'inscription ; ferme toutes les sessions (`204`, cookie efface) |
+| `POST /v1/users/me/email-changes` | Mot de passe actuel exige (`422` sur `currentPassword`) ; domaine d'une ecole partenaire ; lien 24 h envoye a la nouvelle adresse (`202`). Adresse deja prise : meme reponse, sans lien envoye (comme l'inscription, la reponse ne revele pas les comptes) |
+| `POST /v1/email-change-confirmations` | Jeton du lien, sans session : l'adresse change, et l'ecole avec elle (trigger `trg_users_bu_whitelist`) (`204`), un e-mail previent l'ancienne adresse ; adresse prise entre-temps : `409 EMAIL_TAKEN` |
+| `POST /v1/users/me/creator-request` | Participant sans demande en cours ni validee ; `creator_status` passe a `pending` (`202`) |
+| `POST /v1/users/me/deletion` | Supprime le compte (`204`, cookie efface) ; `POST` et non `DELETE` car le mot de passe est dans le corps (un corps de `DELETE` n'a pas de sens defini en HTTP). Mot de passe exige ; refuse a un admin (`403 ADMIN_ACCOUNT`) et a un createur qui a des evenements (`409 ACCOUNT_HAS_EVENTS`) |
+
+L'ecole ne se choisit pas a part : un domaine = une ecole (`schools.email_domain` unique). La demande de changement
+d'e-mail vit dans `email_changes` (une par compte), hors de `email_verifications` reserve a l'inscription.
+Mot de passe faux (changement, suppression) : 5 echecs par compte en 15 min, puis `429` (`PasswordCheckRateLimit`) ;
+5 demandes de changement d'e-mail par heure (`EmailChangeRateLimit`).
 
 ### Declarer un DAO
 
@@ -1542,12 +1565,13 @@ TRUSTED_PROXIES=127.0.0.1
 RATE_LIMIT_SECRET=<openssl-rand-hex-32>
 HEALTH_TOKEN=<openssl-rand-hex-32>   # optionnel : supervision de la base via /health
 UPLOAD_PATH=/var/lib/dayout/uploads/events
+AVATAR_UPLOAD_PATH=/var/lib/dayout/uploads/avatars
 ```
 
-**Images envoyees** : `UPLOAD_PATH` hors du code (volume persistant, sinon les images sont perdues au
-redeploiement), inscriptible par PHP. Le serveur web sert ce dossier sous `/uploads/events/` en fichiers statiques :
+**Images envoyees** : `UPLOAD_PATH` et `AVATAR_UPLOAD_PATH` hors du code (volume persistant, sinon les images sont perdues au
+redeploiement), inscriptible par PHP. Le serveur web sert ces dossiers sous `/uploads/events/` et `/uploads/avatars/` en fichiers statiques :
 aucune execution de script dedans, `X-Content-Type-Options: nosniff` et `Content-Type: image/webp`. Les fichiers
-sont deja re-encodes et renommes par l'API (`EventCover`).
+sont deja re-encodes et renommes par l'API (`EventCover`, `ProfileAvatar`).
 
 L'API **refuse de demarrer** en `APP_ENV=prod` si `DB_USER=root`, `DB_PASSWORD` vide, `DOCS_ENABLED=true`,
 `FRONT_URL` ou une origine de `CORS_ORIGIN` en `http`, `MAIL_DEMO=true`, `RATE_LIMIT_SECRET` absent ou trop court,

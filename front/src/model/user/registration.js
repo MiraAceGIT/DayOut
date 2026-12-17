@@ -73,10 +73,19 @@ export function passwordStrength(password) {
   return Math.min(score, PASSWORD_STRENGTH_MAX);
 }
 
-/** @param {string} value @param {number} max */
-function textIssue(value, max) {
+/** @param {string} value @param {number} max @returns {string|null} */
+export function textIssue(value, max) {
   if (value.trim() === "") return "required";
   return [...value.trim()].length > max ? "too_long" : null;
+}
+
+/** @param {string} email @param {School[]} schools @returns {string|null} */
+export function emailIssue(email, schools) {
+  const trimmed = email.trim();
+  if (trimmed === "") return "required";
+  if (trimmed.length > EMAIL_MAX_LENGTH) return "too_long";
+  if (!EMAIL_PATTERN.test(trimmed)) return "invalid";
+  return schoolForEmail(schools, trimmed) === null ? "domain_not_allowed" : null;
 }
 
 /**
@@ -94,13 +103,10 @@ export function validateRegistration(values, schools) {
   set("lastName", textIssue(values.lastName, NAME_MAX_LENGTH));
   set("firstName", textIssue(values.firstName, NAME_MAX_LENGTH));
 
-  const email = values.email.trim();
   const school = schools.find((s) => String(s.id) === values.schoolId) ?? null;
-  if (email === "") set("email", "required");
-  else if (email.length > EMAIL_MAX_LENGTH) set("email", "too_long");
-  else if (!EMAIL_PATTERN.test(email)) set("email", "invalid");
-  else if (schoolForEmail(schools, email) === null) set("email", "domain_not_allowed");
-  else if (school !== null && school.emailDomain !== emailDomain(email)) set("email", "school_mismatch");
+  const emailCode = emailIssue(values.email, schools);
+  if (emailCode) set("email", emailCode);
+  else if (school !== null && school.emailDomain !== emailDomain(values.email)) set("email", "school_mismatch");
 
   if (school === null) set("schoolId", "required");
 
