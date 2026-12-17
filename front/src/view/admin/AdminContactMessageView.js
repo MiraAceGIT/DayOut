@@ -47,6 +47,7 @@ export class AdminContactMessageView {
     this.handled.textContent = message.handled && message.handledAt
       ? `${handledLabel(message)} le ${formatDate(message.handledAt)}`
       : handledLabel(message);
+    this.handled.className = `pill ${message.handled ? "pill--success" : "pill--warning"}`;
     this.created.textContent = formatDate(message.createdAt);
     this.name.textContent = message.name;
     this.email.textContent = message.email;

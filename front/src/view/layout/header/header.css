@@ -32,8 +32,19 @@
   white-space: nowrap;
 }
 .site-account__name { font-weight: 600; }
+.site-account__profile { gap: var(--space-2); }
 @media (max-width: 540px) {
   .site-account__name { display: none; }
+  .site-header__inner { column-gap: var(--space-2); }
+  .site-account__profile { width: 36px; padding: 0; }
+  .site-account__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 .site-header__menu { display: contents; }

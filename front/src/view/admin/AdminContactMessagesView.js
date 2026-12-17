@@ -49,12 +49,12 @@ export class AdminContactMessagesView {
     const detail = new URL(routeUrl("/admin/contact-message"));
     detail.searchParams.set("id", message.id);
     return h("tr", {},
-      h("td", {}, handledLabel(message)),
+      h("td", {}, h("span", { class: `pill ${message.handled ? "pill--success" : "pill--warning"}` }, handledLabel(message))),
       h("td", {}, formatDate(message.createdAt)),
       h("td", {}, message.name),
       h("td", {}, message.email),
       h("td", {}, subjectLabel(message.subject)),
-      h("td", {}, h("a", { href: detail.href }, excerpt(message.message))),
+      h("td", {}, h("a", { class: "admin-table__link", href: detail.href }, excerpt(message.message))),
     );
   }
 

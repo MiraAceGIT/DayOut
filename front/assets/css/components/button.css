@@ -47,6 +47,13 @@
 }
 .button--on-dark:hover { background: var(--color-on-brand); color: var(--color-brand); }
 
+.button--danger {
+  background: var(--color-surface);
+  border-color: var(--color-error);
+  color: var(--color-error);
+}
+.button--danger:hover:not(:disabled) { background: var(--color-error); color: var(--color-on-brand); }
+
 .button--small {
   min-height: 36px;
   padding: var(--space-1) var(--space-4);

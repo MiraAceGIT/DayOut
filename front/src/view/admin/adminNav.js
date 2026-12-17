@@ -18,5 +18,7 @@ export function renderAdminNav(root, current) {
     h("ul", { class: "admin-nav__list" }, ADMIN_NAV.map(({ label, path, icon: name }) =>
       h("li", {}, h("a", { class: "admin-nav__link", href: routeUrl(path), "aria-current": path === current ? "page" : null }, icon(name), label)))));
   // Sur mobile le menu defile a l'horizontale : la page courante reste visible.
-  nav?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  const currentLink = /** @type {HTMLElement | null | undefined} */ (nav?.querySelector('[aria-current="page"]'));
+  const list = currentLink?.closest("ul");
+  if (currentLink && list) list.scrollLeft = currentLink.offsetLeft - list.offsetLeft;
 }

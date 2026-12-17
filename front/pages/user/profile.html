@@ -6,6 +6,7 @@
 </head>
 <body>
   <main id="app-root" class="container profile-page">
+    <p class="page-eyebrow">Espace personnel</p>
     <h1>Mon profil</h1>
     <p id="profile-status" class="status-message" role="status"></p>
     <div id="profile-error" class="alert alert--error" role="alert" hidden>
@@ -14,7 +15,16 @@
     </div>
 
     <div id="profile-content" class="profile-page__content" hidden>
-      <section class="register-form__group" aria-labelledby="profile-summary-title">
+      <aside class="profile-page__aside">
+        <div class="profile-card__avatar">
+          <img id="profile-avatar" class="profile-avatar" alt="" width="96" height="96" hidden>
+          <svg class="profile-avatar__placeholder" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
+        </div>
+        <div id="profile-sections" class="profile-sections" role="tablist" aria-label="Sections du profil" aria-orientation="vertical"></div>
+      </aside>
+
+      <div class="profile-page__main">
+      <section id="profile-summary" class="register-form__group profile-panel" aria-labelledby="profile-summary-title">
         <h2 id="profile-summary-title">Mon compte</h2>
         <dl class="profile-summary">
           <dt>Nom</dt><dd id="profile-name"></dd>
@@ -29,7 +39,6 @@
 
       <form id="profile-avatar-form" class="register-form__group profile-form" method="post" novalidate aria-busy="false">
         <h2>Ma photo de profil</h2>
-        <img id="profile-avatar" class="profile-avatar" alt="" width="96" height="96" hidden>
         <div class="field">
           <label for="profile-avatar-input">Image (JPEG, PNG ou WebP, 2 Mo max)</label>
           <input id="profile-avatar-input" class="input" name="avatar" type="file" accept="image/jpeg,image/png,image/webp">
@@ -135,8 +144,9 @@
           </div>
         </div>
         <p id="profile-delete-message" class="status-message" role="status"></p>
-        <button class="button button--secondary profile-form__submit" type="submit">Supprimer mon compte</button>
+        <button class="button button--danger profile-form__submit" type="submit">Supprimer mon compte</button>
       </form>
+      </div>
     </div>
   </main>
 </body>

@@ -144,7 +144,7 @@ main.admin-page + .site-footer { margin-top: 0; }
 }
 
 @media (max-width: 48rem) {
-  .admin-page { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .admin-page { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .admin-nav { padding: var(--space-3) var(--space-4); border-right: 0; border-bottom: 1px solid var(--color-border-light); }
   .admin-nav__title { display: none; }
   .admin-nav__list { display: flex; gap: var(--space-2); overflow-x: auto; }
@@ -186,15 +186,25 @@ main.admin-page + .site-footer { margin-top: 0; }
 
 .admin-faq-list__hidden { color: var(--color-muted); }
 
+.admin-table__link {
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+.admin-table__link:hover { color: var(--color-link); text-decoration: underline; }
+
+.admin-back { margin-bottom: var(--space-4); }
+
 .admin-contact-message {
   display: grid;
-  gap: var(--space-4);
-  justify-items: start;
-  padding: var(--space-4);
+  gap: var(--space-5);
+  max-width: 52rem;
   margin-top: var(--space-5);
+  padding: var(--space-5);
   border: 1px solid var(--color-border-light);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-section);
   background: var(--color-surface);
+  box-shadow: var(--shadow);
 }
 
 .admin-contact-message[hidden] { display: none; }
@@ -202,15 +212,24 @@ main.admin-page + .site-footer { margin-top: 0; }
 .admin-contact-message__meta {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
   margin: 0;
+  padding-bottom: var(--space-5);
+  border-bottom: 1px solid var(--color-border-light);
 }
 
-.admin-contact-message__meta dt { font-weight: 600; }
-.admin-contact-message__meta dd { margin: 0; overflow-wrap: anywhere; }
+.admin-contact-message__meta dt { color: var(--color-muted); font-size: var(--font-size-detail); font-weight: 600; }
+.admin-contact-message__meta dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.admin-contact-message__meta dd.pill { justify-self: start; }
 
 .admin-contact-message__body {
   margin: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-2);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.admin-contact-message > .button { justify-self: start; }
