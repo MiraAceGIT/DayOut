@@ -16,6 +16,7 @@ use App\Model\Event\EventFindQuery;
 use App\Model\Event\EventMapper;
 use App\Model\Event\EventSchoolDto;
 use App\Model\Event\EventUpdateDto;
+use App\Model\EventRegistration\EventRegistrantsDto;
 use App\Model\EventRegistration\EventRegistrationMapper;
 use App\Model\EventRegistration\EventRegistrationRecord;
 use App\Model\EventRegistration\EventRegistrationStatus;
@@ -241,6 +242,22 @@ final class OpenApiContractTest extends TestCase
         $this->assertSame($dtoKeys, $schemas['EventRegistration']['required'], 'every field is always present');
         $this->assertSame(['$ref' => '#/components/schemas/Event'], $schemas['EventRegistration']['properties']['event']);
         $this->assertSame(['$ref' => '#/components/schemas/EventRegistration'], $schemas['EventRegistrationList']['properties']['items']['items']);
+    }
+
+    public function testEventRegistrantsSchemasMatchTheirDtos(): void
+    {
+        $schemas = $this->spec()['components']['schemas'];
+        $registrant = EventRegistrationMapper::toRegistrantDto(['id' => Ids::of(7), 'first_name' => 'Ada', 'last_name' => 'Lovelace',
+            'school_name' => null, 'status' => 'registered', 'registered_at' => '2030-01-01T00:00:00+00:00']);
+        $keys = array_keys($registrant->jsonSerialize());
+        $this->assertSame($keys, array_keys($schemas['Registrant']['properties']), 'properties, in DTO order');
+        $this->assertSame($keys, $schemas['Registrant']['required'], 'every field is always present');
+        $this->assertSame(EventRegistrationStatus::Registered->value, $registrant->status);
+
+        $list = new EventRegistrantsDto(EventMapper::toDto(EventMapperTest::eventRow(), EventMapperTest::creator(), []), [$registrant]);
+        $this->assertSame(array_keys($list->jsonSerialize()), $schemas['EventRegistrants']['required']);
+        $this->assertSame(['$ref' => '#/components/schemas/Event'], $schemas['EventRegistrants']['properties']['event']);
+        $this->assertSame(['$ref' => '#/components/schemas/Registrant'], $schemas['EventRegistrants']['properties']['items']['items']);
     }
 
     public function testPlanningSchemasMatchTheirDtos(): void

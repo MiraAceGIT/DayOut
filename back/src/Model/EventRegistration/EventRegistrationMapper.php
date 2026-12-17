@@ -16,4 +16,17 @@ final class EventRegistrationMapper
             event:        $event,
         );
     }
+
+    /** Ligne de EventRegistrationDao::findActiveRegistrantsByEvent. */
+    public static function toRegistrantDto(array $row): RegistrantDto
+    {
+        return new RegistrantDto(
+            id:           $row['id'],
+            firstName:    $row['first_name'],
+            lastName:     $row['last_name'],
+            school:       $row['school_name'],
+            status:       $row['status'],
+            registeredAt: $row['registered_at'],
+        );
+    }
 }

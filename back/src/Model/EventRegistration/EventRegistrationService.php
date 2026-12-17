@@ -103,6 +103,19 @@ final class EventRegistrationService
         );
     }
 
+    /**
+     * Suivi des inscrits (SCRUM-77) : meme acces que le formulaire de modification (EventService::findMineById),
+     * createur valide de l'evenement ou admin, brouillon d'un autre cache en 404.
+     */
+    public function findForEvent(string $eventId, string $userId): EventRegistrantsDto
+    {
+        $event = $this->events->findMineById($eventId, $userId);
+        $items = array_map(EventRegistrationMapper::toRegistrantDto(...), $this->registrations->findActiveRegistrantsByEvent($eventId));
+        Log::audit('registration.list', 'event', $eventId, 'success', ['user_id' => $userId, 'count' => count($items)]);
+
+        return new EventRegistrantsDto($event, $items);
+    }
+
     private function sendConfirmation(string $userId, EventDto $event): void
     {
         try {

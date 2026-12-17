@@ -154,6 +154,53 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "500": { $ref: "#/components/responses/InternalError" }
 
+  /v1/events/{id}/registrations:
+    get:
+      tags: [registrations]
+      summary: Inscrits d'un de mes evenements (createur)
+      description: >-
+        Suivi des inscrits (SCRUM-77) : l'evenement complet (places, registeredCount) et ses inscriptions actives,
+        de la plus ancienne a la plus recente. Nom, prenom et ecole seulement : jamais l'e-mail ni le compte.
+        Meme acces que `GET /v1/events/mine/{id}` : createur valide de l'evenement ou admin, tous statuts.
+        Liste complete, sans pagination. Jamais mise en cache.
+      operationId: listEventRegistrants
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identifiant de l'evenement (UUID). Toute valeur invalide donne 404.
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: L'evenement et ses inscrits (liste vide si aucun)
+          headers:
+            Cache-Control:
+              schema: { type: string, examples: [no-store] }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/EventRegistrants" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: >-
+            Role createur requis (`ROLE_REQUIRED`), createur non valide ou banni (`CREATOR_REQUIRED`), evenement publie
+            d'un autre createur (`EVENT_FORBIDDEN`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "404":
+          description: >-
+            Evenement inexistant, ou non publie d'un autre createur (`EVENT_NOT_FOUND`), ou `id` invalide (`NOT_FOUND`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
 components:
   schemas:
     EventRegistration:
@@ -181,3 +228,34 @@ components:
         items:
           type: array
           items: { $ref: "#/components/schemas/EventRegistration" }
+
+    Registrant:
+      type: object
+      description: Un inscrit vu par le createur de l'evenement.
+      required: [id, firstName, lastName, school, status, registeredAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Identifiant de l'inscription (pas du compte)
+        firstName: { type: string }
+        lastName: { type: string }
+        school:
+          type: [string, "null"]
+          description: Nom court de l'ecole, sinon son nom ; null sans ecole
+        status:
+          type: string
+          enum: [registered, attended, no_show]
+          description: registered tant que la presence n'est pas relevee
+        registeredAt:
+          type: string
+          format: date-time
+
+    EventRegistrants:
+      type: object
+      required: [event, items]
+      properties:
+        event: { $ref: "#/components/schemas/Event" }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Registrant" }
