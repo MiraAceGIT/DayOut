@@ -109,17 +109,16 @@ export class EventDetailView {
     this.el("#event-free-reliability").toggleAttribute("hidden", !view.showFreeEntry);
     this.el("#event-tags").replaceChildren(...view.tags.map((label) => h("span", {}, label)));
     setCover(/** @type {HTMLImageElement} */ (this.el("#event-cover")), view.coverImageUrl);
-    this.renderLocation(event);
     this.state.hidden = true;
     this.detail.hidden = false;
+    this.renderLocation(event);
     this.status.textContent = "";
     this.error.textContent = "";
     document.title = view.documentTitle;
   }
 
   /** @param {import("./eventDetailPresenter.js").Event} event */
-  renderLocation(event) {
-    // Leaflet mesure son conteneur a l'init : il faut qu'il soit visible AVANT show(), sinon clientWidth=0 -> tuiles grises.
+  renderLocation(event) { 
     const hasPosition = Boolean(event.position);
     if (this.miniMapEl) this.miniMapEl.hidden = !hasPosition;
     if (this.mapFigureEl) this.mapFigureEl.hidden = hasPosition;

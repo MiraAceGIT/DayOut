@@ -34,6 +34,21 @@ test("detail d'un evenement depuis la liste, avec sa carte", async ({ page }) =>
   expect(errors).toEqual([]);
 });
 
+test("detail d'un evenement depuis la carte de l'accueil : la mini-carte prend toute sa taille", async ({ page }) => {
+  const errors = failOnPageErrors(page);
+  await fakeApi(page);
+  await page.goto("./");
+  await page.locator("#home-list").getByRole("button", { name: EVENT.title }).click();
+  await page.getByRole("link", { name: "Voir l'événement" }).click();
+
+  await expect(page).toHaveURL(/\/event\?id=/);
+  const miniMap = page.locator("#event-mini-map.leaflet-container");
+  await expect(miniMap).toBeVisible();
+  // Une carte creee dans un conteneur masque se croit large de 0 px : une seule tuile, le reste reste gris.
+  expect(await miniMap.locator(".leaflet-tile").count()).toBeGreaterThan(1);
+  expect(errors).toEqual([]);
+});
+
 test("meteo de l'evenement : un clic sur un jour montre son detail et l'alerte pluie", async ({ page }) => {
   const errors = failOnPageErrors(page);
   await fakeApi(page);
