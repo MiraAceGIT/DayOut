@@ -339,7 +339,7 @@ paths:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
         "409":
-          description: L'evenement n'est pas un brouillon (`EVENT_INVALID_STATUS`)
+          description: L'evenement n'est pas un brouillon (`EVENT_INVALID_STATUS`) ou il est deja termine (`EVENT_ENDED`)
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
@@ -390,7 +390,7 @@ paths:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
         "409":
-          description: Evenement annule ou archive (`EVENT_INVALID_STATUS`)
+          description: Evenement annule ou archive (`EVENT_INVALID_STATUS`), ou annulation d'un evenement deja termine (`EVENT_ENDED`)
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
