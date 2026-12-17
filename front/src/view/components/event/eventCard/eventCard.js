@@ -1,11 +1,37 @@
 import { h } from "../../../../shared/dom.js";
 import { detailUrl } from "../../../../core/routes.js";
-import { formatEventWhen } from "../../../../shared/format.js";
+import { formatDate, formatEventWhen } from "../../../../shared/format.js";
 import { excerptAround, highlight } from "../../../../shared/highlight.js";
 import { categoryClass, colorCategoryOf } from "../../category/category.js";
 import { setCover } from "../../cover/cover.js";
+import { icon } from "../../icon/icon.js";
 import { distanceText, joinMeta } from "../eventMeta/eventMeta.js";
 import { renderCategoryPill, renderPlacesPill, renderPricePill } from "../../pill/pill.js";
+
+/** @param {import("../../../../model/event/event.js").Event} event */
+function renderMedia(event, { withPills = false, keyword = "" } = {}) {
+  const cover = event.coverImageUrl ? setCover(/** @type {HTMLImageElement} */ (h("img", {
+    class: "event-card__image",
+    alt: "", width: 640, height: 360, loading: "lazy", decoding: "async",
+  })), event.coverImageUrl) : null;
+  // Sans image, le fond couleur de la categorie suffit : pas d'illustration generique repetee sur chaque carte.
+  if (cover) cover.onerror = () => cover.remove();
+
+  return h("div", { class: ["event-card__media", cover ? null : "event-card__media--plain"] },
+    cover,
+    event.startAt ? h("span", { class: "event-card__date", "aria-hidden": "true" },
+      h("strong", {}, formatDate(event.startAt, { options: { day: "numeric" } })),
+      h("span", {}, formatDate(event.startAt, { options: { month: "short" } }).replace(".", ""))) : null,
+    withPills && event.categories.length
+      ? h("div", { class: "pill-row event-card__tags" }, event.categories.map((category) => renderCategoryPill(category, { keyword })))
+      : null,
+  );
+}
+
+/** @param {string} name @param {...unknown} content */
+function metaLine(name, ...content) {
+  return h("p", { class: "event-card__meta" }, icon(name, { size: 16, className: "event-card__meta-icon" }), h("span", {}, ...content));
+}
 
 /**
  * @param {import("../../../../model/event/event.js").Event} event
@@ -14,17 +40,16 @@ import { renderCategoryPill, renderPlacesPill, renderPricePill } from "../../pil
 export function renderEventCard(event, { variant = "grid", distanceKm = null, selected = false, keyword = "", onSelect } = {}) {
   const compact = variant === "compact";
   const popup = variant === "popup";
+  const grid = variant === "grid";
   const eventUrl = detailUrl(event.id);
-  const image = setCover(/** @type {HTMLImageElement} */ (h("img", {
-    class: "event-card__image",
-    alt: "", width: 640, height: 360, loading: "lazy", decoding: "async",
-  })), event.coverImageUrl);
   const descriptionExcerpt = compact && event.description ? excerptAround(event.description, keyword) : null;
+  const place = joinMeta(event.venueName, event.city);
+  const distance = compact || distanceKm !== null ? distanceText(distanceKm, { unknown: "Position inconnue" }) : "";
 
   return h("article", { class: ["event-card", `event-card--${variant}`, categoryClass(colorCategoryOf(event))] },
-    image,
+    renderMedia(event, { withPills: grid, keyword }),
     h("div", { class: "event-card__body" },
-      event.categories.length
+      !grid && event.categories.length
         ? h("div", { class: "pill-row" }, event.categories.map((category) => renderCategoryPill(category, { keyword })))
         : null,
       h(popup ? "h3" : "h2", { class: "event-card__title" },
@@ -35,13 +60,10 @@ export function renderEventCard(event, { variant = "grid", distanceKm = null, se
           }, highlight(event.title, keyword))
           : h("a", { class: "event-card__link", href: eventUrl }, highlight(event.title, keyword)),
       ),
-      event.startAt ? h("p", { class: "event-card__meta" },
+      event.startAt ? metaLine("clock",
         h("time", { datetime: event.startAt, title: "Heure de Paris" }, formatEventWhen(event.startAt, event.endAt, { withEnd: !compact }))) : null,
-      event.venueName || event.city
-        ? h("p", { class: "event-card__meta" }, highlight(joinMeta(event.venueName, event.city), keyword)) : null,
-      compact || distanceKm !== null
-        ? h("p", { class: "event-card__meta" }, distanceText(distanceKm, { unknown: "Position inconnue" })) : null,
-      !compact && !popup && event.description ? h("p", { class: "event-card__desc" }, highlight(event.description, keyword)) : null,
+      place || distance ? metaLine("map-pin", highlight(joinMeta(place, distance), keyword)) : null,
+      grid && event.description ? h("p", { class: "event-card__desc" }, highlight(event.description, keyword)) : null,
       compact && descriptionExcerpt ? h("p", { class: "event-card__desc" }, highlight(descriptionExcerpt, keyword)) : null,
       h("div", { class: "pill-row event-card__status" },
         renderPricePill(event),

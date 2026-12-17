@@ -62,12 +62,19 @@
   --radius-card:    14px;
   --radius-section: 24px;
   --radius-pill:    999px;
-  --shadow:         0 2px 8px rgba(36, 18, 56, .06);
+  --shadow:         0 1px 2px rgba(36, 18, 56, .04), 0 4px 16px -4px rgba(36, 18, 56, .08);
+  --shadow-hover:   0 2px 4px rgba(36, 18, 56, .05), 0 16px 32px -8px rgba(36, 18, 56, .18);
+  --shadow-pop:     0 24px 48px -12px rgba(36, 18, 56, .28);
+  --shadow-action:  0 6px 16px -4px rgba(255, 119, 28, .55);
+
+  --ease-out:       cubic-bezier(.22, 1, .36, 1);
+  --duration:       .2s;
 
   --focus-color:    var(--color-text);
   --focus-halo:     var(--color-surface);
 
   --max-width:      960px;
+  --max-width-wide: 1200px;
   --tap-target:     44px;
-  --header-min-height: calc(var(--tap-target) + 2 * var(--space-3));
+  --header-min-height: 4.5rem; /* hauteur reelle de l'en-tete, reprise par le pied de page */
 }

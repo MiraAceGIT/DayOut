@@ -11,18 +11,19 @@
 
 /**
  * Ce que le bloc d'inscription propose. Sert a l'affichage seulement : l'API reste juge (ecole, score, e-mail...).
- * @typedef {"paid"|"visitor"|"own"|"registered"|"registeredLocked"|"closed"|"restricted"|"full"|"open"} RegistrationState
+ * @typedef {"paid"|"visitor"|"admin"|"own"|"registered"|"registeredLocked"|"closed"|"restricted"|"full"|"open"} RegistrationState
  */
 
 /**
  * @param {Event} event
- * @param {{ id: string, school?: { id: string } | null } | null} user  compte connecte (avec son ecole), null pour un visiteur
+ * @param {{ id: string, role?: string, school?: { id: string } | null } | null} user  compte connecte (avec son ecole), null pour un visiteur
  * @param {boolean} registered          inscription active du compte a cet evenement
  * @param {Date} [now]
  * @returns {RegistrationState}
  */
 export function registrationState(event, user, registered, now = new Date()) {
   if (event.isPaid) return "paid";
+  if (user?.role === "admin") return "admin";
   if (user && event.creator?.id === user.id) return "own";
   const started = new Date(event.startAt).getTime() <= now.getTime();
   if (registered) return started ? "registeredLocked" : "registered";

@@ -69,15 +69,19 @@ describe("connexion : session", () => {
 });
 
 describe("connexion : garde des pages et retour apres connexion", () => {
-  it("visiteur -> connexion, role insuffisant -> 403, admin partout", () => {
+  it("visiteur -> connexion, role insuffisant -> 403 ; l'admin n'a que l'administration", () => {
     assert.equal(accessDecision(undefined, null), "allow", "page publique");
     assert.equal(accessDecision("user", null), "login");
     assert.equal(accessDecision("user", { role: "participant" }), "allow");
     assert.equal(accessDecision("creator", { role: "participant" }), "forbidden");
     assert.equal(accessDecision("creator", { role: "creator" }), "allow");
     assert.equal(accessDecision("admin", { role: "creator" }), "forbidden");
-    assert.equal(accessDecision("creator", { role: "admin" }), "allow");
     assert.equal(accessDecision("admin", { role: "admin" }), "allow");
+    assert.equal(accessDecision("member", { role: "participant" }), "allow");
+    assert.equal(accessDecision("member", { role: "creator" }), "allow");
+    assert.equal(accessDecision("member", { role: "admin" }), "forbidden");
+    assert.equal(accessDecision("creator", { role: "admin" }), "forbidden");
+    assert.equal(accessDecision("user", { role: "admin" }), "allow");
   });
 
   it("le routeur montre la page, la page 403, ou part vers la connexion", () => {

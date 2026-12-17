@@ -37,6 +37,12 @@ describe("etat du bloc d'inscription", () => {
     assert.equal(registrationState(freeEvent(), { id: CREATOR_ID }, false, NOW), "own");
   });
 
+  it("un admin modere : il ne s'inscrit a aucun evenement, meme ouvert ou reserve", () => {
+    const admin = { id: "c0000000-0000-0000-0000-000000000001", role: "admin", school: null };
+    assert.equal(registrationState(freeEvent(), admin, false, NOW), "admin");
+    assert.equal(registrationState(freeEvent({ registeredCount: 20 }), admin, false, NOW), "admin");
+  });
+
   it("complet ou commence : un visiteur voit le meme etat qu'un compte connecte", () => {
     assert.equal(registrationState(freeEvent({ registeredCount: 20 }), null, false, NOW), "full");
     assert.equal(registrationState(freeEvent({ startAt: "2030-01-10T09:00:00+00:00" }), null, false, NOW), "closed");

@@ -49,6 +49,7 @@ final class RequireRoleTest extends TestCase
         $router = new Router(self::container($role));
         $router->get('/admin/{id}', [EchoController::class, 'show'], [RequireAuth::class, new RequireRole('admin')]);
         $router->get('/creator/{id}', [EchoController::class, 'show'], [RequireAuth::class, new RequireRole('creator')]);
+        $router->get('/member/{id}', [EchoController::class, 'show'], [RequireAuth::class, RequireRole::only('participant', 'creator')]);
         return $router;
     }
 
@@ -61,7 +62,28 @@ final class RequireRoleTest extends TestCase
 
         $this->assertSame(403, self::status(self::protectedRouter('participant'), 'GET', '/creator/1'));
         $this->assertSame(200, self::status(self::protectedRouter('creator'), 'GET', '/creator/1'));
-        $this->assertSame(200, self::status(self::protectedRouter('admin'), 'GET', '/creator/1'), 'an admin passes everywhere');
+        $this->assertSame(200, self::status(self::protectedRouter('admin'), 'GET', '/creator/1'), 'an admin passes a plain role check');
+    }
+
+    public function testOnlyKeepsTheAdminOutOfParticipantFeatures(): void
+    {
+        $this->assertSame(200, self::status(self::protectedRouter('participant'), 'GET', '/member/1'));
+        $this->assertSame(200, self::status(self::protectedRouter('creator'), 'GET', '/member/1'));
+        $this->assertSame(403, self::status(self::protectedRouter('admin'), 'GET', '/member/1'));
+    }
+
+    public function testTheAdminHasNoParticipantOrPublishingRoutes(): void
+    {
+        $id = Ids::of(1);
+        $router = AppRouter::load(self::container('admin'));
+        $routes = ['GET /v1/plannings', 'POST /v1/plannings', "GET /v1/plannings/$id", "PUT /v1/plannings/$id/events/$id",
+            "POST /v1/events/$id/registration", "GET /v1/events/$id/registration", 'GET /v1/me/registrations',
+            'POST /v1/events', 'GET /v1/events/mine'];
+        foreach ($routes as $route) {
+            [$method, $path] = explode(' ', $route);
+            $error = $this->assertThrows(HttpException::class, fn (): Response => $router->dispatch(new Request($method, $path)), $route);
+            $this->assertSame([403, 'ROLE_REQUIRED'], [$error->status, $error->errorCode], $route);
+        }
     }
 
     public function testRefusalNamesTheExpectedRoles(): void

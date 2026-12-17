@@ -49,7 +49,12 @@ use App\Model\User\EmailConfirmation\EmailVerificationDto;
 use App\Model\User\Registration\RegisteredUserDto;
 use App\Model\User\Registration\UserCreateDto;
 use App\Model\User\Role;
+use App\Model\Weather\WeatherDayDto;
+use App\Model\Weather\WeatherDto;
+use App\Model\Weather\WeatherHourDto;
+use App\Model\Weather\WeatherStatus;
 use App\Shared\Uuid7;
+use DateTimeImmutable;
 use ReflectionProperty;
 use Tests\Support\AppRouter;
 use Tests\Support\Ids;
@@ -303,6 +308,21 @@ final class OpenApiContractTest extends TestCase
         $this->assertSame(['name', 'day'], $schemas['PlanningCreate']['required']);
         $this->assertSame(array_keys(PlanningUpdateDto::rules()), array_keys($schemas['PlanningUpdate']['properties']));
         $this->assertArrayNotHasKey('required', $schemas['PlanningUpdate']);
+    }
+
+    public function testWeatherSchemasMatchTheirDtos(): void
+    {
+        $schemas = $this->spec()['components']['schemas'];
+        $hour = new WeatherHourDto(new DateTimeImmutable('2030-01-10T17:00:00+00:00'), 61, 6, 70);
+        $day = new WeatherDayDto('2030-01-10', true, null, 61, 3, 9, 70, 24, true, [$hour]);
+        $weather = new WeatherDto(WeatherStatus::Forecast, true, null, [$day]);
+
+        foreach (['Weather' => $weather, 'WeatherDay' => $day, 'WeatherHour' => $hour] as $name => $dto) {
+            $keys = array_keys($dto->jsonSerialize());
+            $this->assertSame($keys, array_keys($schemas[$name]['properties']), "$name: properties, in DTO order");
+            $this->assertSame($keys, $schemas[$name]['required'], "$name: every field is always present");
+        }
+        $this->assertSame(array_column(WeatherStatus::cases(), 'value'), $schemas['Weather']['properties']['status']['enum']);
     }
 
     public function testEveryPlanningOperationRequiresTheBearerToken(): void

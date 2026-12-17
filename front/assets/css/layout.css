@@ -4,6 +4,11 @@
   padding: var(--space-6) var(--space-4);
 }
 
+.container--wide { max-width: var(--max-width-wide); }
+
+.page-header { position: relative; margin-bottom: var(--space-5); }
+.events-page #events-status:not(:empty) { margin-top: 0; font-style: normal; font-size: var(--font-size-detail); }
+
 @media (max-width: 540px) {
   .container { padding: var(--space-5) var(--space-4); }
 }

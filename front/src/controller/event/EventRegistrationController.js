@@ -54,7 +54,7 @@ export class EventRegistrationController {
     this.view.showPlaces(event);
     this.view.clearRegistrationMessage();
     const state = this.state;
-    if (!this.sessionStore.user || state === "paid" || state === "own") {
+    if (!this.sessionStore.user || state === "paid" || state === "admin" || state === "own") {
       this.render();
       return;
     }

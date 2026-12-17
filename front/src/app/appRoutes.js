@@ -15,7 +15,7 @@ import { mountAdminContactMessage, mountAdminContactMessages, mountAdminDashboar
 import { mountLegal } from "../pages/legal.js";
 import { mountContact } from "../pages/contact.js";
 
-// `access` (facultatif) : "user" (connecte), "creator" (createur ou admin), "admin". Visiteur -> /login?next=,
+// `access` (facultatif) : "user" (connecte), "member" (participant ou createur), "creator", "admin" (model/session/access.js). Visiteur -> /login?next=,
 // role insuffisant -> page 403. A poser sur chaque page protegee (profil, back-office, creation d'evenement...).
 /** @type {import("./router.js").Route[]} */
 export const ROUTES = [
@@ -31,8 +31,8 @@ export const ROUTES = [
   { path: "/contact",       file: "pages/contact.html",            mount: mountContact },
   { path: "/confirm-email-change", file: "pages/user/confirm-email-change.html", mount: mountConfirmEmailChange },
   { path: "/profile",       file: "pages/user/profile.html",       mount: mountProfile, access: "user" },
-  { path: "/planning",      file: "pages/planning.html",           mount: mountPlanning, access: "user" },
-  { path: "/my-registrations", file: "pages/event/my-registrations.html", mount: mountMyRegistrations, access: "user" },
+  { path: "/planning",      file: "pages/planning.html",           mount: mountPlanning, access: "member" },
+  { path: "/my-registrations", file: "pages/event/my-registrations.html", mount: mountMyRegistrations, access: "member" },
   { path: "/my-events",     file: "pages/event/my-events.html",    mount: mountMyEvents, access: "creator" },
   { path: "/event-form",    file: "pages/event/event-form.html",   mount: mountEventForm, access: "creator" },
   { path: "/admin",         file: "pages/admin/admin.html",        mount: mountAdminDashboard, access: "admin" },

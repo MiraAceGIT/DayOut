@@ -1,5 +1,6 @@
 .register-page,
 .confirm-email-page {
+  max-width: 46rem;
   padding-block: var(--space-7);
 }
 
@@ -17,8 +18,9 @@
   min-width: 0;
   padding: var(--space-5);
   border: 1px solid var(--color-border-light);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-section);
   background: var(--color-surface);
+  box-shadow: var(--shadow);
 }
 .register-form__group[hidden] { display: none; }
 .register-form__group legend {
@@ -64,8 +66,10 @@
   border-radius: var(--radius-card);
   cursor: pointer;
 }
+.profile-choice__card { transition: border-color var(--duration) ease, background-color var(--duration) ease, box-shadow var(--duration) ease; }
 .profile-choice__card:hover { border-color: var(--color-border); }
-.profile-choice__card:has(input:checked) { border-color: var(--color-brand); background: var(--color-surface-2); }
+.profile-choice__card:has(input:checked) { border-color: var(--color-brand); background: var(--color-surface-2); box-shadow: 0 0 0 3px rgba(255, 119, 28, .35); }
+.profile-choice__card input { accent-color: var(--color-brand); }
 .profile-choice__card input { margin-top: var(--space-1); }
 .profile-choice__title { font-weight: 700; }
 .profile-choice__text { grid-column: 2; color: var(--color-muted); font-size: var(--font-size-detail); }
@@ -152,16 +156,41 @@ input[type="radio"] { accent-color: var(--color-brand); }
   .register-form__group { padding: var(--space-4); }
 }
 
-.login-page { padding-block: var(--space-7); }
+/* Pages de compte : colonne centree sur un fond aux ronds du « Out ». */
+.login-page,
+.register-page,
+.confirm-email-page {
+  position: relative;
+  isolation: isolate;
+}
+.login-page::before,
+.register-page::before,
+.confirm-email-page::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: var(--space-6);
+  left: 50%;
+  width: min(44rem, 120vw);
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, rgba(255, 119, 28, .14), transparent 55%),
+    radial-gradient(circle at 70% 60%, rgba(139, 63, 217, .12), transparent 55%);
+  pointer-events: none;
+}
+.login-page { max-width: 30rem; padding-block: var(--space-7); text-align: center; }
+.login-page .page-lead { margin-inline: auto; }
 .login-form {
   display: grid;
   gap: var(--space-4);
-  max-width: 28rem;
-  margin-top: var(--space-5);
-  padding: var(--space-5);
+  margin-top: var(--space-6);
+  padding: var(--space-6);
   border: 1px solid var(--color-border-light);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-section);
   background: var(--color-surface);
+  box-shadow: var(--shadow-hover);
+  text-align: left;
 }
 .login-form .alert,
 .login-form .status-message { margin-block: 0; }
@@ -174,7 +203,7 @@ input[type="radio"] { accent-color: var(--color-brand); }
   background: var(--color-surface-2);
 }
 .login-form__notice[hidden] { display: none; }
-.login-form__submit { justify-self: start; }
+.login-form__submit { width: 100%; margin-top: var(--space-2); }
 .login-page__register { margin-top: var(--space-5); }
 
 /* Piege a robots : hors ecran plutot que display:none (certains robots ignorent les champs masques). */

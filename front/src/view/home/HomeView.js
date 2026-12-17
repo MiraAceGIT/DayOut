@@ -3,6 +3,7 @@ import { LiveStatus } from "../components/liveStatus/LiveStatus.js";
 import { renderSearchBox } from "../components/searchBox/searchBox.js";
 import { bindTabs } from "../components/tabs/tabs.js";
 import { FilterChips } from "./filters/FilterChips.js";
+import { PanelResizer } from "./panelResizer/PanelResizer.js";
 import { PointCard } from "./pointCard/PointCard.js";
 import { ResultsList } from "./resultsList/ResultsList.js";
 import { SuggestionsList } from "./suggestions/SuggestionsList.js";
@@ -25,6 +26,7 @@ export class HomeView {
     this.listEl    = /** @type {HTMLElement} */ (root.querySelector("#home-list"));
     this.registerLink = /** @type {HTMLAnchorElement|null} */ (root.querySelector("#home-register-link"));
     this.point = new PointCard(root);
+    this.panel = new PanelResizer(root);
     this.filters = new FilterChips({
       filtersEl:    /** @type {HTMLElement} */ (root.querySelector("#home-filters")),
       categoriesEl: /** @type {HTMLElement} */ (root.querySelector("#home-categories")),
@@ -58,6 +60,7 @@ export class HomeView {
     if (this.registerLink) this.registerLink.href = routeUrl("/register");
     this.point.bind({ onRadius, onAddressInput, onAddressChoose, onAddressCancel }, signal);
     this.filters.bind({ onFilter, onCategory }, signal);
+    this.panel.bind(signal);
     signal?.addEventListener("abort", () => this.status.cancel(), { once: true });
   }
 

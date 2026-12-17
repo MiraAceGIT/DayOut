@@ -30,6 +30,8 @@ export class LeafletMap {
     this.markers = new Map();
     /** @type {string|null} */
     this.selectedId = null;
+    /** @type {ResizeObserver|null} */
+    this.resizeObserver = null;
   }
 
   get isAvailable() {
@@ -56,6 +58,9 @@ export class LeafletMap {
       minZoom: 9,
     }).setView([origin.lat, origin.lng], 14);
     L.control.zoom({ position: "topright", zoomInTitle: "Zoomer", zoomOutTitle: "Dézoomer" }).addTo(this.map);
+    // Leaflet ne suit que la fenetre : le panneau replie ou elargi change la taille de la carte sans la prevenir.
+    this.resizeObserver = new ResizeObserver(() => this.map?.invalidateSize({ pan: false }));
+    this.resizeObserver.observe(this.containerEl);
     this.addLocateControl();
 
     // Sans role, l'aria-label d'une div n'est pas annonce.
@@ -151,6 +156,8 @@ export class LeafletMap {
   }
 
   destroy() {
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
     if (!this.map) return;
     removeMap(this.map);
     this.map = null;

@@ -2,13 +2,24 @@
 .leaflet-popup-content .event-card__link { color: var(--color-text); }
 .leaflet-popup-content .button--primary { color: var(--color-on-action); }
 .leaflet-popup-content-wrapper {
+  padding: 0;
+  overflow: hidden;
   border-radius: var(--radius-card);
-  box-shadow: 0 6px 24px rgba(36, 18, 56, .18);
+  box-shadow: var(--shadow-pop);
 }
-.leaflet-popup-content { margin: var(--space-4) var(--space-5); }
+.leaflet-popup-content { width: 17rem !important; margin: 0; }
+.leaflet-popup-content .event-card__body { padding: var(--space-4); }
 .leaflet-container a.leaflet-popup-close-button {
+  top: var(--space-2);
+  right: var(--space-2);
+  display: grid;
+  place-items: center;
   width: 32px;
   height: 32px;
-  font-size: 22px;
-  color: var(--color-muted);
+  border-radius: 50%;
+  background: var(--color-surface);
+  box-shadow: 0 2px 8px rgba(36, 18, 56, .2);
+  font-size: 20px;
+  line-height: 1;
+  color: var(--color-text);
 }

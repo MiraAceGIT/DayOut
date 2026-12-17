@@ -7,7 +7,7 @@ import { currentSession } from "../../model/session/SessionStore.js";
 /** @typedef {import("../../view/planning/planningPresenter.js").PickerErrorKind} PickerErrorKind */
 /** @typedef {import("../../view/event/planningPicker/PlanningPickerView.js").PlanningPick} PlanningPick */
 /** @typedef {Pick<import("../../view/event/planningPicker/PlanningPickerView.js").PlanningPickerView,
- *   "bind" | "showSignIn" | "showClosed" | "showLoading" | "showChoices" | "showSaving" | "showAdded" | "showError">} PlanningPickerViewPort */
+ *   "bind" | "hide" | "showSignIn" | "showClosed" | "showLoading" | "showChoices" | "showSaving" | "showAdded" | "showError">} PlanningPickerViewPort */
 
 /** @param {unknown} error @returns {PickerErrorKind} */
 export function pickerErrorKind(error) {
@@ -49,7 +49,9 @@ export class PlanningPickerController {
   /** @param {Event} event */
   show(event) {
     this.event = event;
-    if (this.sessionStore.user) this.view.showClosed();
+    const user = this.sessionStore.user;
+    if (user?.role === "admin") this.view.hide();
+    else if (user) this.view.showClosed();
     else this.view.showSignIn();
   }
 
