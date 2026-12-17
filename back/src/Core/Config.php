@@ -43,6 +43,7 @@ final class Config
         public readonly ?string $idfmApiKey = null,
         public readonly int $rateLimitRoutes = 60,
         public readonly string $primUrl = self::PRIM_URL_DEFAULT,
+        public readonly string $openMeteoUrl = self::OPEN_METEO_URL_DEFAULT,
         public readonly int $rateLimitLoginFailuresPerAccount = 5,
         public readonly int $rateLimitLoginFailuresPerClient = 30,
         public readonly int $sessionTtlHours = 8,
@@ -66,6 +67,8 @@ final class Config
     public const OSRM_URL_DEFAULT = 'https://routing.openstreetmap.de';
 
     public const PRIM_URL_DEFAULT = 'https://prim.iledefrance-mobilites.fr/marketplace/v2/navitia';
+
+    public const OPEN_METEO_URL_DEFAULT = 'https://api.open-meteo.com';
 
     public function isProduction(): bool
     {
@@ -134,6 +137,7 @@ final class Config
             idfmApiKey: self::env('IDFM_API_KEY'),
             rateLimitRoutes: self::positiveInt('RATE_LIMIT_ROUTES_PER_HOUR', 60),
             primUrl: self::httpUrl('PRIM_URL', self::PRIM_URL_DEFAULT),
+            openMeteoUrl: self::httpUrl('OPEN_METEO_URL', self::OPEN_METEO_URL_DEFAULT),
             rateLimitLoginFailuresPerAccount: self::positiveInt('RATE_LIMIT_LOGIN_FAILURES_PER_ACCOUNT', 5),
             rateLimitLoginFailuresPerClient: self::positiveInt('RATE_LIMIT_LOGIN_FAILURES_PER_CLIENT', 30),
             sessionTtlHours: self::positiveInt('SESSION_TTL_HOURS', 8),
@@ -163,7 +167,8 @@ final class Config
                 throw new RuntimeException("CORS_ORIGIN must only list https origins when APP_ENV=prod, got '$origin'");
             }
         }
-        foreach (['OSRM_URL' => self::OSRM_URL_DEFAULT, 'PRIM_URL' => self::PRIM_URL_DEFAULT] as $key => $default) {
+        $urls = ['OSRM_URL' => self::OSRM_URL_DEFAULT, 'PRIM_URL' => self::PRIM_URL_DEFAULT, 'OPEN_METEO_URL' => self::OPEN_METEO_URL_DEFAULT];
+        foreach ($urls as $key => $default) {
             if (strtolower((string) parse_url(self::env($key) ?? $default, PHP_URL_SCHEME)) !== 'https') {
                 throw new RuntimeException("$key must be an https URL when APP_ENV=prod");
             }

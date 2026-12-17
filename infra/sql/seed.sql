@@ -212,7 +212,86 @@ VALUES
    '2027-03-14 20:00:00','2027-03-15 03:00:00',
    'Pavillon Vendome', 'A definir', 'Paris', '75000', NULL, NULL,
    400, 4500, 'EUR', 1, NULL,
-   1, 'a0000000-0000-0000-0000-000000000001', 'draft', NULL);
+   1, 'a0000000-0000-0000-0000-000000000001', 'draft', NULL),
+
+  ('d0000000-0000-0000-0000-000000000011', 'c0000000-0000-0000-0000-000000000002', 'Soiree de Noel ISEP', 'soiree-noel-isep-2026',
+   'Soiree de Noel avec buffet, DJ et tombola. Tenue de fete exigee !', NULL,
+   '2026-12-19 20:00:00','2026-12-20 02:00:00',
+   'Le Pavillon Champs-Elysees', '1 avenue Dutuit', 'Paris', '75008', 48.866200, 2.313800,
+   200, 2500, 'EUR', 1, 'https://billetterie.example.com/noel-isep-2026',
+   1, 'a0000000-0000-0000-0000-000000000001', 'published', '2026-11-01 10:00:00'),
+
+  ('d0000000-0000-0000-0000-000000000012', 'c0000000-0000-0000-0000-000000000003', 'Festival Musique Electronique', 'festival-electro-epita',
+   'Festival electro avec 3 scenes, food trucks et zone chill.', NULL,
+   '2026-12-27 18:00:00','2026-12-28 04:00:00',
+   'La Machine du Moulin Rouge', '90 boulevard de Clichy', 'Paris', '75018', 48.884300, 2.332100,
+   500, 3500, 'EUR', 1, 'https://billetterie.example.com/festival-electro',
+   0, NULL, 'published', '2026-11-05 09:00:00'),
+
+  ('d0000000-0000-0000-0000-000000000013', 'c0000000-0000-0000-0000-000000000004', 'Degustation Vins & Fromages', 'degustation-vins-fromages',
+   'Initiation a l''oenologie avec sommelier professionnel. 6 vins, 8 fromages.', NULL,
+   '2026-12-18 19:00:00','2026-12-18 22:00:00',
+   'Cave de l''Os a Moelle', '181 rue de Lourmel', 'Paris', '75015', 48.840600, 2.286700,
+   30, 4500, 'EUR', 1, 'https://billetterie.example.com/degustation-vins',
+   0, NULL, 'published', '2026-11-10 10:00:00'),
+
+  ('d0000000-0000-0000-0000-000000000014', 'c0000000-0000-0000-0000-000000000003', 'Escape Game Geant', 'escape-game-geant-epita',
+   'Escape game grandeur nature dans les locaux de l''EPITA. Equipes de 5.', NULL,
+   '2027-01-10 14:00:00','2027-01-10 18:00:00',
+   'EPITA', '14-16 rue Voltaire', 'Le Kremlin-Bicetre', '94270', 48.815600, 2.363000,
+   50, 1200, 'EUR', 1, 'https://billetterie.example.com/escape-game-epita',
+   0, NULL, 'published', '2026-11-15 11:00:00'),
+
+  ('d0000000-0000-0000-0000-000000000015', 'c0000000-0000-0000-0000-000000000002', 'Brunch Networking Startups', 'brunch-networking-startups',
+   'Brunch avec pitchs de startups etudiantes et rencontres avec des investisseurs.', NULL,
+   '2027-01-18 10:30:00','2027-01-18 14:00:00',
+   'Station F', '5 Parvis Alan Turing', 'Paris', '75013', 48.834100, 2.370700,
+   80, 2000, 'EUR', 1, 'https://billetterie.example.com/brunch-startups',
+   0, NULL, 'published', '2026-11-20 09:00:00'),
+
+  ('d0000000-0000-0000-0000-000000000016', 'c0000000-0000-0000-0000-000000000004', 'Karting Challenge Inter-Ecoles', 'karting-challenge-inter-ecoles',
+   'Course de karting entre ecoles. Trophee et podium. Combinaison fournie.', NULL,
+   '2027-01-25 10:00:00','2027-01-25 17:00:00',
+   'Kart''in Paris', 'ZI Paris Nord 2', 'Gonesse', '95500', 48.993600, 2.448700,
+   60, 3000, 'EUR', 1, 'https://billetterie.example.com/karting-challenge',
+   0, NULL, 'published', '2026-11-25 10:00:00'),
+
+  ('d0000000-0000-0000-0000-000000000017', 'c0000000-0000-0000-0000-000000000003', 'Cours de Cuisine Japonaise', 'cours-cuisine-japonaise',
+   'Atelier sushi, maki et gyoza avec un chef japonais. Ingredients inclus.', NULL,
+   '2027-02-01 11:00:00','2027-02-01 14:00:00',
+   'Atelier des Chefs', '10 rue de Penthievre', 'Paris', '75008', 48.872500, 2.312800,
+   16, 5500, 'EUR', 1, 'https://billetterie.example.com/cuisine-japonaise',
+   0, NULL, 'published', '2026-12-01 09:00:00'),
+
+  -- Journee complete du samedi 2027-01-16 pour le planning (G4B-60) : un trajet trop long
+  -- (Cite U -> La Defense) et un chevauchement (expo / concert). Heures en UTC (Paris = UTC+1 en janvier).
+  ('d0000000-0000-0000-0000-000000000018', 'c0000000-0000-0000-0000-000000000002', 'Brunch des assos', 'brunch-des-assos-2027',
+   'Les associations etudiantes se presentent autour d''un brunch : viennoiseries, jus et rencontres.', NULL,
+   '2027-01-16 09:00:00', '2027-01-16 11:00:00',
+   'Cafe des Assos', '12 place de la Republique', 'Paris', '75011', 48.867500, 2.363600,
+   80, 0, 'EUR', 0, NULL,
+   0, NULL, 'published', '2026-12-01 09:00:00'),
+
+  ('d0000000-0000-0000-0000-000000000019', 'c0000000-0000-0000-0000-000000000003', 'Tournoi de baby-foot inter-ecoles', 'tournoi-baby-foot-2027',
+   'Equipes de deux, phases de poules puis elimination directe. Inscription des equipes sur place.', NULL,
+   '2027-01-16 12:00:00', '2027-01-16 14:30:00',
+   'Cite internationale universitaire', '17 boulevard Jourdan', 'Paris', '75014', 48.819600, 2.338700,
+   64, 0, 'EUR', 0, NULL,
+   0, NULL, 'published', '2026-12-01 09:00:00'),
+
+  ('d0000000-0000-0000-0000-000000000020', 'c0000000-0000-0000-0000-000000000004', 'Expo photo etudiante', 'expo-photo-etudiante-2027',
+   'Vernissage des photos du concours inter-ecoles, en presence des laureats.', NULL,
+   '2027-01-16 14:45:00', '2027-01-16 17:00:00',
+   'Espace Grande Arche', '1 parvis de la Defense', 'Puteaux', '92800', 48.892600, 2.236000,
+   NULL, 0, 'EUR', 0, NULL,
+   0, NULL, 'published', '2026-12-01 09:00:00'),
+
+  ('d0000000-0000-0000-0000-000000000021', 'c0000000-0000-0000-0000-000000000002', 'Concert de cloture', 'concert-cloture-2027',
+   'Trois groupes etudiants pour finir la journee en musique.', NULL,
+   '2027-01-16 16:30:00', '2027-01-16 21:00:00',
+   'Peniche Concert', '7 port de la Rapee', 'Paris', '75012', 48.846000, 2.372000,
+   200, 0, 'EUR', 0, NULL,
+   0, NULL, 'published', '2026-12-01 09:00:00');
 
 INSERT INTO event_categories (event_id, category_id) VALUES
   ('d0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001'),
@@ -229,7 +308,24 @@ INSERT INTO event_categories (event_id, category_id) VALUES
   ('d0000000-0000-0000-0000-000000000008', 'b0000000-0000-0000-0000-000000000001'),
   ('d0000000-0000-0000-0000-000000000009', 'b0000000-0000-0000-0000-000000000007'),
   ('d0000000-0000-0000-0000-000000000010', 'b0000000-0000-0000-0000-000000000001'),
-  ('d0000000-0000-0000-0000-000000000010', 'b0000000-0000-0000-0000-000000000008');
+  ('d0000000-0000-0000-0000-000000000010', 'b0000000-0000-0000-0000-000000000008'),
+  ('d0000000-0000-0000-0000-000000000011', 'b0000000-0000-0000-0000-000000000001'),
+  ('d0000000-0000-0000-0000-000000000011', 'b0000000-0000-0000-0000-000000000008'),
+  ('d0000000-0000-0000-0000-000000000012', 'b0000000-0000-0000-0000-000000000001'),
+  ('d0000000-0000-0000-0000-000000000012', 'b0000000-0000-0000-0000-000000000002'),
+  ('d0000000-0000-0000-0000-000000000013', 'b0000000-0000-0000-0000-000000000010'),
+  ('d0000000-0000-0000-0000-000000000013', 'b0000000-0000-0000-0000-000000000005'),
+  ('d0000000-0000-0000-0000-000000000014', 'b0000000-0000-0000-0000-000000000006'),
+  ('d0000000-0000-0000-0000-000000000015', 'b0000000-0000-0000-0000-000000000007'),
+  ('d0000000-0000-0000-0000-000000000015', 'b0000000-0000-0000-0000-000000000010'),
+  ('d0000000-0000-0000-0000-000000000016', 'b0000000-0000-0000-0000-000000000004'),
+  ('d0000000-0000-0000-0000-000000000017', 'b0000000-0000-0000-0000-000000000010'),
+  ('d0000000-0000-0000-0000-000000000017', 'b0000000-0000-0000-0000-000000000005'),
+  ('d0000000-0000-0000-0000-000000000018', 'b0000000-0000-0000-0000-000000000010'),
+  ('d0000000-0000-0000-0000-000000000018', 'b0000000-0000-0000-0000-000000000008'),
+  ('d0000000-0000-0000-0000-000000000019', 'b0000000-0000-0000-0000-000000000004'),
+  ('d0000000-0000-0000-0000-000000000020', 'b0000000-0000-0000-0000-000000000005'),
+  ('d0000000-0000-0000-0000-000000000021', 'b0000000-0000-0000-0000-000000000002');
 
 INSERT INTO registrations
   (id, event_id, user_id, status, qr_code_hash, registered_at, cancelled_at, checked_in_at)
@@ -280,10 +376,15 @@ INSERT INTO attendance_events (id, user_id, event_id, kind, score_delta, weight,
 VALUES ('f1000000-0000-0000-0000-000000000009', 'c0000000-0000-0000-0000-000000000007', 'd0000000-0000-0000-0000-000000000008', 'corrected', 5, 1.00, 'Correction absence acceptee par admin');
 
 INSERT INTO plannings (id, user_id, name, day, travel_mode) VALUES
-  ('f3000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000006', 'Soiree de rentree', '2026-11-07', 'transit');
+  ('f3000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000006', 'Soiree de rentree', '2026-11-07', 'transit'),
+  ('f3000000-0000-0000-0000-000000000002', 'c0000000-0000-0000-0000-000000000006', 'Samedi inter-ecoles', '2027-01-16', 'transit');
 
 INSERT INTO planning_events (planning_id, event_id) VALUES
-  ('f3000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-000000000001');
+  ('f3000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-000000000001'),
+  ('f3000000-0000-0000-0000-000000000002', 'd0000000-0000-0000-0000-000000000018'),
+  ('f3000000-0000-0000-0000-000000000002', 'd0000000-0000-0000-0000-000000000019'),
+  ('f3000000-0000-0000-0000-000000000002', 'd0000000-0000-0000-0000-000000000020'),
+  ('f3000000-0000-0000-0000-000000000002', 'd0000000-0000-0000-0000-000000000021');
 
 INSERT INTO suggestion_dismissals (user_id, event_id, dismissed_at) VALUES
   ('c0000000-0000-0000-0000-000000000006', 'd0000000-0000-0000-0000-000000000005', '2026-10-14 10:00:00'),
@@ -338,7 +439,77 @@ INSERT INTO faq_entries (id, question, answer, sort_order, active) VALUES
    'Utilise la fonction de signalement associee au contenu concerne et precise le motif pour aider l''equipe de moderation a examiner la situation.',
    10, 1);
 
--- cgu et mentions-legales : migration 20261205191404_update_legal_pages_cgu_mentions.
+INSERT INTO legal_pages (slug, title, body_md, updated_at) VALUES
+(
+  'cgu',
+  'Conditions Generales d''Utilisation',
+  '# Conditions Generales d''Utilisation (CGU) — DayOut
+
+## 1. Objet de la plateforme
+DayOut est une plateforme web etudiante permettant de decouvrir et d''organiser des evenements inter-ecoles (soirees, conferences, hackathons, sport, culture, vie associative).
+
+## 2. Public concerne et verification de l''adresse e-mail
+L''acces et l''inscription sur DayOut sont reserves aux etudiants d''ecoles d''ingenieurs et etablissements partenaires autorises. L''inscription necessite une adresse e-mail valide rattachée a un domaine d''ecole actif ainsi que la confirmation de cette adresse via le lien de verification envoye lors de l''inscription.
+
+## 3. Creation de compte et roles
+Chaque utilisateur cree un compte personnel avec des informations exactes et un mot de passe respectant les exigences de securite. La plateforme distingue notamment :
+- **Participant** : consulte les evenements, gere ses interets et son planning, et s''inscrit aux evenements ouverts.
+- **Createur** : soumet une demande de role createur (associee a son ecole et, le cas echeant, a son association/BDE/club ou a titre individuel) ; la publication d''evenements necessite la validation du compte et l''approbation du profil createur.
+- **Administrateur** : assure la moderation, le traitement des signalements, la gestion des demandes createurs et la maintenance des referentiels.
+
+## 4. Responsabilites des createurs d''evenements
+Les createurs sont responsables des informations publiees (titre, description, dates, lieu, capacite, conditions d''acces et eventuelle restriction d''ecole), du bon deroulement de l''evenement, du respect de la legislation en vigueur et de l''accueil des participants. Tout contenu illicite, trompeur ou contraire aux regles de la plateforme peut entrainer le retrait de l''evenement ou des sanctions.
+
+## 5. Evenements payants et billetterie externe
+DayOut ne gere aucun paiement en ligne, aucun encaissement ni aucun remboursement. Pour les evenements payants, l''inscription ou l''achat de billet s''effectue exclusivement via la billetterie externe indiquee par l''organisateur, sous les conditions propres a ce prestataire.
+
+## 6. QR code de presence
+Chaque inscription validee dispose d''un identifiant associe a un QR code personnel permettant a l''organisateur de controler la presence a l''entree de l''evenement. Ce QR code est strictement personnel et ne doit pas etre partage ni duplique.
+
+## 7. Score de fiabilite
+Le score de fiabilite mesure l''assiduite et le respect des engagements de l''utilisateur vis-a-vis des evenements auxquels il s''inscrit :
+- **Calcul** : il evolue selon le comportement enregistre (presence confirmee, absence non justifiee, annulation tardive ou interactions prevues).
+- **Effets** : un score trop bas (notamment en dessous du seuil de 40) peut bloquer de nouvelles inscriptions aux evenements.
+- **Correction** : en cas d''absence liee a un motif legitime (ex. urgence ou justificatif), une demande de correction peut etre examinee et, si elle est acceptee, donner lieu a un ajustement du score.
+
+## 8. Moderation et signalements
+Les utilisateurs peuvent signaler un message, un evenement ou un comportement inapproprie (spam, abus, non-respect des regles). Les administrateurs examinent les signalements et peuvent appliquer des mesures proportionnees allant de l''avertissement a la suspension du compte.
+
+## 9. Donnees personnelles (RGPD)
+DayOut applique une collecte minimisee conforme au RGPD :
+- **Donnees collectees** : informations d''identification et de contact strictement necessaires au service, notamment l''adresse e-mail et l''ecole de rattachement (ainsi que les preferences choisies par l''utilisateur).
+- **Geolocalisation** : la localisation n''est sollicitee qu''avec l''accord explicite de l''utilisateur (par exemple lors d''un clic de localisation) afin d''afficher les evenements a proximite et calculer les distances.
+- **Droits et suppression du compte** : l''utilisateur dispose d''un droit d''acces, de rectification et de suppression de ses donnees, et peut demander la suppression de son compte selon les modalites prevues sur la plateforme.
+
+## 10. Resiliation
+L''utilisateur peut cesser d''utiliser le service ou demander la fermeture de son compte. DayOut se reserve le droit de suspendre ou resilier un compte en cas de manquement grave aux presentes CGU, d''usurpation d''identite ou d''atteinte a la securite de la plateforme.',
+  '2026-12-05 20:00:00'
+),
+(
+  'mentions-legales',
+  'Mentions legales',
+  '# Mentions legales — DayOut
+
+## 1. Editeur du site
+Le site **DayOut** est edite dans le cadre d''un projet etudiant (A1 — Developpement Web) a l''**ISEP** (Institut Superieur d''Electronique de Paris), realise par l''equipe projet DayOut.
+
+## 2. Hebergement
+En developpement local, l''application est executee sur l''environnement local de l''utilisateur (serveur web local / XAMPP et base de donnees MariaDB). En deploiement ou demonstration, l''hebergement est assure par le prestataire ou l''infrastructure definie lors de la mise en ligne.
+
+## 3. Contact
+Pour toute question, demande d''information ou signalement concernant le service ou vos donnees personnelles, vous pouvez contacter l''equipe via le formulaire de contact de la plateforme ou l''adresse de contact du projet.
+
+## 4. Propriete intellectuelle
+L''ensemble des contenus presents sur DayOut (textes, charte graphique, logos, interfaces, codes sources et bases de donnees, hors contenus publies par les organisateurs ou elements tiers) est protege par le droit de la propriete intellectuelle. Toute reproduction, representation ou adaptation non autorisee est interdite.
+
+## 5. Credits et services tiers
+DayOut s''appuie sur plusieurs services et ressources externes :
+- **Cartographie** : donnees et tuiles cartographiques fournies par **OpenStreetMap** (et la bibliotheque Leaflet).
+- **API meteo** : donnees meteorologiques associees aux evenements / lieux lorsque le service meteo est utilise.
+- **API transports** : informations d''itineraires et de transports en commun pour faciliter l''acces aux lieux d''evenements.',
+  '2026-12-05 20:00:00'
+);
+
 INSERT INTO legal_pages (slug, title, body_md) VALUES
   ('privacy',         'Politique de confidentialite',
    '# Vie privee\n\nDayOut collecte le minimum de donnees necessaire au service...'),

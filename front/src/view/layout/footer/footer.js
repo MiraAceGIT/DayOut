@@ -1,6 +1,5 @@
 import { h } from "../../../shared/dom.js";
 import { routeUrl } from "../../../core/routes.js";
-import { renderLogo } from "../../components/logo/logo.js";
 
 const FOOTER_LINKS = [
   { label: "FAQ",              path: "/faq" },
@@ -18,10 +17,6 @@ export function renderFooter() {
   host.classList.add("site-footer");
   host.replaceChildren(
     h("div", { class: "container site-footer__inner" },
-      h("div", { class: "site-footer__brand" },
-        renderLogo({ width: 96, className: "site-footer__logo" }),
-        h("p", {}, "Les sorties étudiantes inter-écoles, autour de toi."),
-      ),
       h("nav", { "aria-label": "Informations" },
         h("ul", { class: "site-footer__links" },
           FOOTER_LINKS.map((item) => h("li", {}, h("a", { class: "site-footer__link", href: routeUrl(item.path) }, item.label))),

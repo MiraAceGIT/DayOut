@@ -16,7 +16,30 @@ h1, h2, h3 {
   font-weight: 600;
   color: var(--color-text);
 }
-h1 { font-size: var(--font-size-h1); line-height: var(--line-height-h1); font-weight: 700; }
+h1 { font-size: var(--font-size-h1); line-height: var(--line-height-h1); font-weight: 700; letter-spacing: -.01em; text-wrap: balance; }
+h2, h3 { text-wrap: balance; }
+
+::selection { background: var(--color-highlight); color: var(--color-text); }
+
+.page-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  color: var(--color-link);
+  font-size: var(--font-size-pill);
+  font-weight: 700;
+  letter-spacing: var(--letter-spacing-pill);
+  text-transform: uppercase;
+}
+.page-eyebrow::before {
+  content: "";
+  width: .625rem;
+  height: .625rem;
+  border-radius: 50%;
+  background: var(--color-action);
+}
+.page-lead { margin-top: var(--space-2); max-width: 60ch; color: var(--color-muted); }
 h2 { font-size: var(--font-size-h2); line-height: var(--line-height-h2); }
 h3 { font-size: var(--font-size-h3); line-height: var(--line-height-h3); }
 
@@ -25,8 +48,10 @@ main a:not([class]) {
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  transition: color var(--duration) ease, text-decoration-thickness var(--duration) ease;
 }
-main a:not([class]):hover { color: var(--color-link-hover); }
+main a:not([class]):hover { color: var(--color-link-hover); text-decoration-thickness: 2px; }
 
 a:focus-visible,
 button:focus-visible,

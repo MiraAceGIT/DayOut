@@ -77,10 +77,15 @@ final class RegistrationRulesTest extends TestCase
         $this->assertSame([403, 'EMAIL_NOT_VERIFIED'], $this->refused(fn () => $this->register(7, 14)));
     }
 
+    public function testAnAdminCannotRegisterEvenToAnOpenEvent(): void
+    {
+        $this->assertSame([403, 'ADMIN_CANNOT_REGISTER'], $this->refused(fn () => $this->register(7, 1)));
+        $this->assertSame([403, 'ADMIN_CANNOT_REGISTER'], $this->refused(fn () => $this->register(1, 1)));
+    }
+
     public function testASchoolRestrictedEventOnlyAcceptsItsStudents(): void
     {
         $this->assertSame([403, 'EVENT_SCHOOL_RESTRICTED'], $this->refused(fn () => $this->register(1, 9)), 'EPITA student');
-        $this->assertSame([403, 'EVENT_SCHOOL_RESTRICTED'], $this->refused(fn () => $this->register(1, 1)), 'account without school');
         $this->pdo->exec("UPDATE registrations SET status = 'cancelled' WHERE event_id = '" . SeedIds::event(1) . "' AND user_id = '" . SeedIds::user(6) . "'");
         $this->pdo->exec("UPDATE registrations SET status = 'registered' WHERE event_id = '" . SeedIds::event(1) . "' AND user_id = '" . SeedIds::user(6) . "'");
         $this->assertSame(4, $this->registeredCount(1));

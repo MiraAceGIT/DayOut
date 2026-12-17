@@ -43,7 +43,7 @@ final class EventControllerTest extends HttpTestCase
 
         $ids = self::ids($data['items']);
         sort($ids);
-        $this->assertSame([1, 2, 3, 4, 5, 6, 7], $ids);
+        $this->assertSame([1, 2, 3, 4, 5, 6, 7, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], $ids);
 
         $starts = array_column($data['items'], 'startAt');
         $sorted = $starts;
@@ -99,17 +99,17 @@ final class EventControllerTest extends HttpTestCase
 
     public function testCamelCaseQueryParameters(): void
     {
-        $this->assertSame([2, 4], self::ids($this->list('creatorId=' . SeedIds::ORGA_EPITA)['items']), 'creatorId (UUID)');
-        $this->assertSame([2, 4], self::ids($this->list('creatorId=' . strtoupper(SeedIds::ORGA_EPITA))['items']), 'case-insensitive');
+        $this->assertSame([2, 4, 12, 14, 19, 17], self::ids($this->list('creatorId=' . SeedIds::ORGA_EPITA)['items']), 'creatorId (UUID)');
+        $this->assertSame([2, 4, 12, 14, 19, 17], self::ids($this->list('creatorId=' . strtoupper(SeedIds::ORGA_EPITA))['items']), 'case-insensitive');
         $this->assertSame([], $this->list('creatorId=' . SeedIds::PENDING)['items'], 'creator without events');
-        $this->assertSame([3, 4], self::ids($this->list('isFree=false')['items']));
+        $this->assertSame([3, 4, 13, 11, 12, 14, 15, 16, 17], self::ids($this->list('isFree=false')['items']));
         $this->assertSame([1], self::ids($this->list('startFrom=2026-11-07T00:00:00Z&startTo=2026-11-08T00:00:00Z')['items']));
         $titles = array_column($this->list('sortBy=title&sortDir=desc&limit=100')['items'], 'title');
         $sorted = $titles;
-        rsort($sorted);
+        usort($sorted, fn (string $a, string $b): int => strcasecmp($b, $a)); // collation _ci de la colonne
         $this->assertSame($sorted, $titles, 'sortBy=title&sortDir=desc');
         $byPrice = $this->list('sortBy=price&sortDir=desc&limit=1')['items'];
-        $this->assertSame(SeedIds::event(3), $byPrice[0]['id'], 'sortBy=price: 15.00 before 8.00 and the free ones');
+        $this->assertSame(SeedIds::event(17), $byPrice[0]['id'], 'sortBy=price: 55.00 before the cheaper and the free ones');
     }
 
     public function testPricesAreDecimalStrings(): void
@@ -133,7 +133,7 @@ final class EventControllerTest extends HttpTestCase
 
     public function testLastFullPageDoesNotClaimAnotherPageExists(): void
     {
-        $page = $this->list('limit=1&offset=6');
+        $page = $this->list('limit=1&offset=17');
         $this->assertCount(1, $page['items']);
         $this->assertSame(false, $page['hasMore']);
     }
@@ -296,7 +296,7 @@ final class EventControllerTest extends HttpTestCase
         // Elargi a 20 km : tous les events a venir avec coordonnees (6 n'en a pas).
         $ids = self::ids($this->list('lat=48.8689&lng=2.341&radius=20')['items']);
         sort($ids);
-        $this->assertSame([1, 2, 3, 4, 5, 7], $ids);
+        $this->assertSame([1, 2, 3, 4, 5, 7, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], $ids);
 
         $this->assertSame([], $this->list('lat=48&lng=-30&radius=5')['items']);
     }

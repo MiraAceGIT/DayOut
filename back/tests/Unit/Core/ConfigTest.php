@@ -11,7 +11,7 @@ use Tests\TestCase;
 final class ConfigTest extends TestCase
 {
     private const KEYS = ['DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'APP_DEBUG', 'APP_TIMEZONE', 'DOCS_ENABLED', 'APP_ENV', 'MAIL_DEMO', 'FRONT_URL', 'TRUSTED_PROXIES', 'RATE_LIMIT_REGISTRATIONS_PER_HOUR', 'RATE_LIMIT_SECRET',
-        'DB_PASSWORD', 'CORS_ORIGIN', 'HEALTH_TOKEN', 'AUDIT_RETENTION_DAYS', 'RATE_LIMIT_PUBLIC_SEARCH_PER_HOUR', 'CACHE_PATH', 'OSRM_URL', 'PRIM_URL', 'IDFM_API_KEY', 'RATE_LIMIT_ROUTES_PER_HOUR',
+        'DB_PASSWORD', 'CORS_ORIGIN', 'HEALTH_TOKEN', 'AUDIT_RETENTION_DAYS', 'RATE_LIMIT_PUBLIC_SEARCH_PER_HOUR', 'CACHE_PATH', 'OSRM_URL', 'PRIM_URL', 'OPEN_METEO_URL', 'IDFM_API_KEY', 'RATE_LIMIT_ROUTES_PER_HOUR',
         'SESSION_TTL_HOURS', 'SESSION_IDLE_MINUTES', 'RATE_LIMIT_LOGIN_FAILURES_PER_ACCOUNT', 'RATE_LIMIT_LOGIN_FAILURES_PER_CLIENT', 'SENTRY_DSN'];
 
     private const PROD_SECRET = '0123456789abcdef0123456789abcdef';
@@ -30,7 +30,7 @@ final class ConfigTest extends TestCase
             'TRUSTED_PROXIES' => null, 'RATE_LIMIT_REGISTRATIONS_PER_HOUR' => null, 'RATE_LIMIT_SECRET' => null,
             'DB_PASSWORD' => null, 'CORS_ORIGIN' => null, 'HEALTH_TOKEN' => null, 'AUDIT_RETENTION_DAYS' => null,
             'RATE_LIMIT_PUBLIC_SEARCH_PER_HOUR' => null, 'CACHE_PATH' => null, 'OSRM_URL' => null, 'PRIM_URL' => null, 'IDFM_API_KEY' => null,
-            'RATE_LIMIT_ROUTES_PER_HOUR' => null,
+            'RATE_LIMIT_ROUTES_PER_HOUR' => null, 'OPEN_METEO_URL' => null,
             'SESSION_TTL_HOURS' => null, 'SESSION_IDLE_MINUTES' => null, 'RATE_LIMIT_LOGIN_FAILURES_PER_ACCOUNT' => null, 'RATE_LIMIT_LOGIN_FAILURES_PER_CLIENT' => null,
             'SENTRY_DSN' => null,
         ]);
@@ -48,7 +48,7 @@ final class ConfigTest extends TestCase
         self::env([
             'APP_ENV' => 'prod', 'DB_USER' => 'dayout_app', 'DB_PASSWORD' => 'mot-de-passe-fort', 'DOCS_ENABLED' => 'false',
             'FRONT_URL' => 'https://app.dayout.example', 'CORS_ORIGIN' => 'https://app.dayout.example',
-            'RATE_LIMIT_SECRET' => self::PROD_SECRET, 'IDFM_API_KEY' => 'prim-key', 'OSRM_URL' => null, 'PRIM_URL' => null,
+            'RATE_LIMIT_SECRET' => self::PROD_SECRET, 'IDFM_API_KEY' => 'prim-key', 'OSRM_URL' => null, 'PRIM_URL' => null, 'OPEN_METEO_URL' => null,
         ]);
     }
 
@@ -157,6 +157,7 @@ final class ConfigTest extends TestCase
             'HEALTH_TOKEN' => ['HEALTH_TOKEN' => 'court'],
             'OSRM_URL'     => ['OSRM_URL' => 'http://osrm.example'],
             'PRIM_URL'     => ['PRIM_URL' => 'http://prim.example'],
+            'OPEN_METEO_URL' => ['OPEN_METEO_URL' => 'http://meteo.example'],
             'IDFM_API_KEY' => ['IDFM_API_KEY' => null],
             'SENTRY_DSN'   => ['SENTRY_DSN' => 'http://cle@sentry.example/1'],
         ];
@@ -210,6 +211,14 @@ final class ConfigTest extends TestCase
 
         self::env(['OSRM_URL' => 'ftp://osrm.example']);
         $this->assertThrows(RuntimeException::class, fn () => Config::fromEnv('/app'), 'not an http(s) URL');
+    }
+
+    public function testWeatherUsesOpenMeteoUnlessAnotherUrlIsGiven(): void
+    {
+        $this->assertSame(Config::OPEN_METEO_URL_DEFAULT, Config::fromEnv('/app')->openMeteoUrl);
+
+        self::env(['OPEN_METEO_URL' => 'http://localhost:9999/']);
+        $this->assertSame('http://localhost:9999', Config::fromEnv('/app')->openMeteoUrl);
     }
 
     public function testSessionDurationAndLoginLimits(): void

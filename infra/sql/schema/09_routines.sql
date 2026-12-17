@@ -62,12 +62,14 @@ BEGIN
   RETURN IF(p_status IS NOT NULL AND p_status <> 'cancelled', 1, 0);
 END $$
 
--- Inscription interne : compte non banni, adresse confirmee, score suffisant ; event gratuit (les payants passent
--- par leur billetterie externe) et, s'il est reserve, a l'ecole de l'utilisateur.
+-- Inscription interne : compte participant ou createur (l'admin modere, il ne participe pas), non banni, adresse
+-- confirmee, score suffisant ; event gratuit (les payants passent par leur billetterie externe) et, s'il est reserve,
+-- a l'ecole de l'utilisateur.
 DROP PROCEDURE IF EXISTS sp_assert_user_can_register $$
 CREATE PROCEDURE sp_assert_user_can_register(IN p_user_id CHAR(36), IN p_event_id CHAR(36))
   NOT DETERMINISTIC READS SQL DATA
 BEGIN
+  DECLARE v_role       VARCHAR(16);
   DECLARE v_score      TINYINT UNSIGNED;
   DECLARE v_banned     TINYINT(1);
   DECLARE v_verified   TINYINT(1);
@@ -75,13 +77,16 @@ BEGIN
   DECLARE v_is_paid    TINYINT(1);
   DECLARE v_restricted CHAR(36);
 
-  SELECT reliability_score, banned, email_verified, school_id
-    INTO v_score, v_banned, v_verified, v_school_id
+  SELECT role, reliability_score, banned, email_verified, school_id
+    INTO v_role, v_score, v_banned, v_verified, v_school_id
   FROM users WHERE id = p_user_id;
 
   SELECT is_paid, restricted_school_id INTO v_is_paid, v_restricted
   FROM events WHERE id = p_event_id;
 
+  IF v_role = 'admin' THEN
+    SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50308, MESSAGE_TEXT = 'Admin accounts cannot register to events';
+  END IF;
   IF v_banned = 1 THEN
     SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50301, MESSAGE_TEXT = 'User is banned';
   END IF;

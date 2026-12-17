@@ -6,8 +6,11 @@
 </head>
 <body>
   <main id="app-root" class="map-layout">
-    <section class="map-panel" aria-labelledby="home-title">
-      <h1 id="home-title" class="map-panel__title">Que faire autour de toi ?</h1>
+    <section id="home-panel" class="map-panel" aria-labelledby="home-title">
+      <header class="map-panel__header">
+        <p class="page-eyebrow">Sorties inter-écoles</p>
+        <h1 id="home-title" class="map-panel__title">Que faire <span class="map-panel__accent">autour de toi</span> ?</h1>
+      </header>
 
       <div id="home-search-slot" class="map-panel__search"></div>
 
@@ -72,10 +75,11 @@
       </div>
 
       <div id="home-panel-foryou" class="map-panel__tabpanel" role="tabpanel" aria-labelledby="home-tab-foryou" hidden>
-        <p class="foryou">
-          Découvre quelques événements à venir. Les recommandations personnalisées seront disponibles après connexion.
-          <a id="home-register-link" href="register">Créer un compte</a>
-        </p>
+        <div class="foryou">
+          <p class="foryou__title">Des sorties choisies pour toi</p>
+          <p class="foryou__text">Découvre quelques événements à venir. Les recommandations personnalisées seront disponibles après connexion.</p>
+          <a id="home-register-link" class="button button--primary button--small" href="register">Créer un compte</a>
+        </div>
         <p id="home-suggestions-status" class="results-head__count" role="status"></p>
         <p id="home-suggestions-error" class="alert alert--error" role="alert"></p>
         <ul id="home-suggestions" class="event-list" aria-label="Suggestions d’événements" aria-busy="false"></ul>
@@ -84,6 +88,12 @@
 
     <section class="map-view" aria-labelledby="home-map-title">
       <h2 id="home-map-title" class="visually-hidden">Carte des événements</h2>
+      <div id="home-panel-resizer" class="panel-resizer" role="separator" tabindex="0" aria-orientation="vertical"
+           aria-controls="home-panel" aria-label="Largeur du panneau des événements"
+           title="Glisser pour élargir le panneau, double-clic pour revenir à la taille par défaut"></div>
+      <button id="home-panel-toggle" class="panel-toggle" type="button" aria-controls="home-panel" aria-expanded="true">
+        <span class="panel-toggle__label">Replier la liste</span>
+      </button>
       <p class="visually-hidden">La liste du panneau reprend tous les événements affichés sur la carte.</p>
       <div id="home-map" class="map-view__map"></div>
       <p class="map-view__hint">

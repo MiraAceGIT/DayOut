@@ -12,30 +12,43 @@ const LEAFLET_CSS = {
 /** @type {Promise<any> | null} */
 let loading = null;
 
+/** @returns {Promise<void>} */
 function addStylesheet() {
-  if (document.querySelector(`link[href="${LEAFLET_CSS.url}"]`)) return;
+  if (document.querySelector(`link[href="${LEAFLET_CSS.url}"]`)) return Promise.resolve();
   const link = document.createElement("link");
   link.rel = "stylesheet";
   link.href = LEAFLET_CSS.url;
   link.integrity = LEAFLET_CSS.integrity;
+
+  const loaded = new Promise((resolve) => {
+    link.onload = () => resolve(undefined);
+    link.onerror = () => resolve(undefined);
+  });
   document.head.append(link);
+  return loaded;
 }
 
 /** @returns {Promise<any>} */
-export function loadLeaflet() {
-  if (window.L) return Promise.resolve(window.L);
-  loading ??= new Promise((resolve) => {
-    addStylesheet();
+function addScript() {
+  return new Promise((resolve) => {
     const script = document.createElement("script");
     script.src = LEAFLET_JS.url;
     script.integrity = LEAFLET_JS.integrity;
     script.onload = () => resolve(window.L ?? null);
     script.onerror = () => {
       script.remove();
-      loading = null;
       resolve(null);
     };
     document.head.append(script);
+  });
+}
+
+/** @returns {Promise<any>} */
+export function loadLeaflet() {
+  if (window.L) return Promise.resolve(window.L);
+  loading ??= Promise.all([addScript(), addStylesheet()]).then(([L]) => {
+    if (!L) loading = null;
+    return L;
   });
   return loading;
 }
