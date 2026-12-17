@@ -16,8 +16,9 @@ final class CreatorControllerTest extends HttpTestCase
         $data = $response->json()['data'];
         $ids = array_column($data['items'], 'id');
         sort($ids);
-        $this->assertSame([SeedIds::BDE_ISEP, SeedIds::ORGA_EPITA, SeedIds::EPITECH], $ids);
-        $this->assertSame(3, $data['total']);
+        $this->assertSame([SeedIds::BDE_ISEP, SeedIds::ORGA_EPITA, SeedIds::EPITECH, ...array_map(SeedIds::user(...), [15, 16, 17, 18, 19])], $ids,
+            'pending (5, 21) and rejected (20) requests left out');
+        $this->assertSame(8, $data['total']);
         $this->assertSame(false, $data['hasMore']);
         foreach ($data['items'] as $creator) {
             $this->assertSame(['id', 'displayName', 'description', 'avatarUrl', 'schoolName'], array_keys($creator));
@@ -43,7 +44,7 @@ final class CreatorControllerTest extends HttpTestCase
         $page = $this->get('/v1/creators?limit=2&offset=0')->json()['data'];
         $this->assertCount(2, $page['items']);
         $this->assertSame(true, $page['hasMore']);
-        $this->assertSame(3, $page['total']);
+        $this->assertSame(8, $page['total']);
     }
 
     public function testInvalidQueryParametersAre422(): void
