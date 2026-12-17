@@ -10,6 +10,23 @@
  */
 
 /**
+ * Un inscrit a un de mes evenements (suivi des inscrits).
+ * @typedef {object} Registrant
+ * @property {string} id
+ * @property {string} firstName
+ * @property {string} lastName
+ * @property {string|null} school
+ * @property {string} status
+ * @property {string} registeredAt
+ */
+
+/**
+ * @typedef {object} EventRegistrants
+ * @property {Event} event
+ * @property {Registrant[]} items
+ */
+
+/**
  * Ce que le bloc d'inscription propose. Sert a l'affichage seulement : l'API reste juge (ecole, score, e-mail...).
  * @typedef {"paid"|"visitor"|"own"|"registered"|"registeredLocked"|"closed"|"restricted"|"full"|"open"} RegistrationState
  */

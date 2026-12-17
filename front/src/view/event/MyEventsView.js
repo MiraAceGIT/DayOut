@@ -63,6 +63,8 @@ export class MyEventsView {
       h("div", { class: "my-events__actions" },
         event.status === "published" ? h("a", { class: "button button--secondary button--small", href: link("/event", { id: event.id }) }, "Voir") : null,
         editable ? h("a", { class: "button button--secondary button--small", href: link("/event-form", { id: event.id }) }, "Modifier") : null,
+        event.status === "draft" ? null
+          : h("a", { class: "button button--secondary button--small", href: link("/event-registrants", { id: event.id }) }, "Voir les inscrits"),
         event.status === "draft" ? button("Publier", () => onPublish(event)) : null,
         event.status === "draft" ? button("Supprimer", () => onDelete(event)) : null,
         event.status === "published" ? button("Annuler l'événement", () => onCancel(event)) : null),

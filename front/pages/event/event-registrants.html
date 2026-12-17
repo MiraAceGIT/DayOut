@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Inscrits — DayOut</title>
+</head>
+<body>
+  <main id="app-root" class="container my-events">
+    <p><a href="my-events">← Mes événements</a></p>
+    <div class="my-events__head">
+      <div>
+        <h1 id="registrants-title">Inscrits</h1>
+        <p id="registrants-when"></p>
+        <p id="registrants-count" class="registrants__count"></p>
+      </div>
+      <button id="registrants-export" class="button button--secondary" type="button" hidden>Exporter en CSV</button>
+    </div>
+    <p id="registrants-status" class="status-message" role="status"></p>
+    <p id="registrants-error" class="alert alert--error" role="alert"></p>
+    <div class="registrants__table-wrap">
+      <table id="registrants-table" class="registrants__table" aria-busy="false" hidden>
+        <caption class="visually-hidden">Inscrits à l'événement</caption>
+        <thead>
+          <tr><th scope="col">Nom</th><th scope="col">Prénom</th><th scope="col">École</th><th scope="col">Inscrit le</th><th scope="col">Statut</th></tr>
+        </thead>
+        <tbody id="registrants-rows"></tbody>
+      </table>
+    </div>
+  </main>
+</body>
+</html>
