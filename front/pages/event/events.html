@@ -5,8 +5,12 @@
   <title>DayOut — Événements</title>
 </head>
 <body>
-  <main id="app-root" class="container">
-    <h1>Événements à venir</h1>
+  <main id="app-root" class="container container--wide events-page">
+    <header class="page-header">
+      <p class="page-eyebrow">L’agenda inter-écoles</p>
+      <h1>Événements à venir</h1>
+      <p class="page-lead">Soirées, hackathons, sport, conférences : choisis ta prochaine sortie.</p>
+    </header>
     <p id="events-error" class="alert alert--error" role="alert"></p>
     <p id="events-status" class="status-message" role="status"></p>
     <section id="events-list" class="card-grid" aria-label="Liste des événements" aria-busy="false"></section>

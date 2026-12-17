@@ -1,5 +1,7 @@
 import { h } from "../../shared/dom.js";
+import { categoryClass, colorCategoryOf } from "../components/category/category.js";
 import { setCover } from "../components/cover/cover.js";
+import { formatDate } from "../../shared/format.js";
 import { presentEventDetail } from "./eventDetailPresenter.js";
 import { EventMiniMap } from "./eventMiniMap/EventMiniMap.js";
 
@@ -108,13 +110,27 @@ export class EventDetailView {
     this.el("#event-free-entry").toggleAttribute("hidden", !view.showFreeEntry);
     this.el("#event-free-reliability").toggleAttribute("hidden", !view.showFreeEntry);
     this.el("#event-tags").replaceChildren(...view.tags.map((label) => h("span", {}, label)));
-    setCover(/** @type {HTMLImageElement} */ (this.el("#event-cover")), view.coverImageUrl);
+    this.renderHeroMedia(event, view.coverImageUrl);
     this.state.hidden = true;
     this.detail.hidden = false;
     this.renderLocation(event);
     this.status.textContent = "";
     this.error.textContent = "";
     document.title = view.documentTitle;
+  }
+
+  /** @param {import("./eventDetailPresenter.js").Event} event @param {string|null|undefined} coverImageUrl */
+  renderHeroMedia(event, coverImageUrl) {
+    const media = this.el("#event-hero-media");
+    const cover = /** @type {HTMLImageElement} */ (this.el("#event-cover"));
+    media.className = ["event-hero__media", categoryClass(colorCategoryOf(event)), coverImageUrl ? null : "event-hero__media--plain"]
+      .filter(Boolean).join(" ");
+    cover.hidden = !coverImageUrl;
+    if (coverImageUrl) setCover(cover, coverImageUrl);
+    this.el("#event-hero-date").replaceChildren(...(event.startAt ? [
+      h("strong", {}, formatDate(event.startAt, { options: { day: "numeric" } })),
+      h("span", {}, formatDate(event.startAt, { options: { month: "long" } })),
+    ] : []));
   }
 
   /** @param {import("./eventDetailPresenter.js").Event} event */
