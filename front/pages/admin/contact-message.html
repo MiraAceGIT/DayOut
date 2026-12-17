@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Message de contact — Administration DayOut</title>
+</head>
+<body>
+  <main id="app-root" class="admin-page">
+    <nav id="admin-nav" class="admin-nav" aria-label="Administration"></nav>
+    <div class="admin-page__content">
+      <p><a id="admin-contact-back" href="./contact-messages">Retour aux messages</a></p>
+      <h1>Message de contact</h1>
+      <p id="admin-status" class="status-message" role="status"></p>
+      <p id="admin-error" class="alert alert--error" role="alert"></p>
+      <article id="admin-contact-message" class="admin-contact-message" aria-busy="false" hidden>
+        <dl class="admin-contact-message__meta">
+          <dt>Statut</dt><dd id="admin-contact-handled"></dd>
+          <dt>Reçu le</dt><dd id="admin-contact-created"></dd>
+          <dt>Nom</dt><dd id="admin-contact-name"></dd>
+          <dt>E-mail</dt><dd id="admin-contact-email"></dd>
+          <dt>Sujet</dt><dd id="admin-contact-subject"></dd>
+        </dl>
+        <p id="admin-contact-body" class="admin-contact-message__body"></p>
+        <button id="admin-contact-handle" class="button button--primary" type="button">Marquer comme traité</button>
+      </article>
+    </div>
+  </main>
+</body>
+</html>

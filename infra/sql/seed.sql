@@ -516,11 +516,11 @@ INSERT INTO legal_pages (slug, title, body_md) VALUES
   ('cookies',        'Cookies',
    '# Cookies\n\nDayOut utilise uniquement des cookies techniques (session).');
 
-INSERT INTO contact_messages (id, user_id, email, subject, body, handled, handled_at, handled_by, created_at) VALUES
-  ('f9000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000006', 'yovanne@isep.fr', 'Bug sur le planning',
+INSERT INTO contact_messages (id, user_id, name, email, subject, body, handled, handled_at, handled_by, created_at) VALUES
+  ('f9000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000006', 'Yovanne Ponnou', 'yovanne@isep.fr', 'technical',
    'Impossible d''ajouter un item perso, le bouton ne reagit pas.',
    0, NULL, NULL, '2026-10-15 14:00:00'),
-  ('f9000000-0000-0000-0000-000000000002', NULL, 'prospect@utc.fr', 'Ajout de l''UTC',
+  ('f9000000-0000-0000-0000-000000000002', NULL, 'Camille Prospect', 'prospect@utc.fr', 'partnership',
    'Bonjour, pouvez-vous ajouter l''UTC a la liste des ecoles ?',
    1, '2026-10-10 10:00:00', 'c0000000-0000-0000-0000-000000000001', '2026-10-09 18:00:00');
 

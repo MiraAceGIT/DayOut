@@ -7,6 +7,7 @@ export const ADMIN_NAV = [
   { label: "Tableau de bord", path: "/admin",       icon: "layout-dashboard" },
   { label: "Utilisateurs",    path: "/admin/users", icon: "users" },
   { label: "FAQ",             path: "/admin/faq",   icon: "circle-help" },
+  { label: "Messages",        path: "/admin/contact-messages", icon: "mail" },
 ];
 
 /** Menu lateral du back-office dans `#admin-nav`, page courante marquee. @param {ParentNode} root @param {string} current */

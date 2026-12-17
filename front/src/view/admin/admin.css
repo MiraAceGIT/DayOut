@@ -185,3 +185,32 @@ main.admin-page + .site-footer { margin-top: 0; }
 }
 
 .admin-faq-list__hidden { color: var(--color-muted); }
+
+.admin-contact-message {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+  padding: var(--space-4);
+  margin-top: var(--space-5);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.admin-contact-message[hidden] { display: none; }
+
+.admin-contact-message__meta {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+
+.admin-contact-message__meta dt { font-weight: 600; }
+.admin-contact-message__meta dd { margin: 0; overflow-wrap: anywhere; }
+
+.admin-contact-message__body {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

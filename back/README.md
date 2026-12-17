@@ -410,6 +410,25 @@ Les ecrans d'administration FAQ restent dans SCRUM-79, la gestion des utilisateu
 dans SCRUM-44 et l'authentification commune dans SCRUM-42. `User::isAdmin()` se limite
 a la verification du droit d'ecriture FAQ ; aucun compte utilisateur n'est modifie.
 
+### Contact
+
+`Model/Contact` (SCRUM-53) : formulaire public et back-office des messages recus, sur la table `contact_messages`.
+
+| Methode | Route | Comportement |
+| --- | --- | --- |
+| POST | `/v1/contact-messages` | Public (`Authenticate`) ; `201` avec l'accuse de reception `{ name, email, subject }`, sans identifiant |
+| GET | `/v1/admin/contact-messages` | Admin ; non traites d'abord, puis du plus recent au plus ancien (ordre fixe) ; `limit`, `offset` seulement |
+| GET | `/v1/admin/contact-messages/{id}` | Admin ; `404 CONTACT_MESSAGE_NOT_FOUND` |
+| PATCH | `/v1/admin/contact-messages/{id}` | Admin ; seul `{ "handled": true }` est accepte (`422` sinon : un message traite ne se rouvre pas) ; idempotent, la date et l'admin d'origine sont gardes |
+
+Le corps du `POST` : `name` (100 caracteres), `email`, `subject` (cle de `ContactSubject` : `question`, `technical`,
+`report`, `partnership`, `other`, aussi imposee par `chk_contact_subject` en base), `message` (10 a 5000 caracteres),
+et `website`, piege a robots (champ cache du formulaire) : rempli, la reponse est la meme mais rien n'est enregistre.
+Connecte, le message est rattache au compte (`user_id`) et le cookie exige `X-CSRF-Token`. Les routes admin portent
+`RequireAuth` + `RequireRole(admin)` ; le service reverifie en base que l'admin est actif (`403 CONTACT_ADMIN_REQUIRED`).
+Audit : `contact.create` (et `blocked` pour un robot), `contact.handle`. Pas d'envoi de mail a l'admin (bonus du ticket
+non fait : aucun serveur d'envoi configure).
+
 ### Inscription et confirmation de l'adresse
 
 Un etudiant cree son compte avec l'adresse e-mail de son ecole (SCRUM-41), puis le confirme par un lien a usage
@@ -958,6 +977,7 @@ $items   = array_map(fn ($e) => $e + ['categories' => $byEvent[$e['id']] ?? []],
 | GET     | `/v1/schools`        | —                                              | `School[]` (actives, par nom), cache 1 h | —                                                  |
 | GET     | `/v1/categories`     | —                                              | `Category[]` (actives, par libelle), cache 1 h | —                                            |
 | GET     | `/v1/faq`, `/v1/faq/{id}` (+ POST, PATCH, DELETE) | voir [FAQ](#faq) | `{ items: Faq[], limit, offset, hasMore, total }` / `Faq` | `404 FAQ_NOT_FOUND`, `401`, `403`, `422` |
+| POST    | `/v1/contact-messages` (+ `/v1/admin/contact-messages`, GET, PATCH) | voir [Contact](#contact) | `ContactReceipt` / `{ items: ContactMessage[], limit, offset, hasMore, total }` / `ContactMessage` | `401`, `403`, `404 CONTACT_MESSAGE_NOT_FOUND`, `415`, `422` |
 | GET     | `/docs`              | —                                              | Swagger UI (hors enveloppe)           | `404` si `DOCS_ENABLED=false`                         |
 | GET     | `/openapi.json`      | —                                              | spec OpenAPI 3.1 brute (hors enveloppe) | `404` si `DOCS_ENABLED=false`                       |
 

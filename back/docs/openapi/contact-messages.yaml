@@ -1,0 +1,202 @@
+tags:
+  - name: contact
+    description: Formulaire de contact public et messages recus, lus et traites par les administrateurs
+
+paths:
+  /v1/contact-messages:
+    post:
+      tags: [contact]
+      summary: Envoyer un message de contact
+      description: >-
+        Public. Connecte, le message est rattache au compte (avec le cookie, `X-CSRF-Token` obligatoire).
+        `website` est un piege a robots (champ cache du formulaire) : rempli, la reponse est la meme mais rien n'est
+        enregistre. La reponse reprend la saisie, sans identifiant.
+      operationId: createContactMessage
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ContactMessageCreate" }
+      responses:
+        "201":
+          description: Message recu
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/ContactReceipt" }
+        "400": { $ref: "#/components/responses/ContactBadRequest" }
+        "403": { $ref: "#/components/responses/CsrfTokenInvalid" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /v1/admin/contact-messages:
+    get:
+      tags: [contact]
+      summary: Lister les messages de contact (back-office)
+      description: Messages non traites d'abord, puis du plus recent au plus ancien (ordre fixe, departage par id).
+      operationId: listContactMessages
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0, maximum: 10000, default: 0 }
+      responses:
+        "200":
+          description: Une page de messages
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/ContactMessagePage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/ContactForbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /v1/admin/contact-messages/{id}:
+    get:
+      tags: [contact]
+      summary: Lire un message de contact (back-office)
+      operationId: getContactMessage
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ContactMessageId"
+      responses:
+        "200":
+          description: Message
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/ContactMessage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/ContactForbidden" }
+        "404": { $ref: "#/components/responses/ContactMessageNotFound" }
+        "500": { $ref: "#/components/responses/InternalError" }
+    patch:
+      tags: [contact]
+      summary: Marquer un message comme traite
+      description: >-
+        Seul `{ "handled": true }` est accepte (un message traite ne se rouvre pas). Idempotent : un message deja
+        traite garde sa date et son administrateur d'origine.
+      operationId: updateContactMessage
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ContactMessageId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ContactMessageUpdate" }
+      responses:
+        "200":
+          description: Message traite
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/ContactMessage" }
+        "400": { $ref: "#/components/responses/ContactBadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/ContactForbidden" }
+        "404": { $ref: "#/components/responses/ContactMessageNotFound" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+components:
+  parameters:
+    ContactMessageId:
+      name: id
+      in: path
+      required: true
+      description: Identifiant du message (UUID). Valeur invalide = 404.
+      schema: { type: string, format: uuid }
+  schemas:
+    ContactSubject:
+      type: string
+      enum: [question, technical, report, partnership, other]
+    ContactMessageCreate:
+      type: object
+      required: [name, email, subject, message]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        email: { type: string, format: email, maxLength: 190 }
+        subject: { $ref: "#/components/schemas/ContactSubject" }
+        message: { type: string, minLength: 10, maxLength: 5000 }
+        website:
+          type: [string, "null"]
+          maxLength: 500
+          description: Piege a robots, laisse vide par un humain
+    ContactReceipt:
+      type: object
+      required: [name, email, subject]
+      properties:
+        name: { type: string }
+        email: { type: string, format: email }
+        subject: { $ref: "#/components/schemas/ContactSubject" }
+    ContactMessage:
+      type: object
+      required: [id, name, email, subject, message, handled, handledAt, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: string, format: email }
+        subject: { $ref: "#/components/schemas/ContactSubject" }
+        message: { type: string }
+        handled: { type: boolean }
+        handledAt: { type: [string, "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+    ContactMessagePage:
+      type: object
+      required: [items, limit, offset, hasMore, total]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/ContactMessage" }
+        limit: { type: integer, minimum: 1, maximum: 100 }
+        offset: { type: integer, minimum: 0, maximum: 10000 }
+        hasMore: { type: boolean }
+        total: { type: integer, minimum: 0 }
+    ContactMessageUpdate:
+      type: object
+      required: [handled]
+      properties:
+        handled: { type: boolean, const: true }
+  responses:
+    ContactBadRequest:
+      description: JSON invalide (`BAD_REQUEST`)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    ContactMessageNotFound:
+      description: Message inexistant (`CONTACT_MESSAGE_NOT_FOUND`), identifiant invalide (`NOT_FOUND`)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    ContactForbidden:
+      description: >-
+        Role admin requis, verifie avant l'action (`ROLE_REQUIRED`) ; admin suspendu ou retrograde entre-temps
+        (`CONTACT_ADMIN_REQUIRED`) ; cookie sans `X-CSRF-Token` valable sur le PATCH (`CSRF_TOKEN_INVALID`)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
