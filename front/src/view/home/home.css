@@ -69,6 +69,9 @@
   gap: var(--space-1) var(--space-3);
 }
 .results-head__count { font-family: var(--font-heading); font-size: 1.0625rem; font-weight: 600; }
+.results-head__tools { display: flex; align-items: center; gap: var(--space-3); margin-left: auto; }
+.results-head__reset { font-size: var(--font-size-detail); }
+.results-head__reset[hidden] { display: none; }
 .results-head__sort { white-space: nowrap; }
 .results-head__sort { color: var(--color-muted); font-size: var(--font-size-detail); }
 
@@ -191,3 +194,4 @@
   .panel-resizer,
   .panel-toggle { display: none; }
 }
+

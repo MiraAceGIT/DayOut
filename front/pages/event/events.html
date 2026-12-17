@@ -11,9 +11,55 @@
       <h1>Événements à venir</h1>
       <p class="page-lead">Soirées, hackathons, sport, conférences : choisis ta prochaine sortie.</p>
     </header>
+
+    <form id="events-filters" class="events-filters" role="search" aria-label="Filtrer les événements">
+      <div class="events-filters__top">
+        <div class="events-filters__search">
+          <label class="visually-hidden" for="events-q">Rechercher un événement</label>
+          <input id="events-q" class="input" name="q" type="search" maxlength="100" autocomplete="off"
+            placeholder="Rechercher un événement, un lieu, un BDE…">
+        </div>
+        <div class="date-range" role="group" aria-label="Plage de dates">
+          <svg class="date-range__icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>
+          </svg>
+          <label class="date-range__field">Du <input id="events-start" class="date-range__input" type="date"></label>
+          <label class="date-range__field">au <input id="events-end" class="date-range__input" type="date"></label>
+        </div>
+        <label class="events-filters__sort">Trier
+          <select id="events-sort" class="select-inline" name="sort">
+            <option value="date">par date</option>
+            <option value="price">par prix croissant</option>
+            <option value="recent">les plus récents</option>
+          </select>
+        </label>
+      </div>
+      <div id="events-chips" class="events-filters__row" role="group" aria-label="Quand et à quel prix">
+        <button type="button" class="chip" data-period="today" aria-pressed="false">Aujourd'hui</button>
+        <button type="button" class="chip" data-period="weekend" aria-pressed="false">Ce week-end</button>
+        <button type="button" class="chip" data-period="week" aria-pressed="false">7 jours</button>
+        <button type="button" class="chip" data-period="month" aria-pressed="false">30 jours</button>
+        <span class="events-filters__sep" aria-hidden="true"></span>
+        <button type="button" class="chip" data-filter="free" aria-pressed="false">Gratuit</button>
+        <button type="button" class="chip" data-filter="available" aria-pressed="false">Places disponibles</button>
+      </div>
+      <div id="events-categories" class="events-filters__row" role="group" aria-label="Catégories" hidden></div>
+    </form>
+
+    <div class="events-toolbar">
+      <p id="events-status" class="events-toolbar__count" role="status"></p>
+      <button id="events-reset" class="link-button" type="button" hidden>Effacer les filtres</button>
+    </div>
     <p id="events-error" class="alert alert--error" role="alert"></p>
-    <p id="events-status" class="status-message" role="status"></p>
     <section id="events-list" class="card-grid" aria-label="Liste des événements" aria-busy="false"></section>
+    <div id="events-empty" class="empty-state" hidden>
+      <p class="empty-state__title">Aucun événement ne correspond</p>
+      <p class="empty-state__text">Essaie une autre période, un autre mot ou retire des filtres.</p>
+      <div class="empty-state__actions">
+        <button id="events-empty-reset" class="button button--primary button--small" type="button">Effacer les filtres</button>
+      </div>
+    </div>
     <div class="events-pagination">
       <button id="events-more" class="button button--secondary" type="button" aria-controls="events-list" hidden>Voir plus</button>
     </div>

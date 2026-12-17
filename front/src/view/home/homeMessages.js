@@ -26,3 +26,11 @@ export function resultsMessage({ items, inCircle, withoutPosition, loadedCap = 0
   if (items.length === 0) message += ". Élargis le rayon ou retire des filtres.";
   return message;
 }
+
+/** @param {{ activeFilters: number, widerRadiusKm: number | null }} state */
+export function emptyMessage({ activeFilters, widerRadiusKm }) {
+  if (activeFilters > 0 && widerRadiusKm !== null) return `Retire un filtre ou élargis la recherche à ${widerRadiusKm} km.`;
+  if (activeFilters > 0) return "Retire un filtre pour voir plus d'événements.";
+  if (widerRadiusKm !== null) return `Aucun événement dans ce rayon : élargis la recherche à ${widerRadiusKm} km.`;
+  return "Aucun événement à venir ici pour le moment. Déplace le point sur la carte pour chercher ailleurs.";
+}

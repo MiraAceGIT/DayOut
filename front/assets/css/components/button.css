@@ -92,3 +92,16 @@
   background: var(--color-brand);
   color: var(--color-on-brand);
 }
+
+.chip__count {
+  min-width: 1.4em;
+  padding: 0 .4em;
+  border-radius: var(--radius-pill);
+  background: rgba(36, 18, 56, .08);
+  font-size: .75em;
+  line-height: 1.6;
+  text-align: center;
+}
+.chip[aria-pressed="true"] .chip__count { background: rgba(255, 255, 255, .2); }
+.chip:disabled { opacity: .45; cursor: not-allowed; }
+.chip:disabled:hover { border-color: transparent; }

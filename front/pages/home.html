@@ -59,19 +59,46 @@
         </div>
 
         <div id="home-filters" class="filter-row" role="group" aria-label="Filtres">
-          <button type="button" class="chip" data-filter="weekend" aria-pressed="false">Ce week-end</button>
+          <button type="button" class="chip" data-period="today" aria-pressed="false">Aujourd'hui</button>
+          <button type="button" class="chip" data-period="weekend" aria-pressed="false">Ce week-end</button>
+          <button type="button" class="chip" data-period="week" aria-pressed="false">7 jours</button>
           <button type="button" class="chip" data-filter="free" aria-pressed="false">Gratuit</button>
           <button type="button" class="chip" data-filter="available" aria-pressed="false">Places disponibles</button>
+        </div>
+
+        <div class="date-range" role="group" aria-label="Plage de dates">
+          <svg class="date-range__icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>
+          </svg>
+          <label class="date-range__field">Du <input id="home-start" class="date-range__input" type="date"></label>
+          <label class="date-range__field">au <input id="home-end" class="date-range__input" type="date"></label>
         </div>
 
         <div id="home-categories" class="filter-row" role="group" aria-label="Catégories" hidden></div>
 
         <div class="results-head">
           <p id="home-status" class="results-head__count" role="status"></p>
-          <p class="results-head__sort">Triés par date</p>
+          <div class="results-head__tools">
+            <button id="home-reset" class="link-button results-head__reset" type="button" hidden>Effacer les filtres</button>
+            <label class="results-head__sort">Trier
+              <select id="home-sort" class="select-inline">
+                <option value="date">par date</option>
+                <option value="distance">par distance</option>
+              </select>
+            </label>
+          </div>
         </div>
         <p id="home-error" class="alert alert--error" role="alert"></p>
         <ul id="home-list" class="event-list" aria-label="Événements trouvés" aria-busy="false"></ul>
+        <div id="home-empty" class="empty-state" hidden>
+          <p class="empty-state__title">Rien ne correspond pour l'instant</p>
+          <p id="home-empty-text" class="empty-state__text"></p>
+          <div class="empty-state__actions">
+            <button id="home-empty-reset" class="button button--secondary button--small" type="button">Effacer les filtres</button>
+            <button id="home-empty-widen" class="button button--primary button--small" type="button">Élargir le rayon</button>
+          </div>
+        </div>
       </div>
 
       <div id="home-panel-foryou" class="map-panel__tabpanel" role="tabpanel" aria-labelledby="home-tab-foryou" hidden>
