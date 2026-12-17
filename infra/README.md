@@ -199,6 +199,7 @@ par domaine : 501xx users, 502xx events, 503xx registrations, 504xx rôles admin
 | 50305 | `Email address is not verified` | `trg_registrations_bi`, `trg_registrations_bu` | 403 |
 | 50306 | `Event is restricted to another school` | `trg_registrations_bi`, `trg_registrations_bu` | 403 |
 | 50307 | `Paid event: book through its external ticketing` | `trg_registrations_bi`, `trg_registrations_bu` | 409 |
+| 50308 | `Admin accounts cannot register to events` | `trg_registrations_bi`, `trg_registrations_bu` | 403 |
 | 50401 | `report_actions.admin_id must reference a user with role=admin` | `trg_report_actions_bi`, `trg_report_actions_bu` | 403 |
 | 50402 | `absence_corrections.reviewed_by must reference a user with role=admin` | `trg_absence_corr_bi`, `trg_absence_corr_bu` | 403 |
 | 50403 | `creator_profiles.reviewed_by must reference a user with role=admin` | `trg_creator_profiles_bi`, `trg_creator_profiles_bu` | 403 |

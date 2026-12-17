@@ -210,6 +210,15 @@ final class EventRegistrationServiceTest extends TestCase
         $this->assertSame([], $this->mailer->sent);
     }
 
+    public function testAnAdminModeratesAndCannotRegister(): void
+    {
+        $event = $this->event(1);
+
+        $this->assertSame([403, 'ADMIN_CANNOT_REGISTER'], $this->refusedByDatabase(fn () => $this->service->register($event, SeedIds::ADMIN)));
+        $this->assertSame(0, (int) $this->pdo->query("SELECT registered_count FROM events WHERE id = '{$event}'")->fetchColumn());
+        $this->assertSame([], $this->mailer->sent);
+    }
+
     public function testTheServiceRefusesBeforeWriting(): void
     {
         $own = $this->event(1, ['creator_id' => SeedIds::BDE_ISEP]);

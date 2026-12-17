@@ -379,8 +379,8 @@ shared/          -> shared/ uniquement (utilitaires purs)
 - **Header** : visiteur = « Connexion » ; connecte = « Bonjour {prenom} » + « Deconnexion »
   (`DELETE /v1/sessions/current`). Liens selon le role (`NAV_ITEMS`, champ `access`) : seulement
   les pages qui existent ; « Planning » reste visible d'un visiteur, que la garde envoie a la connexion.
-- **Garde des pages** : champ `access` d'une route dans `appRoutes.js` (`"user"`, `"creator"`, `"admin"` ; un admin
-  passe partout ; regle `model/session/access.js`, choix de la page `guardedRoute` dans `app/navigation.js`).
+- **Garde des pages** : champ `access` d'une route dans `appRoutes.js` (`"user"`, `"member"` = participant ou
+  createur, `"creator"`, `"admin"` ; l'admin n'a que l'administration ; regle `model/session/access.js`, choix de la page `guardedRoute` dans `app/navigation.js`).
   Visiteur -> `/login?next=` ; role insuffisant -> `pages/forbidden.html`. A poser sur chaque page protegee quand elle
   existera (profil, back-office, creation d'evenement). Le back refuse de toute facon (`401` / `403`).
 - Dev local : le cookie `SameSite=Lax` n'est envoye que si front et API sont sur le meme site (`localhost` avec

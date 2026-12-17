@@ -630,6 +630,7 @@ Voir *Gestion des erreurs* (section 13) et [`infra/README.md`](../infra/README.m
 - Domaine email verifie contre `schools.email_domain` (`50101`)
 - Compatibilite entre `school_restricted` et `restricted_school_id` (`50201`, `50202`)
 - `capacity` jamais sous `registered_count` (`50203`, filet de `PATCH /v1/events/{id}`)
+- Compte admin : il modere, il ne s'inscrit pas (`50308`)
 - Utilisateur banni (`50301`), score de fiabilite trop bas (`50302`), adresse non confirmee (`50305`)
 - Event non ouvert (`50303`), event complet (`50304`), reserve a une autre ecole (`50306`),
   payant : billetterie externe seulement, pas d'inscription interne (`50307`)
@@ -1102,7 +1103,9 @@ $router->post('/events', [EventController::class, 'create'], [RequireAuth::class
 ```
 
 `RequireAuth` refuse un visiteur (`401`), puis `RequireRole` un mauvais role (`403 ROLE_REQUIRED`, membre `roles` ;
-un admin passe partout). Le controleur et le service ne sont jamais atteints par un mauvais role. Les services gardent
+un admin y passe). `RequireRole::only(...)` exclut l'admin : il administre, il n'a ni planning, ni inscription, ni
+evenement a publier (`/plannings`, `/events/{id}/registration`, `/me/registrations`, `POST /events`, `/events/mine`).
+Il garde la modification et la suppression d'un evenement (moderation). Le controleur et le service ne sont jamais atteints par un mauvais role. Les services gardent
 leurs verifications en base (compte banni, createur approuve) : la route filtre au prealable, elle ne les remplace pas.
 `RequireRoleTest` verifie que chaque ecriture d'evenement et de FAQ declare son role.
 
@@ -1211,6 +1214,7 @@ Les triggers SQL utilisent `SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50xxx` ; `
 | 50305         | 403  | `EMAIL_NOT_VERIFIED`         |
 | 50306         | 403  | `EVENT_SCHOOL_RESTRICTED`    |
 | 50307         | 409  | `EVENT_EXTERNAL_TICKETING`   |
+| 50308         | 403  | `ADMIN_CANNOT_REGISTER`      |
 | 50401 - 50404 | 403  | `ADMIN_REQUIRED`             |
 | 50501         | 409  | `PLANNING_FULL`              |
 | 50502         | 422  | `INVALID_REPORT_TARGET`      |

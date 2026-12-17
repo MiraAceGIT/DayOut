@@ -13,6 +13,7 @@ export class PlanningPickerView {
   /** @param {HTMLElement} root */
   constructor(root) {
     const el = (/** @type {string} */ id) => /** @type {HTMLElement} */ (root.querySelector(`#${id}`));
+    this.section = el("event-planning");
     this.login = /** @type {HTMLAnchorElement} */ (el("event-planning-login"));
     this.open = /** @type {HTMLButtonElement} */ (el("event-planning-open"));
     this.form = /** @type {HTMLFormElement} */ (el("event-planning-form"));
@@ -50,8 +51,14 @@ export class PlanningPickerView {
     }, { signal });
   }
 
+  /** Compte admin : pas de planning, le bloc disparait. */
+  hide() {
+    if (this.section) this.section.hidden = true;
+  }
+
   showSignIn() {
     if (!this.isReady) return;
+    if (this.section) this.section.hidden = false;
     this.reset();
     this.login.href = loginUrl();
     this.login.hidden = false;
@@ -60,6 +67,7 @@ export class PlanningPickerView {
 
   showClosed() {
     if (!this.isReady) return;
+    if (this.section) this.section.hidden = false;
     this.reset();
     this.login.hidden = true;
     this.open.hidden = false;

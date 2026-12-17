@@ -22,6 +22,40 @@ test("accueil : la carte Leaflet se charge et liste les evenements", async ({ pa
   expect(errors).toEqual([]);
 });
 
+test("accueil : le panneau se replie, s'elargit et la carte suit", async ({ page }) => {
+  const errors = failOnPageErrors(page);
+  await fakeApi(page);
+  await page.goto("./");
+  const panel = page.locator("#home-panel");
+  const map = page.locator("#home-map");
+  const handle = page.getByRole("separator", { name: "Largeur du panneau des événements" });
+  await expect(map).toHaveClass(/leaflet-container/);
+
+  const before = await handle.getAttribute("aria-valuenow");
+  await handle.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(handle).toHaveAttribute("aria-valuenow", String(Number(before) + 24));
+
+  const box = /** @type {{ x: number, y: number, width: number, height: number }} */ (await handle.boundingBox());
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 120, box.y + box.height / 2, { steps: 5 });
+  await page.mouse.up();
+  expect(Number(await handle.getAttribute("aria-valuenow"))).toBeGreaterThan(Number(before) + 100);
+  expect(Math.round((await panel.boundingBox())?.width ?? 0)).toBe(Number(await handle.getAttribute("aria-valuenow")));
+
+  await page.getByRole("button", { name: "Replier la liste" }).click();
+  await expect(panel).toBeHidden();
+  const fullWidth = await page.evaluate(() => document.documentElement.clientWidth);
+  await expect.poll(async () => Math.round((await map.boundingBox())?.width ?? 0)).toBe(fullWidth);
+
+  await page.reload();
+  await expect(panel).toBeHidden();
+  await page.getByRole("button", { name: "Afficher la liste" }).click();
+  await expect(panel).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test("detail d'un evenement depuis la liste, avec sa carte", async ({ page }) => {
   const errors = failOnPageErrors(page);
   await fakeApi(page);

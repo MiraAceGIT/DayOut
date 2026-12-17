@@ -12,8 +12,8 @@ import { renderSearchBox } from "../../components/searchBox/searchBox.js";
 export const NAV_ITEMS = [
   { label: "Carte",          path: "/" },
   { label: "Événements",     path: "/events" },
-  { label: "Planning",       path: "/planning", access: "user" },
-  { label: "Mes inscriptions", path: "/my-registrations", access: "user" },
+  { label: "Planning",       path: "/planning", access: "member" },
+  { label: "Mes inscriptions", path: "/my-registrations", access: "member" },
   { label: "Mes événements", path: "/my-events", access: "creator" },
   { label: "Administration", path: "/admin",    access: "admin" },
 ];

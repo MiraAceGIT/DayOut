@@ -53,11 +53,12 @@ function setup({ user = STUDENT, mine = null, answer = true, ...overrides } = {}
 }
 
 describe("affichage du bloc d'inscription", () => {
-  it("visiteur (meme sur un evenement complet), evenement payant ou son propre evenement : aucun appel a l'API", async () => {
+  it("visiteur (meme sur un evenement complet), evenement payant, admin ou son propre evenement : aucun appel a l'API", async () => {
     const cases = [
       { options: { user: null }, event: freeEvent(), expected: "visitor" },
       { options: {}, event: freeEvent({ isPaid: true, price: { amount: "12.00", currency: "EUR" } }), expected: "paid" },
       { options: { user: { id: creatorDto().id } }, event: freeEvent(), expected: "own" },
+      { options: { user: { id: "c0000000-0000-0000-0000-000000000001", role: "admin" } }, event: freeEvent(), expected: "admin" },
       { options: { user: null }, event: freeEvent({ registeredCount: 20 }), expected: "full" },
     ];
     for (const { options, event, expected } of cases) {

@@ -22,6 +22,16 @@ const ICONS = {
     ["circle", { cx: 12, cy: 12, r: 7 }],
     ["circle", { cx: 12, cy: 12, r: 3 }],
   ],
+  "panel-left-close": [
+    ["rect", { width: 18, height: 18, x: 3, y: 3, rx: 2 }],
+    ["path", { d: "M9 3v18" }],
+    ["path", { d: "m16 15-3-3 3-3" }],
+  ],
+  "panel-left-open": [
+    ["rect", { width: 18, height: 18, x: 3, y: 3, rx: 2 }],
+    ["path", { d: "M9 3v18" }],
+    ["path", { d: "m14 9 3 3-3 3" }],
+  ],
   menu: [
     ["line", { x1: 4, x2: 20, y1: 6, y2: 6 }],
     ["line", { x1: 4, x2: 20, y1: 12, y2: 12 }],
