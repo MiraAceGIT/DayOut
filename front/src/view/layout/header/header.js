@@ -10,8 +10,8 @@ import { renderSearchBox } from "../../components/searchBox/searchBox.js";
 
 /** @type {NavItem[]} */
 export const NAV_ITEMS = [
-  { label: "Carte",          path: "/" },
-  { label: "Événements",     path: "/events" },
+  { label: "Carte",          path: "/",        access: "user" },
+  { label: "Événements",     path: "/events",  access: "user" },
   { label: "Planning",       path: "/planning", access: "member" },
   { label: "Mes inscriptions", path: "/my-registrations", access: "member" },
   { label: "Mes événements", path: "/my-events", access: "creator" },

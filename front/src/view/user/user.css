@@ -1,3 +1,29 @@
+/* Hide search bar and login button on auth pages */
+body:has(.login-page) .site-search,
+body:has(.register-page) .site-search,
+body:has(.login-page) .site-header__login,
+body:has(.register-page) .site-header__login {
+  display: none;
+}
+
+/* Login page: no scroll, fit to screen */
+body:has(.login-page) {
+  height: 100vh;
+  overflow: hidden;
+}
+
+body:has(.login-page) .site-footer {
+  margin-top: 0;
+}
+
+.login-page {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: calc(100vh - var(--header-min-height) - var(--header-min-height));
+  padding-block: var(--space-4);
+}
+
 .register-page,
 .confirm-email-page {
   max-width: 46rem;
@@ -5,6 +31,7 @@
 }
 
 .register-page__intro { margin-top: var(--space-3); color: var(--color-muted); }
+.register-page__login { margin-top: var(--space-2); }
 
 .register-form {
   display: grid;
@@ -179,13 +206,13 @@ input[type="radio"] { accent-color: var(--color-brand); }
     radial-gradient(circle at 70% 60%, rgba(139, 63, 217, .12), transparent 55%);
   pointer-events: none;
 }
-.login-page { max-width: 30rem; padding-block: var(--space-7); text-align: center; }
+.login-page { max-width: 30rem; text-align: center; }
 .login-page .page-lead { margin-inline: auto; }
 .login-form {
   display: grid;
-  gap: var(--space-4);
-  margin-top: var(--space-6);
-  padding: var(--space-6);
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding: var(--space-5);
   border: 1px solid var(--color-border-light);
   border-radius: var(--radius-section);
   background: var(--color-surface);
@@ -203,8 +230,8 @@ input[type="radio"] { accent-color: var(--color-brand); }
   background: var(--color-surface-2);
 }
 .login-form__notice[hidden] { display: none; }
-.login-form__submit { width: 100%; margin-top: var(--space-2); }
-.login-page__register { margin-top: var(--space-5); }
+.login-form__submit { width: 100%; margin-top: var(--space-1); }
+.login-page__register { margin-top: var(--space-3); }
 
 /* Piege a robots : hors ecran plutot que display:none (certains robots ignorent les champs masques). */
 .register-form__trap {

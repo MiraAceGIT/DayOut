@@ -1,7 +1,7 @@
 import { setCsrfTokenProvider, setUnauthorizedHandler } from "../core/api.js";
 import { frontUrl } from "../core/config.js";
 import { startErrorReporting } from "../core/errorReporting.js";
-import { LOGIN_PATH, loginUrl, routeUrl } from "../core/routes.js";
+import { LOGIN_PATH, loginUrl, routeUrl, welcomeUrl } from "../core/routes.js";
 import { AppSessionController } from "../controller/session/AppSessionController.js";
 import { renderHeader } from "../view/layout/header/header.js";
 import { renderFooter } from "../view/layout/footer/footer.js";
@@ -21,7 +21,7 @@ const header = renderHeader({
     } catch (error) {
       console.warn("Deconnexion : l'API n'a pas repondu", error);
     }
-    location.assign(routeUrl("/"));
+    location.assign(routeUrl("/welcome"));
   },
 });
 renderFooter();
@@ -44,5 +44,5 @@ startRouter({
   root: document.getElementById("app-root"),
   onChange: header.setCurrent,
   accessFor: (route) => appSession.accessFor(route.access),
-  loginUrl,
+  loginUrl: welcomeUrl,
 });

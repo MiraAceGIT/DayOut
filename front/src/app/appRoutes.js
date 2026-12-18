@@ -14,15 +14,17 @@ import { mountEventForm } from "../pages/event/eventForm.js";
 import { mountAdminContactMessage, mountAdminContactMessages, mountAdminDashboard, mountAdminFaq, mountAdminUsers } from "../pages/admin.js";
 import { mountLegal } from "../pages/legal.js";
 import { mountContact } from "../pages/contact.js";
+import { mountWelcome } from "../pages/welcome.js";
 
-// `access` (facultatif) : "user" (connecte), "member" (participant ou createur), "creator", "admin" (model/session/access.js). Visiteur -> /login?next=,
+// `access` (facultatif) : "user" (connecte), "member" (participant ou createur), "creator", "admin" (model/session/access.js). Visiteur -> /welcome,
 // role insuffisant -> page 403. A poser sur chaque page protegee (profil, back-office, creation d'evenement...).
 /** @type {import("./router.js").Route[]} */
 export const ROUTES = [
+  { path: "/welcome",       file: "pages/welcome.html",            mount: mountWelcome },
   { path: "/faq",           file: "pages/faq.html",                mount: mountFaq },
-  { path: "/",              file: "pages/home.html",               mount: mountHome },
-  { path: "/events",        file: "pages/event/events.html",       mount: mountEvents },
-  { path: "/event",         file: "pages/event/event.html",        mount: mountEvent },
+  { path: "/",              file: "pages/home.html",               mount: mountHome,   access: "user" },
+  { path: "/events",        file: "pages/event/events.html",       mount: mountEvents, access: "user" },
+  { path: "/event",         file: "pages/event/event.html",        mount: mountEvent,  access: "user" },
   { path: "/register",      file: "pages/user/register.html",      mount: mountRegister },
   { path: "/confirm-email", file: "pages/user/confirm-email.html", mount: mountConfirmEmail },
   { path: "/login",         file: "pages/user/login.html",         mount: mountLogin },
