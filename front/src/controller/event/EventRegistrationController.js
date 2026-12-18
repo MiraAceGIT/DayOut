@@ -1,25 +1,29 @@
 import { isApiError, messageFor } from "../../core/errors.js";
 import { fetchEvent } from "../../model/event/eventService.js";
 import { registrationState } from "../../model/eventRegistration/eventRegistration.js";
-import { fetchMyRegistration, registerToEvent, unregisterFromEvent } from "../../model/eventRegistration/eventRegistrationService.js";
+import { fetchMyRegistration, fetchMyUpcomingRegistrations, registerToEvent, unregisterFromEvent } from "../../model/eventRegistration/eventRegistrationService.js";
 import { currentSession } from "../../model/session/SessionStore.js";
 import { LatestTask } from "../../shared/LatestTask.js";
+import { findConflicts } from "../../view/event/registrationPresenter.js";
 
 /** @typedef {import("../../model/event/event.js").Event} Event */
 /** @typedef {import("../../model/eventRegistration/eventRegistration.js").RegistrationState} RegistrationState */
+/** @typedef {import("../../model/eventRegistration/eventRegistration.js").EventRegistration} EventRegistration */
 /** @typedef {Pick<import("../../view/event/EventRegistrationView.js").EventRegistrationView, "bindRegistration" | "showRegistration" | "showPlaces"
- *   | "showRegistrationSuccess" | "showRegistrationError" | "clearRegistrationMessage" | "confirmUnregister"
+ *   | "showRegistrationSuccess" | "showRegistrationError" | "clearRegistrationMessage" | "confirmUnregister" | "confirmRegister"
  *   | "showRegistrationConfirmed">} RegistrationView */
 
 export class EventRegistrationController {
   /** @param {{ view: RegistrationView, sessionStore?: typeof currentSession, loadRegistration?: typeof fetchMyRegistration,
-   *   register?: typeof registerToEvent, unregister?: typeof unregisterFromEvent, loadEvent?: typeof fetchEvent,
-   *   now?: () => Date }} options */
-  constructor({ view, sessionStore = currentSession, loadRegistration = fetchMyRegistration, register = registerToEvent,
+   *   loadMyRegistrations?: typeof fetchMyUpcomingRegistrations, register?: typeof registerToEvent, unregister?: typeof unregisterFromEvent,
+   *   loadEvent?: typeof fetchEvent, now?: () => Date }} options */
+  constructor({ view, sessionStore = currentSession, loadRegistration = fetchMyRegistration,
+    loadMyRegistrations = fetchMyUpcomingRegistrations, register = registerToEvent,
     unregister = unregisterFromEvent, loadEvent = fetchEvent, now = () => new Date() }) {
     this.view = view;
     this.sessionStore = sessionStore;
     this.loadRegistration = loadRegistration;
+    this.loadMyRegistrations = loadMyRegistrations;
     this.registerToEvent = register;
     this.unregisterFromEvent = unregister;
     this.loadEvent = loadEvent;
@@ -75,6 +79,23 @@ export class EventRegistrationController {
   async register() {
     const event = this.event;
     if (!event || this.busy) return;
+
+    // Recuperer les inscriptions en cours pour detecter les conflits
+    /** @type {EventRegistration[]} */
+    let myRegistrations = [];
+    try {
+      myRegistrations = await this.loadMyRegistrations({ signal: this.signal });
+    } catch (error) {
+      // En cas d'erreur reseau, on continue sans verification des conflits
+      if (!isApiError(error)) console.error(error);
+    }
+
+    // Trouver les conflits horaires
+    const conflicts = findConflicts(event, myRegistrations);
+
+    // Demander confirmation (avec ou sans conflits affiches)
+    if (!(await this.view.confirmRegister(event, conflicts))) return;
+
     await this.run(async () => {
       const registration = await this.registerToEvent(event.id);
       this.event = registration.event;

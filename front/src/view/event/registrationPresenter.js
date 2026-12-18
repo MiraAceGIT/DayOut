@@ -109,3 +109,70 @@ export function presentRegistration(state, { schoolName = null } = {}) {
 export function registrationErrorMessage(code, fallback) {
   return code !== null && Object.hasOwn(REGISTRATION_ERROR_MESSAGES, code) ? REGISTRATION_ERROR_MESSAGES[code] : fallback;
 }
+
+/**
+ * Verifie si deux evenements se chevauchent dans le temps.
+ * @param {Pick<Event, "startAt" | "endAt">} eventA
+ * @param {Pick<Event, "startAt" | "endAt">} eventB
+ * @returns {boolean}
+ */
+export function eventsOverlap(eventA, eventB) {
+  const startA = new Date(eventA.startAt).getTime();
+  const endA = new Date(eventA.endAt).getTime();
+  const startB = new Date(eventB.startAt).getTime();
+  const endB = new Date(eventB.endAt).getTime();
+  // Chevauchement si A commence avant la fin de B ET B commence avant la fin de A
+  return startA < endB && startB < endA;
+}
+
+/**
+ * Trouve les evenements qui entrent en conflit avec l'evenement cible.
+ * @param {Pick<Event, "startAt" | "endAt">} targetEvent
+ * @param {Array<{ event: Pick<Event, "id" | "title" | "startAt" | "endAt"> }>} registrations
+ * @returns {Array<{ event: Pick<Event, "id" | "title" | "startAt" | "endAt"> }>}
+ */
+export function findConflicts(targetEvent, registrations) {
+  return registrations.filter((reg) => eventsOverlap(targetEvent, reg.event));
+}
+
+const dateTimeFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short" });
+
+/**
+ * Popup de confirmation avant inscription, avec ou sans conflits.
+ * @param {Event} event l'evenement auquel on veut s'inscrire
+ * @param {Array<{ event: Pick<Event, "title" | "startAt" | "endAt"> }>} conflicts evenements en conflit
+ * @returns {{ title: string, message: DialogParagraph[], confirmLabel: string, cancelLabel: string, danger: boolean }}
+ */
+export function registrationConfirmationPrompt(event, conflicts) {
+  const baseMessage = ["Tu vas t'inscrire à ", { strong: event.title }, "."];
+
+  if (conflicts.length === 0) {
+    return {
+      title: "Confirmer l'inscription",
+      message: [baseMessage, "Tu pourras te désinscrire jusqu'au début de l'événement."],
+      confirmLabel: "M'inscrire",
+      cancelLabel: "Annuler",
+      danger: false,
+    };
+  }
+
+  const conflictLines = conflicts.map((c) => {
+    const start = dateTimeFormat.format(new Date(c.event.startAt));
+    return [`• `, { strong: c.event.title }, ` (${start})`];
+  });
+
+  return {
+    title: "Conflit d'horaires",
+    message: [
+      baseMessage,
+      conflicts.length === 1
+        ? "Cet événement entre en conflit avec un autre auquel tu es inscrit :"
+        : `Cet événement entre en conflit avec ${conflicts.length} autres événements auxquels tu es inscrit :`,
+      ...conflictLines,
+      "Veux-tu quand même t'inscrire ?",
+    ],
+    confirmLabel: "M'inscrire quand même",
+    cancelLabel: "Annuler",
+    danger: true,
+  };
+}
