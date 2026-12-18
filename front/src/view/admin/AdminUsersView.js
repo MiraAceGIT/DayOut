@@ -1,7 +1,8 @@
 import { routeUrl } from "../../core/routes.js";
 import { h } from "../../shared/dom.js";
 import { formatDate } from "../../shared/format.js";
-import { adminErrorMessage, deleteQuestion, ROLE_LABELS, roleQuestion, suspendQuestion, usersRange } from "./adminMessages.js";
+import { confirmDialog } from "../components/dialog/dialog.js";
+import { adminErrorMessage, deleteConfirmation, ROLE_LABELS, roleConfirmation, suspendConfirmation, usersRange } from "./adminMessages.js";
 
 /** @typedef {import("../../model/admin/adminService.js").AdminUser} AdminUser */
 /** @typedef {import("../../model/admin/adminService.js").AdminUserPage} AdminUserPage */
@@ -85,19 +86,19 @@ export class AdminUsersView {
     );
   }
 
-  /** @param {AdminUser} user @param {Role} role */
+  /** @param {AdminUser} user @param {Role} role @returns {Promise<boolean>} */
   confirmRoleChange(user, role) {
-    return window.confirm(roleQuestion(user, role));
+    return confirmDialog(roleConfirmation(user, role));
   }
 
-  /** @param {AdminUser} user */
+  /** @param {AdminUser} user @returns {Promise<boolean>} */
   confirmSuspend(user) {
-    return window.confirm(suspendQuestion(user));
+    return confirmDialog(suspendConfirmation(user));
   }
 
-  /** @param {AdminUser} user */
+  /** @param {AdminUser} user @returns {Promise<boolean>} */
   confirmDelete(user) {
-    return window.confirm(deleteQuestion(user));
+    return confirmDialog(deleteConfirmation(user));
   }
 
   /** @param {unknown} error */

@@ -10,7 +10,7 @@ import { PageLoader } from "../PageLoader.js";
 /** @typedef {import("../../model/route/routeMapper.js").TravelMode} TravelMode */
 /** @typedef {Pick<import("../../view/planning/PlanningView.js").PlanningView, "isReady" | "bind" | "showLoading" | "endLoading"
  *   | "showError" | "showEmpty" | "showPlanning" | "showLegs" | "showTravelMode" | "showLegsSource" | "setBusy"
- *   | "announceRemoved" | "showActionError" | "confirmDelete">} PlanningViewPort */
+ *   | "announceRemoved" | "showActionError" | "confirmDelete" | "confirmRemoveEvent">} PlanningViewPort */
 
 /**
  * Page « Mon planning ». Le détail arrive avec des trajets estimés (réponse immédiate), puis les trajets calculés par
@@ -144,6 +144,8 @@ export class PlanningController {
     const planning = this.planning;
     const event = planning?.events.find((item) => item.id === eventId);
     if (!planning || !event) return;
+    // Demander confirmation avant de retirer l'evenement
+    if (!(await this.view.confirmRemoveEvent(event.title))) return;
     const changed = await this.write(() => this.removeEventFrom(planning.id, eventId, { signal: this.signal }));
     if (!changed) return;
     this.show(changed);
@@ -152,7 +154,7 @@ export class PlanningController {
 
   async deleteCurrent() {
     const planning = this.planning;
-    if (!planning || !this.view.confirmDelete(planning.name)) return;
+    if (!planning || !(await this.view.confirmDelete(planning.name))) return;
     const deleted = await this.write(async () => {
       await this.destroy(planning.id, { signal: this.signal });
       return planning;

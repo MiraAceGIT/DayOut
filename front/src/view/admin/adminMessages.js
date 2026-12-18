@@ -2,24 +2,70 @@ import { isApiError, messageFor } from "../../core/errors.js";
 
 /** @typedef {import("../../model/admin/adminService.js").AdminUser} AdminUser */
 /** @typedef {import("../../model/admin/adminService.js").Role} Role */
+/** @typedef {import("../components/dialog/dialog.js").DialogParagraph} DialogParagraph */
 
 export const ROLE_LABELS = { participant: "Participant", creator: "Créateur", admin: "Administrateur" };
 
-/** @param {AdminUser} user @param {Role} role */
-export function roleQuestion(user, role) {
-  return `Passer ${user.firstName} ${user.lastName} en « ${ROLE_LABELS[role]} » ?`;
+/**
+ * Confirmation pour le changement de role.
+ * @param {AdminUser} user @param {Role} role
+ * @returns {{ title: string, message: DialogParagraph[], confirmLabel: string, cancelLabel: string, danger: boolean }}
+ */
+export function roleConfirmation(user, role) {
+  return {
+    title: "Changer le rôle",
+    message: [
+      ["Passer ", { strong: `${user.firstName} ${user.lastName}` }, ` en « ${ROLE_LABELS[role]} » ?`],
+    ],
+    confirmLabel: "Confirmer",
+    cancelLabel: "Annuler",
+    danger: false,
+  };
 }
 
-/** @param {AdminUser} user */
-export function suspendQuestion(user) {
-  return user.suspended
-    ? `Réactiver le compte de ${user.firstName} ${user.lastName} ?`
-    : `Suspendre le compte de ${user.firstName} ${user.lastName} ? Il sera déconnecté et ne pourra plus se connecter.`;
+/**
+ * Confirmation pour la suspension ou reactivation d'un compte.
+ * @param {AdminUser} user
+ * @returns {{ title: string, message: DialogParagraph[], confirmLabel: string, cancelLabel: string, danger: boolean }}
+ */
+export function suspendConfirmation(user) {
+  if (user.suspended) {
+    return {
+      title: "Réactiver le compte",
+      message: [["Réactiver le compte de ", { strong: `${user.firstName} ${user.lastName}` }, " ?"]],
+      confirmLabel: "Réactiver",
+      cancelLabel: "Annuler",
+      danger: false,
+    };
+  }
+  return {
+    title: "Suspendre le compte",
+    message: [
+      ["Suspendre le compte de ", { strong: `${user.firstName} ${user.lastName}` }, " ?"],
+      "Il sera déconnecté et ne pourra plus se connecter.",
+    ],
+    confirmLabel: "Suspendre",
+    cancelLabel: "Annuler",
+    danger: true,
+  };
 }
 
-/** @param {AdminUser} user */
-export function deleteQuestion(user) {
-  return `Supprimer définitivement le compte de ${user.firstName} ${user.lastName} ? Cette action est irréversible.`;
+/**
+ * Confirmation pour la suppression d'un compte.
+ * @param {AdminUser} user
+ * @returns {{ title: string, message: DialogParagraph[], confirmLabel: string, cancelLabel: string, danger: boolean }}
+ */
+export function deleteConfirmation(user) {
+  return {
+    title: "Supprimer le compte",
+    message: [
+      ["Supprimer définitivement le compte de ", { strong: `${user.firstName} ${user.lastName}` }, " ?"],
+      "Cette action est irréversible.",
+    ],
+    confirmLabel: "Supprimer",
+    cancelLabel: "Annuler",
+    danger: true,
+  };
 }
 
 /** @param {unknown} error */
