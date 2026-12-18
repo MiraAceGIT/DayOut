@@ -160,6 +160,9 @@ final class EventService
     public function delete(string $id, string $userId): void
     {
         $event = $this->ownedEvent($id, $userId);
+        if (new DateTimeImmutable($event->endAt) <= new DateTimeImmutable()) {
+            throw EventException::ended($id, 'delete');
+        }
         $cover = $this->coverOf($id);
         if (!$event->status->isDeletable() || $this->events->deleteDraft($id) === 0) {
             throw EventException::invalidStatus($id, $event->status->value, 'delete');
@@ -171,6 +174,9 @@ final class EventService
     private function changeStatus(EventRecord $event, EventStatus $to, string $userId): EventDto
     {
         $action = $to === EventStatus::Published ? 'publish' : 'cancel';
+        if ($to === EventStatus::Cancelled && new DateTimeImmutable($event->endAt) <= new DateTimeImmutable()) {
+            throw EventException::ended($event->id, $action);
+        }
         $server = [];
         if ($to === EventStatus::Published) {
             $now = new DateTimeImmutable();

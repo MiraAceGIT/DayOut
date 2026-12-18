@@ -33,17 +33,18 @@ final class EventControllerTest extends HttpTestCase
 
     public function testListReturnsOnlyPublishedEventsSortedByStartDate(): void
     {
-        $response = $this->get('/v1/events?from=' . self::SEED_NOW);
+        $firstPage = $this->get('/v1/events?from=' . self::SEED_NOW)->json()['data'];
+        $this->assertSame([20, 0, true, 50], [$firstPage['limit'], $firstPage['offset'], $firstPage['hasMore'], $firstPage['total']]);
 
+        $response = $this->get('/v1/events?from=' . self::SEED_NOW . '&limit=100');
         $this->assertStatus(200, $response);
         $data = $response->json()['data'];
-        $this->assertSame(20, $data['limit']);
-        $this->assertSame(0, $data['offset']);
         $this->assertSame(false, $data['hasMore']);
 
         $ids = self::ids($data['items']);
         sort($ids);
-        $this->assertSame([1, 2, 3, 4, 5, 6, 7], $ids);
+        $this->assertSame([1, 2, 3, 4, 5, 6, 7, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35,
+            36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 53, 54, 55], $ids, 'drafts (10, 51), cancelled (52) and archived (8, 9) left out');
 
         $starts = array_column($data['items'], 'startAt');
         $sorted = $starts;
@@ -99,17 +100,19 @@ final class EventControllerTest extends HttpTestCase
 
     public function testCamelCaseQueryParameters(): void
     {
-        $this->assertSame([2, 4], self::ids($this->list('creatorId=' . SeedIds::ORGA_EPITA)['items']), 'creatorId (UUID)');
-        $this->assertSame([2, 4], self::ids($this->list('creatorId=' . strtoupper(SeedIds::ORGA_EPITA))['items']), 'case-insensitive');
+        $this->assertSame([2, 4, 12, 30, 33, 14, 19, 17, 47], self::ids($this->list('creatorId=' . SeedIds::ORGA_EPITA)['items']), 'creatorId (UUID)');
+        $this->assertSame([2, 4, 12, 30, 33, 14, 19, 17, 47], self::ids($this->list('creatorId=' . strtoupper(SeedIds::ORGA_EPITA))['items']), 'case-insensitive');
         $this->assertSame([], $this->list('creatorId=' . SeedIds::PENDING)['items'], 'creator without events');
-        $this->assertSame([3, 4], self::ids($this->list('isFree=false')['items']));
+        $this->assertSame([3, 4, 13, 11, 27, 29, 12, 30, 14, 39, 40, 15, 42, 16, 45, 46, 17, 49], self::ids($this->list('isFree=false')['items']));
         $this->assertSame([1], self::ids($this->list('startFrom=2026-11-07T00:00:00Z&startTo=2026-11-08T00:00:00Z')['items']));
         $titles = array_column($this->list('sortBy=title&sortDir=desc&limit=100')['items'], 'title');
         $sorted = $titles;
-        rsort($sorted);
+        // Collation utf8mb4_unicode_ci de la colonne : ni la casse ni les accents ne comptent.
+        $fold = static fn (string $title): string => strtolower(strtr($title, ['é' => 'e', 'è' => 'e', 'ê' => 'e', 'É' => 'E', 'à' => 'a', 'â' => 'a', 'ë' => 'e', 'î' => 'i', 'ï' => 'i', 'ô' => 'o', 'û' => 'u', 'ù' => 'u', 'ç' => 'c', 'œ' => 'oe']));
+        usort($sorted, fn (string $a, string $b): int => strcmp($fold($b), $fold($a)));
         $this->assertSame($sorted, $titles, 'sortBy=title&sortDir=desc');
         $byPrice = $this->list('sortBy=price&sortDir=desc&limit=1')['items'];
-        $this->assertSame(SeedIds::event(3), $byPrice[0]['id'], 'sortBy=price: 15.00 before 8.00 and the free ones');
+        $this->assertSame(SeedIds::event(46), $byPrice[0]['id'], 'sortBy=price: 289.00 before the cheaper and the free ones');
     }
 
     public function testPricesAreDecimalStrings(): void
@@ -133,7 +136,7 @@ final class EventControllerTest extends HttpTestCase
 
     public function testLastFullPageDoesNotClaimAnotherPageExists(): void
     {
-        $page = $this->list('limit=1&offset=6');
+        $page = $this->list('limit=1&offset=49');
         $this->assertCount(1, $page['items']);
         $this->assertSame(false, $page['hasMore']);
     }
@@ -231,7 +234,7 @@ final class EventControllerTest extends HttpTestCase
         $this->assertSame(48.8689, $byId[SeedIds::event(1)]['latitude']);
         $this->assertSame(2.341, $byId[SeedIds::event(1)]['longitude']);
         $this->assertSame(
-            [['slug' => 'bde', 'label' => 'BDE / Association'], ['slug' => 'soiree', 'label' => 'Soiree']],
+            [['slug' => 'bde', 'label' => 'BDE / Association'], ['slug' => 'soiree', 'label' => 'Soirée']],
             $byId[SeedIds::event(1)]['categories'],
             'categories sorted by label'
         );
@@ -245,7 +248,7 @@ final class EventControllerTest extends HttpTestCase
         $this->assertMapFields($event);
         $this->assertSame(48.8315, $event['latitude']);
         $this->assertSame(2.2729, $event['longitude']);
-        $this->assertSame([['slug' => 'exterieur', 'label' => 'Exterieur'], ['slug' => 'sport', 'label' => 'Sport']], $event['categories']);
+        $this->assertSame([['slug' => 'exterieur', 'label' => 'Extérieur'], ['slug' => 'sport', 'label' => 'Sport']], $event['categories']);
     }
 
     public function testEventWithoutCoordinatesNorActiveCategory(): void
@@ -293,10 +296,11 @@ final class EventControllerTest extends HttpTestCase
         sort($ids);
         $this->assertSame([1, 5], $ids);
 
-        // Elargi a 20 km : tous les events a venir avec coordonnees (6 n'en a pas).
-        $ids = self::ids($this->list('lat=48.8689&lng=2.341&radius=20')['items']);
+        // Elargi a 20 km : les events a venir avec coordonnees (6 n'en a pas), sans Saclay, Fontainebleau, Lyon ni Les Arcs.
+        $ids = self::ids($this->list('lat=48.8689&lng=2.341&radius=20&limit=100')['items']);
         sort($ids);
-        $this->assertSame([1, 2, 3, 4, 5, 7], $ids);
+        $this->assertSame([1, 2, 3, 4, 5, 7, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 25, 26, 27, 28, 29, 30, 32, 33, 34, 35,
+            36, 37, 38, 40, 41, 42, 43, 45, 47, 48, 50, 53, 54, 55], $ids);
 
         $this->assertSame([], $this->list('lat=48&lng=-30&radius=5')['items']);
     }
@@ -325,7 +329,7 @@ final class EventControllerTest extends HttpTestCase
             $response = $this->request($method, $path, ['title' => 'x']);
             $this->assertError(401, 'UNAUTHORIZED', $response);
         }
-        $this->assertSame('Soiree de rentree ISEP 2026', $this->get('/v1/events/' . SeedIds::event(1))->json()['data']['title'], 'nothing changed');
+        $this->assertSame('Soirée de rentrée ISEP 2026', $this->get('/v1/events/' . SeedIds::event(1))->json()['data']['title'], 'nothing changed');
     }
 
     /** Origine a $distanceKm de l'event 1 (48.8689, 2.341), cap nord-est : hors des axes de la boite englobante. */

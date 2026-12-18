@@ -168,11 +168,13 @@ Ouvrir `index.html` directement par `file://` **ne marchera pas**.
 
 - **`/`** (`index.html`) : carte "Que faire autour de toi ?" (accueil plein ecran)
 - **`/events`** (`pages/event/events.html`) : liste des evenements a venir (cartes + footer)
-- **`/event?id=1`** (`pages/event/event.html`) : detail dynamique via `GET /v1/events/1`, d'apres l'ecran 02 des maquettes. Le header et le footer utilisent le gabarit partage. Bloc « Y aller » (`RoutePlannerController`) : choix du mode (transports, voiture, velo, a pied), itineraire calcule par l'API (`GET /v1/events/{id}/routes`, PRIM en transports, OSRM sinon) et trace sur la mini-carte, une section par couleur de ligne. En transports, les etapes (ligne, direction, arrets) ; sinon la duree et la distance. Depart = point deja choisi sur l'accueil s'il y en a un ; sinon position de l'appareil, cherchee au chargement sauf si la geolocalisation a ete refusee, avec l'ecole de l'utilisateur connecte en attendant (echec silencieux, « Utiliser ma position » pour reessayer). L'adresse du depart est affichee (IGN, position arrondie a ~10 m). Un seul lien « Ouvrir dans Google Maps » pour le mode choisi. Les textes (erreurs `ROUTE_NOT_FOUND`, `ROUTE_UNAVAILABLE`…) sont dans `view/event/routePresenter.js`. Les blocs meteo/discussion restent reserves et les actions desactivees.
+- **`/event?id=1`** (`pages/event/event.html`) : detail dynamique via `GET /v1/events/1`, d'apres l'ecran 02 des maquettes. Le header et le footer utilisent le gabarit partage. Bloc « Y aller » (`RoutePlannerController`) : choix du mode (transports, voiture, velo, a pied), itineraire calcule par l'API (`GET /v1/events/{id}/routes`, PRIM en transports, OSRM sinon) et trace sur la mini-carte, une section par couleur de ligne. En transports, les etapes (ligne, direction, arrets) ; sinon la duree et la distance. Depart = point deja choisi sur l'accueil s'il y en a un ; sinon position de l'appareil, cherchee au chargement sauf si la geolocalisation a ete refusee, avec l'ecole de l'utilisateur connecte en attendant (echec silencieux, « Utiliser ma position » pour reessayer). L'adresse du depart est affichee (IGN, position arrondie a ~10 m). Un seul lien « Ouvrir dans Google Maps » pour le mode choisi. Les textes (erreurs `ROUTE_NOT_FOUND`, `ROUTE_UNAVAILABLE`…) sont dans `view/event/routePresenter.js`. Bloc « Meteo » (`WeatherController`, G4B-58) : prevision Open-Meteo via `GET /v1/events/{id}/weather`, un bouton par jour (7 au plus) et le detail du jour choisi (resume, jusqu'a 5 creneaux), pastille « En exterieur », alerte pluie (60 % ou plus) pour un evenement en exterieur et credit de la source. Evenement passe, trop lointain, sans lieu ou service indisponible : message neutre, le reste de la page reste utilisable. Les textes sont dans `view/event/weatherPresenter.js`. Le bloc discussion reste reserve et les actions desactivees.
 - **`/register`** (`pages/user/register.html`) : inscription (voir *Inscription* en section 7)
 - **`/confirm-email?token=...`** (`pages/user/confirm-email.html`) : page ouverte par le lien du mail de confirmation
 - **`/planning?id=...`** (`pages/planning.html`, `access: "user"`) : voir *Planning d'une journee* en section 7
 - **`/my-registrations`** (`pages/event/my-registrations.html`, `access: "user"`) : voir *Inscription a un evenement* en section 7
+- **`/contact`** (`pages/contact.html`, lien du footer) : formulaire de contact (nom, e-mail, sujet, message), nom et e-mail pre-remplis si connecte (`GET /v1/users/me`), envoi par `POST /v1/contact-messages`
+- **`/admin/contact-messages`** et **`/admin/contact-message?id=...`** (`pages/admin/`, `access: "admin"`) : messages recus (non traites d'abord, `?offset=`), detail et bouton « Marquer comme traite »
 
 ---
 
@@ -184,7 +186,7 @@ Ouvrir `index.html` directement par `file://` **ne marchera pas**.
 front/
 ├── index.html                    ← carte "Que faire autour de toi ?" (plein ecran, sans footer)
 ├── pages/                        ← HTML des pages (seul le <main> est affiche, par le routeur)
-│   ├── home.html, faq.html, not-found.html
+│   ├── home.html, faq.html, contact.html, not-found.html
 │   ├── event/                    ← events.html (liste), event.html (detail), my-registrations.html (mes inscriptions)
 │   ├── forbidden.html            ← page 403 (garde des pages)
 │   └── user/                     ← register.html (inscription), confirm-email.html (lien du mail), login.html (connexion)
@@ -213,6 +215,8 @@ front/
 │   │   ├── category/             ← categoryDto, categoryMapper, categoryService, category
 │   │   ├── creator/              ← creatorDto, creatorMapper
 │   │   ├── faq/                  ← faqDto, faqMapper, faqRequestMapper (GET /v1/faq), faqService, faqSearch
+│   │   ├── contact/              ← contactDto, contactMapper, contactRequestMapper (GET /v1/admin/contact-messages),
+│   │   │                           contactService (envoi), contactAdminService (back-office), contact (regles du formulaire)
 │   │   ├── school/               ← schoolDto, schoolMapper, schoolService
 │   │   ├── user/                 ← userDto, userMapper, userRequestMapper (POST /v1/users), userService,
 │   │   │                           registration (regles du formulaire d'inscription)
@@ -230,8 +234,9 @@ front/
 │   │   │                           « Y aller » (RoutePlannerView, routePresenter), PlanningPickerView,
 │   │   │                           inscription (EventRegistrationView, registrationPresenter), MyRegistrationsView
 │   │   ├── faq/                  ← FaqView, faqMessages
+│   │   ├── contact/              ← ContactView, contactMessages, contact.css
 │   │   └── user/                 ← RegisterView, registerMessages, ConfirmEmailView, confirmEmailMessages, user.css
-│   ├── controller/               ← C : mediateurs minces (Home, Faq ; event/ : Events, EventDetail, EventRegistration, MyRegistrations ;
+│   ├── controller/               ← C : mediateurs minces (Home, Faq, Contact ; admin/ : AdminContactMessages, AdminContactMessage ; event/ : Events, EventDetail, EventRegistration, MyRegistrations ;
 │   │                               user/ : Register, ConfirmEmail) ;
 │   │                               PageLoader (cycle de chargement), OriginPicker (point de depart)
 │   ├── pages/                    ← points d'entree minces (un par page HTML), appeles par le routeur ; event/ : event, events, myRegistrations ;
@@ -379,8 +384,8 @@ shared/          -> shared/ uniquement (utilitaires purs)
 - **Header** : visiteur = « Connexion » ; connecte = « Bonjour {prenom} » + « Deconnexion »
   (`DELETE /v1/sessions/current`). Liens selon le role (`NAV_ITEMS`, champ `access`) : seulement
   les pages qui existent ; « Planning » reste visible d'un visiteur, que la garde envoie a la connexion.
-- **Garde des pages** : champ `access` d'une route dans `appRoutes.js` (`"user"`, `"creator"`, `"admin"` ; un admin
-  passe partout ; regle `model/session/access.js`, choix de la page `guardedRoute` dans `app/navigation.js`).
+- **Garde des pages** : champ `access` d'une route dans `appRoutes.js` (`"user"`, `"member"` = participant ou
+  createur, `"creator"`, `"admin"` ; l'admin n'a que l'administration ; regle `model/session/access.js`, choix de la page `guardedRoute` dans `app/navigation.js`).
   Visiteur -> `/login?next=` ; role insuffisant -> `pages/forbidden.html`. A poser sur chaque page protegee quand elle
   existera (profil, back-office, creation d'evenement). Le back refuse de toute facon (`401` / `403`).
 - Dev local : le cookie `SameSite=Lax` n'est envoye que si front et API sont sur le meme site (`localhost` avec

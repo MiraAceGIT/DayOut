@@ -2,7 +2,7 @@ import { loginUrl } from "../../core/routes.js";
 import { confirmDialog, infoDialog } from "../components/dialog/dialog.js";
 import { presentEventDetail } from "./eventDetailPresenter.js";
 import { presentRegistration, REGISTRATION_SUCCESS_MESSAGES, registrationConfirmation, registrationErrorMessage,
-  UNREGISTER_CONFIRMATION } from "./registrationPresenter.js";
+  UNREGISTER_CONFIRMATION, registrationConfirmationPrompt } from "./registrationPresenter.js";
 
 /** @typedef {import("./registrationPresenter.js").RegistrationState} RegistrationState */
 /** @typedef {import("./registrationPresenter.js").RegistrationSuccess} RegistrationSuccess */
@@ -95,6 +95,16 @@ export class EventRegistrationView {
   /** @returns {Promise<boolean>} true si l'utilisateur confirme sa desinscription */
   confirmUnregister() {
     return confirmDialog(UNREGISTER_CONFIRMATION);
+  }
+
+  /**
+   * Demande confirmation avant inscription, en affichant les conflits horaires eventuels.
+   * @param {import("./eventDetailPresenter.js").Event} event l'evenement auquel on veut s'inscrire
+   * @param {Array<{ event: Pick<import("../../model/event/event.js").Event, "id" | "title" | "startAt" | "endAt"> }>} conflicts
+   * @returns {Promise<boolean>} true si l'utilisateur confirme son inscription
+   */
+  confirmRegister(event, conflicts) {
+    return confirmDialog(registrationConfirmationPrompt(event, conflicts));
   }
 
   /** @param {import("./eventDetailPresenter.js").Event} event l'evenement renvoye par l'API */

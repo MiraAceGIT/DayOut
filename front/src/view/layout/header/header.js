@@ -10,10 +10,10 @@ import { renderSearchBox } from "../../components/searchBox/searchBox.js";
 
 /** @type {NavItem[]} */
 export const NAV_ITEMS = [
-  { label: "Carte",          path: "/" },
-  { label: "Événements",     path: "/events" },
-  { label: "Planning",       path: "/planning", access: "user" },
-  { label: "Mes inscriptions", path: "/my-registrations", access: "user" },
+  { label: "Carte",          path: "/",        access: "user" },
+  { label: "Événements",     path: "/events",  access: "user" },
+  { label: "Planning",       path: "/planning", access: "member" },
+  { label: "Mes inscriptions", path: "/my-registrations", access: "member" },
   { label: "Mes événements", path: "/my-events", access: "creator" },
   { label: "Administration", path: "/admin",    access: "admin" },
 ];
@@ -87,7 +87,11 @@ export function renderHeader({ onSignOut = () => {} } = {}) {
     }));
     nav.replaceChildren(...links.map(({ link }) => link));
     account.replaceChildren(...(user
-      ? [h("button", { type: "button", class: "button button--on-dark button--small", onclick: () => onSignOut() }, "Déconnexion")]
+      ? [
+        h("a", { class: "button button--on-dark button--small site-account__profile", href: routeUrl("/profile") },
+          icon("user"), h("span", { class: "site-account__label" }, "Mon profil")),
+        h("button", { type: "button", class: "button button--on-dark button--small", onclick: () => onSignOut() }, "Déconnexion"),
+      ]
       : [h("a", { class: "button button--on-dark button--small", href: routeUrl("/login") }, "Connexion")]));
     setCurrent(currentPath);
   };

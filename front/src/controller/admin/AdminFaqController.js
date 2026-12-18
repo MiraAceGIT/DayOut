@@ -9,7 +9,7 @@ import { PageLoader } from "../PageLoader.js";
 export class AdminFaqController {
   /**
    * @param {{ view: Pick<import("../../view/admin/AdminFaqView.js").AdminFaqView, "isReady" | "bind" | "editForm" | "showEntries"
-   *   | "showFieldErrors" | "confirm" | "showLoading" | "endLoading" | "showError">,
+   *   | "showFieldErrors" | "confirmDelete" | "showLoading" | "endLoading" | "showError">,
    *   api?: { fetchAll: typeof fetchAllFaq, save: typeof saveFaq, remove: typeof deleteFaq } }} options
    */
   constructor({ view, api = { fetchAll: fetchAllFaq, save: saveFaq, remove: deleteFaq } }) {
@@ -38,8 +38,8 @@ export class AdminFaqController {
         this.entries = entries;
         this.view.showEntries(entries, {
           onEdit: (e) => this.edit(e),
-          onToggle: (e) => this.act(null, () => this.api.save(e.id, { active: !e.active })),
-          onDelete: (e) => this.act(`Supprimer définitivement la question « ${e.question} » ?`, () => this.api.remove(e.id)),
+          onToggle: (e) => this.act(() => this.api.save(e.id, { active: !e.active })),
+          onDelete: (e) => this.actWithConfirm(e, () => this.api.remove(e.id)),
         });
         if (!this.editing) this.edit(null);
       },
@@ -68,9 +68,8 @@ export class AdminFaqController {
     }
   }
 
-  /** Confirmation (si demandee), action, puis relecture. @param {string|null} question @param {() => Promise<unknown>} action */
-  async act(question, action) {
-    if (question !== null && !this.view.confirm(question)) return;
+  /** Action sans confirmation, puis relecture. @param {() => Promise<unknown>} action */
+  async act(action) {
     let failure = null;
     try {
       await action();
@@ -80,5 +79,11 @@ export class AdminFaqController {
     if (this.signal?.aborted) return;
     await this.load();
     if (failure) this.view.showError(messageFor(failure));
+  }
+
+  /** Confirmation puis action, puis relecture. @param {FaqEntry} entry @param {() => Promise<unknown>} action */
+  async actWithConfirm(entry, action) {
+    if (!(await this.view.confirmDelete(entry))) return;
+    await this.act(action);
   }
 }

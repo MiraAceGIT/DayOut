@@ -30,6 +30,7 @@ class FakeElement extends FakeNode {
   replaceChildren(...nodes) { this.children = nodes; }
   addEventListener(type, fn) { this.listeners[type] = fn; }
   closest() { return null; }
+  querySelector() { return null; }
   /** @param {any} _node */
   after(_node) {}
   focus() { this.focused = true; }
@@ -64,7 +65,9 @@ class FakeForm extends FakeElement {
 globalThis.Node = /** @type {any} */ (FakeNode);
 globalThis.Element = /** @type {any} */ (FakeElement);
 globalThis.HTMLElement = /** @type {any} */ (FakeElement);
-globalThis.document = /** @type {any} */ ({ baseURI: "https://dayout.example/", createElement: (tag) => new FakeElement(tag) });
+// createElementNS : les icones SVG du menu admin.
+globalThis.document = /** @type {any} */ ({ baseURI: "https://dayout.example/", createElement: (tag) => new FakeElement(tag),
+  createElementNS: (_ns, tag) => new FakeElement(tag) });
 globalThis.window = /** @type {Window & typeof globalThis} */ ({});
 const { AdminLegalView } = await import("../src/view/admin/AdminLegalView.js");
 const { renderMarkdownBlocks } = await import("../src/view/legal/legalMarkdown.js");
@@ -197,7 +200,8 @@ describe("vue du back-office des pages legales", () => {
     const { root, els, form } = setup();
     await mountAdminLegal(/** @type {any} */ ({ root, signal: new AbortController().signal, params: new URLSearchParams({ page: "mentions-legales" }) }));
     assert.deepEqual(urls, ["/v1/legal/mentions-legales"]);
-    const current = els["admin-nav"].children[0].children.map((li) => li.children[0]).find((a) => a.getAttribute("aria-current") === "page");
+    const list = els["admin-nav"].children.find((/** @type {any} */ el) => el.tagName === "UL");
+    const current = list.children.map((/** @type {any} */ li) => li.children[0]).find((a) => a.getAttribute("aria-current") === "page");
     assert.equal(text(current), "Pages légales");
     assert.equal(form.fields.title.value, "Mentions");
   });

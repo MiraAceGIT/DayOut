@@ -21,6 +21,7 @@ CREATE TABLE legal_pages (
 CREATE TABLE contact_messages (
   id          CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   user_id     CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  name        VARCHAR(100) NOT NULL,
   email       VARCHAR(190) NOT NULL,
   subject     VARCHAR(160) NOT NULL,
   body        TEXT         NOT NULL,
@@ -29,6 +30,7 @@ CREATE TABLE contact_messages (
   handled_by  CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
   created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
+  CONSTRAINT chk_contact_subject CHECK (subject IN ('question', 'technical', 'report', 'partnership', 'other')),
   KEY idx_contact_user (user_id),
   KEY idx_contact_handler (handled_by),
   KEY idx_contact_handled (handled),

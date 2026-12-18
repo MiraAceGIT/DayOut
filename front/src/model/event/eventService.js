@@ -6,11 +6,12 @@ import { DEFAULT_PAGE_LIMIT } from "../common/pageQueryMapper.js";
 /** @typedef {import("./eventDto.js").EventPageDto} EventPageDto */
 
 /** @param {{ limit?: number, offset?: number, from?: string, query?: string,
- *             origin?: { lat: number, lng: number }, radiusKm?: number, signal?: AbortSignal }} [options] */
+ *             origin?: { lat: number, lng: number }, radiusKm?: number, signal?: AbortSignal,
+ *             filters?: import("./eventFilterParams.js").FilterState }} [options] */
 export async function fetchUpcomingEventPage({
-  limit = DEFAULT_PAGE_LIMIT, offset = 0, from, query: keyword = "", origin, radiusKm, signal,
+  limit = DEFAULT_PAGE_LIMIT, offset = 0, from, query: keyword = "", origin, radiusKm, filters, signal,
 } = {}) {
-  const query = toEventQuery({ limit, offset, from, keyword, origin, radiusKm });
+  const query = toEventQuery({ limit, offset, from, keyword, origin, radiusKm, filters });
   /** @type {EventPageDto} */
   const page = await api.get(`/events?${query}`, { signal });
   return {

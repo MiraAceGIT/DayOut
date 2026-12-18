@@ -66,7 +66,7 @@ export class EventFormView {
   /** @param {{ slug: string, label: string }[]} categories @param {boolean} hasSchool */
   showForm(categories, hasSchool) {
     this.categories.replaceChildren(...categories.map((c) =>
-      h("label", { class: "event-form__check" }, h("input", { type: "checkbox", name: "categories", value: c.slug }), ` ${c.label}`)));
+      h("label", { class: "event-form__category" }, h("input", { type: "checkbox", name: "categories", value: c.slug }), ` ${c.label}`)));
     this.schoolOnly.disabled = !hasSchool;
     this.form.hidden = false;
     this.status.textContent = "";

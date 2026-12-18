@@ -71,7 +71,7 @@ export function startRouter({
 
     if (!initial) {
       window.scrollTo(0, 0);
-      root.focus();
+      root.focus({ preventScroll: true });
     }
   }
 

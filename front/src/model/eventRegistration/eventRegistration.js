@@ -11,18 +11,19 @@
 
 /**
  * Ce que le bloc d'inscription propose. Sert a l'affichage seulement : l'API reste juge (ecole, score, e-mail...).
- * @typedef {"paid"|"visitor"|"own"|"registered"|"registeredLocked"|"closed"|"restricted"|"full"|"open"} RegistrationState
+ * @typedef {"paid"|"visitor"|"admin"|"own"|"registered"|"registeredLocked"|"closed"|"restricted"|"full"|"open"} RegistrationState
  */
 
 /**
  * @param {Event} event
- * @param {{ id: string, school?: { id: string } | null } | null} user  compte connecte (avec son ecole), null pour un visiteur
+ * @param {{ id: string, role?: string, school?: { id: string } | null } | null} user  compte connecte (avec son ecole), null pour un visiteur
  * @param {boolean} registered          inscription active du compte a cet evenement
  * @param {Date} [now]
  * @returns {RegistrationState}
  */
 export function registrationState(event, user, registered, now = new Date()) {
   if (event.isPaid) return "paid";
+  if (user?.role === "admin") return "admin";
   if (user && event.creator?.id === user.id) return "own";
   const started = new Date(event.startAt).getTime() <= now.getTime();
   if (registered) return started ? "registeredLocked" : "registered";
@@ -32,4 +33,29 @@ export function registrationState(event, user, registered, now = new Date()) {
   if (user && event.schoolRestricted && user.school?.id !== event.schoolRestricted.id) return "restricted";
   if (event.availability === "full") return "full";
   return user ? "open" : "visitor";
+}
+
+/**
+ * Verifie si deux evenements se chevauchent dans le temps.
+ * @param {Pick<Event, "startAt" | "endAt">} eventA
+ * @param {Pick<Event, "startAt" | "endAt">} eventB
+ * @returns {boolean}
+ */
+export function eventsOverlap(eventA, eventB) {
+  const startA = new Date(eventA.startAt).getTime();
+  const endA = new Date(eventA.endAt).getTime();
+  const startB = new Date(eventB.startAt).getTime();
+  const endB = new Date(eventB.endAt).getTime();
+  // Chevauchement si A commence avant la fin de B ET B commence avant la fin de A
+  return startA < endB && startB < endA;
+}
+
+/**
+ * Trouve les evenements qui entrent en conflit avec l'evenement cible.
+ * @param {Pick<Event, "startAt" | "endAt">} targetEvent
+ * @param {EventRegistration[]} registrations
+ * @returns {EventRegistration[]}
+ */
+export function findConflicts(targetEvent, registrations) {
+  return registrations.filter((reg) => eventsOverlap(targetEvent, reg.event));
 }

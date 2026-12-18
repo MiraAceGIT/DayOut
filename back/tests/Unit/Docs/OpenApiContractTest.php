@@ -9,6 +9,12 @@ use App\Model\Category\CategoryDto;
 use App\Model\Common\MoneyDto;
 use App\Model\Common\PageDto;
 use App\Model\Common\PageRequest;
+use App\Model\Contact\ContactMessageCreateDto;
+use App\Model\Contact\ContactMessageDto;
+use App\Model\Contact\ContactMessageFindQuery;
+use App\Model\Contact\ContactMessageUpdateDto;
+use App\Model\Contact\ContactReceiptDto;
+use App\Model\Contact\ContactSubject;
 use App\Model\Creator\CreatorDto;
 use App\Model\Creator\CreatorFindQuery;
 use App\Model\Event\EventCreateDto;
@@ -45,7 +51,12 @@ use App\Model\User\EmailConfirmation\EmailVerificationDto;
 use App\Model\User\Registration\RegisteredUserDto;
 use App\Model\User\Registration\UserCreateDto;
 use App\Model\User\Role;
+use App\Model\Weather\WeatherDayDto;
+use App\Model\Weather\WeatherDto;
+use App\Model\Weather\WeatherHourDto;
+use App\Model\Weather\WeatherStatus;
 use App\Shared\Uuid7;
+use DateTimeImmutable;
 use ReflectionProperty;
 use Tests\Support\AppRouter;
 use Tests\Support\Ids;
@@ -194,6 +205,42 @@ final class OpenApiContractTest extends TestCase
         $this->assertArrayNotHasKey('required', $schemas['LegalUpdate']);
     }
 
+    public function testContactSchemasMatchTheirDtosAndRoutes(): void
+    {
+        $spec = $this->spec();
+        $schemas = $spec['components']['schemas'];
+        $message = new ContactMessageDto(Uuid7::generate(), 'N', 'n@isep.fr', ContactSubject::Other, 'M', false, null, '2026-12-14T09:00:00+00:00');
+        $keys = array_keys($message->jsonSerialize());
+        $this->assertSame($keys, array_keys($schemas['ContactMessage']['properties']));
+        $this->assertSame($keys, $schemas['ContactMessage']['required']);
+        $receipt = array_keys((new ContactReceiptDto('N', 'n@isep.fr', ContactSubject::Other))->jsonSerialize());
+        $this->assertSame($receipt, array_keys($schemas['ContactReceipt']['properties']));
+        $this->assertSame($receipt, $schemas['ContactReceipt']['required']);
+
+        $create = $schemas['ContactMessageCreate'];
+        $this->assertSame(array_keys(ContactMessageCreateDto::RULES), array_keys($create['properties']));
+        $this->assertSame(['name', 'email', 'subject', 'message'], $create['required']);
+        $this->assertSame(ContactMessageCreateDto::NAME_MAX, $create['properties']['name']['maxLength']);
+        $this->assertSame([ContactMessageCreateDto::MESSAGE_MIN, ContactMessageCreateDto::MESSAGE_MAX],
+            [$create['properties']['message']['minLength'], $create['properties']['message']['maxLength']]);
+        $this->assertSame(array_column(ContactSubject::cases(), 'value'), $schemas['ContactSubject']['enum']);
+        $this->assertSame(array_keys(ContactMessageUpdateDto::RULES), array_keys($schemas['ContactMessageUpdate']['properties']));
+
+        $page = $schemas['ContactMessagePage'];
+        $this->assertSame(array_keys(PageDto::of([], new PageRequest(), 0)->jsonSerialize()), $page['required']);
+        $this->assertSame('#/components/schemas/ContactMessage', $page['properties']['items']['items']['$ref']);
+
+        $paths = $spec['paths'];
+        $this->assertSame([], $paths['/v1/contact-messages']['post']['security']);
+        foreach ([['/v1/admin/contact-messages', 'get'], ['/v1/admin/contact-messages/{id}', 'get'],
+            ['/v1/admin/contact-messages/{id}', 'patch']] as [$path, $method]) {
+            $this->assertSame([['bearerAuth' => []]], $paths[$path][$method]['security'], "$method $path");
+            $this->assertArrayHasKey('401', $paths[$path][$method]['responses'], "$method $path");
+        }
+        $documented = array_map(static fn (array $p): string => $p['name'], $paths['/v1/admin/contact-messages']['get']['parameters']);
+        $this->assertSame(array_keys(ContactMessageFindQuery::rules()), $documented);
+    }
+
     public function testRegistrationSchemasMatchTheirDtos(): void
     {
         $schemas = $this->spec()['components']['schemas'];
@@ -273,6 +320,21 @@ final class OpenApiContractTest extends TestCase
         $this->assertSame(['name', 'day'], $schemas['PlanningCreate']['required']);
         $this->assertSame(array_keys(PlanningUpdateDto::rules()), array_keys($schemas['PlanningUpdate']['properties']));
         $this->assertArrayNotHasKey('required', $schemas['PlanningUpdate']);
+    }
+
+    public function testWeatherSchemasMatchTheirDtos(): void
+    {
+        $schemas = $this->spec()['components']['schemas'];
+        $hour = new WeatherHourDto(new DateTimeImmutable('2030-01-10T17:00:00+00:00'), 61, 6, 70);
+        $day = new WeatherDayDto('2030-01-10', true, null, 61, 3, 9, 70, 24, true, [$hour]);
+        $weather = new WeatherDto(WeatherStatus::Forecast, true, null, [$day]);
+
+        foreach (['Weather' => $weather, 'WeatherDay' => $day, 'WeatherHour' => $hour] as $name => $dto) {
+            $keys = array_keys($dto->jsonSerialize());
+            $this->assertSame($keys, array_keys($schemas[$name]['properties']), "$name: properties, in DTO order");
+            $this->assertSame($keys, $schemas[$name]['required'], "$name: every field is always present");
+        }
+        $this->assertSame(array_column(WeatherStatus::cases(), 'value'), $schemas['Weather']['properties']['status']['enum']);
     }
 
     public function testEveryPlanningOperationRequiresTheBearerToken(): void

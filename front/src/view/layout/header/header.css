@@ -1,5 +1,9 @@
 .site-header {
+  position: sticky;
+  top: 0;
+  z-index: 1200; /* au-dessus des cartes Leaflet (1000) et de la fiche du point (1100) */
   flex-shrink: 0;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .06), 0 8px 24px -12px rgba(36, 18, 56, .6);
   min-height: var(--header-min-height);
   background: var(--color-brand);
   color: var(--color-on-brand);
@@ -28,30 +32,53 @@
   white-space: nowrap;
 }
 .site-account__name { font-weight: 600; }
+.site-account__profile { gap: var(--space-2); }
 @media (max-width: 540px) {
   .site-account__name { display: none; }
+  .site-header__inner { column-gap: var(--space-2); }
+  .site-account__profile { width: 36px; padding: 0; }
+  .site-account__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 .site-header__menu { display: contents; }
 
 .site-nav {
   display: flex;
-  gap: var(--space-1) var(--space-5);
+  gap: var(--space-1);
 }
 
 .site-nav__link {
-  padding-block: var(--space-2);
-  color: var(--color-on-brand);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  color: var(--color-on-brand-muted);
   font-weight: 600;
   text-decoration: none;
-  text-underline-offset: 8px;
   white-space: nowrap;
+  transition: background-color var(--duration) ease, color var(--duration) ease;
 }
-.site-nav__link:hover { text-decoration: underline; }
-.site-nav__link[aria-current="page"] {
-  text-decoration: underline;
-  text-decoration-color: var(--color-action);
-  text-decoration-thickness: 3px;
+.site-nav__link:hover { color: var(--color-on-brand); background: rgba(255, 255, 255, .08); }
+.site-nav__link[aria-current="page"] { color: var(--color-on-brand); background: rgba(255, 255, 255, .12); }
+.site-nav__link[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 50%;
+  background: var(--color-action);
 }
 
 .site-header__burger {

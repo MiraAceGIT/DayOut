@@ -30,7 +30,7 @@ const summaries = [
 function viewStub() {
   return {
     isReady: true, state: "idle", shown: null, legsShown: null, source: null, mode: null, busy: false,
-    error: null, actionError: null, removed: null, confirm: true,
+    error: null, actionError: null, removed: null, confirm: true, confirmRemove: true,
     /** @type {any} */ handlers: null,
     bind(handlers) { this.handlers = handlers; },
     showLoading() { this.state = "loading"; },
@@ -44,7 +44,8 @@ function viewStub() {
     setBusy(busy) { this.busy = busy; },
     announceRemoved(title) { this.removed = title; },
     showActionError(message) { this.actionError = message; },
-    confirmDelete() { return this.confirm; },
+    async confirmDelete() { return this.confirm; },
+    async confirmRemoveEvent() { return this.confirmRemove; },
   };
 }
 
@@ -122,7 +123,7 @@ describe("page Mon planning", () => {
     assert.equal(view.shown.conflicts, 1);
   });
 
-  it("retire un événement et l'annonce", async () => {
+  it("retire un événement apres confirmation et l'annonce", async () => {
     const { controller, view, calls } = setup();
     await controller.start();
     await view.handlers.onRemoveEvent("2");
@@ -131,6 +132,16 @@ describe("page Mon planning", () => {
     assert.deepEqual(view.shown.planning.events.map((e) => e.id), ["1"]);
     assert.equal(view.shown.list.find((p) => p.id === "p1").eventCount, 1, "le sélecteur suit");
     assert.equal(view.busy, false);
+  });
+
+  it("ne retire pas un événement si l'utilisateur annule la confirmation", async () => {
+    const { controller, view, calls } = setup();
+    await controller.start();
+    view.confirmRemove = false;
+    await view.handlers.onRemoveEvent("2");
+    assert.equal(calls.some(([name]) => name === "remove"), false);
+    assert.equal(view.removed, null);
+    assert.deepEqual(view.shown.planning.events.map((e) => e.id), ["1", "2"]);
   });
 
   it("en cas d'échec d'une écriture, garde le planning affiché et montre l'erreur", async () => {

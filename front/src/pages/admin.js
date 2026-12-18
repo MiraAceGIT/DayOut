@@ -7,6 +7,10 @@ import { AdminUsersController } from "../controller/admin/AdminUsersController.j
 import { AdminDashboardView } from "../view/admin/AdminDashboardView.js";
 import { AdminUsersView } from "../view/admin/AdminUsersView.js";
 import { renderAdminNav } from "../view/admin/adminNav.js";
+import { AdminContactMessageController } from "../controller/admin/AdminContactMessageController.js";
+import { AdminContactMessagesController } from "../controller/admin/AdminContactMessagesController.js";
+import { AdminContactMessageView } from "../view/admin/AdminContactMessageView.js";
+import { AdminContactMessagesView } from "../view/admin/AdminContactMessagesView.js";
 
 /** @param {import("../app/router.js").PageContext} page */
 export function mountAdminDashboard({ root, signal }) {
@@ -30,4 +34,18 @@ export function mountAdminLegal({ root, signal, params }) {
 export function mountAdminUsers({ root, signal, params }) {
   renderAdminNav(root, "/admin/users");
   return new AdminUsersController({ view: new AdminUsersView(root), params }).start({ signal });
+}
+
+/** @param {import("../app/router.js").PageContext} page */
+export function mountAdminContactMessages({ root, signal, params }) {
+  renderAdminNav(root, "/admin/contact-messages");
+  return new AdminContactMessagesController({ view: new AdminContactMessagesView(root), params }).start({ signal });
+}
+
+/** @param {import("../app/router.js").PageContext} page */
+export function mountAdminContactMessage({ root, signal, params }) {
+  renderAdminNav(root, "/admin/contact-messages");
+  const ids = params.getAll("id");
+  return new AdminContactMessageController({ view: new AdminContactMessageView(root), id: ids.length === 1 ? ids[0] : null })
+    .start({ signal });
 }

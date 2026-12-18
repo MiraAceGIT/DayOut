@@ -20,14 +20,18 @@
 @import url("../../src/view/components/event/eventCard/eventCard.css");
 @import url("../../src/view/components/event/eventPopup/eventPopup.css");
 @import url("../../src/view/event/event.css");
+@import url("../../src/view/event/events.css");
 @import url("../../src/view/event/myEvents.css");
 @import url("../../src/view/planning/planning.css");
 @import url("../../src/view/faq/faq.css");
 @import url("../../src/view/legal/legal.css");
 @import url("../../src/view/user/user.css");
+@import url("../../src/view/profile/profile.css");
 @import url("../../src/view/admin/admin.css");
+@import url("../../src/view/contact/contact.css");
 @import url("../../src/view/components/passwordToggle/passwordToggle.css");
 @import url("../../src/view/components/tabs/tabs.css");
+@import url("../../src/view/components/dateRange/dateRange.css");
 @import url("../../src/view/components/dialog/dialog.css");
 @import url("../../src/view/home/home.css");
 @import url("../../src/view/home/pointCard/pointCard.css");
@@ -35,3 +39,4 @@
 @import url("../../src/view/home/resultsList/resultsList.css");
 @import url("../../src/view/home/map/map.css");
 @import url("../../src/view/home/map/mapLegend.css");
+@import url("../../src/view/welcome/welcome.css");

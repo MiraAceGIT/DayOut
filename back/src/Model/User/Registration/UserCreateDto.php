@@ -100,6 +100,27 @@ final readonly class UserCreateDto
         return $this->profile === Role::Creator;
     }
 
+    public static function passwordError(string $password): ?string
+    {
+        if (strlen($password) > self::PASSWORD_MAX_BYTES) {
+            return 'Must be at most ' . self::PASSWORD_MAX_BYTES . ' bytes';
+        }
+        if (preg_match('/\p{Lu}/u', $password) !== 1 || preg_match('/\d/', $password) !== 1) {
+            return 'Must contain an uppercase letter and a digit';
+        }
+        return null;
+    }
+
+    /** @param array<mixed> $interests */
+    public static function interestsError(array $interests): ?string
+    {
+        if (!array_is_list($interests) || $interests === []
+            || array_filter($interests, static fn (mixed $slug): bool => !is_string($slug) || $slug === '') !== []) {
+            return 'Must be a non-empty list of category slugs';
+        }
+        return null;
+    }
+
     /**
      * @param array<string, mixed> $clean
      * @return array<string, string>
@@ -107,20 +128,17 @@ final readonly class UserCreateDto
     private static function crossFieldErrors(array $clean): array
     {
         $errors = [];
-        $password = $clean['password'];
-        if (strlen($password) > self::PASSWORD_MAX_BYTES) {
-            $errors['password'] = 'Must be at most ' . self::PASSWORD_MAX_BYTES . ' bytes';
-        } elseif (preg_match('/\p{Lu}/u', $password) !== 1 || preg_match('/\d/', $password) !== 1) {
-            $errors['password'] = 'Must contain an uppercase letter and a digit';
+        $passwordError = self::passwordError($clean['password']);
+        if ($passwordError !== null) {
+            $errors['password'] = $passwordError;
         }
         if ($clean['termsAccepted'] !== true) {
             $errors['termsAccepted'] = 'The terms of use must be accepted';
         }
 
-        $interests = $clean['interests'];
-        if (!array_is_list($interests) || $interests === []
-            || array_filter($interests, static fn (mixed $slug): bool => !is_string($slug) || $slug === '') !== []) {
-            $errors['interests'] = 'Must be a non-empty list of category slugs';
+        $interestsError = self::interestsError($clean['interests']);
+        if ($interestsError !== null) {
+            $errors['interests'] = $interestsError;
         }
 
         $individual = $clean['individual'] ?? false;

@@ -21,6 +21,7 @@ final class DbErrorMapper
         50305 => [403, 'EMAIL_NOT_VERIFIED'],
         50306 => [403, 'EVENT_SCHOOL_RESTRICTED'],
         50307 => [409, 'EVENT_EXTERNAL_TICKETING'],
+        50308 => [403, 'ADMIN_CANNOT_REGISTER'],
         50401 => [403, 'ADMIN_REQUIRED'],
         50402 => [403, 'ADMIN_REQUIRED'],
         50403 => [403, 'ADMIN_REQUIRED'],
