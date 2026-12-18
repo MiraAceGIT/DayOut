@@ -1,10 +1,9 @@
 import { isApiError, messageFor } from "../../core/errors.js";
 import { fetchEvent } from "../../model/event/eventService.js";
-import { registrationState } from "../../model/eventRegistration/eventRegistration.js";
+import { findConflicts, registrationState } from "../../model/eventRegistration/eventRegistration.js";
 import { fetchMyRegistration, fetchMyUpcomingRegistrations, registerToEvent, unregisterFromEvent } from "../../model/eventRegistration/eventRegistrationService.js";
 import { currentSession } from "../../model/session/SessionStore.js";
 import { LatestTask } from "../../shared/LatestTask.js";
-import { findConflicts } from "../../view/event/registrationPresenter.js";
 
 /** @typedef {import("../../model/event/event.js").Event} Event */
 /** @typedef {import("../../model/eventRegistration/eventRegistration.js").RegistrationState} RegistrationState */

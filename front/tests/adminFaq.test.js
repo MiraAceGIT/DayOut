@@ -18,7 +18,8 @@ function viewStub(answer = true) {
     bind({ onSubmit }) { this.submit = onSubmit; },
     editForm(entry, nextOrder) { this.form = { entry, nextOrder }; },
     showEntries(_entries, handlers) { this.shown += 1; this.handlers = handlers; },
-    showFieldErrors(errors) { this.errors = errors; }, confirm: () => answer,
+    showFieldErrors(errors) { this.errors = errors; },
+    async confirmDelete(_entry) { return answer; },
     showLoading() {}, endLoading() {}, showError(message) { this.error = message; },
   };
 }

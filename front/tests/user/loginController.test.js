@@ -125,7 +125,7 @@ describe("session de l'application", () => {
     const labels = (role) => visibleNavItems((access) => new AppSessionController({ store: Object.assign(new SessionStore(), {
       session: role ? { ...session, user: { ...session.user, role } } : null,
     }) }).accessFor(access) === "allow").map((item) => item.label);
-    assert.deepEqual(labels(null), ["Carte", "Événements"], "visiteur ne voit pas Planning");
+    assert.deepEqual(labels(null), [], "visiteur ne voit aucun lien (Carte et Événements nécessitent une connexion)");
     assert.deepEqual(labels("participant"), ["Carte", "Événements", "Planning", "Mes inscriptions"]);
     assert.deepEqual(labels("creator"), ["Carte", "Événements", "Planning", "Mes inscriptions", "Mes événements"]);
     assert.deepEqual(labels("admin"), ["Carte", "Événements", "Administration"]);
