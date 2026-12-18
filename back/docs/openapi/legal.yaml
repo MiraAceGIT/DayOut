@@ -1,6 +1,6 @@
 tags:
   - name: legal
-    description: Pages legales publiques (mentions legales, CGU)
+    description: Pages legales publiques (mentions legales, CGU), modifiables par les administrateurs
 
 paths:
   /v1/legal/{slug}:
@@ -15,16 +15,37 @@ paths:
           required: true
           schema: { type: string, pattern: "^[a-z0-9-]+$", examples: [mentions-legales] }
       responses:
-        "200":
-          description: La page demandee
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data]
-                properties:
-                  data: { $ref: "#/components/schemas/LegalPage" }
+        "200": { $ref: "#/components/responses/LegalPageOk" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/InternalError" }
+    patch:
+      tags: [legal]
+      summary: Modifier une page legale
+      description: >-
+        Reserve aux administrateurs non bannis (back-office des CGU et des mentions legales). Seuls les champs envoyes
+        changent ; updatedAt est pose par le serveur a chaque enregistrement, meme si le texte est
+        identique. content est du Markdown stocke brut.
+      operationId: updateLegalPage
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[a-z0-9-]+$", examples: [cgu] }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LegalUpdate" }
+      responses:
+        "200": { $ref: "#/components/responses/LegalPageOk" }
+        "400": { $ref: "#/components/responses/LegalBadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/LegalForbidden" }
+        "404": { $ref: "#/components/responses/LegalNotFound" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/ValidationError" }
         "500": { $ref: "#/components/responses/InternalError" }
 
 components:
@@ -35,5 +56,41 @@ components:
       properties:
         slug: { type: string, examples: [mentions-legales] }
         title: { type: string, examples: [Mentions legales] }
-        content: { type: string, description: Contenu en Markdown }
-        updatedAt: { type: string }
+        content: { type: string, description: Contenu en Markdown ; a afficher sans jamais l'interpreter comme du HTML }
+        updatedAt: { type: string, format: date-time }
+    LegalUpdate:
+      type: object
+      description: >-
+        Au moins un des deux champs ; texte non vide (ni espaces, ni espaces insecables seuls), null refuse ; longueurs en
+        caracteres. Les autres champs sont ignores.
+      minProperties: 1
+      properties:
+        title: { type: string, minLength: 1, maxLength: 160, pattern: '\S' }
+        content: { type: string, minLength: 1, maxLength: 100000, pattern: '\S' }
+  responses:
+    LegalPageOk:
+      description: La page legale et sa date de derniere modification
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data: { $ref: "#/components/schemas/LegalPage" }
+    LegalBadRequest:
+      description: JSON invalide (`BAD_REQUEST`)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    LegalNotFound:
+      description: Page absente de la base (`LEGAL_PAGE_NOT_FOUND`)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    LegalForbidden:
+      description: >-
+        Role admin requis, verifie avant l'action (`ROLE_REQUIRED`, middleware `RequireRole`) ;
+        admin banni ou retrograde entre-temps (`LEGAL_ADMIN_REQUIRED`)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }

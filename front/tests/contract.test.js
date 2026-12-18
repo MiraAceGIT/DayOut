@@ -7,6 +7,7 @@ import { toCategory } from "../src/model/category/categoryMapper.js";
 import { toEvent, toEventDto } from "../src/model/event/eventMapper.js";
 import { toEventRegistration } from "../src/model/eventRegistration/eventRegistrationMapper.js";
 import { toCreator } from "../src/model/creator/creatorMapper.js";
+import { toLegalPage } from "../src/model/legal/legalMapper.js";
 import { toSchool } from "../src/model/school/schoolMapper.js";
 import { toEmailVerification, toRegisteredUser } from "../src/model/user/userMapper.js";
 import { toUserCreateDto } from "../src/model/user/userRequestMapper.js";
@@ -185,6 +186,14 @@ describe("contrat avec la spec OpenAPI du back", { skip }, () => {
     const dto = Object.fromEntries(fields.map((f) => [f, sample(schemas.Event.properties[f])]));
     dto.categories = [];
     assert.deepEqual(Object.keys(toEventDto(toEvent(/** @type {any} */ (dto)))), fields);
+  });
+
+  it("les pages legales suivent LegalPage, et leur modification LegalUpdate", () => {
+    const fields = Object.keys(schemas.LegalPage.properties);
+    assert.deepEqual(typedefProperties("legal/legalDto.js", "LegalPageDto"), fields);
+    const read = keysReadBy(toLegalPage, Object.fromEntries(fields.map((f) => [f, sample(schemas.LegalPage.properties[f])])));
+    assert.deepEqual(fields.filter((f) => !read.has(f)), [], "champs de l'API ignores par toLegalPage");
+    assert.deepEqual(typedefProperties("legal/legalDto.js", "LegalUpdateDto"), Object.keys(schemas.LegalUpdate.properties));
   });
 
   it("l'inscription a un evenement suit les schemas EventRegistration et EventRegistrationList", () => {

@@ -6,4 +6,11 @@
  * @property {string} updatedAt
  */
 
+/**
+ * Corps de PATCH /legal/{slug} (back-office) : seuls les champs envoyes changent.
+ * @typedef {object} LegalUpdateDto
+ * @property {string} [title]
+ * @property {string} [content]
+ */
+
 export {};

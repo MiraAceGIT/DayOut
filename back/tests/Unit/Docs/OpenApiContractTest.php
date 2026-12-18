@@ -29,6 +29,8 @@ use App\Model\Faq\FaqCreateDto;
 use App\Model\Faq\FaqDto;
 use App\Model\Faq\FaqFindQuery;
 use App\Model\Faq\FaqUpdateDto;
+use App\Model\Legal\LegalDto;
+use App\Model\Legal\LegalUpdateDto;
 use App\Model\Planning\LegStatus;
 use App\Model\Planning\PlanningCreateDto;
 use App\Model\Planning\PlanningDto;
@@ -191,6 +193,16 @@ final class OpenApiContractTest extends TestCase
         $this->assertSame(['question', 'answer'], $schemas['FaqCreate']['required']);
         $this->assertSame(array_keys(FaqUpdateDto::rules()), array_keys($schemas['FaqUpdate']['properties']));
         $this->assertArrayNotHasKey('required', $schemas['FaqUpdate']);
+    }
+
+    public function testLegalSchemasMatchTheirDtos(): void
+    {
+        $schemas = $this->spec()['components']['schemas'];
+        $keys = array_keys((new LegalDto('cgu', 'CGU', '# CGU', '2026-12-01T00:00:00+00:00'))->jsonSerialize());
+        $this->assertSame($keys, array_keys($schemas['LegalPage']['properties']));
+        $this->assertSame($keys, $schemas['LegalPage']['required']);
+        $this->assertSame(array_keys(LegalUpdateDto::RULES), array_keys($schemas['LegalUpdate']['properties']));
+        $this->assertArrayNotHasKey('required', $schemas['LegalUpdate']);
     }
 
     public function testContactSchemasMatchTheirDtosAndRoutes(): void
