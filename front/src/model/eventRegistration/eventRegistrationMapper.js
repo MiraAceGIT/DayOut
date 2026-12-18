@@ -13,6 +13,18 @@ export function toEventRegistration(dto) {
   };
 }
 
+/** @typedef {import("./eventRegistrationDto.js").EventRegistrantsDto} EventRegistrantsDto */
+/** @typedef {import("./eventRegistration.js").EventRegistrants} EventRegistrants */
+
+/** @param {EventRegistrantsDto} dto @returns {EventRegistrants} */
+export function toEventRegistrants(dto) {
+  return {
+    event: toEvent(dto.event),
+    items: dto.items.map(({ id, firstName, lastName, school, status, registeredAt }) =>
+      ({ id, firstName, lastName, school, status, registeredAt })),
+  };
+}
+
 /** @param {EventRegistrationDto[]} dtos @returns {EventRegistration[]} */
 export function toEventRegistrations(dtos) {
   return dtos.map(toEventRegistration);
