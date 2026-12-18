@@ -43,13 +43,13 @@ export class MyEventsView {
 
   /** @param {{ upcoming: Event[], past: Event[] }} events @param {EventHandlers} handlers */
   showEvents({ upcoming, past }, handlers) {
-    this.upcoming.replaceChildren(...upcoming.map((e) => this.item(e, handlers)));
-    this.past.replaceChildren(...past.map((e) => this.item(e, handlers)));
+    this.upcoming.replaceChildren(...upcoming.map((e) => this.item(e, handlers, false)));
+    this.past.replaceChildren(...past.map((e) => this.item(e, handlers, true)));
     this.status.textContent = upcoming.length + past.length === 0 ? "Tu n'as pas encore créé d'événement." : "";
   }
 
-  /** @param {Event} event @param {EventHandlers} handlers */
-  item(event, { onPublish, onCancel, onDelete }) {
+  /** @param {Event} event @param {EventHandlers} handlers @param {boolean} past */
+  item(event, { onPublish, onCancel, onDelete }, past) {
     const button = (/** @type {string} */ label, /** @type {() => void} */ action) =>
       h("button", { class: "button button--secondary button--small", type: "button", onClick: action }, label);
     const places = event.capacity === null ? "" : ` / ${event.capacity}`;
@@ -66,8 +66,8 @@ export class MyEventsView {
         event.status === "draft" ? null
           : h("a", { class: "button button--secondary button--small", href: link("/event-registrants", { id: event.id }) }, "Voir les inscrits"),
         event.status === "draft" ? button("Publier", () => onPublish(event)) : null,
-        event.status === "draft" ? button("Supprimer", () => onDelete(event)) : null,
-        event.status === "published" ? button("Annuler l'événement", () => onCancel(event)) : null),
+        event.status === "draft" && !past ? button("Supprimer", () => onDelete(event)) : null,
+        event.status === "published" && !past ? button("Annuler l'événement", () => onCancel(event)) : null),
     );
   }
 

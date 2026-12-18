@@ -17,7 +17,9 @@ final class SchoolControllerTest extends HttpTestCase
         $this->assertCount(15, $schools);
         $names = array_column($schools, 'name');
         $sorted = $names;
-        sort($sorted, SORT_STRING | SORT_FLAG_CASE);
+        // Collation utf8mb4_unicode_ci : « École » se range avec les E.
+        $fold = static fn (string $name): string => strtolower(strtr($name, ['É' => 'E', 'é' => 'e', 'è' => 'e']));
+        usort($sorted, static fn (string $a, string $b): int => strcmp($fold($a), $fold($b)));
         $this->assertSame($sorted, $names);
         $isep = array_values(array_filter($schools, static fn (array $s): bool => $s['id'] === SeedIds::school(1)))[0];
         $this->assertSame(['id', 'name', 'shortName', 'emailDomain', 'city', 'latitude', 'longitude'], array_keys($isep));

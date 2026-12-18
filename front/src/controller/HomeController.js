@@ -7,7 +7,8 @@ import { cleanKeyword } from "../model/common/keyword.js";
 import { normalizePageLimit } from "../model/common/pageQueryMapper.js";
 import { reverseGeocode as reverseGeocodeIgn, searchAddresses as searchAddressesInArea } from "../model/address/addressService.js";
 import { fetchUpcomingEvents } from "../model/event/eventService.js";
-import { MapSearch } from "../model/mapSearch/MapSearch.js";
+import { filtersFromParams, filtersToParams } from "../model/event/eventFilterParams.js";
+import { MAP_SORTS, MapSearch, widerRadiusKm } from "../model/mapSearch/MapSearch.js";
 import { LatestTask } from "../shared/LatestTask.js";
 import { AddressLookup } from "./AddressLookup.js";
 import { OriginPicker } from "./OriginPicker.js";
@@ -63,12 +64,14 @@ export class HomeController {
     this.setParam = () => {};
   }
 
-  /** @param {{ query?: string, signal?: AbortSignal, setParam?: (name: string, value: string) => void }} [options] */
-  async start({ query = "", signal, setParam = () => {} } = {}) {
+  /** @param {{ query?: string, params?: URLSearchParams, signal?: AbortSignal,
+   *   setParam?: (name: string, value: string) => void }} [options] */
+  async start({ query = "", params, signal, setParam = () => {} } = {}) {
     if (!this.view.isReady || this.started || signal?.aborted) return;
     this.started = true;
     this.setParam = setParam;
     this.keyword = cleanKeyword(query);
+    if (params) this.state.setFilters(filtersFromParams(params, MAP_SORTS));
     const remembered = this.session.origin;
     if (remembered) this.state.setOrigin(remembered);
     const { origin, radiusKm } = this.state.criteria;
@@ -76,6 +79,10 @@ export class HomeController {
     this.view.bind({
       onRadius: (km) => this.setRadius(km),
       onFilter: (name, on) => this.setFlag(name, on),
+      onPeriod: (period) => this.changeFilters(() => this.state.setPeriod(period)),
+      onDates: (start, end) => this.changeFilters(() => this.state.setDates(start, end)),
+      onSort: (sort) => this.changeFilters(() => this.state.setSort(sort)),
+      onResetFilters: () => this.changeFilters(() => this.state.resetFilters()),
       onCategory: (slug, on) => this.toggleCategory(slug, on),
       onSelect: (id) => this.select(id, { from: "list" }),
       onAddressInput: (text) => this.addresses.input(text, this.state.criteria.origin),
@@ -153,7 +160,12 @@ export class HomeController {
   render() {
     if (!this.state.isReady) return;
     const result = this.state.results();
+    const activeFilters = this.state.activeFilters;
     this.view.showResults(result, this.state.selectedId);
+    this.view.showFilters(this.state.filters, this.state.filterCounts(), activeFilters);
+    this.view.showEmpty({
+      shown: result.items.length === 0, activeFilters, widerRadiusKm: widerRadiusKm(this.state.criteria.radiusKm),
+    });
     this.view.showSuggestions(this.state.suggestions());
     this.map.showEvents(result.items, this.state.selectedId);
   }
@@ -196,16 +208,21 @@ export class HomeController {
     }
   }
 
+  /** @param {() => void} change */
+  changeFilters(change) {
+    change();
+    this.render();
+    for (const [name, value] of filtersToParams(this.state.filters, MAP_SORTS)) this.setParam(name, value);
+  }
+
   /** @param {string} name @param {boolean} on */
   setFlag(name, on) {
-    this.state.setFlag(name, on);
-    this.render();
+    this.changeFilters(() => this.state.setFlag(name, on));
   }
 
   /** @param {string} slug @param {boolean} on */
   toggleCategory(slug, on) {
-    this.state.toggleCategory(slug, on);
-    this.render();
+    this.changeFilters(() => this.state.toggleCategory(slug, on));
   }
 
   /** @param {string} id @param {{ from: string }} options */

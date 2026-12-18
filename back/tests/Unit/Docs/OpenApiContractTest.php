@@ -9,6 +9,12 @@ use App\Model\Category\CategoryDto;
 use App\Model\Common\MoneyDto;
 use App\Model\Common\PageDto;
 use App\Model\Common\PageRequest;
+use App\Model\Contact\ContactMessageCreateDto;
+use App\Model\Contact\ContactMessageDto;
+use App\Model\Contact\ContactMessageFindQuery;
+use App\Model\Contact\ContactMessageUpdateDto;
+use App\Model\Contact\ContactReceiptDto;
+use App\Model\Contact\ContactSubject;
 use App\Model\Creator\CreatorDto;
 use App\Model\Creator\CreatorFindQuery;
 use App\Model\Event\EventCreateDto;
@@ -186,6 +192,42 @@ final class OpenApiContractTest extends TestCase
         $this->assertSame(['question', 'answer'], $schemas['FaqCreate']['required']);
         $this->assertSame(array_keys(FaqUpdateDto::rules()), array_keys($schemas['FaqUpdate']['properties']));
         $this->assertArrayNotHasKey('required', $schemas['FaqUpdate']);
+    }
+
+    public function testContactSchemasMatchTheirDtosAndRoutes(): void
+    {
+        $spec = $this->spec();
+        $schemas = $spec['components']['schemas'];
+        $message = new ContactMessageDto(Uuid7::generate(), 'N', 'n@isep.fr', ContactSubject::Other, 'M', false, null, '2026-12-14T09:00:00+00:00');
+        $keys = array_keys($message->jsonSerialize());
+        $this->assertSame($keys, array_keys($schemas['ContactMessage']['properties']));
+        $this->assertSame($keys, $schemas['ContactMessage']['required']);
+        $receipt = array_keys((new ContactReceiptDto('N', 'n@isep.fr', ContactSubject::Other))->jsonSerialize());
+        $this->assertSame($receipt, array_keys($schemas['ContactReceipt']['properties']));
+        $this->assertSame($receipt, $schemas['ContactReceipt']['required']);
+
+        $create = $schemas['ContactMessageCreate'];
+        $this->assertSame(array_keys(ContactMessageCreateDto::RULES), array_keys($create['properties']));
+        $this->assertSame(['name', 'email', 'subject', 'message'], $create['required']);
+        $this->assertSame(ContactMessageCreateDto::NAME_MAX, $create['properties']['name']['maxLength']);
+        $this->assertSame([ContactMessageCreateDto::MESSAGE_MIN, ContactMessageCreateDto::MESSAGE_MAX],
+            [$create['properties']['message']['minLength'], $create['properties']['message']['maxLength']]);
+        $this->assertSame(array_column(ContactSubject::cases(), 'value'), $schemas['ContactSubject']['enum']);
+        $this->assertSame(array_keys(ContactMessageUpdateDto::RULES), array_keys($schemas['ContactMessageUpdate']['properties']));
+
+        $page = $schemas['ContactMessagePage'];
+        $this->assertSame(array_keys(PageDto::of([], new PageRequest(), 0)->jsonSerialize()), $page['required']);
+        $this->assertSame('#/components/schemas/ContactMessage', $page['properties']['items']['items']['$ref']);
+
+        $paths = $spec['paths'];
+        $this->assertSame([], $paths['/v1/contact-messages']['post']['security']);
+        foreach ([['/v1/admin/contact-messages', 'get'], ['/v1/admin/contact-messages/{id}', 'get'],
+            ['/v1/admin/contact-messages/{id}', 'patch']] as [$path, $method]) {
+            $this->assertSame([['bearerAuth' => []]], $paths[$path][$method]['security'], "$method $path");
+            $this->assertArrayHasKey('401', $paths[$path][$method]['responses'], "$method $path");
+        }
+        $documented = array_map(static fn (array $p): string => $p['name'], $paths['/v1/admin/contact-messages']['get']['parameters']);
+        $this->assertSame(array_keys(ContactMessageFindQuery::rules()), $documented);
     }
 
     public function testRegistrationSchemasMatchTheirDtos(): void

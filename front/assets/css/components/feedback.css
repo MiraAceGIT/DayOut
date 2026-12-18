@@ -18,3 +18,19 @@
   background: var(--color-error-bg);
   border-color: var(--color-error);
 }
+
+.empty-state {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-4);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  text-align: center;
+}
+.empty-state[hidden] { display: none; }
+.empty-state__title { font-family: var(--font-heading); font-size: var(--font-size-h3); font-weight: 600; }
+.empty-state__text { max-width: 40ch; color: var(--color-muted); }
+.empty-state__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); margin-top: var(--space-2); }
+.empty-state__actions [hidden] { display: none; }

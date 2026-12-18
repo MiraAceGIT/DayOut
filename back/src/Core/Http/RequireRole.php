@@ -15,9 +15,19 @@ final class RequireRole implements Middleware
     /** @var list<string> */
     public readonly array $roles;
 
+    private bool $adminPasses = true;
+
     public function __construct(string ...$roles)
     {
         $this->roles = array_values($roles);
+    }
+
+    /** Ces roles seulement, admin exclu : l'admin administre, il n'a pas les fonctions du participant ni du createur. */
+    public static function only(string ...$roles): self
+    {
+        $middleware = new self(...$roles);
+        $middleware->adminPasses = false;
+        return $middleware;
     }
 
     public function process(Request $request, callable $next): Response
@@ -26,7 +36,8 @@ final class RequireRole implements Middleware
             throw HttpException::unauthorized();
         }
         $role = $request->attribute(RequireAuth::USER_ROLE);
-        if ($role !== self::ADMIN && !in_array($role, $this->roles, true)) {
+        $passesAsAdmin = $this->adminPasses && $role === self::ADMIN;
+        if (!$passesAsAdmin && !in_array($role, $this->roles, true)) {
             throw new HttpException(403, 'ROLE_REQUIRED', 'Your role does not allow this action', ['roles' => $this->roles]);
         }
         return $next($request);

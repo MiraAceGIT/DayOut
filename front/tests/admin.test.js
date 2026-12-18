@@ -5,8 +5,7 @@ import { problem } from "./fixtures.js";
 globalThis.window = /** @type {Window & typeof globalThis} */ ({});
 const { fetchAdminUsers, updateAdminUser } = await import("../src/model/admin/adminService.js");
 const { AdminUsersController } = await import("../src/controller/admin/AdminUsersController.js");
-const { adminErrorMessage, adminRefusal, deleteQuestion, roleQuestion, suspendQuestion, usersRange } =
-  await import("../src/view/admin/adminMessages.js");
+const { adminErrorMessage, adminRefusal, usersRange } = await import("../src/view/admin/adminMessages.js");
 const { ApiError } = await import("../src/core/api.js");
 delete globalThis.window;
 
@@ -20,10 +19,9 @@ function viewStub(answer = true) {
     isReady: true, shown: 0, error: "", questions: [],
     showFilters() {}, showSchools() {}, showLoading() { this.error = ""; }, endLoading() {},
     showUsers(_page, _params, handlers, selfId) { this.shown += 1; this.handlers = handlers; this.selfId = selfId; },
-    ask(question) { this.questions.push(question); return answer; },
-    confirmRoleChange(u, role) { return this.ask(roleQuestion(u, role)); },
-    confirmSuspend(u) { return this.ask(suspendQuestion(u)); },
-    confirmDelete(u) { return this.ask(deleteQuestion(u)); },
+    async confirmRoleChange(u, role) { this.questions.push(`role:${role}`); return answer; },
+    async confirmSuspend(u) { this.questions.push(`suspend:${u.suspended}`); return answer; },
+    async confirmDelete(u) { this.questions.push("delete"); return answer; },
     showActionError(error) { this.error = adminErrorMessage(error); },
     showError(message) { this.error = message; },
   };
@@ -71,7 +69,7 @@ describe("back-office : actions sur un utilisateur", () => {
     await view.handlers.onDelete(user);
     assert.deepEqual(calls, [["update", "u1", { suspended: true }], ["update", "u1", { role: "creator" }], ["delete", "u1"]]);
     assert.equal(view.questions.length, 3);
-    assert.match(view.questions[2], /irréversible/);
+    assert.deepEqual(view.questions, ["suspend:false", "role:creator", "delete"]);
     assert.equal(view.shown, 4);
     assert.equal(view.selfId, "me", "la vue masque les actions sur le compte connecte");
   });

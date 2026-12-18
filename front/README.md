@@ -173,6 +173,8 @@ Ouvrir `index.html` directement par `file://` **ne marchera pas**.
 - **`/confirm-email?token=...`** (`pages/user/confirm-email.html`) : page ouverte par le lien du mail de confirmation
 - **`/planning?id=...`** (`pages/planning.html`, `access: "user"`) : voir *Planning d'une journee* en section 7
 - **`/my-registrations`** (`pages/event/my-registrations.html`, `access: "user"`) : voir *Inscription a un evenement* en section 7
+- **`/contact`** (`pages/contact.html`, lien du footer) : formulaire de contact (nom, e-mail, sujet, message), nom et e-mail pre-remplis si connecte (`GET /v1/users/me`), envoi par `POST /v1/contact-messages`
+- **`/admin/contact-messages`** et **`/admin/contact-message?id=...`** (`pages/admin/`, `access: "admin"`) : messages recus (non traites d'abord, `?offset=`), detail et bouton « Marquer comme traite »
 
 ---
 
@@ -184,7 +186,7 @@ Ouvrir `index.html` directement par `file://` **ne marchera pas**.
 front/
 ├── index.html                    ← carte "Que faire autour de toi ?" (plein ecran, sans footer)
 ├── pages/                        ← HTML des pages (seul le <main> est affiche, par le routeur)
-│   ├── home.html, faq.html, not-found.html
+│   ├── home.html, faq.html, contact.html, not-found.html
 │   ├── event/                    ← events.html (liste), event.html (detail), my-registrations.html (mes inscriptions)
 │   ├── forbidden.html            ← page 403 (garde des pages)
 │   └── user/                     ← register.html (inscription), confirm-email.html (lien du mail), login.html (connexion)
@@ -213,6 +215,8 @@ front/
 │   │   ├── category/             ← categoryDto, categoryMapper, categoryService, category
 │   │   ├── creator/              ← creatorDto, creatorMapper
 │   │   ├── faq/                  ← faqDto, faqMapper, faqRequestMapper (GET /v1/faq), faqService, faqSearch
+│   │   ├── contact/              ← contactDto, contactMapper, contactRequestMapper (GET /v1/admin/contact-messages),
+│   │   │                           contactService (envoi), contactAdminService (back-office), contact (regles du formulaire)
 │   │   ├── school/               ← schoolDto, schoolMapper, schoolService
 │   │   ├── user/                 ← userDto, userMapper, userRequestMapper (POST /v1/users), userService,
 │   │   │                           registration (regles du formulaire d'inscription)
@@ -230,8 +234,9 @@ front/
 │   │   │                           « Y aller » (RoutePlannerView, routePresenter), PlanningPickerView,
 │   │   │                           inscription (EventRegistrationView, registrationPresenter), MyRegistrationsView
 │   │   ├── faq/                  ← FaqView, faqMessages
+│   │   ├── contact/              ← ContactView, contactMessages, contact.css
 │   │   └── user/                 ← RegisterView, registerMessages, ConfirmEmailView, confirmEmailMessages, user.css
-│   ├── controller/               ← C : mediateurs minces (Home, Faq ; event/ : Events, EventDetail, EventRegistration, MyRegistrations ;
+│   ├── controller/               ← C : mediateurs minces (Home, Faq, Contact ; admin/ : AdminContactMessages, AdminContactMessage ; event/ : Events, EventDetail, EventRegistration, MyRegistrations ;
 │   │                               user/ : Register, ConfirmEmail) ;
 │   │                               PageLoader (cycle de chargement), OriginPicker (point de depart)
 │   ├── pages/                    ← points d'entree minces (un par page HTML), appeles par le routeur ; event/ : event, events, myRegistrations ;
@@ -379,8 +384,8 @@ shared/          -> shared/ uniquement (utilitaires purs)
 - **Header** : visiteur = « Connexion » ; connecte = « Bonjour {prenom} » + « Deconnexion »
   (`DELETE /v1/sessions/current`). Liens selon le role (`NAV_ITEMS`, champ `access`) : seulement
   les pages qui existent ; « Planning » reste visible d'un visiteur, que la garde envoie a la connexion.
-- **Garde des pages** : champ `access` d'une route dans `appRoutes.js` (`"user"`, `"creator"`, `"admin"` ; un admin
-  passe partout ; regle `model/session/access.js`, choix de la page `guardedRoute` dans `app/navigation.js`).
+- **Garde des pages** : champ `access` d'une route dans `appRoutes.js` (`"user"`, `"member"` = participant ou
+  createur, `"creator"`, `"admin"` ; l'admin n'a que l'administration ; regle `model/session/access.js`, choix de la page `guardedRoute` dans `app/navigation.js`).
   Visiteur -> `/login?next=` ; role insuffisant -> `pages/forbidden.html`. A poser sur chaque page protegee quand elle
   existera (profil, back-office, creation d'evenement). Le back refuse de toute facon (`401` / `403`).
 - Dev local : le cookie `SameSite=Lax` n'est envoye que si front et API sont sur le meme site (`localhost` avec

@@ -19,6 +19,7 @@ function viewStub() {
     state: "idle", choices: null, added: null, error: null,
     /** @type {any} */ handlers: null,
     bind(handlers) { this.handlers = handlers; },
+    hide() { this.state = "hidden"; },
     showSignIn() { this.state = "signIn"; },
     showClosed() { this.state = "closed"; },
     showLoading() { this.state = "loading"; },
@@ -62,6 +63,11 @@ describe("ajout d'un événement à un planning", () => {
     assert.equal(view.state, "signIn");
     sessionStore.set({ user, csrfToken: "c", expiresAt: "" });
     assert.equal(view.state, "closed");
+  });
+
+  it("un admin n'a pas de planning : le bloc est masque", () => {
+    const { view } = setup({ sessionUser: { ...user, role: "admin" } });
+    assert.equal(view.state, "hidden");
   });
 
   it("propose les plannings des jours de l'événement, en signalant ceux qui sont complets", async () => {

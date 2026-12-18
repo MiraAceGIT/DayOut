@@ -1,5 +1,6 @@
 import { h } from "../../shared/dom.js";
 import { clearFieldErrors, showFieldErrors } from "../../shared/forms.js";
+import { confirmDialog } from "../components/dialog/dialog.js";
 
 /** @typedef {import("../../model/faq/faqMapper.js").FaqEntry} FaqEntry */
 /** @typedef {import("../../model/faq/faqAdminService.js").FaqInput} FaqInput */
@@ -71,9 +72,22 @@ export class AdminFaqView {
     this.error.textContent = Object.values(rest).join(" ");
   }
 
-  /** @param {string} message @returns {boolean} */
-  confirm(message) {
-    return window.confirm(message);
+  /**
+   * Confirmation pour la suppression d'une question FAQ.
+   * @param {FaqEntry} entry
+   * @returns {Promise<boolean>}
+   */
+  confirmDelete(entry) {
+    return confirmDialog({
+      title: "Supprimer la question",
+      message: [
+        ["Supprimer définitivement la question « ", { strong: entry.question }, " » ?"],
+        "Cette action est irréversible.",
+      ],
+      confirmLabel: "Supprimer",
+      cancelLabel: "Annuler",
+      danger: true,
+    });
   }
 
   showLoading() {

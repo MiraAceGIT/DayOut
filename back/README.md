@@ -145,6 +145,7 @@ manquante, un entier invalide, un booleen malforme (`true`/`false`, `1`/`0`,
 | `RATE_LIMIT_PUBLIC_SEARCH_PER_HOUR` | `300` | Recherches publiques (`GET /v1/events` et `GET /v1/creators`, compteur commun) par client et par heure |
 | `HEALTH_TOKEN`         | _(vide)_          | Optionnel. `GET /health` avec `X-Health-Token: <jeton>` renvoie aussi l'etat de la base ; vide = jamais. 32 caracteres au moins en prod |
 | `UPLOAD_PATH`          | `public/uploads/events` | Images de couverture envoyees (re-encodees en WebP). Relatif a `back/` ou absolu ; servi sous `/uploads/events/`. En prod : voir « Images envoyees » |
+| `AVATAR_UPLOAD_PATH`   | `public/uploads/avatars` | Photos de profil envoyees (re-encodees en WebP). Relatif a `back/` ou absolu ; servi sous `/uploads/avatars/`. En prod : voir « Images envoyees » |
 | `CACHE_PATH`           | `storage/cache`   | Cache fichier (itineraires 3 min, meteo 1 h, etat des fournisseurs). Relatif a `back/` ou absolu ; a rendre inscriptible par PHP |
 | `IDFM_API_KEY`         | _(vide)_          | Cle PRIM (« Calculateur IDFM - Acces generique v2 ») pour les itineraires en transports en commun. Vide = mode `transit` en 503. **Obligatoire en prod** |
 | `PRIM_URL`             | `https://prim.iledefrance-mobilites.fr/marketplace/v2/navitia` | API Navitia de PRIM. `https` obligatoire en prod |
@@ -409,6 +410,25 @@ Les ecrans d'administration FAQ restent dans SCRUM-79, la gestion des utilisateu
 dans SCRUM-44 et l'authentification commune dans SCRUM-42. `User::isAdmin()` se limite
 a la verification du droit d'ecriture FAQ ; aucun compte utilisateur n'est modifie.
 
+### Contact
+
+`Model/Contact` (SCRUM-53) : formulaire public et back-office des messages recus, sur la table `contact_messages`.
+
+| Methode | Route | Comportement |
+| --- | --- | --- |
+| POST | `/v1/contact-messages` | Public (`Authenticate`) ; `201` avec l'accuse de reception `{ name, email, subject }`, sans identifiant |
+| GET | `/v1/admin/contact-messages` | Admin ; non traites d'abord, puis du plus recent au plus ancien (ordre fixe) ; `limit`, `offset` seulement |
+| GET | `/v1/admin/contact-messages/{id}` | Admin ; `404 CONTACT_MESSAGE_NOT_FOUND` |
+| PATCH | `/v1/admin/contact-messages/{id}` | Admin ; seul `{ "handled": true }` est accepte (`422` sinon : un message traite ne se rouvre pas) ; idempotent, la date et l'admin d'origine sont gardes |
+
+Le corps du `POST` : `name` (100 caracteres), `email`, `subject` (cle de `ContactSubject` : `question`, `technical`,
+`report`, `partnership`, `other`, aussi imposee par `chk_contact_subject` en base), `message` (10 a 5000 caracteres),
+et `website`, piege a robots (champ cache du formulaire) : rempli, la reponse est la meme mais rien n'est enregistre.
+Connecte, le message est rattache au compte (`user_id`) et le cookie exige `X-CSRF-Token`. Les routes admin portent
+`RequireAuth` + `RequireRole(admin)` ; le service reverifie en base que l'admin est actif (`403 CONTACT_ADMIN_REQUIRED`).
+Audit : `contact.create` (et `blocked` pour un robot), `contact.handle`. Pas d'envoi de mail a l'admin (bonus du ticket
+non fait : aucun serveur d'envoi configure).
+
 ### Inscription et confirmation de l'adresse
 
 Un etudiant cree son compte avec l'adresse e-mail de son ecole (SCRUM-41), puis le confirme par un lien a usage
@@ -581,6 +601,28 @@ Sessions expirees purgees a chaque connexion (pas de cron).
 `POST /v1/verification-links` (mot de passe exige, `Model/Session/VerificationLinkService`) partage ces compteurs :
 anciens liens non utilises supprimes, nouveau lien 24 h, `201` ; adresse deja confirmee : `409 EMAIL_ALREADY_VERIFIED`.
 
+### Profil
+
+`Model/Profile` (fonctionnalite a part : elle ferme les sessions, donc depend de Session, qui depend deja de User).
+Toutes les routes sont sous `/v1/users/me` avec `RequireAuth` : l'id vient de la session, jamais de l'URL.
+
+| Route | Effet |
+| ----- | ----- |
+| `GET /v1/users/me` | Profil : infos, photo, ecole, role, statut createur, centres d'interet, rayon, `pendingEmail` |
+| `PATCH /v1/users/me` | Nom, prenom, centres d'interet (liste remplacee), rayon ; corps vide refuse |
+| `PUT /v1/users/me/avatar` | Photo de profil : corps = l'image (JPEG, PNG ou WebP, 2 Mo), re-encodee en WebP sans metadonnees comme les couvertures d'evenements (`Model/Common/UploadedImage`) ; l'ancienne est supprimee ; 20 envois par heure et par compte (`429`) |
+| `DELETE /v1/users/me/avatar` | Retire la photo (fichier supprime, `avatarUrl` a null) |
+| `PUT /v1/users/me/password` | Ancien mot de passe exige (`422` sur `currentPassword`), regles de l'inscription ; ferme toutes les sessions (`204`, cookie efface) |
+| `POST /v1/users/me/email-changes` | Mot de passe actuel exige (`422` sur `currentPassword`) ; domaine d'une ecole partenaire ; lien 24 h envoye a la nouvelle adresse (`202`). Adresse deja prise : meme reponse, sans lien envoye (comme l'inscription, la reponse ne revele pas les comptes) |
+| `POST /v1/email-change-confirmations` | Jeton du lien, sans session : l'adresse change, et l'ecole avec elle (trigger `trg_users_bu_whitelist`) (`204`), un e-mail previent l'ancienne adresse ; adresse prise entre-temps : `409 EMAIL_TAKEN` |
+| `POST /v1/users/me/creator-request` | Participant sans demande en cours ni validee ; `creator_status` passe a `pending` (`202`) |
+| `POST /v1/users/me/deletion` | Supprime le compte (`204`, cookie efface) ; `POST` et non `DELETE` car le mot de passe est dans le corps (un corps de `DELETE` n'a pas de sens defini en HTTP). Mot de passe exige ; refuse a un admin (`403 ADMIN_ACCOUNT`) et a un createur qui a des evenements (`409 ACCOUNT_HAS_EVENTS`) |
+
+L'ecole ne se choisit pas a part : un domaine = une ecole (`schools.email_domain` unique). La demande de changement
+d'e-mail vit dans `email_changes` (une par compte), hors de `email_verifications` reserve a l'inscription.
+Mot de passe faux (changement, suppression) : 5 echecs par compte en 15 min, puis `429` (`PasswordCheckRateLimit`) ;
+5 demandes de changement d'e-mail par heure (`EmailChangeRateLimit`).
+
 ### Declarer un DAO
 
 ```php
@@ -630,6 +672,7 @@ Voir *Gestion des erreurs* (section 13) et [`infra/README.md`](../infra/README.m
 - Domaine email verifie contre `schools.email_domain` (`50101`)
 - Compatibilite entre `school_restricted` et `restricted_school_id` (`50201`, `50202`)
 - `capacity` jamais sous `registered_count` (`50203`, filet de `PATCH /v1/events/{id}`)
+- Compte admin : il modere, il ne s'inscrit pas (`50308`)
 - Utilisateur banni (`50301`), score de fiabilite trop bas (`50302`), adresse non confirmee (`50305`)
 - Event non ouvert (`50303`), event complet (`50304`), reserve a une autre ecole (`50306`),
   payant : billetterie externe seulement, pas d'inscription interne (`50307`)
@@ -934,6 +977,7 @@ $items   = array_map(fn ($e) => $e + ['categories' => $byEvent[$e['id']] ?? []],
 | GET     | `/v1/schools`        | —                                              | `School[]` (actives, par nom), cache 1 h | —                                                  |
 | GET     | `/v1/categories`     | —                                              | `Category[]` (actives, par libelle), cache 1 h | —                                            |
 | GET     | `/v1/faq`, `/v1/faq/{id}` (+ POST, PATCH, DELETE) | voir [FAQ](#faq) | `{ items: Faq[], limit, offset, hasMore, total }` / `Faq` | `404 FAQ_NOT_FOUND`, `401`, `403`, `422` |
+| POST    | `/v1/contact-messages` (+ `/v1/admin/contact-messages`, GET, PATCH) | voir [Contact](#contact) | `ContactReceipt` / `{ items: ContactMessage[], limit, offset, hasMore, total }` / `ContactMessage` | `401`, `403`, `404 CONTACT_MESSAGE_NOT_FOUND`, `415`, `422` |
 | GET     | `/docs`              | —                                              | Swagger UI (hors enveloppe)           | `404` si `DOCS_ENABLED=false`                         |
 | GET     | `/openapi.json`      | —                                              | spec OpenAPI 3.1 brute (hors enveloppe) | `404` si `DOCS_ENABLED=false`                       |
 
@@ -1102,7 +1146,9 @@ $router->post('/events', [EventController::class, 'create'], [RequireAuth::class
 ```
 
 `RequireAuth` refuse un visiteur (`401`), puis `RequireRole` un mauvais role (`403 ROLE_REQUIRED`, membre `roles` ;
-un admin passe partout). Le controleur et le service ne sont jamais atteints par un mauvais role. Les services gardent
+un admin y passe). `RequireRole::only(...)` exclut l'admin : il administre, il n'a ni planning, ni inscription, ni
+evenement a publier (`/plannings`, `/events/{id}/registration`, `/me/registrations`, `POST /events`, `/events/mine`).
+Il garde la modification et la suppression d'un evenement (moderation). Le controleur et le service ne sont jamais atteints par un mauvais role. Les services gardent
 leurs verifications en base (compte banni, createur approuve) : la route filtre au prealable, elle ne les remplace pas.
 `RequireRoleTest` verifie que chaque ecriture d'evenement et de FAQ declare son role.
 
@@ -1211,6 +1257,7 @@ Les triggers SQL utilisent `SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50xxx` ; `
 | 50305         | 403  | `EMAIL_NOT_VERIFIED`         |
 | 50306         | 403  | `EVENT_SCHOOL_RESTRICTED`    |
 | 50307         | 409  | `EVENT_EXTERNAL_TICKETING`   |
+| 50308         | 403  | `ADMIN_CANNOT_REGISTER`      |
 | 50401 - 50404 | 403  | `ADMIN_REQUIRED`             |
 | 50501         | 409  | `PLANNING_FULL`              |
 | 50502         | 422  | `INVALID_REPORT_TARGET`      |
@@ -1277,11 +1324,8 @@ Fichier : [`infra/sql/seed.sql`](../infra/sql/seed.sql).
 Contient :
 - 15 ecoles (domaines d'inscription whitelist)
 - 14 utilisateurs
-- 10 evenements
+- 21 evenements, dont une journee de planning complete le samedi 2027-01-16 (18 a 21, voir `infra/README.md`)
 - 13 inscriptions (aucune sur les events payants 3 et 4 : billetterie externe)
-
-`seed_demo.sql` (joue par `reset_db.sh`, jamais par les tests : `--no-demo`) ajoute une journee de planning complete,
-le samedi 2027-01-16 (voir `infra/README.md`).
 
 Les donnees sont **datees par rapport au 2026-10-19** : les tests d'integration qui listent
 des events passent `from=2026-10-19T00:00:00Z` pour ne pas dependre du jour du test.
@@ -1541,12 +1585,13 @@ TRUSTED_PROXIES=127.0.0.1
 RATE_LIMIT_SECRET=<openssl-rand-hex-32>
 HEALTH_TOKEN=<openssl-rand-hex-32>   # optionnel : supervision de la base via /health
 UPLOAD_PATH=/var/lib/dayout/uploads/events
+AVATAR_UPLOAD_PATH=/var/lib/dayout/uploads/avatars
 ```
 
-**Images envoyees** : `UPLOAD_PATH` hors du code (volume persistant, sinon les images sont perdues au
-redeploiement), inscriptible par PHP. Le serveur web sert ce dossier sous `/uploads/events/` en fichiers statiques :
+**Images envoyees** : `UPLOAD_PATH` et `AVATAR_UPLOAD_PATH` hors du code (volume persistant, sinon les images sont perdues au
+redeploiement), inscriptible par PHP. Le serveur web sert ces dossiers sous `/uploads/events/` et `/uploads/avatars/` en fichiers statiques :
 aucune execution de script dedans, `X-Content-Type-Options: nosniff` et `Content-Type: image/webp`. Les fichiers
-sont deja re-encodes et renommes par l'API (`EventCover`).
+sont deja re-encodes et renommes par l'API (`EventCover`, `ProfileAvatar`).
 
 L'API **refuse de demarrer** en `APP_ENV=prod` si `DB_USER=root`, `DB_PASSWORD` vide, `DOCS_ENABLED=true`,
 `FRONT_URL` ou une origine de `CORS_ORIGIN` en `http`, `MAIL_DEMO=true`, `RATE_LIMIT_SECRET` absent ou trop court,

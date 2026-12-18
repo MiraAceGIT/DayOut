@@ -15,6 +15,7 @@ function stubs() {
   const view = {
     isReady: true, error: null, loading: false,
     bind() {}, setOrigin() {}, setRadius() {}, renderCategoryFilters() {}, showResults() {}, showSuggestions() {},
+    showFilters() {}, showEmpty() {},
     showLoading() { this.loading = true; this.error = null; },
     endLoading() { this.loading = false; },
     showError(message) { this.error = message; },

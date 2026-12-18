@@ -1,0 +1,329 @@
+tags:
+  - name: profile
+    description: Profil de l'utilisateur connecte (son id vient toujours de la session)
+
+paths:
+  /v1/users/me:
+    get:
+      tags: [profile]
+      summary: Mon profil
+      description: >-
+        Infos, ecole, role, statut createur, centres d'interet et rayon. `pendingEmail` : nouvelle adresse en attente
+        de confirmation par lien, null sinon.
+      operationId: findMyProfile
+      responses:
+        "200":
+          description: Profil
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Profile" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/InternalError" }
+    patch:
+      tags: [profile]
+      summary: Modifier mon profil
+      description: >-
+        Nom, prenom, centres d'interet (remplace toute la liste) et rayon. Un corps sans champ modifiable est refuse.
+        L'e-mail et l'ecole changent par `POST /v1/users/me/email-changes` : l'ecole suit le domaine de l'e-mail.
+      operationId: updateMyProfile
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProfileUpdate" }
+      responses:
+        "200":
+          description: Profil modifie
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Profile" }
+        "400": { $ref: "#/components/responses/UserBadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/CsrfTokenInvalid" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /v1/users/me/deletion:
+    post:
+      tags: [profile]
+      summary: Supprimer mon compte
+      description: >-
+        Mot de passe exige. Supprime le compte et ses donnees (inscriptions, planning, sessions) puis efface le cookie.
+        Refuse a un admin (`403 ADMIN_ACCOUNT`) et a un createur qui a encore des evenements (`409 ACCOUNT_HAS_EVENTS`).
+        5 mots de passe faux en 15 minutes, puis `429`. `POST` et non `DELETE /v1/users/me` : le mot de passe voyage
+        dans le corps, et un corps de `DELETE` n'a pas de sens defini en HTTP (des proxies le retirent).
+      operationId: deleteMyAccount
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AccountDelete" }
+      responses:
+        "204":
+          description: Compte supprime
+          headers:
+            Set-Cookie:
+              schema: { type: string }
+        "400": { $ref: "#/components/responses/UserBadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/ProfileForbidden" }
+        "409": { $ref: "#/components/responses/ProfileConflict" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /v1/users/me/avatar:
+    put:
+      tags: [profile]
+      summary: Envoyer ma photo de profil
+      description: >-
+        Le corps est l'image elle-meme (JPEG, PNG ou WebP, 2 Mo max). Le type est lu dans le contenu, 4000 px de cote
+        au plus ; l'image est re-encodee en WebP (metadonnees EXIF et GPS retirees) sous un nom aleatoire, et
+        `avatarUrl` devient un chemin `/uploads/avatars/...` relatif a l'API. La photo precedente est supprimee.
+        20 envois par heure et par compte, puis `429`.
+      operationId: updateMyAvatar
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          image/jpeg: { schema: { type: string, format: binary } }
+          image/png: { schema: { type: string, format: binary } }
+          image/webp: { schema: { type: string, format: binary } }
+      responses:
+        "200":
+          description: Profil avec sa nouvelle photo
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Profile" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/CsrfTokenInvalid" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "500": { $ref: "#/components/responses/InternalError" }
+    delete:
+      tags: [profile]
+      summary: Retirer ma photo de profil
+      description: Le fichier est supprime et `avatarUrl` repasse a null.
+      operationId: deleteMyAvatar
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+      responses:
+        "200":
+          description: Profil sans photo
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Profile" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/CsrfTokenInvalid" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /v1/users/me/password:
+    put:
+      tags: [profile]
+      summary: Changer mon mot de passe
+      description: >-
+        Ancien mot de passe exige (`422` sur `currentPassword` s'il est faux). Le nouveau suit les regles de
+        l'inscription. Toutes les sessions du compte sont fermees : il faut se reconnecter. 5 mots de passe faux en
+        15 minutes, puis `429`.
+      operationId: updateMyPassword
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasswordChange" }
+      responses:
+        "204":
+          description: Mot de passe change, cookie efface
+          headers:
+            Set-Cookie:
+              schema: { type: string }
+        "400": { $ref: "#/components/responses/UserBadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/CsrfTokenInvalid" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /v1/users/me/email-changes:
+    post:
+      tags: [profile]
+      summary: Demander un changement d'e-mail
+      description: >-
+        Mot de passe actuel exige (`422` sur `currentPassword`). La nouvelle adresse doit appartenir a une ecole
+        partenaire. Un lien (24 h) est envoye a la nouvelle adresse ; l'adresse actuelle reste active jusqu'a la
+        confirmation (`POST /v1/email-change-confirmations`), qui change aussi l'ecole et previent l'ancienne adresse.
+        Adresse deja utilisee : meme reponse, sans lien envoye, pour ne pas reveler les comptes. Une nouvelle demande
+        remplace la precedente. 5 demandes par heure, et 5 mots de passe faux en 15 minutes, puis `429`.
+      operationId: createEmailChange
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmailChangeCreate" }
+      responses:
+        "202":
+          description: Lien de confirmation envoye
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/EmailChange" }
+        "400": { $ref: "#/components/responses/UserBadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/CsrfTokenInvalid" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /v1/users/me/creator-request:
+    post:
+      tags: [profile]
+      summary: Demander le statut createur
+      description: >-
+        Pour un participant sans demande en cours ni validee (`409 CREATOR_REQUEST_NOT_ALLOWED` sinon). L'ecole de
+        rattachement est celle du compte. Le statut passe a `pending` jusqu'a la decision d'un admin.
+      operationId: createCreatorRequest
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreatorRequestCreate" }
+      responses:
+        "202":
+          description: Demande enregistree
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Profile" }
+        "400": { $ref: "#/components/responses/UserBadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/CsrfTokenInvalid" }
+        "409": { $ref: "#/components/responses/ProfileConflict" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+components:
+  schemas:
+    ProfileSchool:
+      type: object
+      required: [id, name, shortName]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, examples: [Institut superieur d'electronique de Paris] }
+        shortName: { type: [string, "null"], examples: [ISEP] }
+    Profile:
+      type: object
+      required: [id, firstName, lastName, email, avatarUrl, pendingEmail, role, creatorStatus, school, interests, searchRadiusKm]
+      properties:
+        id: { type: string, format: uuid }
+        firstName: { type: string }
+        lastName: { type: string }
+        email: { type: string, format: email }
+        avatarUrl: { type: [string, "null"], description: "Chemin /uploads/avatars/... relatif a l'API, null sans photo" }
+        pendingEmail: { type: [string, "null"], format: email }
+        role: { type: string, enum: [participant, creator, admin] }
+        creatorStatus: { type: string, enum: [none, pending, approved, rejected] }
+        school:
+          oneOf:
+            - { $ref: "#/components/schemas/ProfileSchool" }
+            - { type: "null" }
+        interests: { type: array, items: { type: string }, description: "Slugs des categories" }
+        searchRadiusKm: { type: integer, minimum: 1, maximum: 20 }
+    ProfileUpdate:
+      type: object
+      properties:
+        firstName: { type: string, maxLength: 80 }
+        lastName: { type: string, maxLength: 80 }
+        interests: { type: array, minItems: 1, maxItems: 50, items: { type: string } }
+        searchRadiusKm: { type: integer, minimum: 1, maximum: 20 }
+    PasswordChange:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword: { type: string, format: password, maxLength: 72 }
+        newPassword:
+          type: string
+          format: password
+          minLength: 12
+          maxLength: 72
+          description: Une majuscule et un chiffre au moins, different de l'ancien
+    EmailChangeCreate:
+      type: object
+      required: [email, currentPassword]
+      properties:
+        email: { type: string, format: email, maxLength: 190 }
+        currentPassword: { type: string, format: password, maxLength: 72 }
+    EmailChange:
+      type: object
+      required: [pendingEmail, demoConfirmationUrl]
+      properties:
+        pendingEmail: { type: string, format: email }
+        demoConfirmationUrl: { type: [string, "null"], description: "Lien de confirmation, seulement avec MAIL_DEMO=true" }
+    CreatorRequestCreate:
+      type: object
+      properties:
+        organizationName: { type: [string, "null"], maxLength: 120 }
+        individual: { type: boolean, description: "true : a titre individuel, sans organisation" }
+    AccountDelete:
+      type: object
+      required: [password]
+      properties:
+        password: { type: string, format: password, maxLength: 72 }
+  responses:
+    ProfileForbidden:
+      description: >-
+        `X-CSRF-Token` manquant ou faux (`CSRF_TOKEN_INVALID`), ou compte admin (`ADMIN_ACCOUNT`)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    ProfileConflict:
+      description: >-
+        Adresse deja utilisee (`EMAIL_TAKEN`), demande createur impossible (`CREATOR_REQUEST_NOT_ALLOWED`) ou compte
+        qui a encore des evenements (`ACCOUNT_HAS_EVENTS`)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }

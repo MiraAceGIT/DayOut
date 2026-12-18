@@ -88,6 +88,12 @@ final class EventWriteServiceTest extends TestCase
         ];
     }
 
+    /** @param array<string, mixed> $overrides */
+    private static function upcoming(array $overrides = []): array
+    {
+        return self::body($overrides + ['startAt' => '2099-11-20T18:00:00+01:00', 'endAt' => '2099-11-20T23:00:00+01:00']);
+    }
+
     public function testApprovedCreatorOrAdminCreatesADraftAndGetsItBack(): void
     {
         $event = $this->service->create(EventCreateDto::fromArray(self::body(['id' => Ids::of(99), 'status' => 'published'])), self::OWNER);
@@ -156,15 +162,29 @@ final class EventWriteServiceTest extends TestCase
         $this->assertSame(['Soiree'], $this->column('SELECT title FROM events WHERE id = uuid(10)'));
     }
 
-    public function testOnlyDraftsCanBeDeleted(): void
+    public function testOnlyUpcomingDraftsCanBeDeleted(): void
     {
+        $this->pdo->exec("UPDATE events SET start_at = '2099-11-07 20:00:00', end_at = '2099-11-08 02:00:00' WHERE id = uuid(10)");
         $e = $this->assertThrows(EventException::class, fn () => $this->service->delete(Ids::of(10), self::OWNER));
         $this->assertSame('EVENT_INVALID_STATUS', $e->errorCode);
         $this->assertSame(['id' => Ids::of(10), 'currentStatus' => 'published', 'action' => 'delete'], $e->details);
 
-        $draft = $this->service->create(EventCreateDto::fromArray(self::body()), self::OWNER);
+        $ended = $this->service->create(EventCreateDto::fromArray(self::body()), self::OWNER);
+        $e = $this->assertThrows(EventException::class, fn () => $this->service->delete($ended->id, self::OWNER));
+        $this->assertSame('EVENT_ENDED', $e->errorCode);
+
+        $draft = $this->service->create(EventCreateDto::fromArray(self::upcoming(['slug' => 'brouillon'])), self::OWNER);
         $this->service->delete($draft->id, self::OWNER);
-        $this->assertSame([10, 11, 12, 13], array_map(Ids::numberOf(...), $this->column('SELECT id FROM events ORDER BY id')));
+        $this->assertSame([], $this->column("SELECT id FROM events WHERE id = '{$draft->id}'"));
+    }
+
+    public function testAnEndedEventCannotBeCancelled(): void
+    {
+        $e = $this->assertThrows(EventException::class,
+            fn () => $this->service->update(Ids::of(11), EventUpdateDto::fromArray(['status' => 'cancelled']), self::OWNER));
+
+        $this->assertSame('EVENT_ENDED', $e->errorCode);
+        $this->assertSame(['published'], $this->column('SELECT status FROM events WHERE id = uuid(11)'));
     }
 
     public function testControllerReturns201And204WithTheAuthenticatedUser(): void
@@ -173,7 +193,7 @@ final class EventWriteServiceTest extends TestCase
         $auth = [RequireAuth::USER_ID => self::OWNER];
 
         $json = ['content-type' => 'application/json'];
-        $created = $controller->create(new Request('POST', '/events', headers: $json, rawBody: (string) json_encode(self::body()), attributes: $auth));
+        $created = $controller->create(new Request('POST', '/events', headers: $json, rawBody: (string) json_encode(self::upcoming()), attributes: $auth));
         $this->assertSame(201, $created->status);
         $id = self::json($created)['data']['id'];
 

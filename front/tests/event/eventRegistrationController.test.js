@@ -22,7 +22,7 @@ const problem = (status, code) => new ApiError(code, { status, code });
 /** Vue factice : garde le dernier etat affiche et les messages ; `answer` = reponse a la fenetre de desinscription. */
 function viewStub(answer = true) {
   return {
-    state: null, busy: false, places: null, success: null, error: null, handlers: null, confirmed: null, questions: 0,
+    state: null, busy: false, places: null, success: null, error: null, handlers: null, confirmed: null, questions: 0, registerQuestions: 0,
     bindRegistration(handlers) { this.handlers = handlers; },
     showRegistration(state, { busy = false, schoolName = null } = {}) { this.state = state; this.busy = busy; this.schoolName = schoolName; },
     showPlaces(event) { this.places = event; },
@@ -30,18 +30,20 @@ function viewStub(answer = true) {
     showRegistrationError(code, fallback) { this.error = { code, fallback }; this.success = null; },
     clearRegistrationMessage() { this.success = null; this.error = null; },
     async confirmUnregister() { this.questions++; return answer; },
+    async confirmRegister(_event, _conflicts) { this.registerQuestions++; return answer; },
     showRegistrationConfirmed(event) { this.confirmed = event; },
   };
 }
 
 /** @param {object} [options] */
-function setup({ user = STUDENT, mine = null, answer = true, ...overrides } = {}) {
+function setup({ user = STUDENT, mine = null, myRegistrations = [], answer = true, ...overrides } = {}) {
   const view = viewStub(answer);
-  const calls = { lookups: 0, registers: 0, unregisters: 0, reloads: 0 };
+  const calls = { lookups: 0, registers: 0, unregisters: 0, reloads: 0, myRegs: 0 };
   const controller = new EventRegistrationController({
     view,
     sessionStore: /** @type {any} */ ({ user }),
     loadRegistration: async () => { calls.lookups++; return mine; },
+    loadMyRegistrations: async () => { calls.myRegs++; return myRegistrations; },
     register: async (id) => { calls.registers++; return registrationOf(freeEvent({ id, registeredCount: 13 })); },
     unregister: async () => { calls.unregisters++; },
     loadEvent: async (id) => { calls.reloads++; return freeEvent({ id, registeredCount: 11 }); },
@@ -53,11 +55,12 @@ function setup({ user = STUDENT, mine = null, answer = true, ...overrides } = {}
 }
 
 describe("affichage du bloc d'inscription", () => {
-  it("visiteur (meme sur un evenement complet), evenement payant ou son propre evenement : aucun appel a l'API", async () => {
+  it("visiteur (meme sur un evenement complet), evenement payant, admin ou son propre evenement : aucun appel a l'API", async () => {
     const cases = [
       { options: { user: null }, event: freeEvent(), expected: "visitor" },
       { options: {}, event: freeEvent({ isPaid: true, price: { amount: "12.00", currency: "EUR" } }), expected: "paid" },
       { options: { user: { id: creatorDto().id } }, event: freeEvent(), expected: "own" },
+      { options: { user: { id: "c0000000-0000-0000-0000-000000000001", role: "admin" } }, event: freeEvent(), expected: "admin" },
       { options: { user: null }, event: freeEvent({ registeredCount: 20 }), expected: "full" },
     ];
     for (const { options, event, expected } of cases) {
@@ -98,10 +101,11 @@ describe("affichage du bloc d'inscription", () => {
 });
 
 describe("inscription et desinscription", () => {
-  it("s'inscrit : places de la reponse, fenetre de confirmation, bouton « Me désinscrire »", async () => {
+  it("s'inscrit apres confirmation : places de la reponse, fenetre de confirmation, bouton « Me désinscrire »", async () => {
     const { view, calls, controller } = setup();
     await controller.show(freeEvent());
     await view.handlers.onRegister();
+    assert.equal(view.registerQuestions, 1, "demande confirmation avant l'inscription");
     assert.equal(calls.registers, 1);
     assert.equal(view.places.registeredCount, 13);
     assert.equal(view.confirmed?.registeredCount, 13, "la fenetre recoit l'evenement de la reponse");
@@ -109,19 +113,43 @@ describe("inscription et desinscription", () => {
     assert.equal(view.busy, false);
   });
 
+  it("« Annuler » dans la popup d'inscription : aucun appel a l'API", async () => {
+    const { view, calls, controller } = setup({ answer: false });
+    await controller.show(freeEvent());
+    await view.handlers.onRegister();
+    assert.equal(view.registerQuestions, 1);
+    assert.equal(calls.registers, 0);
+    assert.equal(view.state, "open");
+  });
+
   it("ignore un second clic pendant la requete", async () => {
     /** @type {(value?: unknown) => void} */
     let release = () => {};
-    const { view, calls, controller } = setup({
+    let confirmCalled = 0;
+    const view = viewStub();
+    // La confirmation retourne immediatement true, mais on bloque dans register()
+    view.confirmRegister = async () => { confirmCalled++; return true; };
+    const calls = { registers: 0 };
+    const controller = new EventRegistrationController({
+      view,
+      sessionStore: /** @type {any} */ ({ user: STUDENT }),
+      loadRegistration: async () => null,
+      loadMyRegistrations: async () => [],
       register: async (id) => { calls.registers++; await new Promise((resolve) => { release = resolve; }); return registrationOf(freeEvent({ id })); },
+      unregister: async () => {},
+      loadEvent: async (id) => freeEvent({ id }),
+      now: () => NOW,
     });
+    controller.bind();
     await controller.show(freeEvent());
     const first = view.handlers.onRegister();
+    // Attendre que la confirmation soit passee et que busy soit true
+    await new Promise((resolve) => setImmediate(resolve));
     assert.equal(view.busy, true);
     await view.handlers.onRegister();
     release();
     await first;
-    assert.equal(calls.registers, 1);
+    assert.equal(calls.registers, 1, "un seul appel a register malgre deux clics");
     assert.equal(view.state, "registered");
   });
 
@@ -195,5 +223,29 @@ describe("inscription et desinscription", () => {
     const locked = setup({ now: started, mine: registrationOf(freeEvent()) });
     await locked.controller.show(freeEvent());
     assert.equal(locked.view.state, "registeredLocked");
+  });
+
+  it("detecte les conflits horaires avec les inscriptions existantes", async () => {
+    // Evenement existant : 12/01 18h-22h
+    const conflictingEvent = freeEvent({ id: "conflict-id", title: "Conflit", startAt: "2030-01-12T17:00:00+00:00", endAt: "2030-01-12T19:00:00+00:00" });
+    const myRegs = [registrationOf(conflictingEvent)];
+    let detectedConflicts = [];
+    const view = viewStub();
+    view.confirmRegister = async (_event, conflicts) => { detectedConflicts = conflicts; return true; };
+    const controller = new EventRegistrationController({
+      view,
+      sessionStore: /** @type {any} */ ({ user: STUDENT }),
+      loadRegistration: async () => null,
+      loadMyRegistrations: async () => myRegs,
+      register: async (id) => registrationOf(freeEvent({ id, registeredCount: 13 })),
+      unregister: async () => {},
+      loadEvent: async (id) => freeEvent({ id }),
+      now: () => NOW,
+    });
+    controller.bind();
+    await controller.show(freeEvent());
+    await view.handlers.onRegister();
+    assert.equal(detectedConflicts.length, 1);
+    assert.equal(detectedConflicts[0].event.title, "Conflit");
   });
 });

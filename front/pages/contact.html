@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Contact — DayOut</title>
+</head>
+<body>
+  <main id="app-root" class="container contact-page">
+    <p class="page-eyebrow">Une question ?</p>
+    <h1>Contacter l'équipe DayOut</h1>
+    <p class="page-lead">Un problème, une idée de partenariat ou un signalement : écris-nous, on te répond par e-mail.</p>
+
+    <form id="contact-form" class="contact-form" method="post" novalidate aria-busy="false">
+      <div class="field">
+        <label for="contact-name">Nom</label>
+        <input id="contact-name" class="input" name="name" type="text" autocomplete="name" maxlength="100" required>
+      </div>
+      <div class="field">
+        <label for="contact-email">Adresse e-mail</label>
+        <input id="contact-email" class="input" name="email" type="email" autocomplete="email" maxlength="190" required
+          placeholder="prenom.nom@ecole.fr">
+      </div>
+      <div class="field">
+        <label for="contact-subject">Sujet</label>
+        <select id="contact-subject" class="input" name="subject" required>
+          <option value="">Choisis un sujet</option>
+          <option value="question">Question</option>
+          <option value="technical">Problème technique</option>
+          <option value="report">Signalement</option>
+          <option value="partnership">Partenariat</option>
+          <option value="other">Autre</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="contact-message">Message</label>
+        <textarea id="contact-message" class="input" name="message" rows="6" minlength="10" maxlength="5000" required
+          aria-describedby="contact-message-hint"></textarea>
+        <p id="contact-message-hint" class="field__hint">Entre 10 et 5000 caractères.</p>
+      </div>
+
+      <!-- Piege a robots : invisible pour un humain, rempli par les robots -> message ignore. -->
+      <div class="contact-form__trap" aria-hidden="true">
+        <label for="contact-website">Ne pas remplir ce champ</label>
+        <input id="contact-website" name="website" type="text" tabindex="-1" autocomplete="off">
+      </div>
+
+      <p id="contact-status" class="status-message" role="status"></p>
+      <p id="contact-error" class="alert alert--error" role="alert"></p>
+
+      <button id="contact-submit" class="button button--primary contact-form__submit" type="submit">Envoyer</button>
+    </form>
+    <p class="contact-page__faq">La réponse est peut-être déjà dans la <a href="faq">FAQ</a>.</p>
+  </main>
+</body>
+</html>

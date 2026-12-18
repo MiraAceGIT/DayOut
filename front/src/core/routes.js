@@ -1,12 +1,18 @@
 import { FRONT_ROOT, frontUrl } from "./config.js";
 
 export const LOGIN_PATH = "login";
+export const WELCOME_PATH = "welcome";
 
 // `next` est verifie a l'arrivee (safeNext) : la connexion ne renvoie jamais vers un autre site.
 export function loginUrl(next = location.pathname + location.search + location.hash) {
   const url = frontUrl(LOGIN_PATH);
   url.searchParams.set("next", next);
   return url.href;
+}
+
+// Landing page pour les visiteurs non connectes.
+export function welcomeUrl() {
+  return frontUrl(WELCOME_PATH).href;
 }
 
 /**

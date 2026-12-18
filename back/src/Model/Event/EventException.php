@@ -30,6 +30,11 @@ final class EventException extends BusinessException
             ['id' => $id, 'currentStatus' => $status, 'action' => $action]);
     }
 
+    public static function ended(string $id, string $action): self
+    {
+        return new self(ErrorKind::Conflict, 'EVENT_ENDED', "Cannot $action an event that has already ended", ['id' => $id, 'action' => $action]);
+    }
+
     /** @param list<string> $fields */
     public static function fieldsLocked(string $id, array $fields, string $reason): self
     {

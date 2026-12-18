@@ -2,6 +2,7 @@ import { h } from "../../shared/dom.js";
 import { detailUrl } from "../../core/routes.js";
 import { pluralize } from "../../shared/format.js";
 import { icon } from "../components/icon/icon.js";
+import { confirmDialog } from "../components/dialog/dialog.js";
 import { TRAVEL_MODE_ICONS, TRAVEL_MODE_LABELS } from "../event/routePresenter.js";
 import { PlanningMap } from "./planningMap/PlanningMap.js";
 import { conflictBadge, formatPlanningDay, LEGS_SOURCE_MESSAGES, planningOptionLabel, planningSummaryText, presentLeg,
@@ -218,9 +219,37 @@ export class PlanningView {
     this.actionError.textContent = message;
   }
 
-  /** @param {string} name */
+  /**
+   * Confirmation pour supprimer un planning.
+   * @param {string} name
+   * @returns {Promise<boolean>}
+   */
   confirmDelete(name) {
-    return window.confirm(`Supprimer le planning « ${name} » ? Les événements eux-mêmes ne sont pas supprimés.`);
+    return confirmDialog({
+      title: "Supprimer le planning",
+      message: [
+        ["Supprimer le planning « ", { strong: name }, " » ?"],
+        "Les événements eux-mêmes ne sont pas supprimés.",
+      ],
+      confirmLabel: "Supprimer",
+      cancelLabel: "Annuler",
+      danger: true,
+    });
+  }
+
+  /**
+   * Confirmation pour retirer un événement du planning.
+   * @param {string} eventTitle
+   * @returns {Promise<boolean>}
+   */
+  confirmRemoveEvent(eventTitle) {
+    return confirmDialog({
+      title: "Retirer du planning",
+      message: [["Retirer « ", { strong: eventTitle }, " » de ce planning ?"]],
+      confirmLabel: "Retirer",
+      cancelLabel: "Annuler",
+      danger: false,
+    });
   }
 
   focusTitle() {

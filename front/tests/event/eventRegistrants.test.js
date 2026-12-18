@@ -225,9 +225,10 @@ describe("lien « Voir les inscrits » dans Mes evenements", () => {
     t.mock.method(console, "warn", () => {}); // hors navigateur, routeUrl donne des liens file:// que h() refuse
     const view = new MyEventsView(/** @type {any} */ ({ querySelector: () => new FakeElement() }));
     const handlers = { onPublish() {}, onCancel() {}, onDelete() {} };
-    const labels = (/** @type {string} */ status) =>
-      /** @type {any} */ (view.item(toEvent(eventDto({ status })), handlers)).children[1].children.filter(Boolean).map(text);
+    const labels = (/** @type {string} */ status, past = false) =>
+      /** @type {any} */ (view.item(toEvent(eventDto({ status })), handlers, past)).children[1].children.filter(Boolean).map(text);
     for (const status of ["published", "cancelled", "archived"]) assert.ok(labels(status).includes("Voir les inscrits"), status);
+    assert.ok(labels("published", true).includes("Voir les inscrits"), "evenement passe");
     assert.ok(!labels("draft").includes("Voir les inscrits"));
   });
 });

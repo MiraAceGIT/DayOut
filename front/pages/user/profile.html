@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Mon profil — DayOut</title>
+</head>
+<body>
+  <main id="app-root" class="container profile-page">
+    <p class="page-eyebrow">Espace personnel</p>
+    <h1>Mon profil</h1>
+    <p id="profile-status" class="status-message" role="status"></p>
+    <div id="profile-error" class="alert alert--error" role="alert" hidden>
+      <p id="profile-error-text"></p>
+      <button id="profile-retry" class="button button--secondary button--small" type="button">Réessayer</button>
+    </div>
+
+    <div id="profile-content" class="profile-page__content" hidden>
+      <aside class="profile-page__aside">
+        <div class="profile-card__avatar">
+          <img id="profile-avatar" class="profile-avatar" alt="" width="96" height="96" hidden>
+          <svg class="profile-avatar__placeholder" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
+        </div>
+        <div id="profile-sections" class="profile-sections" role="tablist" aria-label="Sections du profil" aria-orientation="vertical"></div>
+      </aside>
+
+      <div class="profile-page__main">
+      <section id="profile-summary" class="register-form__group profile-panel" aria-labelledby="profile-summary-title">
+        <h2 id="profile-summary-title">Mon compte</h2>
+        <dl class="profile-summary">
+          <dt>Nom</dt><dd id="profile-name"></dd>
+          <dt>Adresse e-mail</dt><dd id="profile-email"></dd>
+          <dt>École</dt><dd id="profile-school"></dd>
+          <dt>Rôle</dt><dd id="profile-role"></dd>
+          <dt>Statut créateur</dt><dd id="profile-creator-status"></dd>
+          <dt>Centres d'intérêt</dt><dd id="profile-interests"></dd>
+          <dt>Rayon de recherche</dt><dd id="profile-radius"></dd>
+        </dl>
+      </section>
+
+      <form id="profile-avatar-form" class="register-form__group profile-form" method="post" novalidate aria-busy="false">
+        <h2>Ma photo de profil</h2>
+        <div class="field">
+          <label for="profile-avatar-input">Image (JPEG, PNG ou WebP, 2 Mo max)</label>
+          <input id="profile-avatar-input" class="input" name="avatar" type="file" accept="image/jpeg,image/png,image/webp">
+        </div>
+        <p id="profile-avatar-message" class="status-message" role="status"></p>
+        <div class="profile-form__actions">
+          <button class="button button--primary profile-form__submit" type="submit">Enregistrer la photo</button>
+          <button id="profile-avatar-remove" class="button button--secondary" type="button" hidden>Retirer la photo</button>
+        </div>
+      </form>
+
+      <form id="profile-info-form" class="register-form__group profile-form" method="post" novalidate aria-busy="false">
+        <h2>Mes informations</h2>
+        <div class="register-form__row">
+          <div class="field">
+            <label for="profile-first-name">Prénom</label>
+            <input id="profile-first-name" class="input" name="firstName" type="text" autocomplete="given-name" maxlength="80" required>
+          </div>
+          <div class="field">
+            <label for="profile-last-name">Nom</label>
+            <input id="profile-last-name" class="input" name="lastName" type="text" autocomplete="family-name" maxlength="80" required>
+          </div>
+        </div>
+        <fieldset class="profile-form__fieldset">
+          <legend>Mes centres d'intérêt</legend>
+          <div id="profile-interest-list" class="interest-list"></div>
+        </fieldset>
+        <div class="field">
+          <label for="profile-radius-input">Événements autour de moi, jusqu'à <output id="profile-radius-value" for="profile-radius-input">3 km</output></label>
+          <input id="profile-radius-input" class="range" name="searchRadiusKm" type="range" min="1" max="20" step="1" value="3">
+        </div>
+        <p id="profile-info-message" class="status-message" role="status"></p>
+        <button class="button button--primary profile-form__submit" type="submit">Enregistrer</button>
+      </form>
+
+      <form id="profile-email-form" class="register-form__group profile-form" method="post" novalidate aria-busy="false">
+        <h2>Changer d'adresse e-mail ou d'école</h2>
+        <p class="field__hint">L'école suit l'adresse : utilise l'e-mail fourni par ta nouvelle école. Un lien de confirmation y sera envoyé ; ton adresse actuelle reste active d'ici là.</p>
+        <div class="field">
+          <label for="profile-new-email">Nouvelle adresse e-mail</label>
+          <input id="profile-new-email" class="input" name="email" type="email" autocomplete="email" maxlength="190" required
+            placeholder="prenom.nom@ecole.fr">
+        </div>
+        <div class="field">
+          <label for="profile-email-current-password">Mot de passe actuel</label>
+          <div class="password-field">
+            <input id="profile-email-current-password" class="input" name="currentPassword" type="password" autocomplete="current-password" required>
+          </div>
+        </div>
+        <p id="profile-email-message" class="status-message" role="status"></p>
+        <button class="button button--primary profile-form__submit" type="submit">Envoyer le lien de confirmation</button>
+      </form>
+
+      <form id="profile-password-form" class="register-form__group profile-form" method="post" novalidate aria-busy="false">
+        <h2>Changer de mot de passe</h2>
+        <div class="field">
+          <label for="profile-current-password">Mot de passe actuel</label>
+          <div class="password-field">
+            <input id="profile-current-password" class="input" name="currentPassword" type="password" autocomplete="current-password" required>
+          </div>
+        </div>
+        <div class="field">
+          <label for="profile-new-password">Nouveau mot de passe</label>
+          <div class="password-field">
+            <input id="profile-new-password" class="input" name="newPassword" type="password" autocomplete="new-password" required>
+          </div>
+          <p class="field__hint">12 caractères au moins, dont une majuscule et un chiffre.</p>
+        </div>
+        <div class="field">
+          <label for="profile-new-password-confirm">Confirme le nouveau mot de passe</label>
+          <div class="password-field">
+            <input id="profile-new-password-confirm" class="input" name="newPasswordConfirm" type="password" autocomplete="new-password" required>
+          </div>
+        </div>
+        <p id="profile-password-message" class="status-message" role="status"></p>
+        <button class="button button--primary profile-form__submit" type="submit">Changer de mot de passe</button>
+      </form>
+
+      <form id="profile-creator-form" class="register-form__group profile-form" method="post" novalidate aria-busy="false">
+        <h2>Statut créateur</h2>
+        <p id="profile-creator-text" class="field__hint"></p>
+        <div id="profile-creator-fields" class="profile-form__fields">
+          <div class="field">
+            <label for="profile-organization">Association, club ou BDE</label>
+            <input id="profile-organization" class="input" name="organizationName" type="text" maxlength="120">
+          </div>
+          <label class="checkbox">
+            <input name="individual" type="checkbox">
+            <span>J'organise à titre individuel</span>
+          </label>
+          <button class="button button--primary profile-form__submit" type="submit">Demander le statut créateur</button>
+        </div>
+        <p id="profile-creator-message" class="status-message" role="status"></p>
+      </form>
+
+      <form id="profile-delete-form" class="register-form__group profile-form profile-form--danger" method="post" novalidate aria-busy="false">
+        <h2>Supprimer mon compte</h2>
+        <p class="field__hint">Ton compte et tes données (inscriptions, planning, centres d'intérêt) seront supprimés définitivement.</p>
+        <div class="field">
+          <label for="profile-delete-password">Mot de passe</label>
+          <div class="password-field">
+            <input id="profile-delete-password" class="input" name="password" type="password" autocomplete="current-password" required>
+          </div>
+        </div>
+        <p id="profile-delete-message" class="status-message" role="status"></p>
+        <button class="button button--danger profile-form__submit" type="submit">Supprimer mon compte</button>
+      </form>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

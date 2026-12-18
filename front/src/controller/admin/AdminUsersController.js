@@ -61,10 +61,10 @@ export class AdminUsersController {
     return this.act(() => this.view.confirmDelete(user), () => this.api.deleteUser(user.id));
   }
 
-  /** Confirmation, action, puis relecture (annuler remet aussi le select de role a sa valeur). @param {() => boolean} confirm @param {() => Promise<unknown>} action */
+  /** Confirmation, action, puis relecture (annuler remet aussi le select de role a sa valeur). @param {() => Promise<boolean>} confirm @param {() => Promise<unknown>} action */
   async act(confirm, action) {
     let failure = null;
-    if (confirm()) {
+    if (await confirm()) {
       try {
         await action();
       } catch (error) {

@@ -16,6 +16,7 @@ final class PlanningControllerTest extends HttpTestCase
     private const PASSWORD = 'Password!2026';
 
     private const SEED_PLANNING = 'f3000000-0000-0000-0000-000000000001';
+    private const DEMO_PLANNING = 'f3000000-0000-0000-0000-000000000002';
 
     /** @return array<string, string> cookie + CSRF d'une session ouverte */
     private function signIn(string $email): array
@@ -43,8 +44,11 @@ final class PlanningControllerTest extends HttpTestCase
         $list = $this->get('/v1/plannings', $yovanne);
         $this->assertStatus(200, $list);
         $this->assertSame('no-store', $list->header('Cache-Control'));
-        $this->assertSame([['id' => self::SEED_PLANNING, 'name' => 'Soiree de rentree', 'day' => '2026-11-07',
-            'travelMode' => 'transit', 'eventCount' => 1]], $list->json()['data']['items']);
+        $this->assertSame([
+            ['id' => self::SEED_PLANNING, 'name' => 'Soirée de rentrée', 'day' => '2026-11-07', 'travelMode' => 'transit', 'eventCount' => 1],
+            ['id' => 'f3000000-0000-0000-0000-000000000003', 'name' => 'Samedi sport et karaoké', 'day' => '2027-01-09', 'travelMode' => 'transit', 'eventCount' => 2],
+            ['id' => self::DEMO_PLANNING, 'name' => 'Samedi inter-écoles', 'day' => '2027-01-16', 'travelMode' => 'transit', 'eventCount' => 4],
+        ], $list->json()['data']['items']);
 
         $detail = $this->get('/v1/plannings/' . self::SEED_PLANNING, $yovanne);
         $this->assertStatus(200, $detail);
@@ -67,7 +71,7 @@ final class PlanningControllerTest extends HttpTestCase
         }
 
         $yovanne = $this->signIn('yovanne@isep.fr');
-        $this->assertSame('Soiree de rentree', $this->get($planning, $yovanne)->json()['data']['name'], 'untouched');
+        $this->assertSame('Soirée de rentrée', $this->get($planning, $yovanne)->json()['data']['name'], 'untouched');
         $this->assertSame([SeedIds::event(1)], array_column($this->get($planning, $yovanne)->json()['data']['events'], 'id'));
     }
 
@@ -108,6 +112,6 @@ final class PlanningControllerTest extends HttpTestCase
         $this->assertError(403, 'CSRF_TOKEN_INVALID', $this->post('/v1/plannings', ['name' => 'x', 'day' => '2026-11-14'], $cookieOnly));
         $error = $this->assertError(422, 'VALIDATION_ERROR', $this->post('/v1/plannings', ['name' => '', 'day' => '2026-02-30'], $session));
         $this->assertSame(['name', 'day'], array_keys(self::fieldErrors($error)));
-        $this->assertSame(1, $this->get('/v1/plannings', $session)->json()['data']['total'], 'nothing created');
+        $this->assertSame(3, $this->get('/v1/plannings', $session)->json()['data']['total'], 'nothing created');
     }
 }

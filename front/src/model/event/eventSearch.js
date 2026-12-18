@@ -26,17 +26,23 @@ export function countByPosition(items) {
 
 const startTime = (/** @type {SearchItem} */ item) => Date.parse(item.event.startAt) || 0;
 
+/** @param {SearchItem} a @param {SearchItem} b */
+const byDate = (a, b) => startTime(a) - startTime(b);
+
+/** Les plus proches d'abord, ceux sans position a la fin ; a distance egale, par date. @param {SearchItem} a @param {SearchItem} b */
+const byDistance = (a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity) || byDate(a, b);
+
 /**
  * @param {Event[]} events
- * @param {{ origin?: { lat: number, lng: number }, radiusKm?: number } & import("./eventFilters.js").Criteria} [options]
+ * @param {{ origin?: { lat: number, lng: number }, radiusKm?: number, sort?: string } & import("./eventFilters.js").Criteria} [options]
  * @returns {{ items: SearchItem[], inCircle: number, withoutPosition: number }}
  */
-export function searchEvents(events, { origin, radiusKm, now = new Date(), ...criteria } = {}) {
+export function searchEvents(events, { origin, radiusKm, sort = "date", now = new Date(), ...criteria } = {}) {
   const matches = matchesCriteria({ ...criteria, now });
   const items = events
     .filter((event) => isUpcoming(event, now) && matches(event))
     .map(measureFrom(origin))
     .filter(withinLoadedRadius(radiusKm))
-    .sort((a, b) => startTime(a) - startTime(b));
+    .sort(sort === "distance" ? byDistance : byDate);
   return { items, ...countByPosition(items) };
 }

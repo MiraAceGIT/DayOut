@@ -28,6 +28,7 @@ export const REGISTRATION_DISPLAYS = /** @type {Record<RegistrationState, Regist
   paid: { ...NOTHING, help: "Événement payant : l’inscription se fait sur la billetterie de l’organisateur." },
   visitor: { ...NOTHING, login: true, help: "Inscription gratuite, avec ton compte DayOut." },
   own: { ...NOTHING, help: "C’est ton événement : tu ne peux pas t’y inscrire." },
+  admin: { ...NOTHING, help: "Ton compte administrateur sert à modérer : il ne peut pas s’inscrire aux événements." },
   open: { ...NOTHING, register: true, help: "Gratuit. Tu pourras te désinscrire jusqu’au début de l’événement." },
   full: { ...NOTHING, banner: { text: "Complet : il n’y a plus de place.", tone: "error" },
     help: "Une place peut se libérer si un participant se désinscrit." },
@@ -73,6 +74,7 @@ export const REGISTRATION_ERROR_MESSAGES = /** @type {Record<string, string>} */
   EMAIL_NOT_VERIFIED: "Confirme ton adresse e-mail pour pouvoir t’inscrire.",
   ALREADY_REGISTERED: "Tu es déjà inscrit à cet événement.",
   OWN_EVENT: "Tu ne peux pas t’inscrire à ton propre événement.",
+  ADMIN_CANNOT_REGISTER: "Un compte administrateur ne peut pas s’inscrire aux événements.",
   USER_BANNED: "Ton compte est suspendu : tu ne peux pas t’inscrire.",
   EVENT_NOT_OPEN: "Cet événement n’est plus ouvert aux inscriptions.",
   EVENT_EXTERNAL_TICKETING: "Événement payant : l’inscription se fait sur la billetterie de l’organisateur.",
@@ -106,4 +108,46 @@ export function presentRegistration(state, { schoolName = null } = {}) {
  */
 export function registrationErrorMessage(code, fallback) {
   return code !== null && Object.hasOwn(REGISTRATION_ERROR_MESSAGES, code) ? REGISTRATION_ERROR_MESSAGES[code] : fallback;
+}
+
+const dateTimeFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short" });
+
+/**
+ * Popup de confirmation avant inscription, avec ou sans conflits.
+ * @param {Event} event l'evenement auquel on veut s'inscrire
+ * @param {Array<{ event: Pick<Event, "title" | "startAt" | "endAt"> }>} conflicts evenements en conflit
+ * @returns {{ title: string, message: DialogParagraph[], confirmLabel: string, cancelLabel: string, danger: boolean }}
+ */
+export function registrationConfirmationPrompt(event, conflicts) {
+  const baseMessage = ["Tu vas t'inscrire à ", { strong: event.title }, "."];
+
+  if (conflicts.length === 0) {
+    return {
+      title: "Confirmer l'inscription",
+      message: [baseMessage, "Tu pourras te désinscrire jusqu'au début de l'événement."],
+      confirmLabel: "M'inscrire",
+      cancelLabel: "Annuler",
+      danger: false,
+    };
+  }
+
+  const conflictLines = conflicts.map((c) => {
+    const start = dateTimeFormat.format(new Date(c.event.startAt));
+    return [`• `, { strong: c.event.title }, ` (${start})`];
+  });
+
+  return {
+    title: "Conflit d'horaires",
+    message: [
+      baseMessage,
+      conflicts.length === 1
+        ? "Cet événement entre en conflit avec un autre auquel tu es inscrit :"
+        : `Cet événement entre en conflit avec ${conflicts.length} autres événements auxquels tu es inscrit :`,
+      ...conflictLines,
+      "Veux-tu quand même t'inscrire ?",
+    ],
+    confirmLabel: "M'inscrire quand même",
+    cancelLabel: "Annuler",
+    danger: true,
+  };
 }
