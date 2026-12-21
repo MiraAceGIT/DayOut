@@ -13,3 +13,5 @@ $router->get('/events/{id:[0-9a-f-]{36}}/registration',    [EventRegistrationCon
 $router->post('/events/{id:[0-9a-f-]{36}}/registration',   [EventRegistrationController::class, 'register'],     [RequireAuth::class, $member]);
 $router->delete('/events/{id:[0-9a-f-]{36}}/registration', [EventRegistrationController::class, 'unregister'],   [RequireAuth::class, $member]);
 $router->get('/me/registrations',                          [EventRegistrationController::class, 'findUpcoming'], [RequireAuth::class, $member]);
+// Suivi des inscrits (SCRUM-77) : createur de l'evenement, ou admin (moderation, comme PATCH / DELETE d'un evenement).
+$router->get('/events/{id:[0-9a-f-]{36}}/registrations',   [EventRegistrationController::class, 'findForEvent'], [RequireAuth::class, new RequireRole(Role::Creator->value)]);

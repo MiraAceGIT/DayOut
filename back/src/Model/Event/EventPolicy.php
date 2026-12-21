@@ -29,6 +29,19 @@ final class EventPolicy
         }
     }
 
+    /**
+     * Inscrits d'un evenement (SCRUM-77) : son createur ou un admin. L'evenement d'un autre donne 403, meme termine
+     * ou annule (c'est la que la presence se consulte) ; seul un brouillon reste cache (404).
+     */
+    public function assertCanSeeRegistrants(EventRecord $event, string $userId): void
+    {
+        if ($event->creatorId !== $userId && !$this->users->isAdmin($userId)) {
+            throw $event->status === EventStatus::Draft
+                ? EventException::notFound($event->id)
+                : EventException::registrantsForbidden($event->id);
+        }
+    }
+
     /** « Reserve a mon ecole » : l'ecole du createur seulement (l'admin choisit librement). */
     public function assertOwnSchool(?string $schoolId, string $userId): void
     {

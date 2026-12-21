@@ -39,6 +39,12 @@ final class EventRegistrationController extends Controller
             ->withHeader('Cache-Control', CacheControl::NO_STORE);
     }
 
+    public function findForEvent(Request $request): Response
+    {
+        return $this->ok($this->registrations->findForEvent($this->eventId($request), $this->userId($request)))
+            ->withHeader('Cache-Control', CacheControl::NO_STORE);
+    }
+
     private function eventId(Request $request): string
     {
         return $this->idParam($request, 'Event not found');

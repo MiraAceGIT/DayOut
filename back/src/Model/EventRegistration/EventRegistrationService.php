@@ -103,6 +103,23 @@ final class EventRegistrationService
         );
     }
 
+    /**
+     * Suivi des inscrits (SCRUM-77) : createur valide de l'evenement ou admin (EventPolicy::assertCanSeeRegistrants),
+     * presence de chaque inscrit une fois l'evenement termine.
+     */
+    public function findForEvent(string $eventId, string $userId): EventRegistrantsDto
+    {
+        $event = $this->events->findForRegistrants($eventId, $userId);
+        $withPresence = EventRegistrationDomainService::isPresenceRecorded($event, $this->clock->now());
+        $items = array_map(
+            static fn (array $row): RegistrantDto => EventRegistrationMapper::toRegistrantDto($row, $withPresence),
+            $this->registrations->findActiveRegistrantsByEvent($eventId),
+        );
+        Log::audit('registration.list', 'event', $eventId, 'success', ['user_id' => $userId, 'count' => count($items)]);
+
+        return new EventRegistrantsDto($event, $withPresence, $items);
+    }
+
     private function sendConfirmation(string $userId, EventDto $event): void
     {
         try {
