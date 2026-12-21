@@ -1,12 +1,12 @@
 import { h } from "../../shared/dom.js";
 import { formatEventWhen } from "../../shared/format.js";
-import { registrantCells, registrantColumns, registrantsCsv, registrantsFileName, registrantsSummary, ticketingSummary } from "./registrantsPresenter.js";
+import { registrantCells, registrantColumns, registrantsCsv, registrantsFileName, registrantsSummary } from "./registrantsPresenter.js";
 
 /** @typedef {import("../../model/eventRegistration/eventRegistration.js").EventRegistrants} EventRegistrants */
 
 /**
  * Suivi des inscrits : en-tete de l'evenement, compteur de places, tableau (presence apres l'evenement) et export CSV ;
- * pour un evenement payant, les statistiques de billetterie a la place.
+ * pour un evenement payant, un simple message (les places se reservent sur la billetterie externe).
  */
 export class EventRegistrantsView {
   /** @param {ParentNode} root */
@@ -17,7 +17,6 @@ export class EventRegistrantsView {
     this.status = /** @type {HTMLElement} */ (root.querySelector("#registrants-status"));
     this.error = /** @type {HTMLElement} */ (root.querySelector("#registrants-error"));
     this.paid = /** @type {HTMLElement} */ (root.querySelector("#registrants-paid"));
-    this.paidStats = /** @type {HTMLElement} */ (root.querySelector("#registrants-paid-stats"));
     this.table = /** @type {HTMLElement} */ (root.querySelector("#registrants-table"));
     this.head = /** @type {HTMLElement} */ (root.querySelector("#registrants-head"));
     this.rows = /** @type {HTMLElement} */ (root.querySelector("#registrants-rows"));
@@ -25,8 +24,7 @@ export class EventRegistrantsView {
   }
 
   get isReady() {
-    return Boolean(this.title && this.when && this.count && this.status && this.error && this.paid && this.paidStats
-      && this.table && this.head && this.rows && this.exportButton);
+    return Boolean(this.title && this.when && this.count && this.status && this.error && this.paid && this.table && this.head && this.rows && this.exportButton);
   }
 
   /** @param {{ onExport: () => void }} handlers @param {AbortSignal} [signal] */
@@ -51,7 +49,6 @@ export class EventRegistrantsView {
     this.when.textContent = formatEventWhen(event.startAt, event.endAt, { withYear: true });
     this.paid.hidden = !event.isPaid;
     if (event.isPaid) {
-      this.paidStats.textContent = ticketingSummary(event);
       this.count.textContent = "";
       this.table.hidden = true;
       this.exportButton.hidden = true;

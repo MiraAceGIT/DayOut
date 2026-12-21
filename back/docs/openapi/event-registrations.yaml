@@ -159,8 +159,8 @@ paths:
       tags: [registrations]
       summary: Inscrits d'un de mes evenements (createur)
       description: >-
-        Suivi des inscrits (SCRUM-77) : l'evenement complet (places, registeredCount ; pour un evenement payant, les
-        statistiques de billetterie de l'evenement) et ses inscriptions actives, de la plus ancienne a la plus recente.
+        Suivi des inscrits (SCRUM-77) : l'evenement complet (places, registeredCount) et ses inscriptions actives, de la
+        plus ancienne a la plus recente. Un evenement payant passe par une billetterie externe : aucune inscription.
         Une fois un evenement gratuit termine et non annule, `presenceRecorded` vaut true et chaque inscrit a sa
         presence (scan du QR code a l'entree). Nom, prenom et ecole seulement : jamais l'e-mail ni le compte.
         Meme acces que `GET /v1/events/mine/{id}` : createur valide de l'evenement ou admin, tous statuts.

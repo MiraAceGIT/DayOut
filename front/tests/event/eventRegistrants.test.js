@@ -41,7 +41,7 @@ const { fetchEventRegistrants } = await import("../../src/model/eventRegistratio
 const { EventRegistrantsController } = await import("../../src/controller/event/EventRegistrantsController.js");
 const { EventRegistrantsView } = await import("../../src/view/event/EventRegistrantsView.js");
 const { MyEventsView } = await import("../../src/view/event/MyEventsView.js");
-const { registrantsCsv, registrantsFileName, registrantsSummary, ticketingSummary } = await import("../../src/view/event/registrantsPresenter.js");
+const { registrantsCsv, registrantsFileName, registrantsSummary } = await import("../../src/view/event/registrantsPresenter.js");
 const { accessDecision } = await import("../../src/model/session/access.js");
 const { toEvent } = await import("../../src/model/event/eventMapper.js");
 const { ROUTES } = await import("../../src/app/appRoutes.js");
@@ -69,7 +69,7 @@ function text(node) {
 
 function setupView() {
   const ids = ["registrants-title", "registrants-when", "registrants-count", "registrants-status", "registrants-error",
-    "registrants-paid", "registrants-paid-stats", "registrants-table", "registrants-head", "registrants-rows", "registrants-export"];
+    "registrants-paid", "registrants-table", "registrants-head", "registrants-rows", "registrants-export"];
   /** @type {Record<string, any>} */
   const els = Object.fromEntries(ids.map((id) => [id, new FakeElement()]));
   const view = new EventRegistrantsView(/** @type {any} */ ({ querySelector: (/** @type {string} */ sel) => els[sel.slice(1)] ?? null }));
@@ -170,12 +170,11 @@ describe("page des inscrits", () => {
     assert.deepEqual(els["registrants-rows"].children.map((tr) => text(tr.children.at(-1))), ["Présent", "Absent"]);
   });
 
-  it("evenement payant : clics billetterie et participants estimes a la place de la liste", () => {
+  it("evenement payant : message de la billetterie externe a la place de la liste", () => {
     const { view, els } = setupView();
     const paid = toEvent(eventDto({ id: ID, isPaid: true }));
-    view.showRegistrants({ event: Object.assign(paid, { ticketClicksCount: 36, participationsEstimees: 18 }), presenceRecorded: false, items: [] });
+    view.showRegistrants({ event: paid, presenceRecorded: false, items: [] });
     assert.equal(els["registrants-paid"].hidden, false);
-    assert.equal(els["registrants-paid-stats"].textContent, "36 clics vers la billetterie · environ 18 participants estimés");
     assert.deepEqual([els["registrants-table"].hidden, els["registrants-export"].hidden, els["registrants-count"].textContent], [true, true, ""]);
   });
 
@@ -250,13 +249,9 @@ describe("export CSV et textes", () => {
     assert.equal(registrantsFileName({ slug: "" }), "inscrits-evenement.csv");
   });
 
-  it("compteurs au singulier et capacite illimitee ; billetterie en attente de SCRUM-76", () => {
+  it("compteurs au singulier et capacite illimitee", () => {
     const one = freeEvent({ capacity: null, registeredCount: 1 });
     assert.equal(registrantsSummary(one, [{ ...ada, presence: "absent" }], true), "1 inscrit · 0 présent");
-    const paid = toEvent(eventDto({ isPaid: true }));
-    assert.equal(ticketingSummary(paid), "Statistiques de billetterie bientôt disponibles.");
-    assert.equal(ticketingSummary(Object.assign(paid, { ticketClicksCount: 1, participationsEstimees: 0.5 })),
-      "1 clic vers la billetterie · environ 1 participant estimé");
   });
 });
 

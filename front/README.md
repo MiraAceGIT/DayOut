@@ -173,6 +173,7 @@ Ouvrir `index.html` directement par `file://` **ne marchera pas**.
 - **`/confirm-email?token=...`** (`pages/user/confirm-email.html`) : page ouverte par le lien du mail de confirmation
 - **`/planning?id=...`** (`pages/planning.html`, `access: "user"`) : voir *Planning d'une journee* en section 7
 - **`/my-registrations`** (`pages/event/my-registrations.html`, `access: "user"`) : voir *Inscription a un evenement* en section 7
+- **`/event-registrants?id=...`** (`pages/event/event-registrants.html`, `access: "creatorOrAdmin"`) : suivi des inscrits (SCRUM-77), ouvert par le lien « Voir les inscrits » de *Mes evenements* (absent pour un brouillon). Compteur « X inscrits / Y places », tableau nom, prenom, ecole, date d'inscription, colonne « Présence » une fois l'evenement gratuit termine, export CSV (`GET /v1/events/{id}/registrations`). Evenement payant : message « billetterie externe », sans liste. Evenement d'un autre createur : l'API repond 403, affiche comme message d'erreur
 - **`/contact`** (`pages/contact.html`, lien du footer) : formulaire de contact (nom, e-mail, sujet, message), nom et e-mail pre-remplis si connecte (`GET /v1/users/me`), envoi par `POST /v1/contact-messages`
 - **`/admin/contact-messages`** et **`/admin/contact-message?id=...`** (`pages/admin/`, `access: "admin"`) : messages recus (non traites d'abord, `?offset=`), detail et bouton « Marquer comme traite »
 

@@ -3,12 +3,6 @@ import { formatDate } from "../../shared/format.js";
 /** @typedef {import("../../model/eventRegistration/eventRegistration.js").Registrant} Registrant */
 /** @typedef {import("../../model/event/event.js").Event} Event */
 
-/**
- * Statistiques de billetterie d'un evenement payant (SCRUM-76) : champs ajoutes a l'evenement par ce ticket,
- * absents tant qu'il n'est pas fusionne.
- * @typedef {Event & { ticketClicksCount?: number, participationsEstimees?: number }} TicketedEvent
- */
-
 /** @type {Record<string, string>} */
 const PRESENCE_LABELS = { present: "Présent", absent: "Absent" };
 
@@ -38,18 +32,6 @@ export function registrantsSummary(event, registrants, presenceRecorded) {
   if (!presenceRecorded) return count;
   const present = registrants.filter((r) => r.presence === "present").length;
   return `${count} · ${present} présent${present > 1 ? "s" : ""}`;
-}
-
-/**
- * Evenement payant : pas d'inscription sur DayOut (billetterie externe), donc les clics vers la billetterie et les
- * participants estimes a la place de la liste.
- * @param {TicketedEvent} event
- */
-export function ticketingSummary(event) {
-  const { ticketClicksCount: clicks, participationsEstimees: estimated } = event;
-  if (clicks === undefined || estimated === undefined) return "Statistiques de billetterie bientôt disponibles.";
-  const participants = Math.round(estimated);
-  return `${clicks} clic${clicks > 1 ? "s" : ""} vers la billetterie · environ ${participants} participant${participants > 1 ? "s" : ""} estimé${participants > 1 ? "s" : ""}`;
 }
 
 /**
