@@ -7,10 +7,14 @@ use App\Core\Clock;
 use App\Core\Config;
 use App\Core\Log\Log;
 use App\Core\Mail\Mailer;
+use App\Core\Orm\Connection;
 use App\Model\Event\EventDto;
 use App\Model\Event\EventService;
+use App\Model\EventRegistration\Reliability\ReliabilityDomainService;
+use App\Model\EventRegistration\Reliability\ReliabilityService;
 use App\Model\User\UserService;
 use App\Shared\SecureToken;
+use DateTimeImmutable;
 use PDOException;
 use Throwable;
 
@@ -25,6 +29,8 @@ final class EventRegistrationService
         private readonly UserService $users,
         private readonly Mailer $mailer,
         private readonly Config $config,
+        private readonly ReliabilityService $reliability,
+        private readonly Connection $connection,
     ) {
     }
 
@@ -34,16 +40,26 @@ final class EventRegistrationService
         $event = $this->events->findPublishedRecord($eventId);
         $registration = $this->registrations->findByEventAndUser($eventId, $userId);
         EventRegistrationDomainService::checkCanRegister($event, $registration, $userId, $now);
+        // Score de fiabilite (D14) : seuls les evenements gratuits comptent ; les payants sont refuses par la base.
+        if (!$event->isPaid) {
+            $this->reliability->refresh($userId);
+        }
 
         $qrCodeHash = SecureToken::hash(SecureToken::generate());
         try {
-            if ($registration === null) {
-                $id = $this->registrations->register($eventId, $userId, $qrCodeHash, $now);
-            } elseif ($this->registrations->reactivate($registration->id, $qrCodeHash, $now) === 0) {
-                throw EventRegistrationException::alreadyRegistered($eventId);
-            } else {
-                $id = $registration->id;
-            }
+            // Le membre reste verrouille de la verification de sa suspension jusqu'a l'ecriture.
+            $id = $this->connection->transaction(function () use ($event, $eventId, $userId, $registration, $qrCodeHash, $now): string {
+                if (!$event->isPaid) {
+                    $this->reliability->assertCanRegister($userId);
+                }
+                if ($registration === null) {
+                    return $this->registrations->register($eventId, $userId, $qrCodeHash, $now);
+                }
+                if ($this->registrations->reactivate($registration->id, $qrCodeHash, $now) === 0) {
+                    throw EventRegistrationException::alreadyRegistered($eventId);
+                }
+                return $registration->id;
+            });
         } catch (PDOException $e) {
             if ((int) ($e->errorInfo[1] ?? 0) === self::DUPLICATE_KEY) {
                 throw EventRegistrationException::alreadyRegistered($eventId);
@@ -73,6 +89,9 @@ final class EventRegistrationService
         }
         Log::audit('registration.cancel', 'registration', $registration->id, 'success',
             ['event_id' => $eventId, 'user_id' => $userId]);
+        if (!$event->isPaid && ReliabilityDomainService::isLateCancellation(new DateTimeImmutable($event->startAt), $now)) {
+            $this->reliability->recordLateCancellation($userId, $eventId);
+        }
     }
 
     public function findMine(string $eventId, string $userId): EventRegistrationDto

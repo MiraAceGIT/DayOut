@@ -62,9 +62,21 @@ final class EventRegistrationControllerTest extends HttpTestCase
     {
         $event = $this->event(1);
         foreach ([['GET', self::path($event)], ['POST', self::path($event)], ['DELETE', self::path($event)],
-            ['GET', '/v1/me/registrations']] as [$method, $path]) {
+            ['GET', '/v1/me/registrations'], ['GET', '/v1/me/reliability']] as [$method, $path]) {
             $this->assertError(401, 'UNAUTHORIZED', $this->request($method, $path));
         }
+    }
+
+    public function testAMemberSeesHisReliabilityLevelAndScore(): void
+    {
+        $response = $this->get('/v1/me/reliability', $this->signInAs(self::STUDENT));
+
+        $this->assertStatus(200, $response);
+        $this->assertSame('no-store', $response->header('Cache-Control'));
+        $reliability = $response->json()['data'];
+        $this->assertSame(['level', 'score', 'pausedUntil'], array_keys($reliability));
+        $this->assertTrue(in_array($reliability['level'], ['exemplary', 'reliable', 'newcomer', 'irregular', 'paused'], true));
+        $this->assertTrue($reliability['score'] >= 0 && $reliability['score'] <= 100);
     }
 
     public function testRegisterReadListAndUnregister(): void

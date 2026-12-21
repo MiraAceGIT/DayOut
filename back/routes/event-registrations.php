@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 use App\Controller\EventRegistrationController;
+use App\Controller\ReliabilityController;
 use App\Core\Http\RequireAuth;
 use App\Core\Http\RequireRole;
 use App\Model\User\Role;
@@ -13,3 +14,4 @@ $router->get('/events/{id:[0-9a-f-]{36}}/registration',    [EventRegistrationCon
 $router->post('/events/{id:[0-9a-f-]{36}}/registration',   [EventRegistrationController::class, 'register'],     [RequireAuth::class, $member]);
 $router->delete('/events/{id:[0-9a-f-]{36}}/registration', [EventRegistrationController::class, 'unregister'],   [RequireAuth::class, $member]);
 $router->get('/me/registrations',                          [EventRegistrationController::class, 'findUpcoming'], [RequireAuth::class, $member]);
+$router->get('/me/reliability',                            [ReliabilityController::class, 'findMine'],           [RequireAuth::class, $member]);
