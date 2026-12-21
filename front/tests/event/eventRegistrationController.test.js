@@ -125,10 +125,9 @@ describe("inscription et desinscription", () => {
   it("ignore un second clic pendant la requete", async () => {
     /** @type {(value?: unknown) => void} */
     let release = () => {};
-    let confirmCalled = 0;
     const view = viewStub();
     // La confirmation retourne immediatement true, mais on bloque dans register()
-    view.confirmRegister = async () => { confirmCalled++; return true; };
+    view.confirmRegister = async () => true;
     const calls = { registers: 0 };
     const controller = new EventRegistrationController({
       view,

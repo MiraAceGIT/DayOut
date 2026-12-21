@@ -149,6 +149,20 @@ final class LegalServiceTest extends TestCase
         $this->assertSame($text, $this->service->update('mentions-legales', self::edit(['content' => $text]), Ids::of(1))->content);
     }
 
+    public function testOnlyTheCguAndTheMentionsAreEditableOtherPagesAreNotFoundAndNothingIsWrittenOrAudited(): void
+    {
+        $this->service->update('cgu', self::edit(['content' => 'CGU']), Ids::of(1));
+        $this->service->update('mentions-legales', self::edit(['content' => 'Mentions']), Ids::of(1));
+        $audits = count($this->legalAudits());
+
+        $error = $this->assertThrows(LegalException::class,
+            fn () => $this->service->update('privacy', self::edit(['content' => 'Pirate']), Ids::of(1)));
+        $this->assertSame(['LEGAL_PAGE_NOT_FOUND', ErrorKind::NotFound, ['slug' => 'privacy']], [$error->errorCode, $error->kind, $error->details]);
+        $this->assertSame(['# Vie privee', '2026-01-03 10:00:00'],
+            [$this->service->findBySlug('privacy')->content, $this->scalar("SELECT updated_at FROM legal_pages WHERE slug = 'privacy'")]);
+        $this->assertSame($audits, count($this->legalAudits()));
+    }
+
     public function testAMissingRowIsNotFoundAndNothingIsCreatedOrAudited(): void
     {
         $this->pdo->exec("DELETE FROM legal_pages WHERE slug = 'mentions-legales'");
