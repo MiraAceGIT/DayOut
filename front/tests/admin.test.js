@@ -11,7 +11,7 @@ delete globalThis.window;
 
 /** @type {import("../src/model/admin/adminService.js").AdminUser} */
 const user = { id: "u1", firstName: "Léa", lastName: "Martin", email: "lea@isep.fr", schoolName: "ISEP",
-  role: "participant", suspended: false, createdAt: "2026-01-03T00:00:00+00:00" };
+  role: "participant", suspended: false, createdAt: "2026-01-03T00:00:00+00:00", reliabilityScore: 45, reliabilityLevel: "irregular" };
 const page = { items: [user], limit: 20, offset: 0, hasMore: false, total: 1 };
 
 function viewStub(answer = true) {

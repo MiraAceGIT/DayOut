@@ -233,3 +233,28 @@ main.admin-page + .site-footer { margin-top: 0; }
 }
 
 .admin-contact-message > .button { justify-self: start; }
+
+/* Fiabilite (D14) : pastille de niveau (bouton qui ouvre les absences), fenetre des absences. */
+.admin-table__reliability { white-space: nowrap; }
+.admin-reliability-button {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1);
+  border: 1px solid transparent;
+  border-radius: var(--radius-field);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.admin-reliability-button:hover { border-color: var(--color-border-light); background: var(--color-surface-2); }
+.dialog.absences-dialog { width: min(36rem, calc(100vw - 2 * var(--space-4))); text-align: left; }
+.absences-dialog__summary { margin-top: var(--space-3); font-weight: 600; }
+.absences-dialog__list { margin: var(--space-3) 0 0; padding: 0; list-style: none; max-height: 60vh; overflow-y: auto; }
+.absences-dialog__item { padding: var(--space-3) 0; border-top: 1px solid var(--color-border-light); }
+.absences-dialog__item p { margin: 0 0 var(--space-1); }
+.absences-dialog__event { font-weight: 600; }
+.absences-dialog__points { color: var(--color-muted); }
+.absences-dialog__form { display: grid; gap: var(--space-2); margin-top: var(--space-2); }
+.absences-dialog__form-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.dialog.absences-dialog .dialog__actions { justify-content: flex-end; }

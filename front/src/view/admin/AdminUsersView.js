@@ -2,12 +2,19 @@ import { routeUrl } from "../../core/routes.js";
 import { h } from "../../shared/dom.js";
 import { formatDate } from "../../shared/format.js";
 import { confirmDialog } from "../components/dialog/dialog.js";
+import { LEVEL_LABELS, LEVEL_TONES } from "../reliability/reliabilityPresenter.js";
+import { openAbsencesDialog } from "./absencesDialog.js";
 import { adminErrorMessage, deleteConfirmation, ROLE_LABELS, roleConfirmation, suspendConfirmation, usersRange } from "./adminMessages.js";
 
 /** @typedef {import("../../model/admin/adminService.js").AdminUser} AdminUser */
 /** @typedef {import("../../model/admin/adminService.js").AdminUserPage} AdminUserPage */
 /** @typedef {import("../../model/admin/adminService.js").Role} Role */
-/** @typedef {{ onRole: (user: AdminUser, role: Role) => void, onSuspend: (user: AdminUser) => void, onDelete: (user: AdminUser) => void }} RowHandlers */
+/** @typedef {import("../../model/reliability/reliability.js").AdminReliability} AdminReliability */
+/** @typedef {import("../../model/reliability/reliability.js").Absence} Absence */
+/**
+ * @typedef {{ onRole: (user: AdminUser, role: Role) => void, onSuspend: (user: AdminUser) => void, onDelete: (user: AdminUser) => void,
+ *   onAbsences: (user: AdminUser) => void }} RowHandlers
+ */
 
 export class AdminUsersView {
   /** @param {ParentNode} root */
@@ -66,8 +73,10 @@ export class AdminUsersView {
   }
 
   /** @param {AdminUser} user @param {RowHandlers} handlers @param {boolean} self */
-  row(user, { onRole, onSuspend, onDelete }, self) {
+  row(user, { onRole, onSuspend, onDelete, onAbsences }, self) {
     const name = `${user.firstName} ${user.lastName}`;
+    // Fiabilite (D14) : pastille de niveau seule ; un clic ouvre les absences du membre.
+    const reliability = h("span", { class: `pill pill--${LEVEL_TONES[user.reliabilityLevel]}` }, LEVEL_LABELS[user.reliabilityLevel]);
     const role = /** @type {HTMLSelectElement} */ (h("select", { class: "input", "aria-label": `Rôle de ${name}` },
       Object.entries(ROLE_LABELS).map(([value, label]) => h("option", { value, selected: value === user.role }, label))));
     role.addEventListener("change", () => onRole(user, /** @type {Role} */ (role.value)));
@@ -79,6 +88,10 @@ export class AdminUsersView {
       h("td", {}, self ? ROLE_LABELS[user.role] : role),
       h("td", {}, user.suspended ? "Suspendu" : "Actif"),
       h("td", {}, formatDate(user.createdAt, { options: { dateStyle: "medium" } })),
+      h("td", { class: "admin-table__reliability" }, self ? reliability : h("button", {
+        class: "admin-reliability-button", type: "button", onClick: () => onAbsences(user),
+        "aria-label": `Fiabilité de ${name} : ${LEVEL_LABELS[user.reliabilityLevel]}. Voir les absences`,
+      }, reliability)),
       h("td", { class: "admin-table__actions" }, self ? "Ton compte" : [
         h("button", { class: "button button--secondary button--small", type: "button", onClick: () => onSuspend(user) },
           user.suspended ? "Réactiver" : "Suspendre"),
@@ -99,6 +112,14 @@ export class AdminUsersView {
   /** @param {AdminUser} user @returns {Promise<boolean>} */
   confirmDelete(user) {
     return confirmDialog(deleteConfirmation(user));
+  }
+
+  /**
+   * Fenetre des absences ; resout true si une correction a ete faite.
+   * @param {AdminUser} user @param {AdminReliability} sheet @param {(absence: Absence, reason: string) => Promise<AdminReliability>} onCorrect
+   */
+  showAbsences(user, sheet, onCorrect) {
+    return openAbsencesDialog({ user, sheet, onCorrect });
   }
 
   /** @param {unknown} error */

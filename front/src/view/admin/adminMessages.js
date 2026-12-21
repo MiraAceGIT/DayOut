@@ -80,6 +80,8 @@ const REFUSALS = {
   CONFLICT: "Ce compte a encore des événements ou des actions de modération : supprime-les d'abord, ou suspends le compte.",
   EMAIL_DOMAIN_NOT_ALLOWED: "Le domaine e-mail de ce compte n'est pas autorisé : il ne peut pas perdre le rôle administrateur.",
   USER_NOT_FOUND: "Ce compte n'existe plus. Recharge la page.",
+  ABSENCE_NOT_FOUND: "Cette absence n'existe plus. Ferme la fenêtre et rouvre-la.",
+  ABSENCE_ALREADY_CORRECTED: "Cette absence a déjà été corrigée.",
 };
 
 /** @param {string|null|undefined} code @returns {string|null} */

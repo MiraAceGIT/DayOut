@@ -14,6 +14,7 @@ import { toRoute, toRouteSection } from "../src/model/route/routeMapper.js";
 import { toLoginCreateDto, toSession } from "../src/model/session/sessionMapper.js";
 import { toPlanning, toPlanningCreateDto, toPlanningLeg, toPlanningSummary, toTravelTime } from "../src/model/planning/planningMapper.js";
 import { toWeather, toWeatherDay, toWeatherHour } from "../src/model/weather/weatherMapper.js";
+import { toAbsence, toAdminReliability, toMyReliability } from "../src/model/reliability/reliabilityMapper.js";
 import { eventDto } from "./fixtures.js";
 
 const BACK = fileURLToPath(new URL("../../back/", import.meta.url));
@@ -139,6 +140,23 @@ describe("contrat avec la spec OpenAPI du back", { skip }, () => {
       assert.deepEqual(fields.filter((f) => !read.has(f)), [], `${name} : champs ignores par le mapper`);
     }
     assert.deepEqual(schemas.Weather.properties.status.enum, ["forecast", "too_far", "past", "no_location"]);
+  });
+
+  it("la fiabilite (D14) suit les schemas MyReliability, AdminReliability, Absence et AdminUser", () => {
+    for (const [name, schema, mapper, overrides] of /** @type {Array<[string, string, (dto: any) => unknown, object]>} */ ([
+      ["MyReliabilityDto", "MyReliability", toMyReliability, { level: "newcomer", pausedUntil: null }],
+      ["AdminReliabilityDto", "AdminReliability", toAdminReliability, { level: "reliable", pausedUntil: null, absences: [] }],
+      ["AbsenceDto", "Absence", toAbsence, { eventStartAt: "2030-01-05T19:00:00+00:00", correctionReason: null, correctedAt: null }],
+    ])) {
+      const fields = Object.keys(schemas[schema].properties);
+      assert.deepEqual(typedefProperties("reliability/reliabilityDto.js", name), fields, name);
+      const dto = { ...Object.fromEntries(fields.map((f) => [f, sample(schemas[schema].properties[f])])), ...overrides };
+      const read = keysReadBy(mapper, dto);
+      assert.deepEqual(fields.filter((f) => !read.has(f)), [], `${name} : champs ignores par le mapper`);
+    }
+    assert.deepEqual(typedefProperties("admin/adminService.js", "AdminUser"), Object.keys(schemas.AdminUser.properties));
+    assert.deepEqual(schemas.MyReliability.properties.level.enum, ["exemplary", "reliable", "newcomer", "irregular", "paused"]);
+    assert.deepEqual([schemas.MyReliability.properties.score.minimum, schemas.MyReliability.properties.score.maximum], [0, 100]);
   });
 
   it("la connexion et la session suivent leurs schemas", () => {
