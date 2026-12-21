@@ -429,6 +429,24 @@ Connecte, le message est rattache au compte (`user_id`) et le cookie exige `X-CS
 Audit : `contact.create` (et `blocked` pour un robot), `contact.handle`. Pas d'envoi de mail a l'admin (bonus du ticket
 non fait : aucun serveur d'envoi configure).
 
+### Pages legales
+
+`Model/Legal` (SCRUM-80 CGU, SCRUM-48 mentions legales) : textes en Markdown de la table `legal_pages`, un par slug
+(`cgu`, `mentions-legales`, `privacy`, `cookies`).
+
+| Methode | Route | Comportement |
+| --- | --- | --- |
+| GET | `/v1/legal/{slug}` | Public ; `{ slug, title, content, updatedAt }`, sinon 404 `LEGAL_PAGE_NOT_FOUND` |
+| PATCH | `/v1/legal/{slug}` | Admin ; modification des seuls champs fournis (`title`, `content`), 200 avec la page |
+
+Le `PATCH` porte `RequireAuth` + `RequireRole(admin)` : sans session `401`, autre role `403 ROLE_REQUIRED`. Le service
+reverifie en base que l'admin n'est pas banni (`403 LEGAL_ADMIN_REQUIRED`). Seules les pages du back-office
+(`LegalService::EDITABLE_SLUGS` : `cgu` et `mentions-legales`, comme `EDITABLE_LEGAL_PAGES` cote front) sont
+modifiables : un autre slug, meme lisible en GET, renvoie `404 LEGAL_PAGE_NOT_FOUND` sans rien ecrire ni auditer.
+`title` (160 caracteres) et `content` (100 000 caracteres, Markdown stocke brut) ne peuvent pas etre vides ; les champs
+inconnus sont ignores. `updated_at` est pose par le serveur a chaque enregistrement. Audit : `legal.update` avec
+l'admin et les champs envoyes.
+
 ### Inscription et confirmation de l'adresse
 
 Un etudiant cree son compte avec l'adresse e-mail de son ecole (SCRUM-41), puis le confirme par un lien a usage
@@ -977,6 +995,7 @@ $items   = array_map(fn ($e) => $e + ['categories' => $byEvent[$e['id']] ?? []],
 | GET     | `/v1/schools`        | —                                              | `School[]` (actives, par nom), cache 1 h | —                                                  |
 | GET     | `/v1/categories`     | —                                              | `Category[]` (actives, par libelle), cache 1 h | —                                            |
 | GET     | `/v1/faq`, `/v1/faq/{id}` (+ POST, PATCH, DELETE) | voir [FAQ](#faq) | `{ items: Faq[], limit, offset, hasMore, total }` / `Faq` | `404 FAQ_NOT_FOUND`, `401`, `403`, `422` |
+| GET     | `/v1/legal/{slug}` (+ PATCH admin) | voir [Pages legales](#pages-legales) | `LegalPage` | `401`, `403 ROLE_REQUIRED` / `LEGAL_ADMIN_REQUIRED`, `404 LEGAL_PAGE_NOT_FOUND`, `415`, `422` |
 | POST    | `/v1/contact-messages` (+ `/v1/admin/contact-messages`, GET, PATCH) | voir [Contact](#contact) | `ContactReceipt` / `{ items: ContactMessage[], limit, offset, hasMore, total }` / `ContactMessage` | `401`, `403`, `404 CONTACT_MESSAGE_NOT_FOUND`, `415`, `422` |
 | GET     | `/docs`              | —                                              | Swagger UI (hors enveloppe)           | `404` si `DOCS_ENABLED=false`                         |
 | GET     | `/openapi.json`      | —                                              | spec OpenAPI 3.1 brute (hors enveloppe) | `404` si `DOCS_ENABLED=false`                       |
