@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Inscrits — DayOut</title>
+</head>
+<body>
+  <main id="app-root" class="container my-events">
+    <p><a href="my-events">← Mes événements</a></p>
+    <div class="my-events__head">
+      <div>
+        <h1 id="registrants-title">Inscrits</h1>
+        <p id="registrants-when"></p>
+        <p id="registrants-count" class="registrants__count"></p>
+      </div>
+      <button id="registrants-export" class="button button--secondary" type="button" hidden>Exporter en CSV</button>
+    </div>
+    <p id="registrants-status" class="status-message" role="status"></p>
+    <p id="registrants-error" class="alert alert--error" role="alert"></p>
+    <section id="registrants-paid" class="registrants__paid" aria-labelledby="registrants-paid-title" hidden>
+      <h2 id="registrants-paid-title">Événement payant</h2>
+      <p>Les places se réservent sur la billetterie externe : pas de liste d'inscrits sur DayOut.</p>
+      <p id="registrants-paid-stats" class="registrants__count"></p>
+    </section>
+    <div class="registrants__table-wrap">
+      <table id="registrants-table" class="registrants__table" aria-busy="false" hidden>
+        <caption class="visually-hidden">Inscrits à l'événement</caption>
+        <thead>
+          <tr id="registrants-head"><th scope="col">Nom</th><th scope="col">Prénom</th><th scope="col">École</th><th scope="col">Inscrit le</th></tr>
+        </thead>
+        <tbody id="registrants-rows"></tbody>
+      </table>
+    </div>
+  </main>
+</body>
+</html>
