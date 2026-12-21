@@ -215,7 +215,7 @@ final class EventRegistrationServiceTest extends TestCase
         $event = $this->event(1);
 
         $this->assertSame([403, 'ADMIN_CANNOT_REGISTER'], $this->refusedByDatabase(fn () => $this->service->register($event, SeedIds::ADMIN)));
-        $this->assertSame(0, (int) $this->pdo->query("SELECT registered_count FROM events WHERE id = '{$event}'")->fetchColumn());
+        $this->assertSame(0, $this->registeredCount($event));
         $this->assertSame([], $this->mailer->sent);
     }
 

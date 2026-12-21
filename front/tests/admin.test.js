@@ -21,7 +21,7 @@ function viewStub(answer = true) {
     showUsers(_page, _params, handlers, selfId) { this.shown += 1; this.handlers = handlers; this.selfId = selfId; },
     async confirmRoleChange(u, role) { this.questions.push(`role:${role}`); return answer; },
     async confirmSuspend(u) { this.questions.push(`suspend:${u.suspended}`); return answer; },
-    async confirmDelete(u) { this.questions.push("delete"); return answer; },
+    async confirmDelete(_u) { this.questions.push("delete"); return answer; },
     showActionError(error) { this.error = adminErrorMessage(error); },
     showError(message) { this.error = message; },
   };
