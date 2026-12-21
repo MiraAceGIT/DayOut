@@ -426,6 +426,19 @@ shared/          -> shared/ uniquement (utilitaires purs)
   `GET /v1/me/registrations`, une carte `renderEventCard` par evenement (en cours compris, le plus proche d'abord),
   message et lien « Decouvrir les evenements » si la liste est vide. Lien « Mes inscriptions » dans le menu ; le mail
   de confirmation pointe aussi vers cette page.
+- **Niveau de fiabilite** (G4B-75, D14) : une ligne « Niveau de fiabilité » dans « Mon compte » du profil, avec le
+  score (« Fiable · 62/100 », `GET /v1/me/reliability`, `model/reliability/`) et un bouton « i » qui ouvre une courte
+  explication du calcul (`aria-expanded`, Echap pour fermer). Libelles dans
+  `view/reliability/reliabilityPresenter.js` (Exemplaire, Fiable, Nouveau, En progrès, Suspendu). Un admin n'a pas de niveau ;
+  si l'API ne repond pas, la ligne reste cachee et le profil fonctionne. A chaque connexion d'un membre suspendu, la
+  page de connexion note la fin de la suspension (`model/reliability/suspensionNotice.js`, sessionStorage) et la page
+  d'arrivee (`app/boot.js`) affiche une fenetre : « Il reste 3 jours », puis « Il reste 5 heures » le dernier jour.
+  Moins de 24 h avant le debut, la fenetre de
+  desinscription previent que cela compte un peu ; refus `RELIABILITY_PAUSED` explique
+  dans `REGISTRATION_ERROR_MESSAGES` (pas de limite du nombre d'inscriptions).
+- **Back-office** (`/admin/users`) : colonne « Fiabilite » (pastille de niveau, sans le score) ; un clic ouvre la fenetre des
+  absences (`view/admin/absencesDialog.js`) : « Corriger » demande un motif court (3 a 255 caracteres), aucun
+  justificatif n'est envoye.
 
 ### Composants reutilisables (`src/view/components/`)
 
