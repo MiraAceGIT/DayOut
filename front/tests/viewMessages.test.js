@@ -109,7 +109,8 @@ describe("messages du bloc d'inscription", () => {
 
   it("explique chaque refus de l'API et garde le message generique pour le reste", () => {
     assert.equal(registrationErrorMessage("EVENT_FULL", "generique"), "Plus de place : l’événement vient d’être complet.");
-    assert.match(registrationErrorMessage("RELIABILITY_TOO_LOW", "generique"), /^Limite atteinte/);
+    assert.match(registrationErrorMessage("RELIABILITY_TOO_LOW", "generique"), /^Inscriptions gratuites suspendues/);
+    assert.match(registrationErrorMessage("RELIABILITY_PAUSED", "generique"), /^Inscriptions gratuites suspendues/);
     for (const code of [null, "INTERNAL_ERROR", "constructor", "toString"]) assert.equal(registrationErrorMessage(code, "generique"), "generique");
   });
 });

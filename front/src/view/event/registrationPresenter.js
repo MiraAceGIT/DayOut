@@ -29,7 +29,8 @@ export const REGISTRATION_DISPLAYS = /** @type {Record<RegistrationState, Regist
   visitor: { ...NOTHING, login: true, help: "Inscription gratuite, avec ton compte DayOut." },
   own: { ...NOTHING, help: "C’est ton événement : tu ne peux pas t’y inscrire." },
   admin: { ...NOTHING, help: "Ton compte administrateur sert à modérer : il ne peut pas s’inscrire aux événements." },
-  open: { ...NOTHING, register: true, help: "Gratuit. Tu pourras te désinscrire jusqu’au début de l’événement." },
+  open: { ...NOTHING, register: true,
+    help: "Gratuit. Tu pourras te désinscrire jusqu’au début ; moins de 24 h avant, cela compte un peu pour ta fiabilité." },
   full: { ...NOTHING, banner: { text: "Complet : il n’y a plus de place.", tone: "error" },
     help: "Une place peut se libérer si un participant se désinscrit." },
   closed: { ...NOTHING, banner: { text: "Inscriptions closes.", tone: "neutral" }, help: "L’événement a déjà commencé." },
@@ -65,12 +66,22 @@ export const UNREGISTER_CONFIRMATION = {
   cancelLabel: "Rester inscrit",
 };
 
+/** Moins de 24 h avant le debut : la meme question, avec ce que cela coute (score de fiabilite, D14). */
+export const LATE_UNREGISTER_CONFIRMATION = {
+  ...UNREGISTER_CONFIRMATION,
+  message: [
+    UNREGISTER_CONFIRMATION.message,
+    "L’événement commence dans moins de 24 h : cette désinscription compte un peu pour ta fiabilité (moins qu’une absence).",
+  ],
+};
+
 /** Un message par refus de l'API ; les autres erreurs (reseau, serveur...) gardent le message generique. */
 export const REGISTRATION_ERROR_MESSAGES = /** @type {Record<string, string>} */ ({
   EVENT_FULL: "Plus de place : l’événement vient d’être complet.",
   EVENT_STARTED: "L’événement a déjà commencé.",
   EVENT_SCHOOL_RESTRICTED: "Cet événement est réservé aux étudiants d’une autre école.",
-  RELIABILITY_TOO_LOW: "Limite atteinte : ton score de fiabilité ne permet pas de nouvelle inscription pour le moment.",
+  RELIABILITY_TOO_LOW: "Inscriptions gratuites suspendues : tu as manqué plusieurs événements. Ton niveau et ton score sont dans ton profil.",
+  RELIABILITY_PAUSED: "Inscriptions gratuites suspendues : tu as manqué plusieurs événements. Ton niveau et ton score sont dans ton profil.",
   EMAIL_NOT_VERIFIED: "Confirme ton adresse e-mail pour pouvoir t’inscrire.",
   ALREADY_REGISTERED: "Tu es déjà inscrit à cet événement.",
   OWN_EVENT: "Tu ne peux pas t’inscrire à ton propre événement.",

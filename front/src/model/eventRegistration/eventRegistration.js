@@ -35,6 +35,17 @@ export function registrationState(event, user, registered, now = new Date()) {
   return user ? "open" : "visitor";
 }
 
+/** Delai sous lequel une desinscription compte pour la fiabilite (D14, comme ReliabilityRules::LATE_CANCELLATION_HOURS). */
+export const LATE_UNREGISTRATION_HOURS = 24;
+
+/**
+ * Desinscription d'un evenement gratuit moins de 24 h avant son debut : elle coute un peu de fiabilite (l'API decide).
+ * @param {Event} event @param {Date} [now]
+ */
+export function isLateUnregistration(event, now = new Date()) {
+  return !event.isPaid && new Date(event.startAt).getTime() - now.getTime() < LATE_UNREGISTRATION_HOURS * 3_600_000;
+}
+
 /**
  * Verifie si deux evenements se chevauchent dans le temps.
  * @param {Pick<Event, "startAt" | "endAt">} eventA

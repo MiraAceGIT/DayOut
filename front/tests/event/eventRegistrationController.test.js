@@ -29,7 +29,8 @@ function viewStub(answer = true) {
     showRegistrationSuccess(kind) { this.success = kind; this.error = null; },
     showRegistrationError(code, fallback) { this.error = { code, fallback }; this.success = null; },
     clearRegistrationMessage() { this.success = null; this.error = null; },
-    async confirmUnregister() { this.questions++; return answer; },
+    lateQuestions: 0,
+    async confirmUnregister(late = false) { this.questions++; if (late) this.lateQuestions++; return answer; },
     async confirmRegister(_event, _conflicts) { this.registerQuestions++; return answer; },
     showRegistrationConfirmed(event) { this.confirmed = event; },
   };
@@ -212,6 +213,16 @@ describe("inscription et desinscription", () => {
     assert.equal(view.places.registeredCount, 11);
     assert.equal(view.success, "unregistered");
     assert.equal(view.state, "open");
+    assert.equal(view.lateQuestions, 0, "more than 24 h before the start: no warning");
+  });
+
+  it("moins de 24 h avant le debut : la fenetre previent que cela compte pour la fiabilite", async () => {
+    const tomorrow = freeEvent({ startAt: "2030-01-11T08:00:00+00:00", endAt: "2030-01-11T12:00:00+00:00" });
+    const { view, calls, controller } = setup({ mine: registrationOf(tomorrow) });
+    await controller.show(tomorrow);
+    await view.handlers.onUnregister();
+    assert.equal(view.lateQuestions, 1);
+    assert.equal(calls.unregisters, 1);
   });
 
   it("apres le debut de l'evenement : « Inscriptions closes » ou inscription verrouillee", async () => {
