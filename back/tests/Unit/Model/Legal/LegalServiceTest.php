@@ -20,7 +20,7 @@ use Tests\Support\Ids;
 use Tests\Support\TestContainer;
 use Tests\TestCase;
 
-/** SCRUM-80 (CGU) : edition d'une page legale par son slug, les autres pages restent intactes. */
+/** SCRUM-80 (CGU) / SCRUM-48 (mentions legales) : une seule edition pour les deux pages, seul le slug change. */
 final class LegalServiceTest extends TestCase
 {
     private PDO $pdo;
@@ -76,6 +76,15 @@ final class LegalServiceTest extends TestCase
         $this->assertSame('2026-01-03 10:00:00', $this->scalar("SELECT updated_at FROM legal_pages WHERE slug = 'privacy'"));
     }
 
+    public function testTheSameCodeEditsTheMentions(): void
+    {
+        $page = $this->service->update('mentions-legales', self::edit(['title' => 'Mentions', 'content' => 'Hebergeur']), Ids::of(1));
+
+        $this->assertSame(['Mentions', 'Hebergeur', '2026-12-01T14:30:00+00:00'], [$page->title, $page->content, $page->updatedAt]);
+        $this->assertSame('Hebergeur', $this->scalar("SELECT body_md FROM legal_pages WHERE slug = 'mentions-legales'"));
+        $this->assertSame('# CGU', $this->service->findBySlug('cgu')->content);
+    }
+
     public function testSavingTheSameTextStillMovesTheDate(): void
     {
         $this->service->update('cgu', self::edit(['content' => 'Texte']), Ids::of(1));
@@ -98,12 +107,12 @@ final class LegalServiceTest extends TestCase
     public function testEachEditIsAuditedWithItsAuthorAndTheFieldsSent(): void
     {
         $before = count($this->legalAudits());
-        $this->service->update('cgu', self::edit(['content' => 'Texte']), Ids::of(1));
+        $this->service->update('mentions-legales', self::edit(['content' => 'Texte']), Ids::of(1));
         $this->service->update('cgu', self::edit(['title' => 'CGU', 'content' => 'Texte']), Ids::of(1));
 
         $audits = array_slice($this->legalAudits(), $before);
         $this->assertCount(2, $audits);
-        $this->assertSame(['type' => 'legal_page', 'id' => 'cgu'], $audits[0]['context']['resource']);
+        $this->assertSame(['type' => 'legal_page', 'id' => 'mentions-legales'], $audits[0]['context']['resource']);
         $this->assertSame([Ids::of(1), ['content'], 'success'],
             [$audits[0]['context']['user_id'], $audits[0]['context']['fields'], $audits[0]['context']['outcome']]);
         $this->assertSame(['type' => 'legal_page', 'id' => 'cgu'], $audits[1]['context']['resource']);
@@ -122,9 +131,9 @@ final class LegalServiceTest extends TestCase
 
         $dto = self::edit(['content' => "\u{00A0}Texte", 'slug' => 'privacy', 'updatedAt' => '2020-01-01T00:00:00+00:00']);
         $this->assertSame(['content'], $dto->provided, 'unknown fields are ignored, text around a non-breaking space is kept');
-        $this->service->update('cgu', $dto, Ids::of(1));
+        $this->service->update('mentions-legales', $dto, Ids::of(1));
         $this->assertSame('# Vie privee', $this->scalar("SELECT body_md FROM legal_pages WHERE slug = 'privacy'"));
-        $this->assertSame("\u{00A0}Texte", $this->service->findBySlug('cgu')->content);
+        $this->assertSame("\u{00A0}Texte", $this->service->findBySlug('mentions-legales')->content);
     }
 
     public function testTheDtoRefusesAnInconsistentConstruction(): void
@@ -137,27 +146,27 @@ final class LegalServiceTest extends TestCase
     public function testScriptsAreStoredAndReturnedAsPlainText(): void
     {
         $text = '<script>alert(1)</script> [lien](javascript:alert(1)) <img src=x onerror=alert(1)>';
-        $this->assertSame($text, $this->service->update('cgu', self::edit(['content' => $text]), Ids::of(1))->content);
+        $this->assertSame($text, $this->service->update('mentions-legales', self::edit(['content' => $text]), Ids::of(1))->content);
     }
 
     public function testAMissingRowIsNotFoundAndNothingIsCreatedOrAudited(): void
     {
-        $this->pdo->exec("DELETE FROM legal_pages WHERE slug = 'cgu'");
+        $this->pdo->exec("DELETE FROM legal_pages WHERE slug = 'mentions-legales'");
         $audits = count($this->legalAudits());
         $error = $this->assertThrows(LegalException::class,
-            fn () => $this->service->update('cgu', self::edit(['content' => 'x']), Ids::of(1)));
-        $this->assertSame(['LEGAL_PAGE_NOT_FOUND', ErrorKind::NotFound, ['slug' => 'cgu']], [$error->errorCode, $error->kind, $error->details]);
-        $this->assertSame(0, (int) $this->scalar("SELECT COUNT(*) FROM legal_pages WHERE slug = 'cgu'"));
+            fn () => $this->service->update('mentions-legales', self::edit(['content' => 'x']), Ids::of(1)));
+        $this->assertSame(['LEGAL_PAGE_NOT_FOUND', ErrorKind::NotFound, ['slug' => 'mentions-legales']], [$error->errorCode, $error->kind, $error->details]);
+        $this->assertSame(0, (int) $this->scalar("SELECT COUNT(*) FROM legal_pages WHERE slug = 'mentions-legales'"));
         $this->assertSame($audits, count($this->legalAudits()));
     }
 
     public function testTheControllerEditsTheRouteSlugForTheSignedInUser(): void
     {
-        $response = (new LegalController($this->service))->update(new Request('PATCH', '/v1/legal/cgu',
+        $response = (new LegalController($this->service))->update(new Request('PATCH', '/v1/legal/mentions-legales',
             headers: ['content-type' => 'application/json'], rawBody: '{"content":"Nouveau"}',
-            params: ['slug' => 'cgu'], attributes: [RequireAuth::USER_ID => Ids::of(1)]));
+            params: ['slug' => 'mentions-legales'], attributes: [RequireAuth::USER_ID => Ids::of(1)]));
 
         $this->assertSame([200, 'Nouveau'], [$response->status, self::payload($response)['data']->content]);
-        $this->assertSame('# Editeur', $this->service->findBySlug('mentions-legales')->content);
+        $this->assertSame('# CGU', $this->service->findBySlug('cgu')->content);
     }
 }

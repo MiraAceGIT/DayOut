@@ -1,6 +1,7 @@
-/** Pages modifiables dans le back-office (SCRUM-80 : CGU) : une seule page d'edition, un onglet par page. */
+/** Pages modifiables dans le back-office (SCRUM-80 CGU, SCRUM-48 mentions legales) : une seule page d'edition. */
 export const EDITABLE_LEGAL_PAGES = [
   { slug: "cgu", label: "CGU", publicPath: "/cgu" },
+  { slug: "mentions-legales", label: "Mentions légales", publicPath: "/legal-notice" },
 ];
 
 /** Memes bornes que le back (LegalUpdateDto), comptees en caracteres. */

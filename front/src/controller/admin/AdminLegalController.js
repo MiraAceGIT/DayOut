@@ -9,7 +9,7 @@ import { PageLoader } from "../PageLoader.js";
 const ADMIN_LEGAL_PATH = "/admin/legal";
 
 /**
- * Back-office des pages legales (SCRUM-80 : CGU) : une seule page, `?page=` choisit le document (un onglet par page).
+ * Back-office des CGU (SCRUM-80) et des mentions legales (SCRUM-48) : meme page, `?page=` choisit le document.
  * Reservee aux admins par la garde de route ; un 401 passe par le handler global (retour a /login).
  */
 export class AdminLegalController {

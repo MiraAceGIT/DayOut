@@ -7,7 +7,7 @@ use App\Core\Clock;
 use App\Core\Log\Log;
 use App\Model\User\UserService;
 
-/** Pages legales : meme lecture, meme edition pour chacune, seul le slug change. */
+/** CGU et mentions legales : meme lecture, meme edition, seul le slug change. */
 final class LegalService
 {
     public function __construct(

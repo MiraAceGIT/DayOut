@@ -22,7 +22,7 @@ paths:
       tags: [legal]
       summary: Modifier une page legale
       description: >-
-        Reserve aux administrateurs non bannis (back-office des pages legales). Seuls les champs envoyes
+        Reserve aux administrateurs non bannis (back-office des CGU et des mentions legales). Seuls les champs envoyes
         changent ; updatedAt est pose par le serveur a chaque enregistrement, meme si le texte est
         identique. content est du Markdown stocke brut.
       operationId: updateLegalPage

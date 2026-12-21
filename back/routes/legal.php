@@ -9,5 +9,5 @@ use App\Model\User\Role;
 
 /** @var Router $router */
 $router->get('/legal/{slug:[a-z0-9-]+}', [LegalController::class, 'show']);
-// Back-office des pages legales (SCRUM-80 : CGU) : meme route pour chaque page, par son slug.
+// Back-office (SCRUM-80 CGU / SCRUM-48 mentions legales) : meme route pour chaque page legale.
 $router->patch('/legal/{slug:[a-z0-9-]+}', [LegalController::class, 'update'], [RequireAuth::class, new RequireRole(Role::Admin->value)]);

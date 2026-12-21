@@ -6,7 +6,7 @@ namespace Tests\Integration\Controller;
 use Tests\HttpTestCase;
 
 /**
- * SCRUM-80 (CGU) par HTTP, avec de vraies sessions (POST /v1/sessions) sur les comptes du seed.
+ * SCRUM-80 / SCRUM-48 par HTTP, avec de vraies sessions (POST /v1/sessions) sur les comptes du seed.
  * Chaque test remet la page modifiee dans son etat d'origine.
  */
 final class LegalControllerTest extends HttpTestCase
@@ -52,13 +52,29 @@ final class LegalControllerTest extends HttpTestCase
         $this->assertSame($before['content'], $this->read('cgu')['content']);
     }
 
+    public function testTheSameRouteEditsTheMentions(): void
+    {
+        $before = $this->read('mentions-legales');
+        $cgu = $this->read('cgu');
+        try {
+            $response = $this->request('PATCH', '/v1/legal/mentions-legales', ['title' => 'Mentions légales DayOut', 'content' => 'Hébergeur : OVH'],
+                $this->signInAs(self::ADMIN));
+            $this->assertStatus(200, $response);
+            $after = $this->read('mentions-legales');
+            $this->assertSame(['Mentions légales DayOut', 'Hébergeur : OVH'], [$after['title'], $after['content']]);
+            $this->assertSame($cgu, $this->read('cgu'), 'the CGU are untouched');
+        } finally {
+            $this->restore('mentions-legales', $before);
+        }
+    }
+
     public function testCreatorAndParticipantSessionsAreRefusedBeforeTheAction(): void
     {
-        $before = $this->read('cgu');
+        $before = $this->read('mentions-legales');
         foreach (['bde.isep@isep.fr', 'yovanne@isep.fr'] as $email) {
-            $this->assertError(403, 'ROLE_REQUIRED', $this->request('PATCH', '/v1/legal/cgu', ['content' => 'Pirate'], $this->signInAs($email)));
+            $this->assertError(403, 'ROLE_REQUIRED', $this->request('PATCH', '/v1/legal/mentions-legales', ['content' => 'Pirate'], $this->signInAs($email)));
         }
-        $this->assertSame($before, $this->read('cgu'));
+        $this->assertSame($before, $this->read('mentions-legales'));
     }
 
     public function testWithoutSessionOrCsrfTokenNothingChanges(): void
@@ -77,12 +93,12 @@ final class LegalControllerTest extends HttpTestCase
         $admin = $this->signInAs(self::ADMIN);
         $this->assertError(404, 'LEGAL_PAGE_NOT_FOUND', $this->request('PATCH', '/v1/legal/inexistante', ['content' => 'x'], $admin));
 
-        $before = $this->read('cgu');
+        $before = $this->read('mentions-legales');
         foreach ([[], ['content' => ''], ['content' => null], ['content' => "\u{00A0}\u{00A0}"], ['title' => str_repeat('a', 161)],
             ['body_md' => 'nom de colonne']] as $body) {
-            $problem = $this->assertError(422, 'VALIDATION_ERROR', $this->request('PATCH', '/v1/legal/cgu', $body, $admin));
+            $problem = $this->assertError(422, 'VALIDATION_ERROR', $this->request('PATCH', '/v1/legal/mentions-legales', $body, $admin));
             $this->assertTrue(self::fieldErrors($problem) !== [], (string) json_encode($body));
         }
-        $this->assertSame($before, $this->read('cgu'));
+        $this->assertSame($before, $this->read('mentions-legales'));
     }
 }

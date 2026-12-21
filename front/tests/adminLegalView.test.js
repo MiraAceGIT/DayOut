@@ -118,9 +118,9 @@ describe("vue du back-office des pages legales", () => {
   it("affiche onglets, texte, date, lien public et apercu de la page chargee", () => {
     const { view, els, form } = setup();
     view.showTabs([{ label: "CGU", href: "https://dayout.example/admin/legal?page=cgu", current: true },
-      { label: "Autre page", href: "https://dayout.example/admin/legal?page=autre", current: false }]);
+      { label: "Mentions légales", href: "https://dayout.example/admin/legal?page=mentions-legales", current: false }]);
     assert.deepEqual(els["admin-legal-tabs"].children.map((a) => [text(a), a.getAttribute("aria-current")]),
-      [["CGU", "page"], ["Autre page", null]]);
+      [["CGU", "page"], ["Mentions légales", null]]);
 
     view.showLoading();
     assert.equal(form.hidden, true);
@@ -195,14 +195,14 @@ describe("vue du back-office des pages legales", () => {
     const urls = /** @type {string[]} */ ([]);
     t.mock.method(globalThis, "fetch", async (/** @type {string} */ url) => {
       urls.push(new URL(url).pathname);
-      return Response.json({ data: { slug: "cgu", title: "CGU", content: "Article 1", updatedAt: "2026-12-16T09:00:00+00:00" } });
+      return Response.json({ data: { slug: "mentions-legales", title: "Mentions", content: "Hébergeur", updatedAt: "2026-12-16T09:00:00+00:00" } });
     });
     const { root, els, form } = setup();
-    await mountAdminLegal(/** @type {any} */ ({ root, signal: new AbortController().signal, params: new URLSearchParams({ page: "cgu" }) }));
-    assert.deepEqual(urls, ["/v1/legal/cgu"]);
+    await mountAdminLegal(/** @type {any} */ ({ root, signal: new AbortController().signal, params: new URLSearchParams({ page: "mentions-legales" }) }));
+    assert.deepEqual(urls, ["/v1/legal/mentions-legales"]);
     const list = els["admin-nav"].children.find((/** @type {any} */ el) => el.tagName === "UL");
     const current = list.children.map((/** @type {any} */ li) => li.children[0]).find((a) => a.getAttribute("aria-current") === "page");
     assert.equal(text(current), "Pages légales");
-    assert.equal(form.fields.title.value, "CGU");
+    assert.equal(form.fields.title.value, "Mentions");
   });
 });

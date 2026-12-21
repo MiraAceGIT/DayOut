@@ -42,7 +42,7 @@ function controller(view, { page = "cgu", ...overrides } = {}) {
   return { calls, ctrl: new AdminLegalController({ view, params: new URLSearchParams({ page }), api }) };
 }
 
-describe("back-office des pages legales (SCRUM-80 : CGU)", () => {
+describe("back-office des pages legales (SCRUM-80 / SCRUM-48)", () => {
   it("est une page admin du back-office, listee dans son menu", () => {
     assert.equal(ROUTES.find((r) => r.path === "/admin/legal")?.access, "admin");
     assert.ok(ADMIN_NAV.some((entry) => entry.path === "/admin/legal"));
@@ -50,13 +50,13 @@ describe("back-office des pages legales (SCRUM-80 : CGU)", () => {
 
   it("envoie titre et contenu en PATCH /v1/legal/{slug} et renvoie la page avec sa nouvelle date", async (t) => {
     t.mock.method(globalThis, "fetch", async (url, init) => {
-      assert.equal(new URL(url).pathname, "/v1/legal/cgu");
+      assert.equal(new URL(url).pathname, "/v1/legal/mentions-legales");
       assert.equal(init.method, "PATCH");
-      assert.deepEqual(JSON.parse(init.body), { title: "CGU", content: "Article 1" });
-      return Response.json({ data: { slug: "cgu", title: "CGU", content: "Article 1", updatedAt: "2026-12-16T09:00:00+00:00" } });
+      assert.deepEqual(JSON.parse(init.body), { title: "Mentions", content: "Hébergeur" });
+      return Response.json({ data: { slug: "mentions-legales", title: "Mentions", content: "Hébergeur", updatedAt: "2026-12-16T09:00:00+00:00" } });
     });
-    const page = await updateLegalPage("cgu", { title: "CGU", content: "Article 1" });
-    assert.equal(page.content, "Article 1");
+    const page = await updateLegalPage("mentions-legales", { title: "Mentions", content: "Hébergeur" });
+    assert.equal(page.content, "Hébergeur");
     assert.equal(page.updatedAt.toISOString(), "2026-12-16T09:00:00.000Z");
   });
 
@@ -68,20 +68,20 @@ describe("back-office des pages legales (SCRUM-80 : CGU)", () => {
     assert.deepEqual(validateLegalUpdate({ title: "CGU", content: "\u00A0Texte" }), {});
   });
 
-  it("n'edite que les pages du back-office, CGU par defaut", () => {
-    assert.equal(editableLegalSlug("cgu"), "cgu");
-    for (const slug of [null, "", "privacy", "CGU", "mentions-legales"]) assert.equal(editableLegalSlug(slug), "cgu");
+  it("n'edite que les CGU ou les mentions legales, CGU par defaut", () => {
+    assert.equal(editableLegalSlug("mentions-legales"), "mentions-legales");
+    for (const slug of [null, "", "privacy", "CGU"]) assert.equal(editableLegalSlug(slug), "cgu");
   });
 
   it("charge la page demandee, marque son onglet et donne le lien vers la page publique", async () => {
     const view = viewStub();
-    const { ctrl, calls } = controller(view, { page: "cgu" });
+    const { ctrl, calls } = controller(view, { page: "mentions-legales" });
     await ctrl.start();
-    assert.deepEqual(calls, [["fetch", "cgu"]]);
+    assert.deepEqual(calls, [["fetch", "mentions-legales"]]);
     assert.deepEqual(view.tabs.map((tab) => [tab.label, tab.current, new URL(tab.href).searchParams.get("page")]),
-      [["CGU", true, "cgu"]]);
+      [["CGU", false, "cgu"], ["Mentions légales", true, "mentions-legales"]]);
     assert.equal(view.page, cgu);
-    assert.equal(view.publicPath, "/cgu");
+    assert.equal(view.publicPath, "/legal-notice");
   });
 
   it("met l'apercu a jour a chaque saisie, et ne montre les erreurs en direct qu'apres un premier envoi", async () => {
