@@ -31,6 +31,22 @@
           <dt>Adresse e-mail</dt><dd id="profile-email"></dd>
           <dt>École</dt><dd id="profile-school"></dd>
           <dt>Rôle</dt><dd id="profile-role"></dd>
+          <dt id="profile-reliability-label" hidden>Niveau de fiabilité</dt>
+          <dd id="profile-reliability" class="profile-reliability" hidden>
+            <span id="profile-reliability-value"></span>
+            <button id="profile-reliability-info" class="profile-reliability__info" type="button" aria-expanded="false" aria-controls="profile-reliability-help" aria-label="Comment fonctionne le score ?">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+            </button>
+            <div id="profile-reliability-help" class="profile-reliability__help" hidden>
+              <p>Ton score va de 0 à 100 et ne compte que les événements gratuits. Tu commences à 60.</p>
+              <ul>
+                <li><strong>+5</strong> quand tu viens</li>
+                <li><strong>−15</strong> si tu ne viens pas sans t’être désinscrit</li>
+                <li><strong>−5</strong> si tu te désinscris moins de 24 h avant</li>
+              </ul>
+              <p>Ta première absence de l’année scolaire est pardonnée. Sous 30, tes inscriptions gratuites sont suspendues 7 jours.</p>
+            </div>
+          </dd>
           <dt>Statut créateur</dt><dd id="profile-creator-status"></dd>
           <dt>Centres d'intérêt</dt><dd id="profile-interests"></dd>
           <dt>Rayon de recherche</dt><dd id="profile-radius"></dd>

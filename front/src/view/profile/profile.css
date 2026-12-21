@@ -93,6 +93,37 @@
 }
 .profile-summary dt { color: var(--color-muted); font-weight: 600; }
 .profile-summary dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+/* Niveau de fiabilite : valeur, bouton « i » et courte explication du score. */
+.profile-reliability { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-1); }
+.profile-reliability[hidden] { display: none; }
+.profile-reliability__info {
+  display: inline-grid;
+  place-items: center;
+  /* zone cliquable de 44 px, icone de 18 px */
+  width: var(--tap-target);
+  height: var(--tap-target);
+  margin-block: calc((var(--tap-target) - 1.5em) / -2);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+.profile-reliability__info:hover,
+.profile-reliability__info[aria-expanded="true"] { color: var(--color-text); background: var(--color-surface-2); }
+.profile-reliability__help {
+  flex-basis: 100%;
+  margin-top: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-field);
+  background: var(--color-surface-2);
+  font-size: var(--font-size-detail);
+  line-height: var(--line-height-detail);
+}
+.profile-reliability__help[hidden] { display: none; }
+.profile-reliability__help p { margin: 0; }
+.profile-reliability__help ul { margin: var(--space-2) 0; padding: 0; list-style: none; }
 @media (max-width: 540px) {
   .profile-summary { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
   .profile-summary dd { margin-bottom: var(--space-2); }

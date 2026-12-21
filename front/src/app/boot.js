@@ -3,6 +3,9 @@ import { frontUrl } from "../core/config.js";
 import { startErrorReporting } from "../core/errorReporting.js";
 import { LOGIN_PATH, loginUrl, routeUrl, welcomeUrl } from "../core/routes.js";
 import { AppSessionController } from "../controller/session/AppSessionController.js";
+import { takeSuspension } from "../model/reliability/suspensionNotice.js";
+import { infoDialog } from "../view/components/dialog/dialog.js";
+import { suspensionNotice } from "../view/reliability/reliabilityPresenter.js";
 import { renderHeader } from "../view/layout/header/header.js";
 import { renderFooter } from "../view/layout/footer/footer.js";
 import { ROUTES, NOT_FOUND, FORBIDDEN } from "./appRoutes.js";
@@ -46,3 +49,7 @@ startRouter({
   accessFor: (route) => appSession.accessFor(route.access),
   loginUrl: welcomeUrl,
 });
+
+// Juste apres la connexion d'un membre suspendu (D14) : « Il reste 3 jours », par-dessus la page d'arrivee.
+const suspendedUntil = takeSuspension();
+if (suspendedUntil && appSession.user) void infoDialog(suspensionNotice(suspendedUntil));

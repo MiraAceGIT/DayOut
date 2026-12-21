@@ -8,6 +8,7 @@ import { retryAfterSeconds } from "../../model/user/userService.js";
 import { PageLoader } from "../PageLoader.js";
 
 /** @typedef {import("../../model/session/sessionMapper.js").Session} Session */
+/** @typedef {import("../../model/reliability/reliability.js").MyReliability} MyReliability */
 
 /** @typedef {Pick<import("../../view/user/LoginView.js").LoginView,
  *   "isReady" | "bind" | "readValues" | "showFieldErrors" | "showSubmitting" | "showResending"
@@ -19,13 +20,19 @@ export class LoginController {
   /**
    * @param {{ view: LoginViewPort,
    *   login?: typeof signIn, resend?: typeof requestVerificationLink, next?: string|null,
-   *   session?: { set: (session: Session) => void }, go?: (href: string) => void }} options
+   *   session?: { set: (session: Session) => void }, go?: (href: string) => void,
+   *   loadReliability?: (() => Promise<MyReliability>) | null,
+   *   rememberSuspension?: ((until: Date) => void) | null }} options
+   *   loadReliability et rememberSuspension : fenetre de suspension (D14) sur la page d'arrivee, facultative
    */
   constructor({
     view, login = signIn, resend = requestVerificationLink, next = null,
     session = currentSession, go = (href) => location.assign(href),
+    loadReliability = null, rememberSuspension = null,
   }) {
     this.view = view;
+    this.loadReliability = loadReliability;
+    this.rememberSuspension = rememberSuspension;
     this.login = login;
     this.resend = resend;
     this.next = next;
@@ -57,13 +64,33 @@ export class LoginController {
     if (this.sender.busy || this.resender.busy || !this.checked()) return;
     const values = this.view.readValues();
     this.view.clearMessages();
+    /** @type {Session|null} */
+    let signedIn = null;
     await this.sender.run((signal) => this.login(values, { signal }), {
       onSuccess: (session) => {
         this.session.set(session);
-        this.go(this.destination());
+        signedIn = session;
       },
       onError: (error) => this.handleRefusal(error),
     });
+    if (!signedIn) return;
+    await this.warnIfSuspended(signedIn);
+    this.go(this.destination());
+  }
+
+  /**
+   * Membre suspendu (score de fiabilite, D14) : note la fin de la suspension pour que la page d'arrivee affiche la
+   * fenetre « Il reste 3 jours ». Facultatif : un admin n'a pas de niveau, et une erreur n'empeche pas d'entrer.
+   * @param {Session} session
+   */
+  async warnIfSuspended(session) {
+    if (!this.loadReliability || !this.rememberSuspension || session.user.role === "admin") return;
+    try {
+      const { pausedUntil } = await this.loadReliability();
+      if (pausedUntil) this.rememberSuspension(pausedUntil);
+    } catch (error) {
+      console.warn("Niveau de fiabilité indisponible :", error);
+    }
   }
 
   async sendNewLink() {
