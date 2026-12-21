@@ -4,8 +4,10 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Core\Controller;
+use App\Core\Http\CacheControl;
 use App\Core\Request;
 use App\Core\Response;
+use App\Model\Admin\AbsenceCorrectionDto;
 use App\Model\Admin\AdminService;
 use App\Model\Admin\AdminUserFindQuery;
 use App\Model\Admin\AdminUserUpdateDto;
@@ -34,6 +36,21 @@ final class AdminController extends Controller
         $dto = AdminUserUpdateDto::fromArray($request->json());
 
         return $this->ok($this->admin->updateUser($id, $dto, $this->userId($request)));
+    }
+
+    public function findAbsences(Request $request): Response
+    {
+        return $this->ok($this->admin->findAbsences($this->idParam($request, 'User not found'), $this->userId($request)))
+            ->withHeader('Cache-Control', CacheControl::NO_STORE);
+    }
+
+    public function correctAbsence(Request $request): Response
+    {
+        $id = $this->idParam($request, 'User not found');
+        $registrationId = $this->idParam($request, 'Absence not found', 'registrationId');
+        $dto = AbsenceCorrectionDto::fromArray($request->json());
+
+        return $this->ok($this->admin->correctAbsence($id, $registrationId, $dto, $this->userId($request)));
     }
 
     public function deleteUser(Request $request): Response

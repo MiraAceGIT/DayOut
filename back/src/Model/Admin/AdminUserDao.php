@@ -11,9 +11,10 @@ final class AdminUserDao extends Dao
 {
     protected const TABLE = 'users';
 
-    protected const COLUMNS = ['users.id', 'users.first_name', 'users.last_name', 'users.email', 'users.role', 'users.banned', 'users.created_at'];
+    protected const COLUMNS = ['users.id', 'users.first_name', 'users.last_name', 'users.email', 'users.role', 'users.banned', 'users.created_at',
+        'users.reliability_score'];
 
-    protected const CASTS = ['id' => 'string', 'banned' => 'bool', 'created_at' => 'datetime'];
+    protected const CASTS = ['id' => 'string', 'banned' => 'bool', 'created_at' => 'datetime', 'reliability_score' => 'int', 'past_events' => 'int'];
 
     public const SORT_MAP = [
         'lastName'  => 'users.last_name',
@@ -63,6 +64,8 @@ final class AdminUserDao extends Dao
     {
         return $this->query()
             ->selectRaw('COALESCE(s.short_name, s.name) AS school_name')
+            // Niveau de fiabilite (D14) : presences et absences deja comptees, sans recalcul.
+            ->selectRaw("(SELECT COUNT(*) FROM attendance_events a WHERE a.user_id = users.id AND a.kind IN ('attended', 'no_show')) AS past_events")
             ->leftJoin('schools AS s', 's.id', '=', 'users.school_id');
     }
 }

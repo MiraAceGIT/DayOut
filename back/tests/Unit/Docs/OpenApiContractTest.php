@@ -34,6 +34,12 @@ use App\Model\Planning\PlanningCreateDto;
 use App\Model\Planning\PlanningDto;
 use App\Model\Planning\PlanningFindQuery;
 use App\Model\Planning\PlanningLegDto;
+use App\Model\Admin\AbsenceCorrectionDto;
+use App\Model\Admin\AdminUserDto;
+use App\Model\EventRegistration\Reliability\AbsenceDto;
+use App\Model\EventRegistration\Reliability\AdminReliabilityDto;
+use App\Model\EventRegistration\Reliability\MyReliabilityDto;
+use App\Model\EventRegistration\Reliability\ReliabilityLevel;
 use App\Model\Planning\PlanningSummaryDto;
 use App\Model\Planning\PlanningUpdateDto;
 use App\Model\Route\TravelMode;
@@ -323,6 +329,29 @@ final class OpenApiContractTest extends TestCase
             $this->assertSame($keys, $schemas[$name]['required'], "$name: every field is always present");
         }
         $this->assertSame(array_column(WeatherStatus::cases(), 'value'), $schemas['Weather']['properties']['status']['enum']);
+    }
+
+    public function testReliabilitySchemasMatchTheirDtos(): void
+    {
+        $schemas = $this->spec()['components']['schemas'];
+        $absence = new AbsenceDto(Ids::of(1), Ids::of(2), 'Soiree', '2030-01-10T18:00:00+00:00', -15, 'Malade', '2030-01-11T09:00:00+00:00');
+        $dtos = [
+            'MyReliability' => new MyReliabilityDto(ReliabilityLevel::Newcomer, 60, null),
+            'AdminReliability' => new AdminReliabilityDto(45, ReliabilityLevel::Irregular, null, [$absence]),
+            'Absence' => $absence,
+            'AdminUser' => new AdminUserDto(Ids::of(3), 'Alice', 'Martin', 'alice@isep.fr', 'ISEP', 'participant', false,
+                '2030-01-01T00:00:00+00:00', 60, ReliabilityLevel::Newcomer),
+        ];
+        foreach ($dtos as $name => $dto) {
+            $keys = array_keys($dto->jsonSerialize());
+            $this->assertSame($keys, array_keys($schemas[$name]['properties']), "$name: properties, in DTO order");
+            $this->assertSame($keys, $schemas[$name]['required'], "$name: every field is always present");
+        }
+        $levels = array_column(ReliabilityLevel::cases(), 'value');
+        $this->assertSame($levels, $schemas['ReliabilityLevel']['enum']);
+        $this->assertSame($levels, $schemas['MyReliability']['properties']['level']['enum']);
+        $this->assertSame(array_keys(AbsenceCorrectionDto::RULES), array_keys($schemas['AbsenceCorrection']['properties']));
+        $this->assertSame(array_keys(AbsenceCorrectionDto::RULES), $schemas['AbsenceCorrection']['required']);
     }
 
     public function testEveryPlanningOperationRequiresTheBearerToken(): void

@@ -6,6 +6,8 @@ namespace App\Model\Admin;
 use App\Core\Log\Log;
 use App\Core\Orm\Connection;
 use App\Model\Common\PageDto;
+use App\Model\EventRegistration\Reliability\AdminReliabilityDto;
+use App\Model\EventRegistration\Reliability\ReliabilityService;
 use App\Model\Session\SessionService;
 use App\Model\User\UserService;
 
@@ -17,6 +19,7 @@ final class AdminService
         private readonly SessionService $sessions,
         private readonly Connection $connection,
         private readonly AdminPolicy $policy,
+        private readonly ReliabilityService $reliability,
     ) {
     }
 
@@ -81,6 +84,24 @@ final class AdminService
             $this->policy->assertAnAdminRemains();
         });
         Log::audit('admin.user_delete', 'user', $id, 'success', ['admin_id' => $actorId]);
+    }
+
+    /** Fiabilite d'un membre (D14) : score chiffre, niveau, pause et absences, apres recalcul. */
+    public function findAbsences(string $id, string $actorId): AdminReliabilityDto
+    {
+        $this->policy->assertAdmin($actorId);
+        $this->findUser($id);
+
+        return $this->reliability->adminView($id);
+    }
+
+    /** Un admin ne corrige pas ses propres absences (OWN_ACCOUNT). */
+    public function correctAbsence(string $id, string $registrationId, AbsenceCorrectionDto $dto, string $actorId): AdminReliabilityDto
+    {
+        $this->policy->assertCanManage($id, $actorId);
+        $this->findUser($id);
+
+        return $this->reliability->correctAbsence($id, $registrationId, $dto->reason, $actorId);
     }
 
     private function findUser(string $id): AdminUserDto

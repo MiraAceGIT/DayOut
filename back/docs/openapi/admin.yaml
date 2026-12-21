@@ -135,6 +135,87 @@ paths:
               schema: { $ref: "#/components/schemas/Problem" }
         "500": { $ref: "#/components/responses/InternalError" }
 
+  /v1/admin/users/{id}/absences:
+    get:
+      tags: [admin]
+      summary: Fiabilite et absences d'un utilisateur
+      description: >-
+        Score chiffre, niveau, pause et absences relevees (D14), apres recalcul du score. Jamais mis en cache.
+      operationId: getAdminUserAbsences
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/AdminUserId"
+      responses:
+        "200":
+          description: Fiche fiabilite
+          headers:
+            Cache-Control:
+              schema: { type: string, examples: [no-store] }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/AdminReliability" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminUserNotFound" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /v1/admin/users/{id}/absences/{registrationId}/correction:
+    post:
+      tags: [admin]
+      summary: Corriger une absence
+      description: >-
+        L'absence est justifiee aupres de l'admin (aucun fichier stocke) : l'inscription passe en presence, le membre
+        recupere les points perdus plus ceux d'une presence (+20, ou +5 si l'absence etait couverte par le joker, qui
+        lui est rendu), et sa pause est levee s'il repasse a 30 ou plus. Une seule correction par absence. Pas sur son
+        propre compte.
+      operationId: correctAdminUserAbsence
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/AdminUserId"
+        - name: registrationId
+          in: path
+          required: true
+          description: Inscription absente (UUID). Valeur invalide = 404.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AbsenceCorrection" }
+      responses:
+        "200":
+          description: Absence corrigee, fiche fiabilite a jour
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/AdminReliability" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404":
+          description: >-
+            Utilisateur inexistant (`USER_NOT_FOUND`), aucune absence relevee pour cette inscription
+            (`ABSENCE_NOT_FOUND`) ou identifiant invalide (`NOT_FOUND`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "409":
+          description: Absence deja corrigee (`ABSENCE_ALREADY_CORRECTED`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
 components:
   parameters:
     AdminUserId:
@@ -159,7 +240,7 @@ components:
         pendingReports: { type: integer, minimum: 0 }
     AdminUser:
       type: object
-      required: [id, firstName, lastName, email, schoolName, role, suspended, createdAt]
+      required: [id, firstName, lastName, email, schoolName, role, suspended, createdAt, reliabilityScore, reliabilityLevel]
       properties:
         id: { type: string, format: uuid }
         firstName: { type: string }
@@ -169,6 +250,53 @@ components:
         role: { type: string, enum: [participant, creator, admin] }
         suspended: { type: boolean }
         createdAt: { type: string, format: date-time }
+        reliabilityScore:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: Score de fiabilite enregistre (D14), sans recalcul
+        reliabilityLevel: { $ref: "#/components/schemas/ReliabilityLevel" }
+    ReliabilityLevel:
+      type: string
+      enum: [exemplary, reliable, newcomer, irregular, paused]
+      description: exemplary 75-100, reliable 50-74, newcomer avant 3 evenements passes, irregular 30-49, paused 0-29
+    AdminReliability:
+      type: object
+      required: [score, level, pausedUntil, absences]
+      properties:
+        score: { type: integer, minimum: 0, maximum: 100 }
+        level: { $ref: "#/components/schemas/ReliabilityLevel" }
+        pausedUntil:
+          type: [string, "null"]
+          format: date-time
+          description: Fin de la pause des inscriptions gratuites (UTC), null hors pause
+        absences:
+          type: array
+          description: Absences relevees, la plus recente d'abord
+          items: { $ref: "#/components/schemas/Absence" }
+    Absence:
+      type: object
+      required: [registrationId, eventId, eventTitle, eventStartAt, points, corrected, correctionReason, correctedAt]
+      properties:
+        registrationId: { type: string, format: uuid }
+        eventId: { type: string, format: uuid }
+        eventTitle: { type: string }
+        eventStartAt: { type: string, format: date-time }
+        points:
+          type: integer
+          description: Points perdus a cette absence (0 avec le joker de l'annee scolaire)
+        corrected: { type: boolean }
+        correctionReason: { type: [string, "null"] }
+        correctedAt: { type: [string, "null"], format: date-time }
+    AbsenceCorrection:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 255
+          description: Motif court ; aucun justificatif n'est stocke
     AdminUserPage:
       type: object
       required: [items, limit, offset, hasMore, total]
