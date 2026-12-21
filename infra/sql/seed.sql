@@ -99,7 +99,7 @@ VALUES
   ('c0000000-0000-0000-0000-000000000013', 'risky@esiee.fr', 'esiee.fr',
        '$2b$10$q6RtXwb8LDjOlbqdZ4wARe/aPP0VfqskrSN1ex9ErlQ47C0505IP6',
        'Ryan',   'Risky',      '2002-04-04', '+33600000013',
-       'a0000000-0000-0000-0000-000000000011', 'participant', 'none', 1, NOW(), 30),
+       'a0000000-0000-0000-0000-000000000011', 'participant', 'none', 1, NOW(), 20),
 
   ('c0000000-0000-0000-0000-000000000014', 'unverified@devinci.fr', 'devinci.fr',
        '$2b$10$q6RtXwb8LDjOlbqdZ4wARe/aPP0VfqskrSN1ex9ErlQ47C0505IP6',
@@ -417,20 +417,20 @@ INSERT INTO faq_entries (id, question, answer, sort_order, active) VALUES
   ('f8000000-0000-0000-0000-000000000002', 'Pourquoi mon école n''est-elle pas acceptée ?',
    'Seules les écoles figurant sur la liste des établissements autorisés sont acceptées. Contacte-nous pour que ton école soit ajoutée.',
    2, 1),
-  ('f8000000-0000-0000-0000-000000000003', 'Qu''est-ce que le score de fiabilité ?',
-   'C''est un indicateur base sur ta participation réelle aux événements. En dessous de 40, tu ne peux plus t''inscrire.',
+  ('f8000000-0000-0000-0000-000000000003', 'Qu''est-ce que le niveau de fiabilité ?',
+   'Il reflète ta présence aux événements gratuits où tu t''inscris : Exemplaire, Fiable, Nouveau, En progrès ou Suspendu. Tu commences à 60 points sur 100 : +5 quand tu viens, -15 si tu es absent sans t''être désinscrit, -5 si tu te désinscris moins de 24 h avant. Ta première absence de l''année scolaire est pardonnée. Après plusieurs absences, tes inscriptions gratuites sont suspendues pendant 7 jours. Ton niveau et ton score sont dans ton profil.',
    3, 1),
   ('f8000000-0000-0000-0000-000000000004', 'Comment devenir créateur d''événements ?',
    'Dépose une demande depuis ton profil. Un administrateur la validera sous 48 h.',
    4, 1),
-  ('f8000000-0000-0000-0000-000000000005', 'Les événements payants comptent-ils dans mon score de fiabilité ?',
-   'Oui : un clic vers la billetterie compte pour 0,5 participation.',
+  ('f8000000-0000-0000-0000-000000000005', 'Les événements payants comptent-ils dans mon niveau de fiabilité ?',
+   'Non : l''inscription se fait sur la billetterie de l''organisateur, DayOut ne sait donc pas si tu y vas. Seuls les événements gratuits comptent.',
    5, 1),
   ('f8000000-0000-0000-0000-000000000006', 'Qui peut s''inscrire à DayOut ?',
    'DayOut s''adresse aux étudiants des écoles partenaires. Utilise une adresse e-mail de ton école pour créer ton compte. La FAQ reste accessible sans compte.',
    6, 1),
   ('f8000000-0000-0000-0000-000000000007', 'Comment me désinscrire d''un événement ?',
-   'Ouvre l''événement depuis tes inscriptions et utilise l''action de désinscription lorsqu''elle est disponible. Pense à prévenir suffisamment tôt pour libérer ta place.',
+   'Ouvre l''événement depuis tes inscriptions et utilise l''action de désinscription lorsqu''elle est disponible. Pense à prévenir suffisamment tôt pour libérer ta place : plus de 24 h avant le début, ton niveau de fiabilité ne bouge pas ; après, ça compte un peu, mais moins qu''une absence.',
    7, 1),
   ('f8000000-0000-0000-0000-000000000008', 'À quoi sert mon QR code ?',
    'Le QR code de ton inscription permet à l''organisateur de vérifier ta présence à l''entrée. Presente-le sur ton téléphone et ne le partage pas avec d''autres personnes.',
@@ -469,11 +469,12 @@ DayOut ne géré aucun paiement en ligne, aucun encaissement ni aucun remboursem
 ## 6. QR code de présence
 Chaque inscription validée dispose d''un identifiant associé à un QR code personnel permettant à l''organisateur de contrôler la présence à l''entrée de l''événement. Ce QR code est strictement personnel et ne doit pas être partage ni dupliqué.
 
-## 7. Score de fiabilité
-Le score de fiabilité mesure l''assiduité et le respect des engagements de l''utilisateur vis-à-vis des événements auxquels il s''inscrit :
-- **Calcul** : il evolue selon le comportement enregistre (présence confirmée, absence non justifiée, annulation tardive ou interactions prévues).
-- **Effets** : un score trop bas (notamment en dessous du seuil de 40) peut bloquer de nouvelles inscriptions aux événements.
-- **Correction** : en cas d''absence liée à un motif légitime (ex. urgence ou justificatif), une demande de correction peut être examinée et, si elle est acceptée, donner lieu à un ajustement du score.
+## 7. Niveau de fiabilité
+Le niveau de fiabilité reflète le respect des engagements de l''utilisateur envers les événements gratuits auxquels il s''inscrit :
+- **Calcul** : une présence relevée le fait progresser ; une absence non justifiée ou une désinscription moins de 24 h avant le début le font baisser. La première absence de chaque année scolaire n''est pas comptée. Les événements payants et les événements annulés par l''organisateur ne comptent pas.
+- **Effets** : après plusieurs absences (score sous 30 sur 100), les inscriptions gratuites sont suspendues pendant 7 jours et celles à venir sont libérées ; l''utilisateur en est informé par e-mail.
+- **Visibilité** : l''utilisateur voit son niveau et son score dans son profil, avec une courte explication du calcul.
+- **Correction** : en cas d''absence liée à un motif légitime, l''utilisateur peut écrire à l''équipe DayOut depuis la page Contact. Aucun justificatif n''est conservé ; si la demande est acceptée, l''absence est corrigée.
 
 ## 8. Modération et signalements
 Les utilisateurs peuvent signaler un message, un événement ou un comportement inapproprié (spam, abus, non-respect des règles). Les administrateurs examinent les signalements et peuvent appliquer des mesures proportionnées allant de l''avertissement à la suspension du compte.
@@ -989,6 +990,7 @@ VALUES
   ('e0000000-0000-0000-0000-000000000114', 'd0000000-0000-0000-0000-000000000053', 'c0000000-0000-0000-0000-000000000034', 'attended', '9e6f176541be5064e4cf67df24e3941e6fa4bd418c8246f8f6769e95323d7f51', '2026-10-29 07:00:00', NULL, '2026-11-19 18:49:00'),
   ('e0000000-0000-0000-0000-000000000115', 'd0000000-0000-0000-0000-000000000053', 'c0000000-0000-0000-0000-000000000031', 'attended', '1672cdbda94fe47958b8d45e71f0974432b226635a0b39cb8f18d651a4058afe', '2026-10-29 14:00:00', NULL, '2026-11-19 18:52:00'),
   ('e0000000-0000-0000-0000-000000000116', 'd0000000-0000-0000-0000-000000000053', 'c0000000-0000-0000-0000-000000000029', 'attended', '4bc0763520ceb16fa9e579e06d5c3e5c9df350ffd19e54f6fbc7593c00b1067a', '2026-10-29 21:00:00', NULL, '2026-11-19 18:55:00'),
+  ('e0000000-0000-0000-0000-000000000655', 'd0000000-0000-0000-0000-000000000053', 'c0000000-0000-0000-0000-000000000006', 'attended', '69b5644daac7acecfc723a8ddb662e3665bbe2a3f04239517fa04af01d236b90', '2026-10-30 12:00:00', NULL, '2026-11-19 18:58:00'),
   ('e0000000-0000-0000-0000-000000000117', 'd0000000-0000-0000-0000-000000000054', 'c0000000-0000-0000-0000-000000000006', 'attended', 'a4a00323b61c0d11e911c6f0e152edc9f92878f75326ce6c3a94ed792005ede5', '2026-11-10 12:00:00', NULL, '2026-12-03 17:40:00'),
   ('e0000000-0000-0000-0000-000000000118', 'd0000000-0000-0000-0000-000000000054', 'c0000000-0000-0000-0000-000000000027', 'no_show', 'aaaa8411e3c254c6e84772acccb915ec32185c160797331ea32e1fe080eea378', '2026-11-10 19:00:00', NULL, NULL),
   ('e0000000-0000-0000-0000-000000000119', 'd0000000-0000-0000-0000-000000000054', 'c0000000-0000-0000-0000-000000000030', 'attended', '228bd147b9771d968bc723d7c3f67271bf882e51085d4a8f6dc0b2a77c28ff3a', '2026-11-11 02:00:00', NULL, '2026-12-03 17:46:00'),
@@ -1545,6 +1547,7 @@ INSERT INTO attendance_events (id, user_id, event_id, kind, score_delta, weight,
   ('f1000000-0000-0000-0000-000000000114', 'c0000000-0000-0000-0000-000000000034', 'd0000000-0000-0000-0000-000000000053', 'attended', 2, 1.00, 'Scan du QR code à l''entrée'),
   ('f1000000-0000-0000-0000-000000000115', 'c0000000-0000-0000-0000-000000000031', 'd0000000-0000-0000-0000-000000000053', 'attended', 2, 1.00, 'Scan du QR code à l''entrée'),
   ('f1000000-0000-0000-0000-000000000116', 'c0000000-0000-0000-0000-000000000029', 'd0000000-0000-0000-0000-000000000053', 'attended', 2, 1.00, 'Scan du QR code à l''entrée'),
+  ('f1000000-0000-0000-0000-000000000143', 'c0000000-0000-0000-0000-000000000006', 'd0000000-0000-0000-0000-000000000053', 'attended', 2, 1.00, 'Scan du QR code à l''entrée'),
   ('f1000000-0000-0000-0000-000000000117', 'c0000000-0000-0000-0000-000000000006', 'd0000000-0000-0000-0000-000000000054', 'attended', 2, 1.00, 'Scan du QR code à l''entrée'),
   ('f1000000-0000-0000-0000-000000000118', 'c0000000-0000-0000-0000-000000000027', 'd0000000-0000-0000-0000-000000000054', 'no_show', -5, 1.00, 'Absent sans prévenir'),
   ('f1000000-0000-0000-0000-000000000119', 'c0000000-0000-0000-0000-000000000030', 'd0000000-0000-0000-0000-000000000054', 'attended', 2, 1.00, 'Scan du QR code à l''entrée'),
