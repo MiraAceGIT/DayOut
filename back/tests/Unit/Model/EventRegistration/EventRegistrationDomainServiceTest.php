@@ -3,15 +3,19 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Model\EventRegistration;
 
+use App\Model\Event\EventDto;
+use App\Model\Event\EventMapper;
 use App\Model\Event\EventRecord;
 use App\Model\Event\EventStatus;
 use App\Model\EventRegistration\EventRegistrationDomainService;
 use App\Model\EventRegistration\EventRegistrationException;
 use App\Model\EventRegistration\EventRegistrationRecord;
 use App\Model\EventRegistration\EventRegistrationStatus;
+use App\Model\EventRegistration\RegistrantDto;
 use DateTimeImmutable;
 use Tests\Support\Ids;
 use Tests\TestCase;
+use Tests\Unit\Model\Event\EventMapperTest;
 
 final class EventRegistrationDomainServiceTest extends TestCase
 {
@@ -93,5 +97,28 @@ final class EventRegistrationDomainServiceTest extends TestCase
         $this->refused('REGISTRATION_NOT_FOUND', fn () => EventRegistrationDomainService::checkCanUnregister(
             self::event(), self::registration(EventRegistrationStatus::Cancelled), self::now()
         ));
+    }
+
+    /** Evenement gratuit qui finit le 2026-11-08 a 02:00 (EventMapperTest::eventRow). @param array<string, mixed> $overrides */
+    private static function freeEvent(array $overrides = []): EventDto
+    {
+        return EventMapper::toDto(EventMapperTest::eventRow($overrides + ['price_cents' => 0, 'is_paid' => false]), EventMapperTest::creator(), []);
+    }
+
+    public function testPresenceIsRecordedOnceAFreeEventHasEnded(): void
+    {
+        $end = new DateTimeImmutable('2026-11-08T02:00:00+00:00');
+        $this->assertFalse(EventRegistrationDomainService::isPresenceRecorded(self::freeEvent(), $end->modify('-1 second')), 'still running');
+        $this->assertTrue(EventRegistrationDomainService::isPresenceRecorded(self::freeEvent(), $end), 'ended');
+        $this->assertFalse(EventRegistrationDomainService::isPresenceRecorded(self::freeEvent(['status' => 'cancelled']), $end), 'cancelled');
+        $paid = EventMapper::toDto(EventMapperTest::eventRow(), EventMapperTest::creator(), []);
+        $this->assertFalse(EventRegistrationDomainService::isPresenceRecorded($paid, $end), 'paid: external ticketing, no scan');
+    }
+
+    public function testOnlyAScannedRegistrantIsPresent(): void
+    {
+        $this->assertSame(RegistrantDto::PRESENT, EventRegistrationDomainService::presenceOf(EventRegistrationStatus::Attended));
+        $this->assertSame(RegistrantDto::ABSENT, EventRegistrationDomainService::presenceOf(EventRegistrationStatus::NoShow));
+        $this->assertSame(RegistrantDto::ABSENT, EventRegistrationDomainService::presenceOf(EventRegistrationStatus::Registered), 'never scanned');
     }
 }

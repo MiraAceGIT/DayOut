@@ -16,13 +16,14 @@
  * @property {string} firstName
  * @property {string} lastName
  * @property {string|null} school
- * @property {string} status
  * @property {string} registeredAt
+ * @property {"present"|"absent"|null} presence
  */
 
 /**
  * @typedef {object} EventRegistrants
  * @property {Event} event
+ * @property {boolean} presenceRecorded
  * @property {Registrant[]} items
  */
 

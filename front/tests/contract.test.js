@@ -207,7 +207,7 @@ describe("contrat avec la spec OpenAPI du back", { skip }, () => {
     assert.equal(schemas.EventRegistrants.properties.event.$ref, "#/components/schemas/Event");
 
     const item = Object.fromEntries(fields.map((f) => [f, sample(schemas.Registrant.properties[f])]));
-    const read = keysReadBy((dto) => toEventRegistrants({ event: eventDto(), items: [dto] }), item);
+    const read = keysReadBy((dto) => toEventRegistrants({ event: eventDto(), presenceRecorded: true, items: [dto] }), item);
     assert.deepEqual(fields.filter((f) => !read.has(f)), [], "champs de l'API ignores par toEventRegistrants");
   });
 });

@@ -20,8 +20,9 @@ export function toEventRegistration(dto) {
 export function toEventRegistrants(dto) {
   return {
     event: toEvent(dto.event),
-    items: dto.items.map(({ id, firstName, lastName, school, status, registeredAt }) =>
-      ({ id, firstName, lastName, school, status, registeredAt })),
+    presenceRecorded: dto.presenceRecorded === true,
+    items: dto.items.map(({ id, firstName, lastName, school, registeredAt, presence }) =>
+      ({ id, firstName, lastName, school, registeredAt, presence })),
   };
 }
 

@@ -38,7 +38,7 @@ export const ROUTES = [
   { path: "/my-registrations", file: "pages/event/my-registrations.html", mount: mountMyRegistrations, access: "member" },
   { path: "/my-events",     file: "pages/event/my-events.html",    mount: mountMyEvents, access: "creator" },
   { path: "/event-form",    file: "pages/event/event-form.html",   mount: mountEventForm, access: "creator" },
-  { path: "/event-registrants", file: "pages/event/event-registrants.html", mount: mountEventRegistrants, access: "creator" },
+  { path: "/event-registrants", file: "pages/event/event-registrants.html", mount: mountEventRegistrants, access: "creatorOrAdmin" },
   { path: "/admin",         file: "pages/admin/admin.html",        mount: mountAdminDashboard, access: "admin" },
   { path: "/admin/users",   file: "pages/admin/users.html",        mount: mountAdminUsers,     access: "admin" },
   { path: "/admin/faq",     file: "pages/admin/faq.html",          mount: mountAdminFaq,       access: "admin" },

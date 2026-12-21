@@ -24,14 +24,15 @@
  * @property {string} firstName
  * @property {string} lastName
  * @property {string|null} school
- * @property {string} status          - registered | attended | no_show
  * @property {string} registeredAt    - ISO 8601 UTC
+ * @property {"present"|"absent"|null} presence - apres un evenement gratuit termine, null sinon
  */
 
 /**
  * Reponse de GET /v1/events/{id}/registrations (suivi des inscrits, SCRUM-77).
  * @typedef {object} EventRegistrantsDto
  * @property {EventDto} event
+ * @property {boolean} presenceRecorded - evenement gratuit termine et non annule : chaque inscrit a sa presence
  * @property {RegistrantDto[]} items
  */
 

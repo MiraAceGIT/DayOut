@@ -41,7 +41,8 @@ const { fetchEventRegistrants } = await import("../../src/model/eventRegistratio
 const { EventRegistrantsController } = await import("../../src/controller/event/EventRegistrantsController.js");
 const { EventRegistrantsView } = await import("../../src/view/event/EventRegistrantsView.js");
 const { MyEventsView } = await import("../../src/view/event/MyEventsView.js");
-const { registrantsCsv, registrantsFileName, registrantStatusLabel } = await import("../../src/view/event/registrantsPresenter.js");
+const { registrantsCsv, registrantsFileName, registrantsSummary, ticketingSummary } = await import("../../src/view/event/registrantsPresenter.js");
+const { accessDecision } = await import("../../src/model/session/access.js");
 const { toEvent } = await import("../../src/model/event/eventMapper.js");
 const { ROUTES } = await import("../../src/app/appRoutes.js");
 const { mountEventRegistrants } = await import("../../src/pages/event/eventRegistrants.js");
@@ -49,9 +50,17 @@ const { ApiError } = await import("../../src/core/api.js");
 delete globalThis.window;
 
 const ID = "d5770000-0000-0000-0000-000000000001";
-const ada = { id: "r1", firstName: "Ada", lastName: "Lovelace", school: "ISEP", status: "registered", registeredAt: "2026-12-09T09:00:00+00:00" };
-const alan = { id: "r2", firstName: "Alan", lastName: "Turing", school: null, status: "attended", registeredAt: "2026-12-10T10:00:00+00:00" };
-const registrants = () => ({ event: toEvent(eventDto({ id: ID, slug: "soiree-jeux", capacity: 30, registeredCount: 2 })), items: [ada, alan] });
+/** @type {import("../../src/model/eventRegistration/eventRegistration.js").Registrant} */
+const ada = { id: "r1", firstName: "Ada", lastName: "Lovelace", school: "ISEP", registeredAt: "2026-12-09T09:00:00+00:00", presence: null };
+/** @type {import("../../src/model/eventRegistration/eventRegistration.js").Registrant} */
+const alan = { id: "r2", firstName: "Alan", lastName: "Turing", school: null, registeredAt: "2026-12-10T10:00:00+00:00", presence: null };
+const freeEvent = (overrides = {}) => toEvent(eventDto({ id: ID, slug: "soiree-jeux", capacity: 30, registeredCount: 2,
+  price: { amount: "0.00", currency: "EUR" }, isPaid: false, externalTicketUrl: null, ...overrides }));
+/** Avant l'evenement. */
+const registrants = () => ({ event: freeEvent(), presenceRecorded: false, items: [ada, alan] });
+/** Apres l'evenement : Ada scannee a l'entree, Alan absent. */
+const ended = () => ({ event: freeEvent(), presenceRecorded: true,
+  items: [{ ...ada, presence: /** @type {const} */ ("present") }, { ...alan, presence: /** @type {const} */ ("absent") }] });
 
 /** Texte rendu d'un noeud (chaines et enfants). @param {any} node @returns {string} */
 function text(node) {
@@ -60,7 +69,7 @@ function text(node) {
 
 function setupView() {
   const ids = ["registrants-title", "registrants-when", "registrants-count", "registrants-status", "registrants-error",
-    "registrants-table", "registrants-rows", "registrants-export"];
+    "registrants-paid", "registrants-paid-stats", "registrants-table", "registrants-head", "registrants-rows", "registrants-export"];
   /** @type {Record<string, any>} */
   const els = Object.fromEntries(ids.map((id) => [id, new FakeElement()]));
   const view = new EventRegistrantsView(/** @type {any} */ ({ querySelector: (/** @type {string} */ sel) => els[sel.slice(1)] ?? null }));
@@ -79,19 +88,22 @@ function viewStub() {
 }
 
 describe("suivi des inscrits (SCRUM-77)", () => {
-  it("est une page createur, ouverte depuis « Mes evenements »", () => {
-    assert.equal(ROUTES.find((r) => r.path === "/event-registrants")?.access, "creator");
+  it("page reservee au createur ou a un admin, ouverte depuis « Mes evenements »", () => {
+    const access = ROUTES.find((r) => r.path === "/event-registrants")?.access;
+    assert.equal(access, "creatorOrAdmin");
+    assert.deepEqual(["creator", "admin", "participant"].map((role) => accessDecision(access, { role })), ["allow", "allow", "forbidden"]);
+    assert.equal(accessDecision(access, null), "login");
   });
 
-  it("lit GET /v1/events/{id}/registrations et garde l'evenement complet", async (t) => {
+  it("lit GET /v1/events/{id}/registrations : evenement complet, presence et inscrits", async (t) => {
     t.mock.method(globalThis, "fetch", async (/** @type {string} */ url) => {
       assert.equal(new URL(url).pathname, `/v1/events/${ID}/registrations`);
-      return Response.json({ data: { event: eventDto({ id: ID, registeredCount: 2 }), items: [{ ...ada, extra: "ignore" }] } });
+      return Response.json({ data: { event: eventDto({ id: ID, registeredCount: 2 }), presenceRecorded: true,
+        items: [{ ...ada, presence: "present", extra: "ignore" }] } });
     });
     const result = await fetchEventRegistrants(ID);
-    assert.equal(result.event.id, ID);
-    assert.equal(result.event.registeredCount, 2);
-    assert.deepEqual(result.items, [ada]);
+    assert.deepEqual([result.event.id, result.event.registeredCount, result.presenceRecorded], [ID, 2, true]);
+    assert.deepEqual(result.items, [{ ...ada, presence: "present" }]);
   });
 
   it("refuse une reponse sans liste", async (t) => {
@@ -135,7 +147,7 @@ describe("suivi des inscrits (SCRUM-77)", () => {
 });
 
 describe("page des inscrits", () => {
-  it("affiche l'evenement, le compteur de places et une ligne par inscrit", () => {
+  it("avant l'evenement : nom, prenom, ecole, date d'inscription, sans colonne de presence", () => {
     const { view, els } = setupView();
     view.showLoading();
     assert.equal(els["registrants-status"].textContent, "Chargement des inscrits…");
@@ -143,12 +155,28 @@ describe("page des inscrits", () => {
     view.endLoading();
     assert.match(els["registrants-title"].textContent, /^Inscrits — /);
     assert.equal(els["registrants-count"].textContent, "2 inscrits / 30 places");
+    assert.deepEqual(els["registrants-head"].children.map(text), ["Nom", "Prénom", "École", "Inscrit le"]);
     const rows = els["registrants-rows"].children.map((tr) => tr.children.map(text));
-    assert.deepEqual(rows.map((r) => [r[0], r[1], r[2], r[4]]), [["Lovelace", "Ada", "ISEP", "Inscrit"], ["Turing", "Alan", "—", "Présent"]]);
+    assert.deepEqual(rows.map((r) => [r[0], r[1], r[2], r.length]), [["Lovelace", "Ada", "ISEP", 4], ["Turing", "Alan", "—", 4]]);
     assert.match(rows[0][3], /2026/);
-    assert.equal(els["registrants-table"].hidden, false);
-    assert.equal(els["registrants-export"].hidden, false);
-    assert.equal(els["registrants-status"].textContent, "");
+    assert.deepEqual([els["registrants-table"].hidden, els["registrants-export"].hidden, els["registrants-paid"].hidden], [false, false, true]);
+  });
+
+  it("apres l'evenement : colonne Présence et nombre de presents", () => {
+    const { view, els } = setupView();
+    view.showRegistrants(ended());
+    assert.equal(els["registrants-count"].textContent, "2 inscrits / 30 places · 1 présent");
+    assert.equal(els["registrants-head"].children.map(text).at(-1), "Présence");
+    assert.deepEqual(els["registrants-rows"].children.map((tr) => text(tr.children.at(-1))), ["Présent", "Absent"]);
+  });
+
+  it("evenement payant : clics billetterie et participants estimes a la place de la liste", () => {
+    const { view, els } = setupView();
+    const paid = toEvent(eventDto({ id: ID, isPaid: true }));
+    view.showRegistrants({ event: Object.assign(paid, { ticketClicksCount: 36, participationsEstimees: 18 }), presenceRecorded: false, items: [] });
+    assert.equal(els["registrants-paid"].hidden, false);
+    assert.equal(els["registrants-paid-stats"].textContent, "36 clics vers la billetterie · environ 18 participants estimés");
+    assert.deepEqual([els["registrants-table"].hidden, els["registrants-export"].hidden, els["registrants-count"].textContent], [true, true, ""]);
   });
 
   it("dit quand personne n'est inscrit, sans tableau ni export", () => {
@@ -185,38 +213,50 @@ describe("page des inscrits", () => {
 
 describe("montage de la page", () => {
   it("lit ?id= et affiche les inscrits ; une page incomplete ne fait rien", async (t) => {
-    t.mock.method(globalThis, "fetch", async () => Response.json({ data: { event: eventDto({ id: ID }), items: [ada] } }));
+    t.mock.method(globalThis, "fetch", async () => Response.json({ data: { event: eventDto({ id: ID }), presenceRecorded: false, items: [ada] } }));
     const { view, els } = setupView();
     const root = /** @type {any} */ ({ querySelector: (/** @type {string} */ sel) => els[sel.slice(1)] ?? null });
     await mountEventRegistrants(/** @type {any} */ ({ root, signal: new AbortController().signal, params: new URLSearchParams({ id: ID }) }));
-    assert.equal(els["registrants-rows"].children.length, 1);
     assert.equal(view.isReady, true);
     assert.equal(new EventRegistrantsView(/** @type {any} */ ({ querySelector: () => null })).isReady, false);
   });
 });
 
-describe("export CSV des inscrits", () => {
-  it("memes colonnes et libelles que le tableau, separateur ; et BOM pour Excel", () => {
-    const csv = registrantsCsv([ada, alan]);
+describe("export CSV et textes", () => {
+  it("avant l'evenement : 4 colonnes, separateur ; et BOM pour Excel", () => {
+    const csv = registrantsCsv([ada, alan], false);
     assert.equal(csv.charCodeAt(0), 0xfeff);
     const lines = csv.slice(1).split("\r\n");
-    assert.equal(lines[0], "Nom;Prénom;École;Inscrit le;Statut");
-    assert.match(lines[1], /^Lovelace;Ada;ISEP;.*2026.*;Inscrit$/);
-    assert.match(lines[2], /^Turing;Alan;;.*;Présent$/);
+    assert.equal(lines[0], "Nom;Prénom;École;Inscrit le");
+    assert.match(lines[1], /^Lovelace;Ada;ISEP;.*2026/);
+    assert.match(lines[2], /^Turing;Alan;;/);
     assert.equal(lines[3], "");
   });
 
+  it("apres l'evenement : colonne Présence", () => {
+    const lines = registrantsCsv(ended().items, true).slice(1).split("\r\n");
+    assert.equal(lines[0], "Nom;Prénom;École;Inscrit le;Présence");
+    assert.deepEqual([lines[1].split(";").at(-1), lines[2].split(";").at(-1)], ["Présent", "Absent"]);
+  });
+
   it("protege des formules de tableur et echappe separateurs et guillemets", () => {
-    const csv = registrantsCsv([{ ...ada, lastName: "=HYPERLINK(\"x\")", firstName: "Jean;Paul", school: "+33" }]);
+    const csv = registrantsCsv([{ ...ada, lastName: "=HYPERLINK(\"x\")", firstName: "Jean;Paul", school: "+33" }], false);
     const line = csv.split("\r\n")[1];
     assert.ok(line.startsWith("\"'=HYPERLINK(\"\"x\"\")\";\"Jean;Paul\";'+33;"), line);
   });
 
-  it("nomme le fichier d'apres l'evenement, et garde un statut inconnu tel quel", () => {
+  it("nomme le fichier d'apres l'evenement", () => {
     assert.equal(registrantsFileName({ slug: "soiree-jeux" }), "inscrits-soiree-jeux.csv");
     assert.equal(registrantsFileName({ slug: "" }), "inscrits-evenement.csv");
-    assert.equal(registrantStatusLabel("no_show"), "Absent");
-    assert.equal(registrantStatusLabel("other"), "other");
+  });
+
+  it("compteurs au singulier et capacite illimitee ; billetterie en attente de SCRUM-76", () => {
+    const one = freeEvent({ capacity: null, registeredCount: 1 });
+    assert.equal(registrantsSummary(one, [{ ...ada, presence: "absent" }], true), "1 inscrit · 0 présent");
+    const paid = toEvent(eventDto({ isPaid: true }));
+    assert.equal(ticketingSummary(paid), "Statistiques de billetterie bientôt disponibles.");
+    assert.equal(ticketingSummary(Object.assign(paid, { ticketClicksCount: 1, participationsEstimees: 0.5 })),
+      "1 clic vers la billetterie · environ 1 participant estimé");
   });
 });
 

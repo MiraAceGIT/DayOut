@@ -159,8 +159,10 @@ paths:
       tags: [registrations]
       summary: Inscrits d'un de mes evenements (createur)
       description: >-
-        Suivi des inscrits (SCRUM-77) : l'evenement complet (places, registeredCount) et ses inscriptions actives,
-        de la plus ancienne a la plus recente. Nom, prenom et ecole seulement : jamais l'e-mail ni le compte.
+        Suivi des inscrits (SCRUM-77) : l'evenement complet (places, registeredCount ; pour un evenement payant, les
+        statistiques de billetterie de l'evenement) et ses inscriptions actives, de la plus ancienne a la plus recente.
+        Une fois un evenement gratuit termine et non annule, `presenceRecorded` vaut true et chaque inscrit a sa
+        presence (scan du QR code a l'entree). Nom, prenom et ecole seulement : jamais l'e-mail ni le compte.
         Meme acces que `GET /v1/events/mine/{id}` : createur valide de l'evenement ou admin, tous statuts.
         Liste complete, sans pagination. Jamais mise en cache.
       operationId: listEventRegistrants
@@ -232,7 +234,7 @@ components:
     Registrant:
       type: object
       description: Un inscrit vu par le createur de l'evenement.
-      required: [id, firstName, lastName, school, status, registeredAt]
+      required: [id, firstName, lastName, school, registeredAt, presence]
       properties:
         id:
           type: string
@@ -243,19 +245,24 @@ components:
         school:
           type: [string, "null"]
           description: Nom court de l'ecole, sinon son nom ; null sans ecole
-        status:
-          type: string
-          enum: [registered, attended, no_show]
-          description: registered tant que la presence n'est pas relevee
         registeredAt:
           type: string
           format: date-time
+        presence:
+          type: [string, "null"]
+          enum: [present, absent, null]
+          description: >-
+            Apres un evenement gratuit termine : present si son QR code a ete scanne, absent sinon. null avant la fin,
+            pour un evenement annule et pour un evenement payant (billetterie externe).
 
     EventRegistrants:
       type: object
-      required: [event, items]
+      required: [event, presenceRecorded, items]
       properties:
         event: { $ref: "#/components/schemas/Event" }
+        presenceRecorded:
+          type: boolean
+          description: Evenement gratuit termine et non annule ; chaque inscrit porte alors sa presence
         items:
           type: array
           items: { $ref: "#/components/schemas/Registrant" }

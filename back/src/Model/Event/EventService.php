@@ -32,6 +32,16 @@ final class EventService
         return $this->findForWrite($this->ownedEvent($id, $userId)->id);
     }
 
+    /** Un event, tous statuts, pour qui peut voir ses inscrits (SCRUM-77) : son createur valide ou un admin. */
+    public function findForRegistrants(string $id, string $userId): EventDto
+    {
+        $this->policy->assertCanManage($userId);
+        $row = $this->events->findForWriteById($id) ?? throw EventException::notFound($id);
+        $this->policy->assertCanSeeRegistrants(EventRecord::fromRow($row), $userId);
+
+        return $this->assembler->toDto($row);
+    }
+
     /**
      * Events du createur, tous statuts (brouillons et annules compris).
      *

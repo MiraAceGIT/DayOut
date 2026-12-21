@@ -26,6 +26,7 @@ use App\Model\EventRegistration\EventRegistrantsDto;
 use App\Model\EventRegistration\EventRegistrationMapper;
 use App\Model\EventRegistration\EventRegistrationRecord;
 use App\Model\EventRegistration\EventRegistrationStatus;
+use App\Model\EventRegistration\RegistrantDto;
 use App\Model\Faq\FaqCreateDto;
 use App\Model\Faq\FaqDto;
 use App\Model\Faq\FaqFindQuery;
@@ -290,13 +291,13 @@ final class OpenApiContractTest extends TestCase
     {
         $schemas = $this->spec()['components']['schemas'];
         $registrant = EventRegistrationMapper::toRegistrantDto(['id' => Ids::of(7), 'first_name' => 'Ada', 'last_name' => 'Lovelace',
-            'school_name' => null, 'status' => 'registered', 'registered_at' => '2030-01-01T00:00:00+00:00']);
+            'school_name' => null, 'status' => 'attended', 'registered_at' => '2030-01-01T00:00:00+00:00'], true);
         $keys = array_keys($registrant->jsonSerialize());
         $this->assertSame($keys, array_keys($schemas['Registrant']['properties']), 'properties, in DTO order');
         $this->assertSame($keys, $schemas['Registrant']['required'], 'every field is always present');
-        $this->assertSame(EventRegistrationStatus::Registered->value, $registrant->status);
+        $this->assertSame($schemas['Registrant']['properties']['presence']['enum'], [RegistrantDto::PRESENT, RegistrantDto::ABSENT, null]);
 
-        $list = new EventRegistrantsDto(EventMapper::toDto(EventMapperTest::eventRow(), EventMapperTest::creator(), []), [$registrant]);
+        $list = new EventRegistrantsDto(EventMapper::toDto(EventMapperTest::eventRow(), EventMapperTest::creator(), []), true, [$registrant]);
         $this->assertSame(array_keys($list->jsonSerialize()), $schemas['EventRegistrants']['required']);
         $this->assertSame(['$ref' => '#/components/schemas/Event'], $schemas['EventRegistrants']['properties']['event']);
         $this->assertSame(['$ref' => '#/components/schemas/Registrant'], $schemas['EventRegistrants']['properties']['items']['items']);

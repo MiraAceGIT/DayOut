@@ -58,7 +58,8 @@ final class EventRegistrantsControllerTest extends HttpTestCase
             "INSERT INTO registrations (id, event_id, user_id, status, qr_code_hash, registered_at) VALUES (?, ?, ?, 'registered', ?, ?)"
         )->execute([$id, $eventId, $userId, hash('sha256', $id), $registeredAt]);
         if ($status !== 'registered') {
-            $this->pdo->prepare('UPDATE registrations SET status = ?, cancelled_at = UTC_TIMESTAMP() WHERE id = ?')->execute([$status, $id]);
+            $this->pdo->prepare("UPDATE registrations SET status = ?, cancelled_at = IF(? = 'cancelled', UTC_TIMESTAMP(), NULL) WHERE id = ?")
+                ->execute([$status, $status, $id]);
         }
         return $id;
     }
@@ -79,13 +80,14 @@ final class EventRegistrantsControllerTest extends HttpTestCase
         $this->assertStatus(200, $response);
         $this->assertSame('no-store', $response->header('Cache-Control'));
         $data = $response->json()['data'];
-        $this->assertSame(['event', 'items'], array_keys($data));
+        $this->assertSame(['event', 'presenceRecorded', 'items'], array_keys($data));
+        $this->assertFalse($data['presenceRecorded'], 'not ended yet');
         $this->assertSame([$event, 2, 30], [$data['event']['id'], $data['event']['registeredCount'], $data['event']['capacity']]);
 
         $this->assertSame([$early, $late], array_column($data['items'], 'id'), 'active only, oldest first');
         $first = $data['items'][0];
-        $this->assertSame(['id', 'firstName', 'lastName', 'school', 'status', 'registeredAt'], array_keys($first));
-        $this->assertSame('registered', $first['status']);
+        $this->assertSame(['id', 'firstName', 'lastName', 'school', 'registeredAt', 'presence'], array_keys($first));
+        $this->assertSame(null, $first['presence'], 'no presence before the end');
         $this->assertSame('2026-12-09T09:00:00', substr($first['registeredAt'], 0, 19));
         $this->assertTrue($data['items'][1]['school'] !== null, 'school of the registrant');
         $this->assertStringNotContains('@', (string) json_encode($data['items']), 'never an e-mail');
@@ -95,6 +97,34 @@ final class EventRegistrantsControllerTest extends HttpTestCase
         $this->assertTrue($audit !== [], 'registration.list audited');
         $last = $audit[count($audit) - 1]['context'];
         $this->assertSame([['type' => 'event', 'id' => $event], SeedIds::ORGA_EPITA, 2], [$last['resource'], $last['user_id'], $last['count']]);
+    }
+
+    public function testAfterTheEventEachRegistrantIsPresentOrAbsent(): void
+    {
+        $event = $this->event(1);
+        $scanned = $this->register($event, SeedIds::YOVANNE, 1, '2026-12-01 10:00:00');
+        $missed = $this->register($event, SeedIds::BDE_ISEP, 2, '2026-12-02 10:00:00');
+        $noShow = $this->register($event, SeedIds::PENDING, 3, '2026-12-03 10:00:00');
+        $this->pdo->prepare("UPDATE registrations SET status = 'attended' WHERE id = ?")->execute([$scanned]);
+        $this->pdo->prepare("UPDATE registrations SET status = 'no_show' WHERE id = ?")->execute([$noShow]);
+        // Termine depuis hier.
+        $this->pdo->prepare('UPDATE events SET start_at = UTC_TIMESTAMP() - INTERVAL 2 DAY, end_at = UTC_TIMESTAMP() - INTERVAL 1 DAY WHERE id = ?')
+            ->execute([$event]);
+
+        $data = $this->get(self::path($event), $this->signInAs(self::OWNER))->json()['data'];
+        $this->assertTrue($data['presenceRecorded']);
+        $this->assertSame([[$scanned, 'present'], [$missed, 'absent'], [$noShow, 'absent']],
+            array_map(static fn (array $r): array => [$r['id'], $r['presence']], $data['items']));
+    }
+
+    public function testAPaidEventHasNoPresenceButItsTicketingDetails(): void
+    {
+        $event = $this->event(1);
+        $this->pdo->prepare("UPDATE events SET is_paid = 1, price_cents = 1500, external_ticket_url = 'https://billetterie.example/x',"
+            . ' start_at = UTC_TIMESTAMP() - INTERVAL 2 DAY, end_at = UTC_TIMESTAMP() - INTERVAL 1 DAY WHERE id = ?')->execute([$event]);
+
+        $data = $this->get(self::path($event), $this->signInAs(self::OWNER))->json()['data'];
+        $this->assertSame([true, false, []], [$data['event']['isPaid'], $data['presenceRecorded'], $data['items']]);
     }
 
     public function testAnAdminSeesAnyEventRegistrantsEvenADraft(): void
@@ -118,14 +148,18 @@ final class EventRegistrantsControllerTest extends HttpTestCase
         $this->assertSame(['draft', []], [$response->json()['data']['event']['status'], $response->json()['data']['items']]);
     }
 
-    public function testAnotherCreatorGets403ForAPublishedEventAnd404ForADraft(): void
+    public function testAnotherCreatorGets403EvenOnceTheEventIsOverAnd404ForADraft(): void
     {
         $event = $this->event(1);
         $this->register($event, SeedIds::YOVANNE, 1, '2026-12-10 10:00:00');
+        $archived = $this->event(3, 'archived');
+        $cancelled = $this->event(4, 'cancelled');
         $draft = $this->event(2, 'draft');
         $auth = $this->signInAs(self::OTHER_CREATOR);
 
-        $this->assertError(403, 'EVENT_FORBIDDEN', $this->get(self::path($event), $auth));
+        foreach ([$event, $archived, $cancelled] as $forbidden) {
+            $this->assertError(403, 'EVENT_FORBIDDEN', $this->get(self::path($forbidden), $auth));
+        }
         $this->assertError(404, 'EVENT_NOT_FOUND', $this->get(self::path($draft), $auth));
     }
 

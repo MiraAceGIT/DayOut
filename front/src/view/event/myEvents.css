@@ -350,6 +350,15 @@
 
 .registrants__table-wrap { overflow-x: auto; }
 
+.registrants__paid {
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.registrants__paid h2 { margin-top: 0; }
+
 .registrants__table {
   width: 100%;
   border-collapse: collapse;

@@ -17,16 +17,16 @@ final class EventRegistrationMapper
         );
     }
 
-    /** Ligne de EventRegistrationDao::findActiveRegistrantsByEvent. */
-    public static function toRegistrantDto(array $row): RegistrantDto
+    /** Ligne de EventRegistrationDao::findActiveRegistrantsByEvent ; presence seulement une fois relevee. */
+    public static function toRegistrantDto(array $row, bool $withPresence): RegistrantDto
     {
         return new RegistrantDto(
             id:           $row['id'],
             firstName:    $row['first_name'],
             lastName:     $row['last_name'],
             school:       $row['school_name'],
-            status:       $row['status'],
             registeredAt: $row['registered_at'],
+            presence:     $withPresence ? EventRegistrationDomainService::presenceOf(EventRegistrationStatus::from($row['status'])) : null,
         );
     }
 }
