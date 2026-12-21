@@ -7,9 +7,12 @@ use App\Core\Clock;
 use App\Core\Log\Log;
 use App\Model\User\UserService;
 
-/** Pages legales : meme lecture, meme edition pour chacune, seul le slug change. */
+/** Pages legales : toutes se lisent, seules celles du back-office se modifient. */
 final class LegalService
 {
+    /** Pages modifiables depuis le back-office (EDITABLE_LEGAL_PAGES cote front). */
+    private const EDITABLE_SLUGS = ['cgu'];
+
     public function __construct(
         private readonly LegalDao $legal,
         private readonly UserService $users,
@@ -24,11 +27,17 @@ final class LegalService
         return LegalMapper::toDto($row ?? throw LegalException::notFound($slug));
     }
 
-    /** updated_at pose ici : ON UPDATE CURRENT_TIMESTAMP ne bouge pas si le texte envoye est identique. */
+    /**
+     * Une page hors back-office est introuvable en ecriture, meme si elle se lit.
+     * updated_at pose ici : ON UPDATE CURRENT_TIMESTAMP ne bouge pas si le texte envoye est identique.
+     */
     public function update(string $slug, LegalUpdateDto $dto, string $userId): LegalDto
     {
         if (!$this->users->isAdmin($userId)) {
             throw LegalException::adminRequired();
+        }
+        if (!in_array($slug, self::EDITABLE_SLUGS, true)) {
+            throw LegalException::notFound($slug);
         }
         $this->findBySlug($slug);
         $this->legal->updateById($slug, LegalMapper::toUpdateRow($dto), ['updated_at' => $this->clock->now()]);

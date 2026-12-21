@@ -72,6 +72,14 @@ final class LegalControllerTest extends HttpTestCase
         $this->assertSame($before, $this->read('cgu'));
     }
 
+    public function testAnAdminCannotEditAPageOutsideTheBackOffice(): void
+    {
+        $before = $this->read('privacy');
+        $this->assertError(404, 'LEGAL_PAGE_NOT_FOUND',
+            $this->request('PATCH', '/v1/legal/privacy', ['content' => 'Pirate'], $this->signInAs(self::ADMIN)));
+        $this->assertSame($before, $this->read('privacy'));
+    }
+
     public function testUnknownPageIs404AndInvalidBodiesAre422(): void
     {
         $admin = $this->signInAs(self::ADMIN);

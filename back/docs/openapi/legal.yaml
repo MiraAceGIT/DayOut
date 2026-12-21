@@ -24,7 +24,8 @@ paths:
       description: >-
         Reserve aux administrateurs non bannis (back-office des pages legales). Seuls les champs envoyes
         changent ; updatedAt est pose par le serveur a chaque enregistrement, meme si le texte est
-        identique. content est du Markdown stocke brut.
+        identique. content est du Markdown stocke brut. Seules les CGU (cgu) sont modifiables : tout
+        autre slug, meme lisible en GET, renvoie 404 LEGAL_PAGE_NOT_FOUND sans rien modifier.
       operationId: updateLegalPage
       security:
         - bearerAuth: []
