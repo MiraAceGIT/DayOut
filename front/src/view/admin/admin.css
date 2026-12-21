@@ -233,3 +233,19 @@ main.admin-page + .site-footer { margin-top: 0; }
 }
 
 .admin-contact-message > .button { justify-self: start; }
+
+.admin-legal-tabs { max-width: 28rem; }
+.admin-legal-tabs .tabs__tab { display: grid; place-items: center; text-decoration: none; }
+.admin-legal-tabs .tabs__tab[aria-current="page"] {
+  background: var(--color-brand);
+  color: var(--color-on-brand);
+}
+
+.admin-legal-form__content { min-height: 18rem; font-family: monospace; }
+
+.admin-legal-preview {
+  padding: var(--space-4);
+  border: 1px dashed var(--color-border-light);
+  border-radius: var(--radius-card);
+  overflow-wrap: anywhere;
+}
