@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Pages légales — Administration DayOut</title>
+</head>
+<body>
+  <main id="app-root" class="admin-page">
+    <nav id="admin-nav" class="admin-nav" aria-label="Administration"></nav>
+    <div class="admin-page__content">
+      <h1>Pages légales</h1>
+      <nav id="admin-legal-tabs" class="tabs admin-legal-tabs" aria-label="Page à modifier"></nav>
+      <p id="admin-status" class="status-message" role="status"></p>
+      <p id="admin-error" class="alert alert--error" role="alert"></p>
+      <button id="admin-legal-retry" class="button button--primary" type="button" hidden>Réessayer</button>
+
+      <form id="admin-legal-form" class="admin-faq-form" method="post" novalidate hidden>
+        <p id="admin-legal-updated" class="legal-page__updated"></p>
+        <div class="field">
+          <label for="admin-legal-title">Titre</label>
+          <input id="admin-legal-title" class="input" name="title" type="text" maxlength="160" required>
+        </div>
+        <div class="field">
+          <label for="admin-legal-content">Contenu (Markdown : # titre, ## sous-titre, - liste, **gras**)</label>
+          <textarea id="admin-legal-content" class="input admin-legal-form__content" name="content" rows="18" required></textarea>
+        </div>
+        <div class="admin-filters">
+          <button id="admin-legal-submit" class="button button--primary" type="submit">Enregistrer</button>
+          <a id="admin-legal-public" class="button button--secondary" href="">Voir la page publique</a>
+        </div>
+      </form>
+
+      <section id="admin-legal-preview-section" class="admin-legal-preview" aria-labelledby="admin-legal-preview-title" hidden>
+        <h2 id="admin-legal-preview-title">Aperçu de la page publique</h2>
+        <article class="legal-page__article">
+          <h1 id="admin-legal-preview-heading">Titre de la page</h1>
+          <div id="admin-legal-preview" class="legal-page__body"></div>
+        </article>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

@@ -176,6 +176,7 @@ Ouvrir `index.html` directement par `file://` **ne marchera pas**.
 - **`/event-registrants?id=...`** (`pages/event/event-registrants.html`, `access: "creatorOrAdmin"`) : suivi des inscrits (SCRUM-77), ouvert par le lien « Voir les inscrits » de *Mes evenements* (absent pour un brouillon). Compteur « X inscrits / Y places », tableau nom, prenom, ecole, date d'inscription, colonne « Présence » une fois l'evenement gratuit termine, export CSV (`GET /v1/events/{id}/registrations`). Evenement payant : message « billetterie externe », sans liste. Evenement d'un autre createur : l'API repond 403, affiche comme message d'erreur
 - **`/contact`** (`pages/contact.html`, lien du footer) : formulaire de contact (nom, e-mail, sujet, message), nom et e-mail pre-remplis si connecte (`GET /v1/users/me`), envoi par `POST /v1/contact-messages`
 - **`/admin/contact-messages`** et **`/admin/contact-message?id=...`** (`pages/admin/`, `access: "admin"`) : messages recus (non traites d'abord, `?offset=`), detail et bouton « Marquer comme traite »
+- **`/admin/legal`** (`pages/admin/legal.html`, `access: "admin"`) : back-office des pages legales, un onglet par page (`?page=cgu` par defaut, `?page=mentions-legales`, liste `EDITABLE_LEGAL_PAGES`). Titre et texte Markdown avec apercu, enregistrement par `PATCH /v1/legal/{slug}` ; les pages publiques `/cgu` et `/legal-notice` affichent le nouveau texte et sa date
 
 ---
 
