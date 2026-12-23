@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Model\EventRegistration;
 
+use App\Core\Orm\Caster;
 use App\Model\Common\Dao;
 use DateTimeImmutable;
 
@@ -37,6 +38,27 @@ final class EventRegistrationDao extends Dao
             ->get();
 
         return array_map(EventRegistrationRecord::fromRow(...), array_values($rows));
+    }
+
+    /**
+     * Inscriptions actives d'un evenement avec le nom et l'ecole de l'inscrit, de la plus ancienne a la plus recente.
+     * @return list<array<string, mixed>>
+     */
+    public function findActiveRegistrantsByEvent(string $eventId): array
+    {
+        $rows = $this->table()
+            ->select('registrations.id', 'registrations.status', 'registrations.registered_at', 'u.first_name', 'u.last_name')
+            ->selectRaw('COALESCE(s.short_name, s.name) AS school_name')
+            ->join('users AS u', 'u.id', '=', 'registrations.user_id')
+            ->leftJoin('schools AS s', 's.id', '=', 'u.school_id')
+            ->where('registrations.event_id', $eventId)
+            ->where('registrations.status', '<>', EventRegistrationStatus::Cancelled->value)
+            ->orderBy('registrations.registered_at')
+            ->orderBy('registrations.id')
+            ->hydrateWith(static fn (array $row): array => Caster::apply($row, self::CASTS, self::class))
+            ->get();
+
+        return array_values($rows);
     }
 
     public function register(string $eventId, string $userId, string $qrCodeHash, DateTimeImmutable $at): string

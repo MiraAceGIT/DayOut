@@ -10,7 +10,7 @@ final class LegalDao extends Dao
     protected const TABLE = 'legal_pages';
     protected const PRIMARY_KEY = 'slug';
     protected const COLUMNS = ['slug', 'title', 'body_md', 'updated_at'];
-    protected const FILLABLE = [];
+    protected const FILLABLE = ['title', 'body_md'];
     protected const CASTS = [
         'updated_at' => 'datetime',
     ];

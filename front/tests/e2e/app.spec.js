@@ -13,7 +13,7 @@ function failOnPageErrors(page) {
 
 test("accueil : la carte Leaflet se charge et liste les evenements", async ({ page }) => {
   const errors = failOnPageErrors(page);
-  await fakeApi(page);
+  await fakeApi(page, { signedIn: true }); // accueil et evenements : reserves aux comptes connectes
   await page.goto("./");
 
   await expect(page.getByRole("heading", { level: 1, name: "Que faire autour de toi ?" })).toBeVisible();
@@ -24,7 +24,7 @@ test("accueil : la carte Leaflet se charge et liste les evenements", async ({ pa
 
 test("accueil : le panneau se replie, s'elargit et la carte suit", async ({ page }) => {
   const errors = failOnPageErrors(page);
-  await fakeApi(page);
+  await fakeApi(page, { signedIn: true });
   await page.goto("./");
   const panel = page.locator("#home-panel");
   const map = page.locator("#home-map");
@@ -58,7 +58,7 @@ test("accueil : le panneau se replie, s'elargit et la carte suit", async ({ page
 
 test("detail d'un evenement depuis la liste, avec sa carte", async ({ page }) => {
   const errors = failOnPageErrors(page);
-  await fakeApi(page);
+  await fakeApi(page, { signedIn: true });
   await page.goto("events");
   await page.getByRole("link", { name: EVENT.title }).first().click();
 
@@ -70,7 +70,7 @@ test("detail d'un evenement depuis la liste, avec sa carte", async ({ page }) =>
 
 test("detail d'un evenement depuis la carte de l'accueil : la mini-carte prend toute sa taille", async ({ page }) => {
   const errors = failOnPageErrors(page);
-  await fakeApi(page);
+  await fakeApi(page, { signedIn: true });
   await page.goto("./");
   await page.locator("#home-list").getByRole("button", { name: EVENT.title }).click();
   await page.getByRole("link", { name: "Voir l'événement" }).click();
@@ -85,7 +85,7 @@ test("detail d'un evenement depuis la carte de l'accueil : la mini-carte prend t
 
 test("meteo de l'evenement : un clic sur un jour montre son detail et l'alerte pluie", async ({ page }) => {
   const errors = failOnPageErrors(page);
-  await fakeApi(page);
+  await fakeApi(page, { signedIn: true });
   await page.goto(`event?id=${EVENT.id}`);
 
   const weather = page.locator("#event-weather");
@@ -104,10 +104,12 @@ test("meteo de l'evenement : un clic sur un jour montre son detail et l'alerte p
   expect(errors).toEqual([]);
 });
 
-test("connexion : mauvais mot de passe, puis retour a la page demandee", async ({ page }) => {
+test("connexion : un visiteur va a l'accueil public ; mauvais mot de passe, puis retour a la page demandee", async ({ page }) => {
   await fakeApi(page);
   await page.goto("planning");
-  await expect(page).toHaveURL(/\/login\?next=%2Fplanning/);
+  await expect(page).toHaveURL(/welcome$/);
+
+  await page.goto("login?next=%2Fplanning");
 
   await page.getByLabel("Adresse e-mail").fill("lina@isep.fr");
   await page.getByLabel("Mot de passe", { exact: true }).fill("faux");

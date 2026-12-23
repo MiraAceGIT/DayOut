@@ -22,13 +22,17 @@ use App\Model\Event\EventFindQuery;
 use App\Model\Event\EventMapper;
 use App\Model\Event\EventSchoolDto;
 use App\Model\Event\EventUpdateDto;
+use App\Model\EventRegistration\EventRegistrantsDto;
 use App\Model\EventRegistration\EventRegistrationMapper;
 use App\Model\EventRegistration\EventRegistrationRecord;
 use App\Model\EventRegistration\EventRegistrationStatus;
+use App\Model\EventRegistration\RegistrantDto;
 use App\Model\Faq\FaqCreateDto;
 use App\Model\Faq\FaqDto;
 use App\Model\Faq\FaqFindQuery;
 use App\Model\Faq\FaqUpdateDto;
+use App\Model\Legal\LegalDto;
+use App\Model\Legal\LegalUpdateDto;
 use App\Model\Planning\LegStatus;
 use App\Model\Planning\PlanningCreateDto;
 use App\Model\Planning\PlanningDto;
@@ -199,6 +203,16 @@ final class OpenApiContractTest extends TestCase
         $this->assertArrayNotHasKey('required', $schemas['FaqUpdate']);
     }
 
+    public function testLegalSchemasMatchTheirDtos(): void
+    {
+        $schemas = $this->spec()['components']['schemas'];
+        $keys = array_keys((new LegalDto('cgu', 'CGU', '# CGU', '2026-12-01T00:00:00+00:00'))->jsonSerialize());
+        $this->assertSame($keys, array_keys($schemas['LegalPage']['properties']));
+        $this->assertSame($keys, $schemas['LegalPage']['required']);
+        $this->assertSame(array_keys(LegalUpdateDto::RULES), array_keys($schemas['LegalUpdate']['properties']));
+        $this->assertArrayNotHasKey('required', $schemas['LegalUpdate']);
+    }
+
     public function testContactSchemasMatchTheirDtosAndRoutes(): void
     {
         $spec = $this->spec();
@@ -289,6 +303,22 @@ final class OpenApiContractTest extends TestCase
         $this->assertSame($dtoKeys, $schemas['EventRegistration']['required'], 'every field is always present');
         $this->assertSame(['$ref' => '#/components/schemas/Event'], $schemas['EventRegistration']['properties']['event']);
         $this->assertSame(['$ref' => '#/components/schemas/EventRegistration'], $schemas['EventRegistrationList']['properties']['items']['items']);
+    }
+
+    public function testEventRegistrantsSchemasMatchTheirDtos(): void
+    {
+        $schemas = $this->spec()['components']['schemas'];
+        $registrant = EventRegistrationMapper::toRegistrantDto(['id' => Ids::of(7), 'first_name' => 'Ada', 'last_name' => 'Lovelace',
+            'school_name' => null, 'status' => 'attended', 'registered_at' => '2030-01-01T00:00:00+00:00'], true);
+        $keys = array_keys($registrant->jsonSerialize());
+        $this->assertSame($keys, array_keys($schemas['Registrant']['properties']), 'properties, in DTO order');
+        $this->assertSame($keys, $schemas['Registrant']['required'], 'every field is always present');
+        $this->assertSame($schemas['Registrant']['properties']['presence']['enum'], [RegistrantDto::PRESENT, RegistrantDto::ABSENT, null]);
+
+        $list = new EventRegistrantsDto(EventMapper::toDto(EventMapperTest::eventRow(), EventMapperTest::creator(), []), true, [$registrant]);
+        $this->assertSame(array_keys($list->jsonSerialize()), $schemas['EventRegistrants']['required']);
+        $this->assertSame(['$ref' => '#/components/schemas/Event'], $schemas['EventRegistrants']['properties']['event']);
+        $this->assertSame(['$ref' => '#/components/schemas/Registrant'], $schemas['EventRegistrants']['properties']['items']['items']);
     }
 
     public function testPlanningSchemasMatchTheirDtos(): void

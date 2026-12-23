@@ -5,8 +5,9 @@ import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { toCategory } from "../src/model/category/categoryMapper.js";
 import { toEvent, toEventDto } from "../src/model/event/eventMapper.js";
-import { toEventRegistration } from "../src/model/eventRegistration/eventRegistrationMapper.js";
+import { toEventRegistrants, toEventRegistration } from "../src/model/eventRegistration/eventRegistrationMapper.js";
 import { toCreator } from "../src/model/creator/creatorMapper.js";
+import { toLegalPage } from "../src/model/legal/legalMapper.js";
 import { toSchool } from "../src/model/school/schoolMapper.js";
 import { toEmailVerification, toRegisteredUser } from "../src/model/user/userMapper.js";
 import { toUserCreateDto } from "../src/model/user/userRequestMapper.js";
@@ -205,6 +206,14 @@ describe("contrat avec la spec OpenAPI du back", { skip }, () => {
     assert.deepEqual(Object.keys(toEventDto(toEvent(/** @type {any} */ (dto)))), fields);
   });
 
+  it("les pages legales suivent LegalPage, et leur modification LegalUpdate", () => {
+    const fields = Object.keys(schemas.LegalPage.properties);
+    assert.deepEqual(typedefProperties("legal/legalDto.js", "LegalPageDto"), fields);
+    const read = keysReadBy(toLegalPage, Object.fromEntries(fields.map((f) => [f, sample(schemas.LegalPage.properties[f])])));
+    assert.deepEqual(fields.filter((f) => !read.has(f)), [], "champs de l'API ignores par toLegalPage");
+    assert.deepEqual(typedefProperties("legal/legalDto.js", "LegalUpdateDto"), Object.keys(schemas.LegalUpdate.properties));
+  });
+
   it("l'inscription a un evenement suit les schemas EventRegistration et EventRegistrationList", () => {
     const fields = Object.keys(schemas.EventRegistration.properties);
     assert.deepEqual(typedefProperties("eventRegistration/eventRegistrationDto.js", "EventRegistrationDto"), fields);
@@ -215,5 +224,17 @@ describe("contrat avec la spec OpenAPI du back", { skip }, () => {
     const dto = Object.fromEntries(fields.map((f) => [f, f === "event" ? eventDto() : sample(schemas.EventRegistration.properties[f])]));
     const read = keysReadBy(toEventRegistration, dto);
     assert.deepEqual(fields.filter((f) => !read.has(f)), [], "champs de l'API ignores par toEventRegistration");
+  });
+
+  it("le suivi des inscrits suit les schemas EventRegistrants et Registrant, et le mapper lit chaque champ", () => {
+    const fields = Object.keys(schemas.Registrant.properties);
+    assert.deepEqual(typedefProperties("eventRegistration/eventRegistrationDto.js", "RegistrantDto"), fields);
+    assert.deepEqual(typedefProperties("eventRegistration/eventRegistrationDto.js", "EventRegistrantsDto"),
+      Object.keys(schemas.EventRegistrants.properties));
+    assert.equal(schemas.EventRegistrants.properties.event.$ref, "#/components/schemas/Event");
+
+    const item = Object.fromEntries(fields.map((f) => [f, sample(schemas.Registrant.properties[f])]));
+    const read = keysReadBy((dto) => toEventRegistrants({ event: eventDto(), presenceRecorded: true, items: [dto] }), item);
+    assert.deepEqual(fields.filter((f) => !read.has(f)), [], "champs de l'API ignores par toEventRegistrants");
   });
 });

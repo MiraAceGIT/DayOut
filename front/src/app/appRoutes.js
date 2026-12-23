@@ -10,8 +10,9 @@ import { mountConfirmEmailChange } from "../pages/user/confirmEmailChange.js";
 import { mountPlanning } from "../pages/planning.js";
 import { mountMyEvents } from "../pages/event/myEvents.js";
 import { mountMyRegistrations } from "../pages/event/myRegistrations.js";
+import { mountEventRegistrants } from "../pages/event/eventRegistrants.js";
 import { mountEventForm } from "../pages/event/eventForm.js";
-import { mountAdminContactMessage, mountAdminContactMessages, mountAdminDashboard, mountAdminFaq, mountAdminUsers } from "../pages/admin.js";
+import { mountAdminContactMessage, mountAdminContactMessages, mountAdminDashboard, mountAdminFaq, mountAdminLegal, mountAdminUsers } from "../pages/admin.js";
 import { mountLegal } from "../pages/legal.js";
 import { mountContact } from "../pages/contact.js";
 import { mountWelcome } from "../pages/welcome.js";
@@ -37,11 +38,13 @@ export const ROUTES = [
   { path: "/my-registrations", file: "pages/event/my-registrations.html", mount: mountMyRegistrations, access: "member" },
   { path: "/my-events",     file: "pages/event/my-events.html",    mount: mountMyEvents, access: "creator" },
   { path: "/event-form",    file: "pages/event/event-form.html",   mount: mountEventForm, access: "creator" },
+  { path: "/event-registrants", file: "pages/event/event-registrants.html", mount: mountEventRegistrants, access: "creatorOrAdmin" },
   { path: "/admin",         file: "pages/admin/admin.html",        mount: mountAdminDashboard, access: "admin" },
   { path: "/admin/users",   file: "pages/admin/users.html",        mount: mountAdminUsers,     access: "admin" },
   { path: "/admin/faq",     file: "pages/admin/faq.html",          mount: mountAdminFaq,       access: "admin" },
   { path: "/admin/contact-messages", file: "pages/admin/contact-messages.html", mount: mountAdminContactMessages, access: "admin" },
   { path: "/admin/contact-message",  file: "pages/admin/contact-message.html",  mount: mountAdminContactMessage,  access: "admin" },
+  { path: "/admin/legal",   file: "pages/admin/legal.html",        mount: mountAdminLegal,     access: "admin" },
 ];
 
 export const NOT_FOUND = { file: "pages/not-found.html" };
