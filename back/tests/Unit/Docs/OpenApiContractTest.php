@@ -309,11 +309,15 @@ final class OpenApiContractTest extends TestCase
     {
         $schemas = $this->spec()['components']['schemas'];
         $registrant = EventRegistrationMapper::toRegistrantDto(['id' => Ids::of(7), 'first_name' => 'Ada', 'last_name' => 'Lovelace',
-            'school_name' => null, 'status' => 'attended', 'registered_at' => '2030-01-01T00:00:00+00:00'], true);
+            'school_name' => null, 'status' => 'attended', 'registered_at' => '2030-01-01T00:00:00+00:00'], true,
+            ['level' => ReliabilityLevel::Reliable, 'score' => 62]);
         $keys = array_keys($registrant->jsonSerialize());
         $this->assertSame($keys, array_keys($schemas['Registrant']['properties']), 'properties, in DTO order');
         $this->assertSame($keys, $schemas['Registrant']['required'], 'every field is always present');
         $this->assertSame($schemas['Registrant']['properties']['presence']['enum'], [RegistrantDto::PRESENT, RegistrantDto::ABSENT, null]);
+        $this->assertSame($schemas['Registrant']['properties']['reliabilityLevel']['enum'],
+            [...array_map(static fn (ReliabilityLevel $level): string => $level->value, ReliabilityLevel::cases()), null]);
+        $this->assertSame(['reliable', 62], [$registrant->reliabilityLevel, $registrant->reliabilityScore]);
 
         $list = new EventRegistrantsDto(EventMapper::toDto(EventMapperTest::eventRow(), EventMapperTest::creator(), []), true, [$registrant]);
         $this->assertSame(array_keys($list->jsonSerialize()), $schemas['EventRegistrants']['required']);

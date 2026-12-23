@@ -418,7 +418,7 @@ INSERT INTO faq_entries (id, question, answer, sort_order, active) VALUES
    'Seules les écoles figurant sur la liste des établissements autorisés sont acceptées. Contacte-nous pour que ton école soit ajoutée.',
    2, 1),
   ('f8000000-0000-0000-0000-000000000003', 'Qu''est-ce que le niveau de fiabilité ?',
-   'Il reflète ta présence aux événements gratuits où tu t''inscris : Exemplaire, Fiable, Nouveau, En progrès ou Suspendu. Tu commences à 60 points sur 100 : +5 quand tu viens, -15 si tu es absent sans t''être désinscrit, -5 si tu te désinscris moins de 24 h avant. Ta première absence de l''année scolaire est pardonnée. Après plusieurs absences, tes inscriptions gratuites sont suspendues pendant 7 jours. Ton niveau et ton score sont dans ton profil.',
+   'Il reflète ta présence aux événements gratuits où tu t''inscris. Tu commences à 60 points sur 100 : +5 quand tu viens, -15 si tu es absent sans t''être désinscrit, -5 si tu te désinscris moins de 24 h avant. Ta première absence de l''année scolaire est pardonnée. Niveaux : Nouveau pendant tes 3 premiers événements, puis Fiable dès 50 points et Exemplaire dès 75 ; En progrès entre 30 et 49. Sous 30, tu passes Suspendu : plus d''inscription gratuite pendant 7 jours, puis tu repars à 45. Il n''y a pas de limite au nombre d''inscriptions. Ton niveau et ton score sont dans ton profil.',
    3, 1),
   ('f8000000-0000-0000-0000-000000000004', 'Comment devenir créateur d''événements ?',
    'Dépose une demande depuis ton profil. Un administrateur la validera sous 48 h.',
@@ -440,7 +440,10 @@ INSERT INTO faq_entries (id, question, answer, sort_order, active) VALUES
    9, 1),
   ('f8000000-0000-0000-0000-000000000010', 'Comment signaler un événement ou un comportement ?',
    'Utilise la fonction de signalement associée au contenu concerne et précise le motif pour aider l''équipe de modération à examiner la situation.',
-   10, 1);
+   10, 1),
+  ('f8000000-0000-0000-0000-000000000011', 'Qui voit mon niveau de fiabilité ?',
+   'Toi, dans ton profil et à chaque connexion ; l''organisateur d''un événement, pour les personnes inscrites à cet événement (niveau et score) ; l''équipe DayOut, pour traiter les absences. Les autres membres ne le voient pas. Une absence comptée à tort ? Écris-nous depuis la page Contact.',
+   11, 1);
 
 INSERT INTO legal_pages (slug, title, body_md, updated_at) VALUES
 (
@@ -471,9 +474,9 @@ Chaque inscription validée dispose d''un identifiant associé à un QR code per
 
 ## 7. Niveau de fiabilité
 Le niveau de fiabilité reflète le respect des engagements de l''utilisateur envers les événements gratuits auxquels il s''inscrit :
-- **Calcul** : une présence relevée le fait progresser ; une absence non justifiée ou une désinscription moins de 24 h avant le début le font baisser. La première absence de chaque année scolaire n''est pas comptée. Les événements payants et les événements annulés par l''organisateur ne comptent pas.
-- **Effets** : après plusieurs absences (score sous 30 sur 100), les inscriptions gratuites sont suspendues pendant 7 jours et celles à venir sont libérées ; l''utilisateur en est informé par e-mail.
-- **Visibilité** : l''utilisateur voit son niveau et son score dans son profil, avec une courte explication du calcul.
+- **Calcul** : le score va de 0 à 100 (60 à l''ouverture du compte) ; une présence relevée le fait progresser ; une absence non justifiée ou une désinscription moins de 24 h avant le début le font baisser. La première absence de chaque année scolaire n''est pas comptée. Les événements payants et les événements annulés par l''organisateur ne comptent pas.
+- **Effets** : le nombre d''inscriptions n''est pas limité. Après plusieurs absences (score sous 30 sur 100), les inscriptions gratuites sont suspendues pendant 7 jours et celles à venir sont libérées ; l''utilisateur en est informé par e-mail. À la fin de la suspension, le score repart à 45.
+- **Visibilité** : l''utilisateur voit son niveau et son score dans son profil, avec une courte explication du calcul, et à chaque connexion ; l''organisateur d''un événement voit le niveau et le score des personnes inscrites à cet événement ; les administrateurs les voient pour traiter les absences. Les autres utilisateurs ne les voient pas.
 - **Correction** : en cas d''absence liée à un motif légitime, l''utilisateur peut écrire à l''équipe DayOut depuis la page Contact. Aucun justificatif n''est conservé ; si la demande est acceptée, l''absence est corrigée.
 
 ## 8. Modération et signalements

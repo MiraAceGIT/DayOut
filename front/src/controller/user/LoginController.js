@@ -22,17 +22,17 @@ export class LoginController {
    *   login?: typeof signIn, resend?: typeof requestVerificationLink, next?: string|null,
    *   session?: { set: (session: Session) => void }, go?: (href: string) => void,
    *   loadReliability?: (() => Promise<MyReliability>) | null,
-   *   rememberSuspension?: ((until: Date) => void) | null }} options
-   *   loadReliability et rememberSuspension : fenetre de suspension (D14) sur la page d'arrivee, facultative
+   *   rememberReliability?: ((reliability: MyReliability) => void) | null }} options
+   *   loadReliability et rememberReliability : bulle ou fenetre de fiabilite (D14) sur la page d'arrivee, facultative
    */
   constructor({
     view, login = signIn, resend = requestVerificationLink, next = null,
     session = currentSession, go = (href) => location.assign(href),
-    loadReliability = null, rememberSuspension = null,
+    loadReliability = null, rememberReliability = null,
   }) {
     this.view = view;
     this.loadReliability = loadReliability;
-    this.rememberSuspension = rememberSuspension;
+    this.rememberReliability = rememberReliability;
     this.login = login;
     this.resend = resend;
     this.next = next;
@@ -74,20 +74,20 @@ export class LoginController {
       onError: (error) => this.handleRefusal(error),
     });
     if (!signedIn) return;
-    await this.warnIfSuspended(signedIn);
+    await this.noteReliability(signedIn);
     this.go(this.destination());
   }
 
   /**
-   * Membre suspendu (score de fiabilite, D14) : note la fin de la suspension pour que la page d'arrivee affiche la
-   * fenetre « Il reste 3 jours ». Facultatif : un admin n'a pas de niveau, et une erreur n'empeche pas d'entrer.
+   * Niveau de fiabilite (D14) : note le niveau, le score et l'eventuelle fin de suspension pour que la page d'arrivee
+   * affiche la bulle sous « Mon profil », ou la fenetre « Il reste 3 jours » pour un membre suspendu.
+   * Facultatif : un admin n'a pas de niveau, et une erreur n'empeche pas d'entrer.
    * @param {Session} session
    */
-  async warnIfSuspended(session) {
-    if (!this.loadReliability || !this.rememberSuspension || session.user.role === "admin") return;
+  async noteReliability(session) {
+    if (!this.loadReliability || !this.rememberReliability || session.user.role === "admin") return;
     try {
-      const { pausedUntil } = await this.loadReliability();
-      if (pausedUntil) this.rememberSuspension(pausedUntil);
+      this.rememberReliability(await this.loadReliability());
     } catch (error) {
       console.warn("Niveau de fiabilité indisponible :", error);
     }

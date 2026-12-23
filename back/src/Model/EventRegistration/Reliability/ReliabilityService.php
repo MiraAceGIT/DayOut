@@ -114,15 +114,19 @@ final class ReliabilityService
     }
 
     /**
-     * Niveau de plusieurs membres d'apres leur score enregistre, sans recalcul (suivi des inscrits, D5).
+     * Niveau et score de plusieurs membres d'apres leur score enregistre, sans recalcul (suivi des inscrits, D5) :
+     * le recalcul se fait quand le membre s'inscrit ou ouvre son profil.
      *
      * @param list<string> $userIds
-     * @return array<string, ReliabilityLevel>
+     * @return array<string, array{level: ReliabilityLevel, score: int}>
      */
-    public function levelsOf(array $userIds): array
+    public function levelsAndScoresOf(array $userIds): array
     {
         return array_map(
-            static fn (array $row): ReliabilityLevel => ReliabilityDomainService::level($row['score'], $row['pastEvents']),
+            static fn (array $row): array => [
+                'level' => ReliabilityDomainService::level($row['score'], $row['pastEvents']),
+                'score' => $row['score'],
+            ],
             $this->reliability->findScores($userIds),
         );
     }

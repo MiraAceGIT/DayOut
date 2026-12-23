@@ -173,7 +173,7 @@ Ouvrir `index.html` directement par `file://` **ne marchera pas**.
 - **`/confirm-email?token=...`** (`pages/user/confirm-email.html`) : page ouverte par le lien du mail de confirmation
 - **`/planning?id=...`** (`pages/planning.html`, `access: "user"`) : voir *Planning d'une journee* en section 7
 - **`/my-registrations`** (`pages/event/my-registrations.html`, `access: "user"`) : voir *Inscription a un evenement* en section 7
-- **`/event-registrants?id=...`** (`pages/event/event-registrants.html`, `access: "creatorOrAdmin"`) : suivi des inscrits (SCRUM-77), ouvert par le lien « Voir les inscrits » de *Mes evenements* (absent pour un brouillon). Compteur « X inscrits / Y places », tableau nom, prenom, ecole, date d'inscription, colonne « Présence » une fois l'evenement gratuit termine, export CSV (`GET /v1/events/{id}/registrations`). Evenement payant : message « billetterie externe », sans liste. Evenement d'un autre createur : l'API repond 403, affiche comme message d'erreur
+- **`/event-registrants?id=...`** (`pages/event/event-registrants.html`, `access: "creatorOrAdmin"`) : suivi des inscrits (SCRUM-77), ouvert par le lien « Voir les inscrits » de *Mes evenements* (absent pour un brouillon). Compteur « X inscrits / Y places », tableau nom, prenom, ecole, fiabilite (pastille du niveau et score, G4B-75), date d'inscription, colonne « Présence » une fois l'evenement gratuit termine, export CSV (sans la fiabilite, qui reste sur DayOut) (`GET /v1/events/{id}/registrations`). Evenement payant : message « billetterie externe », sans liste. Evenement d'un autre createur : l'API repond 403, affiche comme message d'erreur
 - **`/contact`** (`pages/contact.html`, lien du footer) : formulaire de contact (nom, e-mail, sujet, message), nom et e-mail pre-remplis si connecte (`GET /v1/users/me`), envoi par `POST /v1/contact-messages`
 - **`/admin/contact-messages`** et **`/admin/contact-message?id=...`** (`pages/admin/`, `access: "admin"`) : messages recus (non traites d'abord, `?offset=`), detail et bouton « Marquer comme traite »
 - **`/admin/legal`** (`pages/admin/legal.html`, `access: "admin"`) : back-office des pages legales, un onglet par page (`?page=cgu` par defaut, `?page=mentions-legales`, liste `EDITABLE_LEGAL_PAGES`). Titre et texte Markdown avec apercu, enregistrement par `PATCH /v1/legal/{slug}` ; les pages publiques `/cgu` et `/legal-notice` affichent le nouveau texte et sa date
@@ -432,9 +432,12 @@ shared/          -> shared/ uniquement (utilitaires purs)
   score (« Fiable · 62/100 », `GET /v1/me/reliability`, `model/reliability/`) et un bouton « i » qui ouvre une courte
   explication du calcul (`aria-expanded`, Echap pour fermer). Libelles dans
   `view/reliability/reliabilityPresenter.js` (Exemplaire, Fiable, Nouveau, En progrès, Suspendu). Un admin n'a pas de niveau ;
-  si l'API ne repond pas, la ligne reste cachee et le profil fonctionne. A chaque connexion d'un membre suspendu, la
-  page de connexion note la fin de la suspension (`model/reliability/suspensionNotice.js`, sessionStorage) et la page
-  d'arrivee (`app/boot.js`) affiche une fenetre : « Il reste 3 jours », puis « Il reste 5 heures » le dernier jour.
+  si l'API ne repond pas, la ligne reste cachee et le profil fonctionne. A chaque connexion d'un membre, la page de
+  connexion note son niveau, son score et l'eventuelle fin de suspension (`model/reliability/reliabilityNotice.js`,
+  sessionStorage) et la page d'arrivee (`app/boot.js`) affiche une bulle sous « Mon profil »
+  (`view/reliability/reliabilityBubble.js`, `header.showAccountNote()`) : « Ton niveau de fiabilité », pastille du
+  niveau, score et lien vers le profil ; elle ne bloque pas la page et se ferme avec la croix, Echap ou le lien. Un
+  membre suspendu a a la place une fenetre « Il reste 3 jours », puis « Il reste 5 heures » le dernier jour.
   Moins de 24 h avant le debut, la fenetre de
   desinscription previent que cela compte un peu ; refus `RELIABILITY_PAUSED` explique
   dans `REGISTRATION_ERROR_MESSAGES` (pas de limite du nombre d'inscriptions).

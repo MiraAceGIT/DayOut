@@ -42,6 +42,20 @@ export function pauseEnd(date) {
 }
 
 /**
+ * Bulle montree sous « Mon profil » juste apres la connexion d'un membre non suspendu : son niveau et son score.
+ * @param {{ level: ReliabilityLevel, score: number }} reliability
+ */
+export function levelBubble({ level, score }) {
+  return {
+    title: "Ton niveau de fiabilité",
+    label: LEVEL_LABELS[level],
+    tone: LEVEL_TONES[level],
+    score: `${score}/100`,
+    linkLabel: "Voir le détail dans mon profil",
+  };
+}
+
+/**
  * Fenetre montree a chaque connexion d'un membre suspendu : « Il reste 3 jours », puis « Il reste 5 heures ».
  * @param {Date} until fin de la suspension @param {Date} [now]
  * @returns {{ title: string, message: DialogParagraph[], okLabel: string }}

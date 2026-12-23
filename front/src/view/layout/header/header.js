@@ -30,17 +30,21 @@ const MENU_ID = "site-menu";
 
 /**
  * @param {{ onSignOut?: () => void }} [options]
- * @returns {{ setCurrent: (path: string) => void, setUser: (user: HeaderUser, canAccess: (access: Access | undefined) => boolean) => void }}
+ * @returns {{ setCurrent: (path: string) => void, setUser: (user: HeaderUser, canAccess: (access: Access | undefined) => boolean) => void,
+ *   showAccountNote: (element: HTMLElement) => void, hideAccountNote: () => void }}
+ *   showAccountNote : bulle sous « Mon profil » (fiabilite apres la connexion), fermee par hideAccountNote ou Echap.
  */
 export function renderHeader({ onSignOut = () => {} } = {}) {
   const host = document.querySelector("header[data-layout]");
-  if (!host) return { setCurrent: () => {}, setUser: () => {} };
+  if (!host) return { setCurrent: () => {}, setUser: () => {}, showAccountNote: () => {}, hideAccountNote: () => {} };
 
   let currentPath = "";
   /** @type {Array<{ item: NavItem, link: HTMLAnchorElement }>} */
   let links = [];
   const nav = h("nav", { class: "site-nav", "aria-label": "Navigation principale" });
   const account = h("div", { class: "site-header__login site-account" });
+  /** Bulle sous « Mon profil » (fiabilite apres la connexion) : gardee si le compte se redessine. @type {HTMLElement|null} */
+  let note = null;
 
   const burger = h("button", {
     type: "button",
@@ -93,9 +97,42 @@ export function renderHeader({ onSignOut = () => {} } = {}) {
         h("button", { type: "button", class: "button button--on-dark button--small", onclick: () => onSignOut() }, "Déconnexion"),
       ]
       : [h("a", { class: "button button--on-dark button--small", href: routeUrl("/login") }, "Connexion")]));
+    if (note && user) placeNote(note);
     setCurrent(currentPath);
   };
 
+  /** Pose la bulle sous le bouton « Mon profil ». @param {HTMLElement} element */
+  const placeNote = (element) => {
+    account.append(element);
+    aimArrow(element);
+  };
+  /** Pointe de la bulle sur le bouton « Mon profil » (icone seule sur telephone). @param {HTMLElement} element */
+  const aimArrow = (element) => {
+    const profile = account.querySelector(".site-account__profile");
+    if (!profile) return;
+    const box = account.getBoundingClientRect();
+    const button = profile.getBoundingClientRect();
+    // 7 px : moitie de la pointe (carre de 12 px tourne) ; 12 px : distance minimale au bord de la bulle
+    element.style.setProperty("--bubble-arrow-right", `${Math.max(12, box.right - (button.left + button.width / 2) - 7)}px`);
+  };
+  const onKey = (/** @type {KeyboardEvent} */ e) => { if (e.key === "Escape") hideAccountNote(); };
+  const onResize = () => { if (note) aimArrow(note); };
+
+  /** @param {HTMLElement} element */
+  const showAccountNote = (element) => {
+    hideAccountNote();
+    note = element;
+    placeNote(element);
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("resize", onResize);
+  };
+  const hideAccountNote = () => {
+    note?.remove();
+    note = null;
+    document.removeEventListener("keydown", onKey);
+    window.removeEventListener("resize", onResize);
+  };
+
   setUser(null, (access) => access === undefined);
-  return { setCurrent, setUser };
+  return { setCurrent, setUser, showAccountNote, hideAccountNote };
 }

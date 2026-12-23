@@ -5,9 +5,9 @@ globalThis.window = /** @type {Window & typeof globalThis} */ ({});
 const { ApiError } = await import("../../src/core/api.js");
 const { toAdminReliability, toMyReliability } = await import("../../src/model/reliability/reliabilityMapper.js");
 const { correctAbsence, fetchMyReliability, fetchUserReliability } = await import("../../src/model/reliability/reliabilityService.js");
-const { LEVEL_LABELS, suspensionNotice, suspensionRemaining } = await import("../../src/view/reliability/reliabilityPresenter.js");
+const { LEVEL_LABELS, levelBubble, suspensionNotice, suspensionRemaining } = await import("../../src/view/reliability/reliabilityPresenter.js");
 const { LoginController } = await import("../../src/controller/user/LoginController.js");
-const { rememberSuspension, takeSuspension } = await import("../../src/model/reliability/suspensionNotice.js");
+const { rememberReliability, takeReliability } = await import("../../src/model/reliability/reliabilityNotice.js");
 const { absencePoints, reliabilitySummary } = await import("../../src/view/admin/absencesDialog.js");
 const { ProfileController } = await import("../../src/controller/profile/ProfileController.js");
 const { AdminUsersController } = await import("../../src/controller/admin/AdminUsersController.js");
@@ -56,7 +56,7 @@ describe("fiabilite : modele", () => {
   });
 });
 
-describe("fiabilite : suspension a la connexion", () => {
+describe("fiabilite : fenetre a la connexion", () => {
   const until = new Date("2030-01-17T10:00:00Z");
 
   it("compte en jours tant qu'il reste au moins un jour, puis en heures", () => {
@@ -91,7 +91,7 @@ describe("fiabilite : suspension a la connexion", () => {
       login: async () => /** @type {any} */ ({ user: { id: "u", firstName: "Ryan", role, creatorStatus: "none", school: null }, csrfToken: "c", expiresAt: "" }),
       session: { set() {} }, go: (href) => steps.push(`go ${href}`),
       loadReliability: async () => { loads++; return load(); },
-      rememberSuspension: (date) => { steps.push(`noted ${date.toISOString()}`); },
+      rememberReliability: ({ level, score, pausedUntil }) => { steps.push(`noted ${level} ${score} ${pausedUntil?.toISOString() ?? "-"}`); },
     });
     controller.destination = () => "/";
     controller.start();
@@ -101,20 +101,35 @@ describe("fiabilite : suspension a la connexion", () => {
 
   it("membre suspendu : la fin de suspension est notee, puis on va sur la page d'arrivee", async () => {
     const { steps } = await signIn();
-    assert.deepEqual(steps, ["noted 2030-01-17T10:00:00.000Z", "go /"]);
+    assert.deepEqual(steps, ["noted paused 15 2030-01-17T10:00:00.000Z", "go /"]);
   });
 
-  it("la page d'arrivee lit la fin de suspension une seule fois", () => {
+  it("membre non suspendu : son niveau et son score sont notes pour la bulle d'arrivee", async () => {
+    const { steps } = await signIn({ load: async () => toMyReliability({ ...myDto, level: "reliable", score: 62 }) });
+    assert.deepEqual(steps, ["noted reliable 62 -", "go /"]);
+  });
+
+  it("bulle d'arrivee d'un membre non suspendu : niveau, couleur de pastille et score", () => {
+    assert.deepEqual(levelBubble({ level: "reliable", score: 62 }), { title: "Ton niveau de fiabilité", label: "Fiable",
+      tone: "success", score: "62/100", linkLabel: "Voir le détail dans mon profil" });
+    const { label, tone } = levelBubble({ level: "irregular", score: 41 });
+    assert.deepEqual([label, tone], ["En progrès", "warning"]);
+  });
+
+  it("la page d'arrivee lit la fiabilite notee une seule fois", () => {
     const values = new Map();
     const storage = { getItem: (k) => values.get(k) ?? null, setItem: (k, v) => values.set(k, v), removeItem: (k) => values.delete(k) };
-    rememberSuspension(until, storage);
-    assert.deepEqual(takeSuspension(storage), until);
-    assert.equal(takeSuspension(storage), null, "shown once");
-    assert.equal(takeSuspension({ getItem() { throw new Error("blocked"); }, removeItem() {} }), null);
+    rememberReliability({ level: "paused", score: 15, pausedUntil: until }, storage);
+    assert.deepEqual(takeReliability(storage), { level: "paused", score: 15, pausedUntil: until });
+    assert.equal(takeReliability(storage), null, "shown once");
+    rememberReliability({ level: "reliable", score: 62, pausedUntil: null }, storage);
+    assert.deepEqual(takeReliability(storage), { level: "reliable", score: 62, pausedUntil: null });
+    values.set("dayout.loginReliability", "{pas du json");
+    assert.equal(takeReliability(storage), null, "valeur illisible : pas de fenetre");
+    assert.equal(takeReliability({ getItem() { throw new Error("blocked"); }, removeItem() {} }), null);
   });
 
-  it("pas suspendu, admin ou niveau indisponible : on entre sans fenetre", async (t) => {
-    assert.deepEqual((await signIn({ load: async () => toMyReliability(myDto) })).steps, ["go /"]);
+  it("admin ou niveau indisponible : on entre sans fenetre", async (t) => {
     const admin = await signIn({ role: "admin" });
     assert.deepEqual([admin.steps, admin.loads], [["go /"], 0]);
     t.mock.method(console, "warn", () => {});

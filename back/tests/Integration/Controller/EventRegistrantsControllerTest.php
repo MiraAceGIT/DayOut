@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Controller;
 
+use App\Model\EventRegistration\Reliability\ReliabilityLevel;
 use PDO;
 use Tests\HttpTestCase;
 use Tests\Support\SeedIds;
@@ -86,10 +87,16 @@ final class EventRegistrantsControllerTest extends HttpTestCase
 
         $this->assertSame([$early, $late], array_column($data['items'], 'id'), 'active only, oldest first');
         $first = $data['items'][0];
-        $this->assertSame(['id', 'firstName', 'lastName', 'school', 'registeredAt', 'presence'], array_keys($first));
+        $this->assertSame(['id', 'firstName', 'lastName', 'school', 'registeredAt', 'presence', 'reliabilityLevel', 'reliabilityScore'],
+            array_keys($first));
         $this->assertSame(null, $first['presence'], 'no presence before the end');
         $this->assertSame('2026-12-09T09:00:00', substr($first['registeredAt'], 0, 19));
         $this->assertTrue($data['items'][1]['school'] !== null, 'school of the registrant');
+        $statement = $this->pdo->prepare('SELECT reliability_score FROM users WHERE id = ?');
+        $statement->execute([SeedIds::YOVANNE]);
+        $score = (int) $statement->fetchColumn();
+        $this->assertSame($score, $data['items'][1]['reliabilityScore'], 'stored reliability score of the registrant');
+        $this->assertTrue(ReliabilityLevel::tryFrom((string) $data['items'][1]['reliabilityLevel']) !== null, 'known reliability level');
         $this->assertStringNotContains('@', (string) json_encode($data['items']), 'never an e-mail');
         $this->assertStringNotContains(SeedIds::YOVANNE, (string) json_encode($data['items']), 'never the account id');
 

@@ -18,6 +18,8 @@
  * @property {string|null} school
  * @property {string} registeredAt
  * @property {"present"|"absent"|null} presence
+ * @property {import("../reliability/reliability.js").ReliabilityLevel|null} reliabilityLevel
+ * @property {number|null} reliabilityScore - de 0 a 100
  */
 
 /**

@@ -47,7 +47,7 @@ final class EventRegistrationDao extends Dao
     public function findActiveRegistrantsByEvent(string $eventId): array
     {
         $rows = $this->table()
-            ->select('registrations.id', 'registrations.status', 'registrations.registered_at', 'u.first_name', 'u.last_name')
+            ->select('registrations.id', 'registrations.user_id', 'registrations.status', 'registrations.registered_at', 'u.first_name', 'u.last_name')
             ->selectRaw('COALESCE(s.short_name, s.name) AS school_name')
             ->join('users AS u', 'u.id', '=', 'registrations.user_id')
             ->leftJoin('schools AS s', 's.id', '=', 'u.school_id')

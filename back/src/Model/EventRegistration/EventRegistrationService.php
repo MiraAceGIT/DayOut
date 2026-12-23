@@ -130,9 +130,12 @@ final class EventRegistrationService
     {
         $event = $this->events->findForRegistrants($eventId, $userId);
         $withPresence = EventRegistrationDomainService::isPresenceRecorded($event, $this->clock->now());
+        $rows = $this->registrations->findActiveRegistrantsByEvent($eventId);
+        $reliability = $this->reliability->levelsAndScoresOf(array_values(array_unique(array_column($rows, 'user_id'))));
         $items = array_map(
-            static fn (array $row): RegistrantDto => EventRegistrationMapper::toRegistrantDto($row, $withPresence),
-            $this->registrations->findActiveRegistrantsByEvent($eventId),
+            static fn (array $row): RegistrantDto =>
+                EventRegistrationMapper::toRegistrantDto($row, $withPresence, $reliability[$row['user_id']] ?? null),
+            $rows,
         );
         Log::audit('registration.list', 'event', $eventId, 'success', ['user_id' => $userId, 'count' => count($items)]);
 

@@ -605,10 +605,12 @@ dans le trigger d'inscription, migration `20261213192756_reliability_score`).
 - **Desinscription tardive** : `recordLateCancellation()` apres l'annulation (ligne `cancelled_late`).
 - **Presences** : lues dans `registrations.status` (`attended` / `no_show`). Le QR code (G4B-74) les pose ; une fois
   merge, `refresh()` appelle d'abord `AttendanceClosureService::closeEndedEvents()`.
-- **Qui voit quoi** : le membre voit son niveau et son score dans son profil (« Mon compte »), avec une courte explication ; l'admin voit le niveau dans la
-  liste des utilisateurs (`GET /v1/admin/users` renvoie aussi le score), le score dans la fenetre des absences, et les corrige (`GET /v1/admin/users/{id}/absences`,
-  `POST /v1/admin/users/{id}/absences/{registrationId}/correction`). `ReliabilityService::levelsOf()` donne le niveau
-  d'une liste de membres pour le futur suivi des inscrits (D5).
+- **Qui voit quoi** : le membre voit son niveau et son score dans son profil (« Mon compte »), avec une courte explication,
+  et dans une bulle a chaque connexion ; l'organisateur voit le niveau et le score de chaque inscrit a son evenement
+  (`GET /v1/events/{id}/registrations`, via `ReliabilityService::levelsAndScoresOf()`, score enregistre sans recalcul) ;
+  l'admin voit le niveau dans la liste des utilisateurs (`GET /v1/admin/users` renvoie aussi le score), le score dans la
+  fenetre des absences, et les corrige (`GET /v1/admin/users/{id}/absences`,
+  `POST /v1/admin/users/{id}/absences/{registrationId}/correction`). Les autres membres ne voient rien.
 - **Audit** : `reliability.pause` et `reliability.correction`.
 
 ### Connexion et sessions
@@ -1012,7 +1014,7 @@ $items   = array_map(fn ($e) => $e + ['categories' => $byEvent[$e['id']] ?? []],
 | DELETE  | `/v1/events/{id}/registration` | — ; **auth** ; jusqu'au debut          | `204`, place liberee                  | `401`, `403 CSRF_TOKEN_INVALID`, `404 EVENT_NOT_FOUND` / `REGISTRATION_NOT_FOUND`, `409 EVENT_STARTED` |
 | GET     | `/v1/me/reliability` | — ; **auth**                                   | `MyReliability` : niveau, score et fin de pause ; recalcule a chaque lecture | `401` |
 | GET     | `/v1/me/registrations` | — ; **auth**                                   | `{ items: EventRegistration[] }` : a venir (en cours compris), du plus proche au plus lointain | `401` |
-| GET     | `/v1/events/{id}/registrations` | — ; **auth** ; createur de l'evenement ou admin | `EventRegistrants` : l'evenement, `presenceRecorded` (gratuit termine, non annule) et les inscrits actifs (`firstName`, `lastName`, `school`, `registeredAt`, `presence` une fois l'evenement termine ; pas d'e-mail), du plus ancien au plus recent ; audit `registration.list` | `401`, `403 ROLE_REQUIRED` / `CREATOR_REQUIRED` / `EVENT_FORBIDDEN` (evenement d'un autre createur), `404 EVENT_NOT_FOUND` (inexistant, ou brouillon d'un autre) |
+| GET     | `/v1/events/{id}/registrations` | — ; **auth** ; createur de l'evenement ou admin | `EventRegistrants` : l'evenement, `presenceRecorded` (gratuit termine, non annule) et les inscrits actifs (`firstName`, `lastName`, `school`, `registeredAt`, `presence` une fois l'evenement termine, `reliabilityLevel` et `reliabilityScore` ; pas d'e-mail), du plus ancien au plus recent ; audit `registration.list` | `401`, `403 ROLE_REQUIRED` / `CREATOR_REQUIRED` / `EVENT_FORBIDDEN` (evenement d'un autre createur), `404 EVENT_NOT_FOUND` (inexistant, ou brouillon d'un autre) |
 | GET     | `/v1/creators`       | `q`, `schoolId`, `ids` (UUID, CSV), `hasUpcomingEvents`, `from`, `sortBy` (`displayName`, `createdAt`), `sortDir`, `limit`, `offset` (`CreatorFindQuery`) | `{ items: Creator[], limit, offset, hasMore, total }` (approuves, non bannis ; `id` = UUID v7) | `422 VALIDATION_ERROR`, `429` (recherche publique) |
 | POST    | `/v1/users`          | — ; body `UserCreate` ; public                 | `201` `RegisteredUser` (sans `id`, meme reponse si l'adresse a deja un compte) | `415`, `422` (dont domaine refuse sur `email`, `EMAIL_DOMAIN_NOT_ALLOWED`), `429` |
 | POST    | `/v1/email-verifications` | — ; body `{ token }` ; public             | `{ emailVerified, creatorStatus }`    | `410 VERIFICATION_TOKEN_USED` / `_EXPIRED`, `415`, `422 VERIFICATION_TOKEN_INVALID`, `429` |

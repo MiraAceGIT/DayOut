@@ -350,6 +350,9 @@
 
 .registrants__table-wrap { overflow-x: auto; }
 
+/* Fiabilite d'un inscrit (D14) : pastille du niveau et score sur une ligne. */
+.registrants__reliability { white-space: nowrap; }
+
 .registrants__paid {
   padding: var(--space-4);
   border: 1px solid var(--color-border-light);

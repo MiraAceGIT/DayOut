@@ -14,9 +14,9 @@ final class FaqControllerTest extends HttpTestCase
         $this->assertStatus(200, $response);
         $page = $response->json()['data'];
         $entries = $page['items'];
-        $this->assertSame(10, $page['total']);
+        $this->assertSame(11, $page['total']);
         $this->assertSame(false, $page['hasMore']);
-        $this->assertSame(array_map(SeedIds::faq(...), range(1, 10)), array_column($entries, 'id'));
+        $this->assertSame(array_map(SeedIds::faq(...), range(1, 11)), array_column($entries, 'id'));
         foreach ($entries as $entry) {
             $this->assertSame(['id', 'question', 'answer', 'sortOrder', 'active'], array_keys($entry));
             $this->assertSame(true, $entry['active']);

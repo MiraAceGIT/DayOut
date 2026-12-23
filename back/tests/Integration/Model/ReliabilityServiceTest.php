@@ -303,7 +303,7 @@ final class ReliabilityServiceTest extends TestCase
         $this->assertSame('ABSENCE_NOT_FOUND', $error->errorCode);
     }
 
-    public function testLevelsOfSeveralMembersAreReadWithoutRecalculating(): void
+    public function testLevelsAndScoresOfSeveralMembersAreReadWithoutRecalculating(): void
     {
         $newcomer = $this->member();
         $exemplary = $this->member();
@@ -315,8 +315,10 @@ final class ReliabilityServiceTest extends TestCase
 
         $this->registration($this->event(2), $newcomer, 'no_show'); // pas encore recalcule : ignore
 
-        $this->assertSame([$newcomer => ReliabilityLevel::Newcomer, $exemplary => ReliabilityLevel::Exemplary],
-            $this->service->levelsOf([$newcomer, $exemplary]));
+        $this->assertSame([
+            $newcomer  => ['level' => ReliabilityLevel::Newcomer, 'score' => 60],
+            $exemplary => ['level' => ReliabilityLevel::Exemplary, 'score' => 95],
+        ], $this->service->levelsAndScoresOf([$newcomer, $exemplary]));
     }
 
     /** @return list<array{kind: string, score_delta: string|int, note: ?string}> */

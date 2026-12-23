@@ -1,4 +1,5 @@
 import { formatDate } from "../../shared/format.js";
+import { LEVEL_LABELS, LEVEL_TONES } from "../reliability/reliabilityPresenter.js";
 
 /** @typedef {import("../../model/eventRegistration/eventRegistration.js").Registrant} Registrant */
 /** @typedef {import("../../model/event/event.js").Event} Event */
@@ -12,8 +13,33 @@ const COLUMNS = ["Nom", "Prénom", "École", "Inscrit le"];
 const BOM = String.fromCharCode(0xfeff);
 
 /** Colonnes du tableau et de l'export ; « Présence » une fois l'evenement termine. @param {boolean} presenceRecorded */
-export function registrantColumns(presenceRecorded) {
+function registrantColumns(presenceRecorded) {
   return presenceRecorded ? [...COLUMNS, "Présence"] : COLUMNS;
+}
+
+/** Place de la colonne « Fiabilité » dans le tableau : apres l'ecole. */
+export const RELIABILITY_COLUMN = 3;
+
+/**
+ * Colonnes du tableau a l'ecran : celles de l'export, plus « Fiabilité » (niveau et score, D14). L'export CSV ne
+ * la reprend pas : la fiabilite reste sur DayOut, elle ne circule pas dans des fichiers.
+ * @param {boolean} presenceRecorded
+ */
+export function registrantTableColumns(presenceRecorded) {
+  const columns = [...registrantColumns(presenceRecorded)];
+  columns.splice(RELIABILITY_COLUMN, 0, "Fiabilité");
+  return columns;
+}
+
+/**
+ * Fiabilite d'un inscrit : libelle et couleur de la pastille, score « 62/100 » ; null si inconnue.
+ * @param {Registrant} registrant
+ * @returns {{ label: string, tone: string, score: string } | null}
+ */
+export function registrantReliability({ reliabilityLevel, reliabilityScore }) {
+  if (reliabilityLevel === null) return null;
+  return { label: LEVEL_LABELS[reliabilityLevel], tone: LEVEL_TONES[reliabilityLevel],
+    score: reliabilityScore === null ? "" : `${reliabilityScore}/100` };
 }
 
 /** Une ligne du tableau comme de l'export. @param {Registrant} registrant @param {boolean} presenceRecorded */
