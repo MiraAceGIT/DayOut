@@ -3,6 +3,7 @@ import { h } from "../../shared/dom.js";
 import { clearFieldErrors, showFieldErrors } from "../../shared/forms.js";
 import { confirmDialog } from "../components/dialog/dialog.js";
 import { passwordToggle } from "../components/passwordToggle/passwordToggle.js";
+import { LEVEL_LABELS } from "../reliability/reliabilityPresenter.js";
 import { rateLimitedText } from "../user/userMessages.js";
 import {
   AVATAR_ALT, AVATAR_REMOVED, creatorRequestText, creatorStatusLabel, DELETE_CONFIRMATION, DEMO_LINK_LABEL, emailPendingText,
@@ -10,6 +11,7 @@ import {
 } from "./profileMessages.js";
 
 /** @typedef {import("./profileMessages.js").ProfileForm} ProfileForm */
+/** @typedef {import("../../model/reliability/reliability.js").ReliabilityLevel} ReliabilityLevel */
 /** @typedef {import("../../model/profile/profileMapper.js").Profile} Profile */
 /** @typedef {import("../../model/profile/profile.js").ProfileValues} ProfileValues */
 /** @typedef {import("../../model/profile/profile.js").PasswordValues} PasswordValues */
@@ -51,6 +53,19 @@ export class ProfileView {
     this.messages = /** @type {Record<ProfileForm, HTMLElement>} */ (Object.fromEntries(FORMS.map((form) => [form, el(`profile-${form}-message`)])));
     /** @type {Map<string, string>} */
     this.categoryLabels = new Map();
+    /** Niveau et score de fiabilite (D14) : facultatifs, le profil fonctionne sans. */
+    this.reliabilityLabel = /** @type {HTMLElement|null} */ (root.querySelector("#profile-reliability-label"));
+    this.reliability = /** @type {HTMLElement|null} */ (root.querySelector("#profile-reliability"));
+    this.reliabilityValue = /** @type {HTMLElement|null} */ (root.querySelector("#profile-reliability-value"));
+    this.reliabilityInfo = /** @type {HTMLButtonElement|null} */ (root.querySelector("#profile-reliability-info"));
+    this.reliabilityHelp = /** @type {HTMLElement|null} */ (root.querySelector("#profile-reliability-help"));
+    this.reliabilityInfo?.addEventListener("click", () => this.toggleReliabilityHelp());
+    this.reliability?.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && this.reliabilityHelp && !this.reliabilityHelp.hidden) {
+        this.toggleReliabilityHelp(false);
+        this.reliabilityInfo?.focus();
+      }
+    });
   }
 
   get isReady() {
@@ -119,6 +134,22 @@ export class ProfileView {
     this.summary.creatorStatus.textContent = creatorStatusLabel(profile.creatorStatus);
     this.summary.interests.textContent = interests.length ? interests.join(", ") : NONE;
     this.summary.radius.textContent = radiusText(profile.searchRadiusKm);
+  }
+
+  /** Niveau et score de fiabilite dans « Mon compte ». @param {ReliabilityLevel} level @param {number} score */
+  showReliability(level, score) {
+    if (!this.reliability || !this.reliabilityLabel || !this.reliabilityValue) return;
+    this.reliabilityValue.textContent = `${LEVEL_LABELS[level]} · ${score}/100`;
+    this.reliability.hidden = false;
+    this.reliabilityLabel.hidden = false;
+  }
+
+  /** Ouvre ou ferme la courte explication du score (bouton « i »). @param {boolean} [open] */
+  toggleReliabilityHelp(open) {
+    if (!this.reliabilityHelp || !this.reliabilityInfo) return;
+    const shown = open ?? this.reliabilityHelp.hidden;
+    this.reliabilityHelp.hidden = !shown;
+    this.reliabilityInfo.setAttribute("aria-expanded", String(shown));
   }
 
   /** @param {string|null} url */

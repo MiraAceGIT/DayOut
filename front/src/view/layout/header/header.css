@@ -26,6 +26,7 @@
 .site-header__login { grid-area: login; }
 
 .site-account {
+  position: relative; /* ancre de la bulle sous « Mon profil » (fiabilite, D14) */
   display: flex;
   align-items: center;
   gap: var(--space-3);

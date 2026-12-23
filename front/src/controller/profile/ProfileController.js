@@ -17,6 +17,7 @@ import { PageLoader } from "../PageLoader.js";
 /** @typedef {import("../../view/profile/profileMessages.js").ProfileForm} ProfileForm */
 /** @typedef {import("../../model/profile/profileMapper.js").Profile} Profile */
 /** @typedef {import("../../model/school/schoolMapper.js").School} School */
+/** @typedef {import("../../model/reliability/reliability.js").MyReliability} MyReliability */
 
 /** @typedef {Pick<import("../../view/profile/ProfileView.js").ProfileView,
  *   "isReady" | "bind" | "showLoading" | "endLoading" | "showError" | "showProfile" | "showSummary"
@@ -24,7 +25,7 @@ import { PageLoader } from "../PageLoader.js";
  *   | "readDeletePassword"
  *   | "confirmDeletion" | "showFieldErrors" | "showBusy" | "showSaved" | "showEmailPending" | "showRefusal"
  *   | "showRateLimited"
- * >} ProfileViewPort */
+ * > & Partial<Pick<import("../../view/profile/ProfileView.js").ProfileView, "showReliability">>} ProfileViewPort */
 
 const PASSWORD_FIELDS = new Set(["currentPassword", "password"]);
 
@@ -35,15 +36,17 @@ export class ProfileController {
    *   update?: typeof updateProfile, uploadPhoto?: typeof uploadAvatar, removePhoto?: typeof removeAvatar,
    *   updatePassword?: typeof changePassword, changeEmail?: typeof requestEmailChange,
    *   askCreator?: typeof requestCreatorStatus, remove?: typeof deleteAccount,
+   *   loadReliability?: ((options?: { signal?: AbortSignal }) => Promise<MyReliability>) | null,
    *   session?: { clear: () => void }, go?: (href: string) => void }} options
    */
   constructor({
     view, load = fetchProfile, loadCategories = fetchCategories, loadSchools = fetchSchools,
     update = updateProfile, uploadPhoto = uploadAvatar, removePhoto = removeAvatar,
     updatePassword = changePassword, changeEmail = requestEmailChange,
-    askCreator = requestCreatorStatus, remove = deleteAccount,
+    askCreator = requestCreatorStatus, remove = deleteAccount, loadReliability = null,
     session = currentSession, go = (href) => location.assign(href),
   }) {
+    this.loadReliability = loadReliability;
     this.view = view;
     this.api = { load, loadCategories, loadSchools, update, uploadPhoto, removePhoto, updatePassword, changeEmail, askCreator, remove };
     this.session = session;
@@ -84,6 +87,18 @@ export class ProfileController {
         this.view.showProfile(profile, categories);
       },
     });
+    await this.loadLevel();
+  }
+
+  /** Niveau et score de fiabilite : facultatifs (un admin n'en a pas) ; s'ils ne chargent pas, le profil reste utilisable. */
+  async loadLevel() {
+    if (!this.loadReliability || !this.profile || this.profile.role === "admin" || this.signal?.aborted) return;
+    try {
+      const { level, score } = await this.loadReliability({ signal: this.signal });
+      if (!this.signal?.aborted) this.view.showReliability?.(level, score);
+    } catch (error) {
+      if (!this.signal?.aborted) console.warn("Niveau de fiabilité indisponible :", error);
+    }
   }
 
   /** @param {ProfileForm} form */

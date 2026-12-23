@@ -267,6 +267,9 @@ back/
 │   │   │                 EventRegistrationDomainService (regles pures), EventRegistrationDao + EventRegistrationRecord,
 │   │   │                 EventRegistrationDto, EventRegistrationMapper, EventRegistrationMail, EventRegistrationStatus,
 │   │   │                 EventRegistrationException
+│   │   │   └── Reliability/ ← score de fiabilite (G4B-75, D14) : ReliabilityService (recalcul, pause, correction),
+│   │   │                     ReliabilityDomainService + ReliabilityRules (bareme), ReliabilityLevel, ReliabilityDao
+│   │   │                     (journal attendance_events), MyReliabilityDto, AdminReliabilityDto, AbsenceDto, ReliabilityMail
 │   │   ├── Session/    ← connexion (SessionService, LoginPolicy, SessionDao, LoginDto, SessionDto, AuthException)
 │   │   ├── Creator/    ← annuaire public des createurs (CreatorService, CreatorDao, CreatorMapper)
 │   │   ├── Faq/  Category/  School/
@@ -576,6 +579,39 @@ regles sont reparties entre PHP et SQL, chacune a un seul endroit :
 - **Ecole reservee** : `Event.schoolRestricted` vaut `null` (ouvert a toutes les ecoles) ou `{ id, shortName }`
   (`EventSchoolDto`, nom court de l'ecole, sinon son nom). Il remplace l'ancien booleen ; le formulaire de creation
   envoie toujours `restrictedSchoolId`, et la base garde ses deux colonnes.
+
+### Score de fiabilite (G4B-75, D14)
+
+Le bareme est a un seul endroit : `Model/EventRegistration/Reliability/ReliabilityRules` (le seuil de pause est aussi
+dans le trigger d'inscription, migration `20261213192756_reliability_score`).
+
+| Regle | Valeur |
+| --- | --- |
+| Depart (nouveaux comptes) | 60 points, toujours entre 0 et 100 |
+| Presence / absence | +5 / -15 (pointe = present, pas de penalite de retard) |
+| Desinscription moins de 24 h avant le debut | -5 (plus tot : 0) |
+| Joker | la premiere absence de chaque annee scolaire (remis le 1er septembre) ne coute rien, meme apres des presences ; il ne couvre pas les desinscriptions tardives (ligne `is_joker = 1`) |
+| Ne comptent pas | evenements payants, evenements annules par l'organisateur |
+| Niveaux (indicatifs, pas de limite d'inscriptions) | Exemplaire 75-100, Fiable 50-74, Nouveau avant 3 evenements passes, En progres 30-49, Suspendu 0-29 (seul niveau qui bloque) |
+| Pause (niveau Suspendu) | sous 30 : 7 jours sans inscription gratuite, inscriptions gratuites a venir liberees, mail ; ensuite 45 points |
+| Correction admin | +20 (+5 si l'absence etait couverte par le joker, qui est rendu), motif court sans justificatif ; leve la pause a 30 ou plus |
+
+- **Pas de tache planifiee** : `ReliabilityService::refresh()` compte les presences et absences pas encore dans le
+  journal (`attendance_events`, une ligne par changement, cle unique `(user_id, event_id, kind)` : rejouable), termine
+  ou commence une pause. Appele a l'inscription, par `GET /v1/me/reliability` et par la fiche admin.
+- **Inscription** (`EventRegistrationService::register`, evenement gratuit) : recalcul, puis dans la transaction de
+  l'ecriture `assertCanRegister()` verrouille la ligne du membre (`SELECT ... FOR UPDATE`) : un membre suspendu recoit
+  `403 RELIABILITY_PAUSED` (`details.pausedUntil`). Aucune limite du nombre d'inscriptions.
+- **Desinscription tardive** : `recordLateCancellation()` apres l'annulation (ligne `cancelled_late`).
+- **Presences** : lues dans `registrations.status` (`attended` / `no_show`). Le QR code (G4B-74) les pose ; une fois
+  merge, `refresh()` appelle d'abord `AttendanceClosureService::closeEndedEvents()`.
+- **Qui voit quoi** : le membre voit son niveau et son score dans son profil (« Mon compte »), avec une courte explication,
+  et dans une bulle a chaque connexion ; l'organisateur voit le niveau et le score de chaque inscrit a son evenement
+  (`GET /v1/events/{id}/registrations`, via `ReliabilityService::levelsAndScoresOf()`, score enregistre sans recalcul) ;
+  l'admin voit le niveau dans la liste des utilisateurs (`GET /v1/admin/users` renvoie aussi le score), le score dans la
+  fenetre des absences, et les corrige (`GET /v1/admin/users/{id}/absences`,
+  `POST /v1/admin/users/{id}/absences/{registrationId}/correction`). Les autres membres ne voient rien.
+- **Audit** : `reliability.pause` et `reliability.correction`.
 
 ### Connexion et sessions
 
@@ -976,8 +1012,9 @@ $items   = array_map(fn ($e) => $e + ['categories' => $byEvent[$e['id']] ?? []],
 | GET     | `/v1/events/{id}/registration` | — ; **auth**                           | `EventRegistration` : mon inscription active, avec l'evenement | `401`, `404 EVENT_NOT_FOUND` / `REGISTRATION_NOT_FOUND` |
 | POST    | `/v1/events/{id}/registration` | — ; sans corps ; **auth**              | `201` `EventRegistration` (`event.registeredCount` compte deja la place) + mail de confirmation | `401`, `403 OWN_EVENT` / `EVENT_SCHOOL_RESTRICTED` / `EMAIL_NOT_VERIFIED` / `USER_BANNED` / `RELIABILITY_TOO_LOW` / `CSRF_TOKEN_INVALID`, `404 EVENT_NOT_FOUND`, `409 ALREADY_REGISTERED` / `EVENT_STARTED` / `EVENT_FULL` / `EVENT_EXTERNAL_TICKETING` / `EVENT_NOT_OPEN` |
 | DELETE  | `/v1/events/{id}/registration` | — ; **auth** ; jusqu'au debut          | `204`, place liberee                  | `401`, `403 CSRF_TOKEN_INVALID`, `404 EVENT_NOT_FOUND` / `REGISTRATION_NOT_FOUND`, `409 EVENT_STARTED` |
+| GET     | `/v1/me/reliability` | — ; **auth**                                   | `MyReliability` : niveau, score et fin de pause ; recalcule a chaque lecture | `401` |
 | GET     | `/v1/me/registrations` | — ; **auth**                                   | `{ items: EventRegistration[] }` : a venir (en cours compris), du plus proche au plus lointain | `401` |
-| GET     | `/v1/events/{id}/registrations` | — ; **auth** ; createur de l'evenement ou admin | `EventRegistrants` : l'evenement, `presenceRecorded` (gratuit termine, non annule) et les inscrits actifs (`firstName`, `lastName`, `school`, `registeredAt`, `presence` une fois l'evenement termine ; pas d'e-mail), du plus ancien au plus recent ; audit `registration.list` | `401`, `403 ROLE_REQUIRED` / `CREATOR_REQUIRED` / `EVENT_FORBIDDEN` (evenement d'un autre createur), `404 EVENT_NOT_FOUND` (inexistant, ou brouillon d'un autre) |
+| GET     | `/v1/events/{id}/registrations` | — ; **auth** ; createur de l'evenement ou admin | `EventRegistrants` : l'evenement, `presenceRecorded` (gratuit termine, non annule) et les inscrits actifs (`firstName`, `lastName`, `school`, `registeredAt`, `presence` une fois l'evenement termine, `reliabilityLevel` et `reliabilityScore` ; pas d'e-mail), du plus ancien au plus recent ; audit `registration.list` | `401`, `403 ROLE_REQUIRED` / `CREATOR_REQUIRED` / `EVENT_FORBIDDEN` (evenement d'un autre createur), `404 EVENT_NOT_FOUND` (inexistant, ou brouillon d'un autre) |
 | GET     | `/v1/creators`       | `q`, `schoolId`, `ids` (UUID, CSV), `hasUpcomingEvents`, `from`, `sortBy` (`displayName`, `createdAt`), `sortDir`, `limit`, `offset` (`CreatorFindQuery`) | `{ items: Creator[], limit, offset, hasMore, total }` (approuves, non bannis ; `id` = UUID v7) | `422 VALIDATION_ERROR`, `429` (recherche publique) |
 | POST    | `/v1/users`          | — ; body `UserCreate` ; public                 | `201` `RegisteredUser` (sans `id`, meme reponse si l'adresse a deja un compte) | `415`, `422` (dont domaine refuse sur `email`, `EMAIL_DOMAIN_NOT_ALLOWED`), `429` |
 | POST    | `/v1/email-verifications` | — ; body `{ token }` ; public             | `{ emailVerified, creatorStatus }`    | `410 VERIFICATION_TOKEN_USED` / `_EXPIRED`, `415`, `422 VERIFICATION_TOKEN_INVALID`, `429` |

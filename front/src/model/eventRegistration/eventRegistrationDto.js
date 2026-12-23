@@ -18,7 +18,8 @@
  */
 
 /**
- * Un inscrit vu par le createur de l'evenement (schema OpenAPI Registrant) : jamais l'e-mail ni le compte.
+ * Un inscrit vu par le createur de l'evenement (schema OpenAPI Registrant) : jamais l'e-mail ni le compte ;
+ * son niveau et son score de fiabilite (D14) d'apres le score enregistre.
  * @typedef {object} RegistrantDto
  * @property {string} id              - id de l'inscription
  * @property {string} firstName
@@ -26,6 +27,8 @@
  * @property {string|null} school
  * @property {string} registeredAt    - ISO 8601 UTC
  * @property {"present"|"absent"|null} presence - apres un evenement gratuit termine, null sinon
+ * @property {string|null} reliabilityLevel - exemplary, reliable, newcomer, irregular ou paused
+ * @property {number|null} reliabilityScore  - de 0 a 100
  */
 
 /**

@@ -54,4 +54,32 @@ final class AdminControllerTest extends HttpTestCase
             $this->assertStatus(200, $this->request('PATCH', "/v1/admin/users/$id", ['suspended' => false], $admin));
         }
     }
+
+    public function testAdminSeesReliabilityAndCorrectsAnAbsenceOnlyOnce(): void
+    {
+        $admin = $this->signInAs('admin@dayout.local');
+        $leo = SeedIds::user(7); // seed : absent a la soiree Halloween, absence deja corrigee
+        $users = $this->get('/v1/admin/users?q=leo.martin', $admin)->json()['data']['items'];
+        $this->assertSame([$leo], array_column($users, 'id'));
+        $this->assertTrue(is_int($users[0]['reliabilityScore']));
+        $this->assertTrue(in_array($users[0]['reliabilityLevel'], ['exemplary', 'reliable', 'newcomer', 'irregular', 'paused'], true));
+
+        $response = $this->get("/v1/admin/users/$leo/absences", $admin);
+        $this->assertStatus(200, $response);
+        $this->assertSame('no-store', $response->header('Cache-Control'));
+        $sheet = $response->json()['data'];
+        $this->assertSame(['score', 'level', 'pausedUntil', 'absences'], array_keys($sheet));
+        $halloween = array_values(array_filter($sheet['absences'], static fn (array $a): bool => $a['eventId'] === SeedIds::event(8)));
+        $this->assertTrue($halloween[0]['corrected']);
+
+        $correction = "/v1/admin/users/$leo/absences/{$halloween[0]['registrationId']}/correction";
+        $this->assertError(409, 'ABSENCE_ALREADY_CORRECTED', $this->post($correction, ['reason' => 'Encore'], $admin));
+        $this->assertError(422, 'VALIDATION_ERROR', $this->post($correction, ['reason' => ''], $admin));
+        $this->assertError(404, 'ABSENCE_NOT_FOUND',
+            $this->post("/v1/admin/users/$leo/absences/" . SeedIds::user(999999) . '/correction', ['reason' => 'Malade'], $admin));
+        $this->assertError(403, 'OWN_ACCOUNT',
+            $this->post('/v1/admin/users/' . SeedIds::ADMIN . "/absences/{$halloween[0]['registrationId']}/correction", ['reason' => 'Moi'], $admin));
+        $this->assertError(404, 'USER_NOT_FOUND', $this->get('/v1/admin/users/' . SeedIds::user(999999) . '/absences', $admin));
+        $this->assertError(403, 'ROLE_REQUIRED', $this->get("/v1/admin/users/$leo/absences", $this->signInAs('yovanne@isep.fr')));
+    }
 }

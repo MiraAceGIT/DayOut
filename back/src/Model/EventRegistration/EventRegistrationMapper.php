@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Model\EventRegistration;
 
 use App\Model\Event\EventDto;
+use App\Model\EventRegistration\Reliability\ReliabilityLevel;
 
 final class EventRegistrationMapper
 {
@@ -17,8 +18,13 @@ final class EventRegistrationMapper
         );
     }
 
-    /** Ligne de EventRegistrationDao::findActiveRegistrantsByEvent ; presence seulement une fois relevee. */
-    public static function toRegistrantDto(array $row, bool $withPresence): RegistrantDto
+    /**
+     * Ligne de EventRegistrationDao::findActiveRegistrantsByEvent ; presence seulement une fois relevee ;
+     * niveau et score de fiabilite du membre (ReliabilityService::levelsAndScoresOf).
+     *
+     * @param array{level: ReliabilityLevel, score: int}|null $reliability
+     */
+    public static function toRegistrantDto(array $row, bool $withPresence, ?array $reliability): RegistrantDto
     {
         return new RegistrantDto(
             id:           $row['id'],
@@ -27,6 +33,8 @@ final class EventRegistrationMapper
             school:       $row['school_name'],
             registeredAt: $row['registered_at'],
             presence:     $withPresence ? EventRegistrationDomainService::presenceOf(EventRegistrationStatus::from($row['status'])) : null,
+            reliabilityLevel: $reliability['level']->value ?? null,
+            reliabilityScore: $reliability['score'] ?? null,
         );
     }
 }

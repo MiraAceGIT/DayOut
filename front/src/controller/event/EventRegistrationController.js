@@ -1,6 +1,6 @@
 import { isApiError, messageFor } from "../../core/errors.js";
 import { fetchEvent } from "../../model/event/eventService.js";
-import { findConflicts, registrationState } from "../../model/eventRegistration/eventRegistration.js";
+import { findConflicts, isLateUnregistration, registrationState } from "../../model/eventRegistration/eventRegistration.js";
 import { fetchMyRegistration, fetchMyUpcomingRegistrations, registerToEvent, unregisterFromEvent } from "../../model/eventRegistration/eventRegistrationService.js";
 import { currentSession } from "../../model/session/SessionStore.js";
 import { LatestTask } from "../../shared/LatestTask.js";
@@ -108,7 +108,7 @@ export class EventRegistrationController {
     const event = this.event;
     if (!event || this.busy) return;
     // « Rester inscrit » ou Echap : rien ne part vers l'API.
-    if (!(await this.view.confirmUnregister())) return;
+    if (!(await this.view.confirmUnregister(isLateUnregistration(event, this.now())))) return;
     await this.run(async () => {
       await this.unregisterFromEvent(event.id);
       this.registered = false;

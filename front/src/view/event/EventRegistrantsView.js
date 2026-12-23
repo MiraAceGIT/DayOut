@@ -1,8 +1,10 @@
 import { h } from "../../shared/dom.js";
 import { formatEventWhen } from "../../shared/format.js";
-import { registrantCells, registrantColumns, registrantsCsv, registrantsFileName, registrantsSummary } from "./registrantsPresenter.js";
+import { RELIABILITY_COLUMN, registrantCells, registrantReliability, registrantTableColumns, registrantsCsv, registrantsFileName,
+  registrantsSummary } from "./registrantsPresenter.js";
 
 /** @typedef {import("../../model/eventRegistration/eventRegistration.js").EventRegistrants} EventRegistrants */
+/** @typedef {import("../../model/eventRegistration/eventRegistration.js").Registrant} Registrant */
 
 /**
  * Suivi des inscrits : en-tete de l'evenement, compteur de places, tableau (presence apres l'evenement) et export CSV ;
@@ -56,9 +58,12 @@ export class EventRegistrantsView {
       return;
     }
     this.count.textContent = registrantsSummary(event, items, presenceRecorded);
-    this.head.replaceChildren(...registrantColumns(presenceRecorded).map((label) => h("th", { scope: "col" }, label)));
-    this.rows.replaceChildren(...items.map((registrant) =>
-      h("tr", {}, registrantCells(registrant, presenceRecorded).map((value) => h("td", {}, value || "—")))));
+    this.head.replaceChildren(...registrantTableColumns(presenceRecorded).map((label) => h("th", { scope: "col" }, label)));
+    this.rows.replaceChildren(...items.map((registrant) => {
+      const cells = registrantCells(registrant, presenceRecorded).map((value) => h("td", {}, value || "—"));
+      cells.splice(RELIABILITY_COLUMN, 0, reliabilityCell(registrant));
+      return h("tr", {}, cells);
+    }));
     this.table.hidden = items.length === 0;
     this.exportButton.hidden = items.length === 0;
     this.status.textContent = items.length === 0 ? "Personne n'est encore inscrit à cet événement." : "";
@@ -84,4 +89,12 @@ export class EventRegistrantsView {
     this.error.textContent = message;
     this.exportButton.hidden = true;
   }
+}
+
+/** Cellule « Fiabilité » : pastille du niveau puis score (« Fiable 62/100 »), « — » si inconnue. @param {Registrant} registrant */
+function reliabilityCell(registrant) {
+  const reliability = registrantReliability(registrant);
+  if (!reliability) return h("td", {}, "—");
+  return h("td", { class: "registrants__reliability" },
+    h("span", { class: `pill pill--${reliability.tone}` }, reliability.label), ` ${reliability.score}`);
 }

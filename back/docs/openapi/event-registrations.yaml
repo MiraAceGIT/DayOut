@@ -48,7 +48,9 @@ paths:
       description: >-
         Sans corps : l'evenement est dans l'URL, le participant est le compte connecte. Apres une desinscription,
         la meme inscription est reactivee (une seule par evenement et par compte). La derniere place ne peut pas
-        etre prise deux fois : la base verrouille l'evenement pendant l'ecriture.
+        etre prise deux fois : la base verrouille l'evenement pendant l'ecriture. Score de fiabilite (D14) : le
+        score est d'abord recalcule ; en pause ou a la limite d'inscriptions gratuites a venir de son niveau, le
+        compte est refuse.
       operationId: registerToEvent
       security:
         - bearerAuth: []
@@ -72,7 +74,8 @@ paths:
         "403":
           description: >-
             Son propre evenement (`OWN_EVENT`), evenement reserve a une autre ecole (`EVENT_SCHOOL_RESTRICTED`),
-            score de fiabilite trop bas (`RELIABILITY_TOO_LOW`), e-mail non confirme (`EMAIL_NOT_VERIFIED`),
+            inscriptions gratuites en pause (`RELIABILITY_PAUSED`, `details.pausedUntil` : fin de la pause, UTC),
+            score sous 30 refuse par la base (`RELIABILITY_TOO_LOW`), e-mail non confirme (`EMAIL_NOT_VERIFIED`),
             compte banni (`USER_BANNED`) ou en-tete `X-CSRF-Token` absent avec le cookie de session (`CSRF_TOKEN_INVALID`)
           content:
             application/problem+json:
@@ -85,7 +88,7 @@ paths:
         "409":
           description: >-
             Deja inscrit (`ALREADY_REGISTERED`), evenement commence (`EVENT_STARTED`), complet (`EVENT_FULL`),
-            payant, a reserver sur sa billetterie (`EVENT_EXTERNAL_TICKETING`), ou annule entre-temps (`EVENT_NOT_OPEN`)
+            payant, a reserver sur sa billetterie (`EVENT_EXTERNAL_TICKETING`) ou annule entre-temps (`EVENT_NOT_OPEN`)
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
@@ -94,8 +97,8 @@ paths:
       tags: [registrations]
       summary: Me desinscrire de cet evenement
       description: >-
-        Possible jusqu'au debut de l'evenement : la place est liberee et la desinscription ne compte pas comme une
-        absence.
+        Possible jusqu'au debut de l'evenement : la place est liberee. Ce n'est jamais une absence ; moins de 24 h
+        avant le debut d'un evenement gratuit, elle coute 5 points de fiabilite (0 pour le tout premier evenement).
       operationId: unregisterFromEvent
       security:
         - bearerAuth: []
@@ -154,6 +157,32 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "500": { $ref: "#/components/responses/InternalError" }
 
+  /v1/me/reliability:
+    get:
+      tags: [registrations]
+      summary: Mon niveau et mon score de fiabilite
+      description: >-
+        Niveau et score de fiabilite du compte connecte (D14), et fin de sa suspension s'il est suspendu.
+        Recalcule a chaque lecture (presences et absences relevees, fin ou debut de pause). Jamais mis en cache.
+      operationId: getMyReliability
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Mon niveau
+          headers:
+            Cache-Control:
+              schema: { type: string, examples: [no-store] }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/MyReliability" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
   /v1/events/{id}/registrations:
     get:
       tags: [registrations]
@@ -162,7 +191,7 @@ paths:
         Suivi des inscrits (SCRUM-77) : l'evenement complet (places, registeredCount) et ses inscriptions actives, de la
         plus ancienne a la plus recente. Un evenement payant passe par une billetterie externe : aucune inscription.
         Une fois un evenement gratuit termine et non annule, `presenceRecorded` vaut true et chaque inscrit a sa
-        presence (scan du QR code a l'entree). Nom, prenom et ecole seulement : jamais l'e-mail ni le compte.
+        presence (scan du QR code a l'entree). Nom, prenom, ecole et fiabilite (niveau et score) : jamais l'e-mail ni le compte.
         Meme acces que `GET /v1/events/mine/{id}` : createur valide de l'evenement ou admin, tous statuts.
         Liste complete, sans pagination. Jamais mise en cache.
       operationId: listEventRegistrants
@@ -205,6 +234,26 @@ paths:
 
 components:
   schemas:
+    MyReliability:
+      type: object
+      description: >-
+        Niveau de fiabilite (exemplary 75-100, reliable 50-74, newcomer avant 3 evenements passes, irregular 30-49,
+        paused 0-29) et score du membre. Seul le niveau paused bloque les inscriptions gratuites.
+      required: [level, score, pausedUntil]
+      properties:
+        level:
+          type: string
+          enum: [exemplary, reliable, newcomer, irregular, paused]
+        score:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: Score de fiabilite (60 au depart, +5 presence, -15 absence, -5 desinscription a moins de 24 h)
+        pausedUntil:
+          type: [string, "null"]
+          format: date-time
+          description: Fin de la pause des inscriptions gratuites (UTC), null hors pause
+
     EventRegistration:
       type: object
       description: Inscription active du compte connecte, avec l'evenement complet.
@@ -233,8 +282,8 @@ components:
 
     Registrant:
       type: object
-      description: Un inscrit vu par le createur de l'evenement.
-      required: [id, firstName, lastName, school, registeredAt, presence]
+      description: Un inscrit vu par le createur de l'evenement, avec son niveau et son score de fiabilite (D14).
+      required: [id, firstName, lastName, school, registeredAt, presence, reliabilityLevel, reliabilityScore]
       properties:
         id:
           type: string
@@ -254,6 +303,17 @@ components:
           description: >-
             Apres un evenement gratuit termine : present si son QR code a ete scanne, absent sinon. null avant la fin,
             pour un evenement annule et pour un evenement payant (billetterie externe).
+        reliabilityLevel:
+          type: [string, "null"]
+          enum: [exemplary, reliable, newcomer, irregular, paused, null]
+          description: >-
+            Niveau de fiabilite du membre d'apres son score enregistre (sans recalcul a la lecture : le score se met a
+            jour quand le membre s'inscrit ou ouvre son profil).
+        reliabilityScore:
+          type: [integer, "null"]
+          minimum: 0
+          maximum: 100
+          description: Score de fiabilite du membre, de 0 a 100
 
     EventRegistrants:
       type: object

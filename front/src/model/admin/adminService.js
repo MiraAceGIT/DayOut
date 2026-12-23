@@ -12,6 +12,8 @@ import { api } from "../../core/api.js";
  * @property {Role} role
  * @property {boolean} suspended
  * @property {string} createdAt
+ * @property {number} reliabilityScore score de fiabilite enregistre (D14)
+ * @property {import("../reliability/reliabilityDto.js").ReliabilityLevelDto} reliabilityLevel
  */
 
 /** @typedef {{ items: AdminUser[], limit: number, offset: number, hasMore: boolean, total: number }} AdminUserPage */

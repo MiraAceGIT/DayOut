@@ -51,9 +51,11 @@ delete globalThis.window;
 
 const ID = "d5770000-0000-0000-0000-000000000001";
 /** @type {import("../../src/model/eventRegistration/eventRegistration.js").Registrant} */
-const ada = { id: "r1", firstName: "Ada", lastName: "Lovelace", school: "ISEP", registeredAt: "2026-12-09T09:00:00+00:00", presence: null };
+const ada = { id: "r1", firstName: "Ada", lastName: "Lovelace", school: "ISEP", registeredAt: "2026-12-09T09:00:00+00:00", presence: null,
+  reliabilityLevel: "reliable", reliabilityScore: 62 };
 /** @type {import("../../src/model/eventRegistration/eventRegistration.js").Registrant} */
-const alan = { id: "r2", firstName: "Alan", lastName: "Turing", school: null, registeredAt: "2026-12-10T10:00:00+00:00", presence: null };
+const alan = { id: "r2", firstName: "Alan", lastName: "Turing", school: null, registeredAt: "2026-12-10T10:00:00+00:00", presence: null,
+  reliabilityLevel: null, reliabilityScore: null };
 const freeEvent = (overrides = {}) => toEvent(eventDto({ id: ID, slug: "soiree-jeux", capacity: 30, registeredCount: 2,
   price: { amount: "0.00", currency: "EUR" }, isPaid: false, externalTicketUrl: null, ...overrides }));
 /** Avant l'evenement. */
@@ -99,11 +101,13 @@ describe("suivi des inscrits (SCRUM-77)", () => {
     t.mock.method(globalThis, "fetch", async (/** @type {string} */ url) => {
       assert.equal(new URL(url).pathname, `/v1/events/${ID}/registrations`);
       return Response.json({ data: { event: eventDto({ id: ID, registeredCount: 2 }), presenceRecorded: true,
-        items: [{ ...ada, presence: "present", extra: "ignore" }] } });
+        items: [{ ...ada, presence: "present", extra: "ignore" },
+          { ...alan, reliabilityLevel: "inconnu", reliabilityScore: 140 }] } });
     });
     const result = await fetchEventRegistrants(ID);
     assert.deepEqual([result.event.id, result.event.registeredCount, result.presenceRecorded], [ID, 2, true]);
-    assert.deepEqual(result.items, [{ ...ada, presence: "present" }]);
+    assert.deepEqual(result.items, [{ ...ada, presence: "present" }, { ...alan, reliabilityLevel: null, reliabilityScore: 100 }],
+      "niveau inconnu ignore, score ramene a 100");
   });
 
   it("refuse une reponse sans liste", async (t) => {
@@ -155,10 +159,12 @@ describe("page des inscrits", () => {
     view.endLoading();
     assert.match(els["registrants-title"].textContent, /^Inscrits — /);
     assert.equal(els["registrants-count"].textContent, "2 inscrits / 30 places");
-    assert.deepEqual(els["registrants-head"].children.map(text), ["Nom", "Prénom", "École", "Inscrit le"]);
+    assert.deepEqual(els["registrants-head"].children.map(text), ["Nom", "Prénom", "École", "Fiabilité", "Inscrit le"]);
     const rows = els["registrants-rows"].children.map((tr) => tr.children.map(text));
-    assert.deepEqual(rows.map((r) => [r[0], r[1], r[2], r.length]), [["Lovelace", "Ada", "ISEP", 4], ["Turing", "Alan", "—", 4]]);
-    assert.match(rows[0][3], /2026/);
+    assert.deepEqual(rows.map((r) => [r[0], r[1], r[2], r[3], r.length]),
+      [["Lovelace", "Ada", "ISEP", "Fiable 62/100", 5], ["Turing", "Alan", "—", "—", 5]]);
+    assert.equal(els["registrants-rows"].children[0].children[3].children[0].className, "pill pill--success");
+    assert.match(rows[0][4], /2026/);
     assert.deepEqual([els["registrants-table"].hidden, els["registrants-export"].hidden, els["registrants-paid"].hidden], [false, false, true]);
   });
 
@@ -226,7 +232,7 @@ describe("export CSV et textes", () => {
     const csv = registrantsCsv([ada, alan], false);
     assert.equal(csv.charCodeAt(0), 0xfeff);
     const lines = csv.slice(1).split("\r\n");
-    assert.equal(lines[0], "Nom;Prénom;École;Inscrit le");
+    assert.equal(lines[0], "Nom;Prénom;École;Inscrit le", "la fiabilite reste sur DayOut : pas dans l'export");
     assert.match(lines[1], /^Lovelace;Ada;ISEP;.*2026/);
     assert.match(lines[2], /^Turing;Alan;;/);
     assert.equal(lines[3], "");

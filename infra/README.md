@@ -159,6 +159,15 @@ Après un reset complet (`reset_db.sh`), les compteurs sont toujours justes : le
 triggers. Une modification de la définition d'une inscription active (après déploiement) doit aussi recalculer
 `registered_count` sur les lignes existantes.
 
+## Score de fiabilité `users.reliability_score`
+
+Migration `20261213192756_reliability_score` (G4B-75, D14) : les nouveaux comptes démarrent à 60 points (les comptes
+existants gardent leur score) ; `users.reliability_paused_until` porte la fin d'une pause (UTC). Le journal
+`attendance_events` accepte `pause_ended` (score remis à 45, sans événement : `event_id` NULL) et la clé unique
+`(user_id, event_id, kind)` empêche de compter deux fois la même présence, absence ou correction ; `is_joker` marque
+l'absence effacée par le joker (une par année scolaire). Le trigger
+d'inscription ne refuse plus que les comptes en pause (score sous 30) ; le barème et les niveaux sont dans le PHP.
+
 ## Identifiants (UUID)
 
 Toutes les clés primaires sont des UUID `CHAR(36)` ASCII ([ADR 0002](../docs/adr/0002-G4B-51-contrat-api-v1.md) §5),
@@ -193,7 +202,7 @@ par domaine : 501xx users, 502xx events, 503xx registrations, 504xx rôles admin
 | 50202 | `school_restricted=0 forbids restricted_school_id` | `trg_events_bi`, `trg_events_bu` | 422 |
 | 50203 | `capacity cannot be below registered_count` | `trg_events_bu` | 422 |
 | 50301 | `User is banned` | `trg_registrations_bi`, `trg_registrations_bu` | 403 |
-| 50302 | `Reliability score too low (<40) to register` | `trg_registrations_bi`, `trg_registrations_bu` | 403 |
+| 50302 | `Reliability score too low (<30): registrations paused` | `trg_registrations_bi`, `trg_registrations_bu` | 403 |
 | 50303 | `Event is not open for registration` | `trg_registrations_bi`, `trg_registrations_bu` | 409 |
 | 50304 | `Event is full` | `trg_registrations_bi`, `trg_registrations_bu` | 409 |
 | 50305 | `Email address is not verified` | `trg_registrations_bi`, `trg_registrations_bu` | 403 |
@@ -227,7 +236,7 @@ Mot de passe commun : **`Password!2026`** (hash bcrypt dans le seed).
 | `events@epitech.eu`                | créateur approuvé   | Events EPITECH, `creatorId=01a19467-f7a0-77d5-a2c2-7f494146a364` |
 | `pending@efrei.net`                | créateur en attente | demande à valider par l'admin       |
 | `yovanne@isep.fr`                  | participant         | profil nominal                      |
-| `risky@esiee.fr`                   | participant         | score fiabilité 30 → inscriptions bloquées |
+| `risky@esiee.fr`                   | participant         | score fiabilité 20 → suspendu 7 jours dès son premier passage |
 | `unverified@devinci.fr`            | participant         | email non vérifié → compte inactif  |
 | (+ 6 autres participants)          | participant         | voir `seed.sql`                     |
 

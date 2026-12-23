@@ -232,6 +232,10 @@ const ICONS = {
     ["path", { d: "M12 9v4" }],
     ["path", { d: "M12 17h.01" }],
   ],
+  x: [
+    ["path", { d: "M18 6 6 18" }],
+    ["path", { d: "m6 6 12 12" }],
+  ],
 };
 
 /** @param {string} tag @param {Record<string, string | number | boolean>} attrs */

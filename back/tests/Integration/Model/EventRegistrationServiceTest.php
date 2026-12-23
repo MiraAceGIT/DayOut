@@ -10,6 +10,7 @@ use App\Model\Event\EventException;
 use App\Model\EventRegistration\EventRegistrationDto;
 use App\Model\EventRegistration\EventRegistrationException;
 use App\Model\EventRegistration\EventRegistrationService;
+use App\Model\EventRegistration\Reliability\ReliabilityException;
 use LogicException;
 use PDO;
 use PDOException;
@@ -253,7 +254,7 @@ final class EventRegistrationServiceTest extends TestCase
         $registration = $this->service->register($event, self::STUDENT);
         $this->service->unregister($event, self::STUDENT);
         // L'autre onglet reinscrit juste avant notre ecriture : notre UPDATE ... WHERE status = 'cancelled' ne trouve plus rien.
-        $this->pdo->beforeNextUpdate = "UPDATE registrations SET status = 'registered', cancelled_at = NULL WHERE id = '{$registration->id}'";
+        $this->pdo->beforeNextSavepoint = "UPDATE registrations SET status = 'registered', cancelled_at = NULL WHERE id = '{$registration->id}'";
 
         $this->refusedWith('ALREADY_REGISTERED', fn () => $this->service->register($event, self::STUDENT));
         $this->assertSame(1, $this->registeredCount($event));
@@ -292,5 +293,36 @@ final class EventRegistrationServiceTest extends TestCase
         $this->assertSame([$ongoing, $soon, $later],
             array_map(static fn (EventRegistrationDto $registration): string => $registration->event->id, $upcoming));
         $this->assertSame([], $this->service->findUpcoming(SeedIds::user(8)));
+    }
+
+    public function testDuringAPauseTheServiceExplainsUntilWhenBeforeTheDatabaseRefuses(): void
+    {
+        $this->statement("UPDATE users SET reliability_score = 20, reliability_paused_until = '2030-01-15 10:00:00' WHERE id = ?")
+            ->execute([self::STUDENT]);
+        $event = $this->event(1);
+
+        $error = $this->assertThrows(ReliabilityException::class, fn () => $this->service->register($event, self::STUDENT));
+
+        $this->assertSame('RELIABILITY_PAUSED', $error->errorCode);
+        $this->assertSame(['pausedUntil' => '2030-01-15T10:00:00+00:00'], $error->details);
+    }
+
+    public function testUnregisteringLessThanADayBeforeTheStartCostsFivePoints(): void
+    {
+        $tomorrow = ['start_at' => '2030-01-11 08:00:00', 'end_at' => '2030-01-11 12:00:00'];
+        $first = $this->event(1, $tomorrow);
+        $second = $this->event(2, $tomorrow);
+        $later = $this->event(3);
+        $score = (int) $this->scalar('SELECT reliability_score FROM users WHERE id = ?', [self::STUDENT]);
+        foreach ([$first, $second, $later] as $event) {
+            $this->service->register($event, self::STUDENT);
+        }
+
+        $this->service->unregister($later, self::STUDENT);  // plus de 24 h avant : gratuit
+        $this->service->unregister($first, self::STUDENT);  // -5
+        $this->service->unregister($second, self::STUDENT); // -5 (le joker ne couvre que les absences)
+
+        $this->assertSame($score - 10, (int) $this->scalar('SELECT reliability_score FROM users WHERE id = ?', [self::STUDENT]));
+        $this->assertSame(2, (int) $this->scalar("SELECT COUNT(*) FROM attendance_events WHERE user_id = ? AND kind = 'cancelled_late'", [self::STUDENT]));
     }
 }

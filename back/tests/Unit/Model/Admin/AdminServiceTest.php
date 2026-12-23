@@ -25,7 +25,8 @@ final class AdminServiceTest extends TestCase
         $this->pdo = Ids::sqlite();
         $this->pdo->exec('CREATE TABLE schools (id TEXT PRIMARY KEY, name TEXT, short_name TEXT)');
         $this->pdo->exec('CREATE TABLE users (id TEXT PRIMARY KEY, first_name TEXT, last_name TEXT, email TEXT, school_id TEXT,
-            role TEXT, creator_status TEXT DEFAULT \'none\', banned INTEGER DEFAULT 0, created_at TEXT)');
+            role TEXT, creator_status TEXT DEFAULT \'none\', banned INTEGER DEFAULT 0, created_at TEXT, reliability_score INTEGER DEFAULT 60)');
+        $this->pdo->exec('CREATE TABLE attendance_events (id TEXT PRIMARY KEY, user_id TEXT, event_id TEXT, kind TEXT)');
         $this->pdo->exec('CREATE TABLE user_sessions (id TEXT PRIMARY KEY, user_id TEXT)');
         $this->pdo->exec('CREATE TABLE events (id TEXT PRIMARY KEY)');
         $this->pdo->exec('CREATE TABLE reports (id TEXT PRIMARY KEY, status TEXT)');
@@ -63,7 +64,8 @@ final class AdminServiceTest extends TestCase
         $this->assertSame([1, 2, 3, 4], array_map(static fn (AdminUserDto $u): int => Ids::numberOf($u->id), $page->items), 'sorted by last name');
         $this->assertSame(
             ['id' => Ids::of(2), 'firstName' => 'Bob', 'lastName' => 'Bde', 'email' => 'bde@isep.fr', 'schoolName' => 'ISEP',
-                'role' => 'creator', 'suspended' => false, 'createdAt' => '2026-01-02T00:00:00+00:00'],
+                'role' => 'creator', 'suspended' => false, 'createdAt' => '2026-01-02T00:00:00+00:00',
+                'reliabilityScore' => 60, 'reliabilityLevel' => 'newcomer'],
             $page->items[1]->jsonSerialize(),
         );
         $this->assertSame('EPITA', $page->items[2]->schoolName, 'full name without short name');

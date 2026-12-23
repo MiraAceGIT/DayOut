@@ -1,8 +1,8 @@
 import { loginUrl } from "../../core/routes.js";
 import { confirmDialog, infoDialog } from "../components/dialog/dialog.js";
 import { presentEventDetail } from "./eventDetailPresenter.js";
-import { presentRegistration, REGISTRATION_SUCCESS_MESSAGES, registrationConfirmation, registrationErrorMessage,
-  UNREGISTER_CONFIRMATION, registrationConfirmationPrompt } from "./registrationPresenter.js";
+import { LATE_UNREGISTER_CONFIRMATION, presentRegistration, REGISTRATION_SUCCESS_MESSAGES, registrationConfirmation,
+  registrationConfirmationPrompt, registrationErrorMessage, UNREGISTER_CONFIRMATION } from "./registrationPresenter.js";
 
 /** @typedef {import("./registrationPresenter.js").RegistrationState} RegistrationState */
 /** @typedef {import("./registrationPresenter.js").RegistrationSuccess} RegistrationSuccess */
@@ -92,9 +92,12 @@ export class EventRegistrationView {
     this.registrationErrorEl.textContent = registrationErrorMessage(code, fallback);
   }
 
-  /** @returns {Promise<boolean>} true si l'utilisateur confirme sa desinscription */
-  confirmUnregister() {
-    return confirmDialog(UNREGISTER_CONFIRMATION);
+  /**
+   * @param {boolean} [late] moins de 24 h avant le debut : la fenetre previent que cela compte pour la fiabilite
+   * @returns {Promise<boolean>} true si l'utilisateur confirme sa desinscription
+   */
+  confirmUnregister(late = false) {
+    return confirmDialog(late ? LATE_UNREGISTER_CONFIRMATION : UNREGISTER_CONFIRMATION);
   }
 
   /**
