@@ -18,6 +18,11 @@ final class EventException extends BusinessException
         return new self(ErrorKind::Forbidden, 'EVENT_FORBIDDEN', 'Only the creator of this event can change it', ['id' => $id]);
     }
 
+    public static function registrantsForbidden(string $id): self
+    {
+        return new self(ErrorKind::Forbidden, 'EVENT_FORBIDDEN', 'Only the creator of this event can see its registrants', ['id' => $id]);
+    }
+
     public static function creatorRequired(): self
     {
         return new self(ErrorKind::Forbidden, 'CREATOR_REQUIRED', 'Only approved creators can manage events');

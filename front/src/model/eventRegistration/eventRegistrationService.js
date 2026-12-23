@@ -1,6 +1,6 @@
 import { api } from "../../core/api.js";
 import { isApiError } from "../../core/errors.js";
-import { toEventRegistration, toEventRegistrations } from "./eventRegistrationMapper.js";
+import { toEventRegistrants, toEventRegistration, toEventRegistrations } from "./eventRegistrationMapper.js";
 
 /** @typedef {import("./eventRegistration.js").EventRegistration} EventRegistration */
 
@@ -43,4 +43,16 @@ export async function fetchMyUpcomingRegistrations({ signal } = {}) {
   const list = await api.get("/me/registrations", { signal });
   if (!Array.isArray(list?.items)) throw new TypeError("Invalid registrations response");
   return toEventRegistrations(list.items);
+}
+
+/**
+ * Suivi des inscrits d'un de mes evenements (createur de l'evenement ou admin), du plus ancien au plus recent.
+ * @param {string} eventId
+ * @param {{ signal?: AbortSignal }} [options]
+ * @returns {Promise<import("./eventRegistration.js").EventRegistrants>}
+ */
+export async function fetchEventRegistrants(eventId, { signal } = {}) {
+  const dto = await api.get(`/events/${encodeURIComponent(eventId)}/registrations`, { signal });
+  if (!Array.isArray(dto?.items)) throw new TypeError("Invalid registrants response");
+  return toEventRegistrants(dto);
 }
